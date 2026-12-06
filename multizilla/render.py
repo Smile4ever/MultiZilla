@@ -1,4 +1,4 @@
-"""HTML for the message window and the header (wx.html), in ChatZilla style."""
+"""HTML for the message window and its header (a web page, see webout.py), in ChatZilla style."""
 import datetime as dt
 import html
 import os
@@ -106,20 +106,6 @@ def time_stamp(d):
     if d.year != dt.date.today().year:
         return d.strftime("%d/%m/%y %H:%M")
     return d.strftime("%d/%m %H:%M")
-
-
-symbol_face = None   # another font chosen: show symbols (arrows, ☰, ⌖, …) in this font
-_SYM_RE = re.compile("([\u2190-\u2bff]+)")
-_TAGS_RE = re.compile(r"(<[^>]*>)")
-
-
-def with_symbol_face(html_text):
-    """Georgia, Arial, … lack many symbols and wx.html does not fall back on another
-    font (boxes appear instead). Put them in symbol_face, only outside tags."""
-    if not symbol_face:
-        return html_text
-    return "".join(p if p.startswith("<") else _SYM_RE.sub(rf'<font face="{symbol_face}">\1</font>', p)
-                   for p in _TAGS_RE.split(html_text))
 
 
 stalk_re = None      # keywords (frame_watch.py): such messages are highlighted
@@ -368,9 +354,8 @@ def mix(a, b, t):
 
 
 def reactions_html(reactions, s, px, ref=None):
-    """Reactions as chips below the message, as in Telegram: emoji and name (or count)
-    each in a cell of its own, vertically centred; your own reaction in the accent colour.
-    (One cell with an image and small text put the text too low in wx.html.)"""
+    """Reactions as chips below the message, as in Telegram: emoji and name (or count);
+    your own reaction in the accent colour. With ref, a click toggles your reaction."""
     small = 'size="-1"'
     cells = []
     for r in reactions:
@@ -509,52 +494,81 @@ def render_view(view, s, show_time, playing_key=None, px=0, collapse=False):
             f'<td class="sep" bgcolor="{s["sep"]}" width="1"></td>'
             f'<td class="body" valign="top" width="100%"{bodybg}>{body}</td></tr>')
 
-    return with_symbol_face(
-        f'<html><body bgcolor="{s["bg"]}" text="{s["fg"]}" link="{s["link"]}">'
-        f'<table width="100%" cellspacing="0" cellpadding="3">{"".join(rows)}</table>'
-        f'</body></html>')
+    return (f'<html><body bgcolor="{s["bg"]}" text="{s["fg"]}" link="{s["link"]}">'
+            f'<table width="100%" cellspacing="0" cellpadding="3">{"".join(rows)}</table>'
+            f'</body></html>')
+
+
+def _header_value(lab, v, px):
+    """One header value as (kind, html): kind = fact, action, pin, about or link (a fact with a link)."""
+    if v.startswith("shared:"):
+        return "action", f'<a class="act" href="{esc(v)}">▤ {esc(_("Shared media"))}</a>'
+    if v.startswith("topics:"):
+        return "action", f'<a class="act" href="{esc(v)}">☰ {_("topics")} ▾</a>'
+    if v.startswith("common:"):
+        n = v.rsplit(":", 1)[1]
+        text = ngettext("{n} group in common", "{n} groups in common", int(n)).format(n=n)
+        return "action", f'<a class="act" href="{esc(v)}">{text} ▾</a>'
+    if v.startswith("contact:"):                # Google Contacts details: fold open/closed
+        chat_id, state, text = v[8:].split(":", 2)
+        return "action", (f'<a class="act" href="contact:{esc(chat_id)}">☎ {emo(esc(text), px)} '
+                          f'{"▾" if state == "1" else "▸"}</a>')
+    if v.startswith("href:"):                   # plain link: href:URL<tab>text
+        url, _sep, text = v[5:].partition("\t")
+        if lab == "Google Contacts":
+            return "action", f'<a class="act" href="{esc(url)}">↗ {esc(lab)}</a>'
+        return "link", f'<a href="{esc(url)}">{emo(esc(text or url), px)}</a>'
+    if v.startswith("map:"):                    # address from Google Contacts → map
+        chat_id, _sep, addr = v[4:].partition(":")
+        return "link", f'<a href="map:{esc(chat_id)}">⌖ {emo(plain_to_html(addr), px)}</a>'
+    if v.startswith("pin:"):                    # pinned message: a click jumps to it
+        chat_id, mid, text = v.split(":", 3)[1:]
+        return "pin", (f'<a class="pin" href="goto:{esc(chat_id)}:{esc(mid)}" title="{esc(text)}">'
+                       f'<b>📌 {esc(lab)}</b><span>{emo(esc(text), px)}</span></a>')
+    if lab == _("Pinned"):                      # pinned, without a message to jump to
+        return "pin", (f'<span class="pin" title="{esc(v)}"><b>📌 {esc(lab)}</b>'
+                       f'<span>{emo(esc(v), px)}</span></span>')
+    if lab in (_("Description"), _("Bio"), _("Note")):
+        return "about", (f'<div class="about" title="{esc(_("Click to show all"))}"><b>{esc(lab)}</b>'
+                         f'{emo(plain_to_html(v), px)}</div>')
+    return "fact", emo(plain_to_html(v), px)
 
 
 def render_header(view, s, header_lines, px=0, avatar=None):
-    """avatar: (path, size) of the round profile photo on the left in the header, or None."""
-    lines = []
-    for line in header_lines:
-        cells = []
-        for i, (lab, val) in enumerate(line):
-            wide = ' width="100%"' if i == len(line) - 1 else " nowrap"
-            v = str(val)
-            if v.startswith("shared:"):
-                shown = f'<a href="{esc(v)}">{esc(_("photos, videos, files, links"))}</a>'
-            elif v.startswith("map:"):                  # address from Google Contacts → map
-                chat_id, _sep, addr = v[4:].partition(":")
-                shown = f'<a href="map:{esc(chat_id)}">{emo(plain_to_html(addr), px)}</a>'
-            elif v.startswith("contact:"):              # Google Contacts details: fold open/closed
-                chat_id, state, text = v[8:].split(":", 2)
-                shown = f'<a href="contact:{esc(chat_id)}">{emo(esc(text), px)} {"▾" if state == "1" else "▸"}</a>'
-            elif v.startswith("href:"):                 # plain link: href:URL<tab>text
-                url, _sep, text = v[5:].partition("\t")
-                shown = f'<a href="{esc(url)}">{emo(esc(text or url), px)}</a>'
-            elif v.startswith("pin:"):                  # pinned message: a click jumps to it
-                chat_id, mid, text = v.split(":", 3)[1:]
-                shown = f'<a href="goto:{esc(chat_id)}:{esc(mid)}">{emo(esc("📌 " + text), px)}</a>'
-            elif v.startswith("topics:"):               # forum: choose topics
-                shown = f'<a href="{esc(v)}">{_("topics")} ▾</a>'
-            elif v.startswith("common:"):
-                n = v.rsplit(":", 1)[1]
-                shown = f'<a href="{esc(v)}">{ngettext("{n} group in common", "{n} groups in common", int(n)).format(n=n)} ▾</a>'
+    """The chat header (HTML fragment for the page, see webout.py): avatar, name and kind of
+    chat; below that the facts (label value) and on the right the actions as buttons; then
+    the pinned message, the description and further lines (Google Contacts).
+    avatar: (path, CSS size) of the round profile photo, or None."""
+    facts, more, acts, pins, about = [], [], [], [], []
+    for n, line in enumerate(header_lines):
+        row = []
+        for lab, val in line:
+            if str(val) == view.title or lab == _("Type"):     # already at the top
+                continue
+            kind, shown = _header_value(lab, str(val), px)
+            if kind == "action":
+                acts.append(shown)
+            elif kind == "pin":
+                pins.append(shown)
+            elif kind == "about":
+                about.append(shown)
             else:
-                shown = emo(plain_to_html(v), px)
-            cells.append(f'<td nowrap><font color="{s["header_lab"]}"><b>{esc(lab)}</b></font></td>'
-                         f'<td bgcolor="{s["header_val"]}"{wide}>{shown}</td>')
-        lines.append(f'<table width="100%" cellspacing="2" cellpadding="2"><tr>{"".join(cells)}</tr></table>')
-    body = "".join(lines)
+                row.append(f'<span class="fact">{esc(lab)}<b>{shown}</b></span>')
+        if n == 0:
+            facts = row
+        elif row:
+            more.append(f'<div class="more">{"".join(row)}</div>')
+    if not (facts or more or acts or pins or about):
+        return ""
+    av = ""
     if avatar:
         path, size = avatar
-        body = (f'<table width="100%" cellspacing="0" cellpadding="0"><tr>'
-                f'<td valign="middle" nowrap>&nbsp;<img src="{file_url(path)}" width="{size}" height="{size}"></td>'
-                f'<td width="100%" valign="middle">{body}</td></tr></table>')
-    return (f'<html><body bgcolor="{s["header_bg"]}" text="{s["fg"]}" link="{s["link"]}">'
-            f'{body}</body></html>')
+        av = f'<img class="av" src="{file_url(path)}" width="{size}" height="{size}" alt="">'
+    kind = f'<span class="kind">{esc(_(TYPE_LABEL[view.type]))}</span>' if view.type in TYPE_LABEL else ""
+    title = f'<div class="ttl">{emo(esc(view.title), px)}{kind}</div>'
+    top = (f'<div class="top">{av}<div class="who">{title}<div class="facts">{"".join(facts)}</div></div>'
+           f'{"<div class=acts>" + "".join(acts) + "</div>" if acts else ""}</div>')
+    return top + "".join(pins) + "".join(about) + "".join(more)
 
 
 SHARED_CATS = [("media", N_("Photos and videos")), ("files", N_("Files")), ("links", N_("Links")),

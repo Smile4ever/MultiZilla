@@ -10,7 +10,7 @@ from wx.lib.buttons import GenButton
 from .mediautil import set_emoji_style, set_web_mode
 from .render import render_header, render_shared, render_view
 from . import render
-from .osutil import FONT_FACES, MONO_FONT, SYMBOL_FONT, UI_FONT
+from .osutil import FONT_FACES, MONO_FONT, UI_FONT
 from .widgets import scale_ui
 from .i18n import _
 
@@ -21,7 +21,6 @@ class LookMixin:
         s = self.scheme
         self.root.SetBackgroundColour(s["panel"])
         self.right.SetBackgroundColour(s["bg"])
-        self.header_line.SetBackgroundColour(s["sep"])
         hover = "#3a4250" if s["dark"] else "#b9c7dc"
         self.side_box.SetBackgroundColour(s["panel"])
         for sp in (self.splitter, self.side, self.inner):
@@ -48,8 +47,7 @@ class LookMixin:
         self.media.apply_scheme(s)
         self.output.set_scheme(s)
         self.mappanel.apply_scheme(s)
-        for w in (self.output, self.header):
-            w.SetStandardFonts(self.cfg["font_size"], self.font_face(), MONO_FONT)
+        self.output.SetStandardFonts(self.cfg["font_size"], self.font_face(), MONO_FONT)
         self.apply_ui_font()
         self.refresh_all()
         self.root.Refresh()
@@ -60,8 +58,7 @@ class LookMixin:
     def set_font_face(self, key):
         """View › Font: font of the message window and the header."""
         self.cfg["font_face"] = key
-        for w in (self.output, self.header):
-            w.SetStandardFonts(self.cfg["font_size"], self.font_face(), MONO_FONT)
+        self.output.SetStandardFonts(self.cfg["font_size"], self.font_face(), MONO_FONT)
         self.hover.sig = None
         self.refresh_all()
 
@@ -195,7 +192,6 @@ class LookMixin:
         self.force_bottom = False
         render.time_format = self.cfg["time_format"]
         render.stalk_re = self.stalk_re
-        render.symbol_face = None                  # the browser falls back on other fonts itself
         with self.web_render():
             if v.shared_chat:
                 page = render_shared(v, self.scheme, self.player.key, self.web_px())
@@ -231,13 +227,9 @@ class LookMixin:
         finally:
             set_web_mode(False)
             render.img_scale = 1.0
-            render.symbol_face = SYMBOL_FONT if self.cfg["font_face"] != "standaard" else None
-
-    def emoji_px(self):
-        return self.FromDIP(round(self.cfg["font_size"] * 1.8))
 
     def web_px(self):
-        """emoji_px in CSS pixels (the page scales with the DPI itself)."""
+        """Size of emoji in CSS pixels (the page scales with the DPI itself)."""
         return round(self.cfg["font_size"] * 1.8)
 
     def media_max_w(self):
@@ -251,12 +243,17 @@ class LookMixin:
 
     def render_header(self):
         v, avatar = self.view, None
+        if not self.cfg["show_header"] or not v.header:
+            self.output.set_header("")
+            return
         if v.chat and not v.media_src and not v.shared_chat:      # profile photo on the left in the header
-            size = self.FromDIP(40 if len(v.header) > 1 else 30)
-            avatar = (self.avatars.png(self.chats.get(v.chat.id, v.chat), size), size)
-        lines = v.header + self.contact_header(v) if v.header else v.header
-        self.header.SetPage(render_header(v, self.scheme, lines, self.emoji_px(), avatar))
-        wx.CallAfter(self.fit_header)
+            size = 44
+            dev = round(size * self.GetDPIScaleFactor())           # sharp on high-DPI screens
+            avatar = (self.avatars.png(self.chats.get(v.chat.id, v.chat), dev), size)
+        lines = v.header + self.contact_header(v)
+        with self.web_render():
+            page = render_header(v, self.scheme, lines, self.web_px(), avatar)
+        self.output.set_header(page)
 
     def on_avatar(self, chat_id):
         """Profile photo arrived: redraw the sidebar and (if it is the current chat) the header."""
@@ -268,23 +265,12 @@ class LookMixin:
             self.render_header()
 
     def fit_header(self):
-        if not self:
-            return
-        show = self.cfg["show_header"] and bool(self.view.header)
-        self.header.Show(show)
-        self.header_line.Show(show)
-        if show:
-            rep = self.header.GetInternalRepresentation()
-            if rep:
-                rep.Layout(max(50, self.right.GetClientSize().width))
-            h = rep.GetHeight() + 2 if rep else 40
-            if self.header.GetMinSize().height != h:
-                self.header.SetMinSize((-1, h))
-        self.right.Layout()
+        """Header on/off (View menu): it is part of the page, which sizes it itself."""
+        if self:
+            self.render_header()
 
     def on_right_size(self, e):
         e.Skip()
-        wx.CallAfter(self.fit_header)
         wx.CallAfter(self.refit_media)
 
     def refit_media(self):

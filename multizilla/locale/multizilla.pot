@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: MultiZilla\n"
-"POT-Creation-Date: 2026-12-06 20:43\n"
+"POT-Creation-Date: 2026-12-06 21:07\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -41,6 +41,7 @@ msgstr ""
 
 #: multizilla/backend_demo.py:190 multizilla/backend_demo.py:212
 #: multizilla/backend_demo.py:264 multizilla/dialogs.py:98
+#: multizilla/render.py:546
 msgid "Type"
 msgstr ""
 
@@ -62,6 +63,7 @@ msgstr ""
 #: multizilla/backend_demo.py:191 multizilla/backend_demo.py:215
 #: multizilla/backend_demo.py:274 multizilla/backend_demo.py:560
 #: multizilla/backend_demo.py:562 multizilla/backend_tg_more.py:113
+#: multizilla/render.py:528
 msgid "Pinned"
 msgstr ""
 
@@ -77,6 +79,7 @@ msgstr ""
 #: multizilla/backend_demo.py:216 multizilla/backend_demo.py:265
 #: multizilla/backend_demo.py:641 multizilla/backend_demo.py:677
 #: multizilla/backend_demo.py:679 multizilla/backend_tg.py:938
+#: multizilla/render.py:531
 msgid "Description"
 msgstr ""
 
@@ -109,7 +112,7 @@ msgid "online"
 msgstr ""
 
 #: multizilla/backend_demo.py:251 multizilla/backend_tg.py:888
-#: multizilla/backend_tg_more.py:317
+#: multizilla/backend_tg_more.py:317 multizilla/render.py:531
 msgid "Bio"
 msgstr ""
 
@@ -1126,9 +1129,9 @@ msgstr ""
 msgid "Click to put an emoji in your message."
 msgstr ""
 
-#: multizilla/dialogs_more.py:314 multizilla/render.py:271
-#: multizilla/render.py:273 multizilla/render.py:338 multizilla/render.py:577
-#: multizilla/render.py:612
+#: multizilla/dialogs_more.py:314 multizilla/render.py:257
+#: multizilla/render.py:259 multizilla/render.py:324 multizilla/render.py:591
+#: multizilla/render.py:626
 msgid "loading…"
 msgstr ""
 
@@ -1157,7 +1160,7 @@ msgid_plural "Saved with {app} on {date} at {time} · {n} messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: multizilla/export.py:46 multizilla/render.py:454
+#: multizilla/export.py:46 multizilla/render.py:439
 #, python-brace-format
 msgid "forwarded from {name}"
 msgstr ""
@@ -1209,7 +1212,7 @@ msgstr ""
 msgid "Logged out."
 msgstr ""
 
-#: multizilla/frame_backend.py:80 multizilla/ui.py:96
+#: multizilla/frame_backend.py:80 multizilla/ui.py:95
 msgid "Telegram: not connected"
 msgstr ""
 
@@ -1228,11 +1231,11 @@ msgstr ""
 msgid "(+{n} archived)"
 msgstr ""
 
-#: multizilla/frame_backend.py:119 multizilla/ui.py:90
+#: multizilla/frame_backend.py:119 multizilla/ui.py:89
 msgid "Account"
 msgstr ""
 
-#: multizilla/frame_backend.py:120 multizilla/ui.py:411
+#: multizilla/frame_backend.py:120 multizilla/ui.py:405
 msgid "demo mode"
 msgstr ""
 
@@ -1488,7 +1491,7 @@ msgstr ""
 msgid "Birthday"
 msgstr ""
 
-#: multizilla/frame_contacts.py:60
+#: multizilla/frame_contacts.py:60 multizilla/render.py:531
 msgid "Note"
 msgstr ""
 
@@ -1603,7 +1606,7 @@ msgstr ""
 msgid "● Recording… {time} — click ■ Send, Esc cancels"
 msgstr ""
 
-#: multizilla/frame_extras.py:177 multizilla/ui.py:324
+#: multizilla/frame_extras.py:177 multizilla/ui.py:318
 msgid "● Voice"
 msgstr ""
 
@@ -2139,16 +2142,16 @@ msgstr ""
 msgid "Sent: {names}"
 msgstr ""
 
-#: multizilla/frame_look.py:111
+#: multizilla/frame_look.py:108
 msgid "Tip: restart MultiZilla for dark menus and scroll bars."
 msgstr ""
 
-#: multizilla/frame_look.py:157
+#: multizilla/frame_look.py:154
 #, python-brace-format
 msgid "Text size {size}"
 msgstr ""
 
-#: multizilla/frame_look.py:216
+#: multizilla/frame_look.py:212
 #, python-brace-format
 msgid "Click for a private conversation with {name}"
 msgstr ""
@@ -2200,7 +2203,7 @@ msgid "Can't open: {error}"
 msgstr ""
 
 #: multizilla/frame_messages.py:209 multizilla/inputctrl.py:286
-#: multizilla/ui.py:178
+#: multizilla/ui.py:177
 msgid "&Copy"
 msgstr ""
 
@@ -2220,8 +2223,8 @@ msgstr ""
 msgid "(reactions are disabled in this chat)"
 msgstr ""
 
-#: multizilla/frame_messages.py:252 multizilla/render.py:383
-#: multizilla/webout.py:278
+#: multizilla/frame_messages.py:252 multizilla/render.py:368
+#: multizilla/webout.py:369
 msgid "Remove my reaction"
 msgstr ""
 
@@ -2265,7 +2268,7 @@ msgstr ""
 msgid "Save &as…"
 msgstr ""
 
-#: multizilla/frame_messages.py:273 multizilla/ui.py:183
+#: multizilla/frame_messages.py:273 multizilla/ui.py:182
 msgid "&Edit"
 msgstr ""
 
@@ -2291,11 +2294,11 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: multizilla/frame_messages.py:295 multizilla/viewer.py:241
+#: multizilla/frame_messages.py:295 multizilla/viewer.py:238
 msgid "Save as"
 msgstr ""
 
-#: multizilla/frame_messages.py:299 multizilla/viewer.py:246
+#: multizilla/frame_messages.py:299 multizilla/viewer.py:243
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr ""
@@ -2984,7 +2987,7 @@ msgstr ""
 msgid "&Paste"
 msgstr ""
 
-#: multizilla/inputctrl.py:289 multizilla/ui.py:179
+#: multizilla/inputctrl.py:289 multizilla/ui.py:178
 msgid "Select &all"
 msgstr ""
 
@@ -3183,143 +3186,147 @@ msgstr ""
 msgid "Time with &seconds  [14:03:27]"
 msgstr ""
 
-#: multizilla/render.py:173
+#: multizilla/render.py:159
 msgid "public quiz"
 msgstr ""
 
-#: multizilla/render.py:173
+#: multizilla/render.py:159
 msgid "anonymous quiz"
 msgstr ""
 
-#: multizilla/render.py:175
+#: multizilla/render.py:161
 msgid "public poll"
 msgstr ""
 
-#: multizilla/render.py:175
+#: multizilla/render.py:161
 msgid "anonymous poll"
 msgstr ""
 
-#: multizilla/render.py:177
+#: multizilla/render.py:163
 msgid "multiple answers"
 msgstr ""
 
-#: multizilla/render.py:179
+#: multizilla/render.py:165
 msgid "closed"
 msgstr ""
 
-#: multizilla/render.py:196
+#: multizilla/render.py:182
 msgid "correct"
 msgstr ""
 
-#: multizilla/render.py:201
+#: multizilla/render.py:187
 #, python-brace-format
 msgid "{n} vote"
 msgid_plural "{n} votes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: multizilla/render.py:203
+#: multizilla/render.py:189
 msgid "vote"
 msgstr ""
 
-#: multizilla/render.py:205
+#: multizilla/render.py:191
 msgid "retract vote"
 msgstr ""
 
-#: multizilla/render.py:383 multizilla/webout.py:278
+#: multizilla/render.py:368 multizilla/webout.py:369
 #, python-brace-format
 msgid "React with {emoji}"
 msgstr ""
 
-#: multizilla/render.py:399
+#: multizilla/render.py:384
 #, python-brace-format
 msgid "show {n} older message"
 msgid_plural "show {n} older messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: multizilla/render.py:403
+#: multizilla/render.py:388
 msgid "loading older messages…"
 msgstr ""
 
-#: multizilla/render.py:406
+#: multizilla/render.py:391
 msgid "load older messages"
 msgstr ""
 
-#: multizilla/render.py:419
+#: multizilla/render.py:404
 msgid "new messages"
 msgstr ""
 
-#: multizilla/render.py:479
+#: multizilla/render.py:464
 msgid "deleted"
 msgstr ""
 
-#: multizilla/render.py:481
+#: multizilla/render.py:466
 msgid "pinned"
 msgstr ""
 
-#: multizilla/render.py:483
+#: multizilla/render.py:468
 msgid "edited"
 msgstr ""
 
-#: multizilla/render.py:485
+#: multizilla/render.py:470
 #, python-brace-format
 msgid "{n} view"
 msgid_plural "{n} views"
 msgstr[0] ""
 msgstr[1] ""
 
-#: multizilla/render.py:487
+#: multizilla/render.py:472
 msgid "not sent"
 msgstr ""
 
-#: multizilla/render.py:494
+#: multizilla/render.py:479
 msgid "0 comments – comment"
 msgstr ""
 
-#: multizilla/render.py:494
+#: multizilla/render.py:479
 #, python-brace-format
 msgid "{n} comment – view"
 msgid_plural "{n} comments – view"
 msgstr[0] ""
 msgstr[1] ""
 
-#: multizilla/render.py:527
-msgid "photos, videos, files, links"
+#: multizilla/render.py:505
+msgid "Shared media"
 msgstr ""
 
-#: multizilla/render.py:541
+#: multizilla/render.py:507
 msgid "topics"
 msgstr ""
 
-#: multizilla/render.py:544
+#: multizilla/render.py:510
 #, python-brace-format
 msgid "{n} group in common"
 msgid_plural "{n} groups in common"
 msgstr[0] ""
 msgstr[1] ""
 
-#: multizilla/render.py:560
+#: multizilla/render.py:532
+msgid "Click to show all"
+msgstr ""
+
+#: multizilla/render.py:574
 msgid "Photos and videos"
 msgstr ""
 
-#: multizilla/render.py:560
+#: multizilla/render.py:574
 msgid "Files"
 msgstr ""
 
-#: multizilla/render.py:560
+#: multizilla/render.py:574
 msgid "Links"
 msgstr ""
 
-#: multizilla/render.py:561
+#: multizilla/render.py:575
 msgid "Music"
 msgstr ""
 
-#: multizilla/render.py:561
+#: multizilla/render.py:575
 msgid "Voice"
 msgstr ""
 
-#: multizilla/render.py:579
+#: multizilla/render.py:593
 msgid "Nothing found in this category."
 msgstr ""
 
@@ -3360,281 +3367,281 @@ msgstr ""
 msgid "&Close to the system tray"
 msgstr ""
 
-#: multizilla/tray.py:88 multizilla/ui.py:131
+#: multizilla/tray.py:88 multizilla/ui.py:130
 msgid "&Quit"
 msgstr ""
 
-#: multizilla/ui.py:90
+#: multizilla/ui.py:89
 msgid "not connected"
 msgstr ""
 
-#: multizilla/ui.py:111
+#: multizilla/ui.py:110
 #, python-brace-format
 msgid ""
 "{app} {version} – a Telegram client in ChatZilla style. Type /help "
 "for commands."
 msgstr ""
 
-#: multizilla/ui.py:128
+#: multizilla/ui.py:127
 msgid "&Preferences…"
 msgstr ""
 
-#: multizilla/ui.py:129
+#: multizilla/ui.py:128
 msgid "Settings &wizard…"
 msgstr ""
 
-#: multizilla/ui.py:135
+#: multizilla/ui.py:134
 msgid "&Open chat…"
 msgstr ""
 
-#: multizilla/ui.py:136
+#: multizilla/ui.py:135
 msgid "Send &file…"
 msgstr ""
 
-#: multizilla/ui.py:137
+#: multizilla/ui.py:136
 msgid "&Emoji, sticker or GIF…"
 msgstr ""
 
-#: multizilla/ui.py:138
+#: multizilla/ui.py:137
 msgid "&Record voice message"
 msgstr ""
 
-#: multizilla/ui.py:139
+#: multizilla/ui.py:138
 msgid "Shared &media and files"
 msgstr ""
 
-#: multizilla/ui.py:141 multizilla/widgets.py:206
+#: multizilla/ui.py:140 multizilla/widgets.py:205
 msgid "&Save conversation as text…"
 msgstr ""
 
-#: multizilla/ui.py:142 multizilla/widgets.py:199
+#: multizilla/ui.py:141 multizilla/widgets.py:198
 msgid "&Close tab"
 msgstr ""
 
-#: multizilla/ui.py:143 multizilla/widgets.py:203
+#: multizilla/ui.py:142 multizilla/widgets.py:202
 msgid "Close a&ll tabs"
 msgstr ""
 
-#: multizilla/ui.py:145
+#: multizilla/ui.py:144
 msgid "&Next tab"
 msgstr ""
 
-#: multizilla/ui.py:146
+#: multizilla/ui.py:145
 msgid "&Previous tab"
 msgstr ""
 
-#: multizilla/ui.py:147
+#: multizilla/ui.py:146
 msgid "Next &unread tab"
 msgstr ""
 
-#: multizilla/ui.py:148
+#: multizilla/ui.py:147
 msgid "Move tab &left"
 msgstr ""
 
-#: multizilla/ui.py:149
+#: multizilla/ui.py:148
 msgid "Move tab &right"
 msgstr ""
 
-#: multizilla/ui.py:151
+#: multizilla/ui.py:150
 msgid "New &group…"
 msgstr ""
 
-#: multizilla/ui.py:152
+#: multizilla/ui.py:151
 msgid "New c&hannel…"
 msgstr ""
 
-#: multizilla/ui.py:153
+#: multizilla/ui.py:152
 msgid "Add con&tact…"
 msgstr ""
 
-#: multizilla/ui.py:155
+#: multizilla/ui.py:154
 msgid "Edit &profile…"
 msgstr ""
 
-#: multizilla/ui.py:156
+#: multizilla/ui.py:155
 msgid "Pri&vacy…"
 msgstr ""
 
-#: multizilla/ui.py:157
+#: multizilla/ui.py:156
 msgid "Active sess&ions"
 msgstr ""
 
-#: multizilla/ui.py:158
+#: multizilla/ui.py:157
 msgid "&Blocked people"
 msgstr ""
 
-#: multizilla/ui.py:159
+#: multizilla/ui.py:158
 msgid "St&ories"
 msgstr ""
 
-#: multizilla/ui.py:163
+#: multizilla/ui.py:162
 msgid "&Account"
 msgstr ""
 
-#: multizilla/ui.py:165
+#: multizilla/ui.py:164
 msgid "Co&nnect / log in…"
 msgstr ""
 
-#: multizilla/ui.py:166
+#: multizilla/ui.py:165
 msgid "&Log out…"
 msgstr ""
 
-#: multizilla/ui.py:170
+#: multizilla/ui.py:169
 msgid "&Import Google Contacts…"
 msgstr ""
 
-#: multizilla/ui.py:171
+#: multizilla/ui.py:170
 msgid "&Friends map"
 msgstr ""
 
-#: multizilla/ui.py:172
+#: multizilla/ui.py:171
 msgid "Open &Google Contacts"
 msgstr ""
 
-#: multizilla/ui.py:174
+#: multizilla/ui.py:173
 msgid "&Remove imported contacts…"
 msgstr ""
 
-#: multizilla/ui.py:175
+#: multizilla/ui.py:174
 msgid "&Contacts"
 msgstr ""
 
-#: multizilla/ui.py:180
+#: multizilla/ui.py:179
 msgid "&Find in chat…"
 msgstr ""
 
-#: multizilla/ui.py:181
+#: multizilla/ui.py:180
 msgid "Search in all c&hats…"
 msgstr ""
 
-#: multizilla/ui.py:182
+#: multizilla/ui.py:181
 msgid "Find a friend or &group"
 msgstr ""
 
-#: multizilla/ui.py:186
+#: multizilla/ui.py:185
 msgid "Show &friends and groups"
 msgstr ""
 
-#: multizilla/ui.py:187
+#: multizilla/ui.py:186
 msgid "Show &header"
 msgstr ""
 
-#: multizilla/ui.py:188
+#: multizilla/ui.py:187
 msgid "Show &timestamps"
 msgstr ""
 
-#: multizilla/ui.py:195
+#: multizilla/ui.py:194
 msgid "Show &archived chats"
 msgstr ""
 
-#: multizilla/ui.py:197
+#: multizilla/ui.py:196
 msgid "Friends and groups on the &right"
 msgstr ""
 
-#: multizilla/ui.py:200
+#: multizilla/ui.py:199
 msgid "&Collapse consecutive messages"
 msgstr ""
 
-#: multizilla/ui.py:210
+#: multizilla/ui.py:209
 msgid "Time&stamp"
 msgstr ""
 
-#: multizilla/ui.py:219
+#: multizilla/ui.py:218
 msgid "Colour sc&heme"
 msgstr ""
 
-#: multizilla/ui.py:222
+#: multizilla/ui.py:221
 msgid "&Colour emoji (system)"
 msgstr ""
 
-#: multizilla/ui.py:227
+#: multizilla/ui.py:226
 msgid "E&moticons"
 msgstr ""
 
-#: multizilla/ui.py:235
+#: multizilla/ui.py:234
 msgid "&Font"
 msgstr ""
 
-#: multizilla/ui.py:237
+#: multizilla/ui.py:236
 msgid "&Larger text"
 msgstr ""
 
-#: multizilla/ui.py:238
+#: multizilla/ui.py:237
 msgid "&Smaller text"
 msgstr ""
 
-#: multizilla/ui.py:239
+#: multizilla/ui.py:238
 msgid "&Normal text size"
 msgstr ""
 
-#: multizilla/ui.py:240
+#: multizilla/ui.py:239
 msgid "&View"
 msgstr ""
 
-#: multizilla/ui.py:243
+#: multizilla/ui.py:242
 msgid "&Commands"
 msgstr ""
 
-#: multizilla/ui.py:244
+#: multizilla/ui.py:243
 msgid "Open &log file"
 msgstr ""
 
-#: multizilla/ui.py:245
+#: multizilla/ui.py:244
 #, python-brace-format
 msgid "&About {app}"
 msgstr ""
 
-#: multizilla/ui.py:246
+#: multizilla/ui.py:245
 msgid "&Help"
 msgstr ""
 
-#: multizilla/ui.py:263
+#: multizilla/ui.py:262
 msgid "Find a friend or group…"
 msgstr ""
 
-#: multizilla/ui.py:270
+#: multizilla/ui.py:269
 msgid "Chat folder"
 msgstr ""
 
-#: multizilla/ui.py:280
+#: multizilla/ui.py:279
 msgid "Friends"
 msgstr ""
 
-#: multizilla/ui.py:281
+#: multizilla/ui.py:280
 msgid "Groups"
 msgstr ""
 
-#: multizilla/ui.py:309
+#: multizilla/ui.py:303
 msgid "Your name on Telegram (click to change)"
 msgstr ""
 
-#: multizilla/ui.py:319
+#: multizilla/ui.py:313
 msgid "Attach…"
 msgstr ""
 
-#: multizilla/ui.py:320
+#: multizilla/ui.py:314
 msgid "Send a file or image (Ctrl+U) – you can also drag or paste"
 msgstr ""
 
-#: multizilla/ui.py:322
+#: multizilla/ui.py:316
 msgid "Emoji, sticker or GIF (Ctrl+E)"
 msgstr ""
 
-#: multizilla/ui.py:324
+#: multizilla/ui.py:318
 msgid "Record a voice message; click again to send (Ctrl+R)"
 msgstr ""
 
-#: multizilla/ui.py:349
+#: multizilla/ui.py:343
 #, python-brace-format
 msgid "There is no log file yet ({path})."
 msgstr ""
 
-#: multizilla/ui.py:368
+#: multizilla/ui.py:362
 #, python-brace-format
 msgid "The new language is used after a restart of {app}. Restart now?"
 msgstr ""
 
-#: multizilla/ui.py:412
+#: multizilla/ui.py:406
 #, python-brace-format
 msgid ""
 "{app} {version}\n"
@@ -3645,7 +3652,7 @@ msgid ""
 "Settings and session: {folder}"
 msgstr ""
 
-#: multizilla/ui.py:416
+#: multizilla/ui.py:410
 #, python-brace-format
 msgid "About {app}"
 msgstr ""
@@ -3684,137 +3691,137 @@ msgstr ""
 msgid "Save file as…"
 msgstr ""
 
-#: multizilla/viewer.py:161
+#: multizilla/viewer.py:158
 #, python-brace-format
 msgid ""
 "The built-in viewer is not available ({error}).\n"
 "Use ‘External’ to open the file."
 msgstr ""
 
-#: multizilla/viewer.py:203
+#: multizilla/viewer.py:200
 msgid "Loading…"
 msgstr ""
 
-#: multizilla/viewer.py:219
+#: multizilla/viewer.py:216
 msgid "Click to close · double-click for 100%"
 msgstr ""
 
-#: multizilla/viewer.py:227
+#: multizilla/viewer.py:224
 msgid ""
 "This video format doesn't play in MultiZilla; opened in your default "
 "player."
 msgstr ""
 
-#: multizilla/webout.py:284
+#: multizilla/webout.py:375
 msgid "Reply"
 msgstr ""
 
-#: multizilla/webout.py:285
+#: multizilla/webout.py:376
 msgid "More (same as right-click)"
 msgstr ""
 
-#: multizilla/webout.py:311
+#: multizilla/webout.py:423
 #, python-brace-format
 msgid ""
 "The message window needs a web engine (WebView2 on Windows, WebKitGTK "
 "on Linux), which is not available: {error}"
 msgstr ""
 
-#: multizilla/widgets.py:196
+#: multizilla/widgets.py:195
 msgid "&Unpin tab"
 msgstr ""
 
-#: multizilla/widgets.py:196
+#: multizilla/widgets.py:195
 msgid "&Pin tab"
 msgstr ""
 
-#: multizilla/widgets.py:200
+#: multizilla/widgets.py:199
 msgid "Close &other tabs"
 msgstr ""
 
-#: multizilla/widgets.py:202
+#: multizilla/widgets.py:201
 msgid "Close tabs to the &right"
 msgstr ""
 
-#: multizilla/widgets.py:204 multizilla/widgets.py:542
+#: multizilla/widgets.py:203 multizilla/widgets.py:541
 msgid "Mark as &read"
 msgstr ""
 
-#: multizilla/widgets.py:342
+#: multizilla/widgets.py:341
 msgid "Archived"
 msgstr ""
 
-#: multizilla/widgets.py:351
+#: multizilla/widgets.py:350
 msgid "Acquaintances"
 msgstr ""
 
-#: multizilla/widgets.py:408
+#: multizilla/widgets.py:407
 #, python-brace-format
 msgid "Acquaintances ({n})"
 msgstr ""
 
-#: multizilla/widgets.py:463
+#: multizilla/widgets.py:462
 #, python-brace-format
 msgid "Archived ({n})"
 msgstr ""
 
-#: multizilla/widgets.py:541
+#: multizilla/widgets.py:540
 msgid "&Open"
 msgstr ""
 
-#: multizilla/widgets.py:544
+#: multizilla/widgets.py:543
 msgid "&Unpin"
 msgstr ""
 
-#: multizilla/widgets.py:544
+#: multizilla/widgets.py:543
 msgid "&Pin"
 msgstr ""
 
-#: multizilla/widgets.py:545
+#: multizilla/widgets.py:544
 msgid "Un&archive"
 msgstr ""
 
-#: multizilla/widgets.py:545
+#: multizilla/widgets.py:544
 msgid "&Archive"
 msgstr ""
 
-#: multizilla/widgets.py:547
+#: multizilla/widgets.py:546
 msgid "&Mute"
 msgstr ""
 
-#: multizilla/widgets.py:549
+#: multizilla/widgets.py:548
 msgid "&Groups in common…"
 msgstr ""
 
-#: multizilla/widgets.py:550
+#: multizilla/widgets.py:549
 msgid "&Info (whois)"
 msgstr ""
 
-#: multizilla/widgets.py:552
+#: multizilla/widgets.py:551
 msgid "Stop notifying when &online"
 msgstr ""
 
-#: multizilla/widgets.py:553
+#: multizilla/widgets.py:552
 msgid "Notify when &online"
 msgstr ""
 
-#: multizilla/widgets.py:555
+#: multizilla/widgets.py:554
 msgid "Un&block"
 msgstr ""
 
-#: multizilla/widgets.py:555
+#: multizilla/widgets.py:554
 msgid "&Block…"
 msgstr ""
 
-#: multizilla/widgets.py:600
+#: multizilla/widgets.py:599
 msgid "Cancel (Esc)"
 msgstr ""
 
-#: multizilla/widgets.py:620
+#: multizilla/widgets.py:619
 msgid "Pause / resume"
 msgstr ""
 
-#: multizilla/widgets.py:624
+#: multizilla/widgets.py:623
 msgid "Stop"
 msgstr ""
 

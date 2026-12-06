@@ -24,9 +24,38 @@ SHELL = r"""<!DOCTYPE html>
 :root { --bg:#fff; --fg:#000; --link:#0645ad; --bar:#dde2ea; --sep:#c5cad2; --tab:#e4e7ec;
         --att:#f3c54a; --face:sans-serif; --size:10pt; }
 html { color-scheme:var(--cs, light); }
-html, body { margin:0; padding:0; background:var(--bg); color:var(--fg); }
-body { font-family:var(--face); font-size:var(--size); overflow-x:hidden; overflow-wrap:anywhere;
-       -webkit-user-select:text; user-select:text; }
+html, body { margin:0; padding:0; height:100%; background:var(--bg); color:var(--fg); }
+body { font-family:var(--face); font-size:var(--size); overflow:hidden; overflow-wrap:anywhere;
+       display:flex; flex-direction:column; -webkit-user-select:text; user-select:text; }
+#s { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; }
+#h { flex:none; display:none; position:relative; z-index:5; padding:8px 12px 8px 10px;
+     background:var(--hbg); border-bottom:1px solid var(--sep); box-shadow:0 1px 4px rgba(0,0,0,.08);
+     -webkit-user-select:none; user-select:none; }
+#h .top { display:flex; align-items:center; gap:12px; }
+#h .av { flex:none; border-radius:50%; display:block; }
+#h .who { flex:1; min-width:0; }
+#h .ttl { font-size:1.3em; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden;
+          text-overflow:ellipsis; }
+#h .kind { font-weight:normal; font-size:.72em; color:var(--hlab); margin-left:.5em; }
+#h .facts { display:flex; flex-wrap:wrap; gap:1px 14px; margin-top:2px; font-size:.88em; color:var(--hlab); }
+#h .fact b { color:var(--fg); font-weight:600; margin-left:.3em; }
+#h .fact a { text-decoration:none; }
+#h .fact a:hover { text-decoration:underline; }
+#h .acts { flex:none; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; max-width:50%; }
+#h .act { padding:3px 11px; border-radius:999px; background:var(--tab); color:var(--link);
+          border:1px solid var(--sep); text-decoration:none; white-space:nowrap; font-size:.9em; }
+#h .act:hover { background:var(--hov); border-color:var(--link); }
+#h .pin { display:flex; align-items:center; gap:8px; margin-top:7px; padding:4px 10px; text-decoration:none;
+          color:var(--fg); background:var(--qbg); border-left:3px solid var(--link); border-radius:0 6px 6px 0; }
+#h .pin b { color:var(--link); font-weight:600; flex:none; }
+#h .pin span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#h .pin:hover { background:var(--hov); }
+#h .about { margin-top:6px; font-size:.9em; color:var(--quote); cursor:pointer; -webkit-user-select:text;
+            user-select:text; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+            overflow:hidden; }
+#h .about.open { display:block; }
+#h .about b { color:var(--hlab); font-weight:600; margin-right:.4em; }
+#h .more { display:flex; flex-wrap:wrap; gap:1px 14px; margin-top:6px; font-size:.88em; color:var(--hlab); }
 #c { padding:0 2px 4px 2px; }
 a { color:var(--link); }
 img { vertical-align:baseline; }
@@ -83,7 +112,7 @@ a.opt:hover { border-color:var(--link); }
 .opt .pct { font-size:.85em; color:var(--quote); }
 .opt .ok { font-size:.85em; color:var(--join); }
 ::selection { background:var(--sel); }
-#bar { position:absolute; display:none; z-index:10; white-space:nowrap; padding:1px;
+#bar { position:fixed; display:none; z-index:10; white-space:nowrap; padding:1px;
        background:var(--bar); border:1px solid var(--sep); border-radius:5px;
        box-shadow:0 2px 6px rgba(0,0,0,.25); -webkit-user-select:none; user-select:none; }
 #bar a { display:inline-block; min-width:1.6em; padding:2px 5px; text-align:center;
@@ -94,11 +123,12 @@ a.opt:hover { border-color:var(--link); }
 #bar i { display:inline-block; width:1px; height:1.5em; margin:0 3px; background:var(--sep);
          vertical-align:middle; }
 </style></head>
-<body><div id="c"></div><div id="bar"></div>
+<body><div id="h"></div><div id="s"><div id="c"></div></div><div id="bar"></div>
 <script>
 "use strict";
 const C = document.getElementById('c'), BAR = document.getElementById('bar');
-const SE = () => document.scrollingElement;
+const H = document.getElementById('h'), S = document.getElementById('s');
+const SE = () => S;                          // the messages scroll; the header stays
 let stick = true, hoverHref = null, barHref = null, lastReport = '';
 const post = o => { try { window.mz.postMessage(JSON.stringify(o)); } catch (e) {} };
 
@@ -111,7 +141,7 @@ function report() {
                                                 sh:s.scrollHeight, bottom:atBottom()}); }
 }
 let scrollQueued = false;
-window.addEventListener('scroll', () => {
+S.addEventListener('scroll', () => {
   stick = atBottom();
   if (!scrollQueued) { scrollQueued = true; requestAnimationFrame(() => { scrollQueued = false; report(); }); }
   if (barHref) placeBar();
@@ -166,6 +196,19 @@ function fill(o) {
   lastReport = ''; report();
   post({t:'shown', seq:o.seq || 0});
 }
+function setHeader(o) {
+  const st = document.documentElement.style;
+  for (const k in (o.vars || {})) st.setProperty(k, o.vars[k]);
+  const keep = stick;
+  H.innerHTML = o.html || '';
+  H.style.display = o.html ? 'block' : 'none';
+  if (keep) toBottom();
+  report();
+}
+H.addEventListener('click', e => {           // description / bio: fold open and closed
+  const ab = e.target.closest('.about');
+  if (ab && !e.target.closest('a') && !String(window.getSelection())) ab.classList.toggle('open');
+});
 function findRow(href) {
   for (const tr of C.querySelectorAll('tr')) if (tr.dataset.m === href) return tr;
   return null;
@@ -178,13 +221,13 @@ function placeBar() {
   const tr = findRow(barHref);
   if (!tr) { hideBar(); return; }
   const body = tr.cells[tr.cells.length - 1].getBoundingClientRect(), r = tr.getBoundingClientRect();
-  const w = BAR.offsetWidth, h = BAR.offsetHeight, vw = document.documentElement.clientWidth;
-  const vh = window.innerHeight;
+  const w = BAR.offsetWidth, h = BAR.offsetHeight, area = S.getBoundingClientRect();
+  const right = area.left + S.clientWidth;
   // top right of the message, half over the line above it (it covers no text of the next one)
-  let x = Math.max(body.left, Math.min(body.right, vw) - w - 10);
+  let x = Math.max(body.left, Math.min(body.right, right) - w - 10);
   let y = r.top - Math.round(h * 0.55);
-  y = Math.max(2, Math.min(y, vh - h - 2));
-  BAR.style.left = (x + window.scrollX) + 'px'; BAR.style.top = (y + window.scrollY) + 'px';
+  y = Math.max(area.top + 2, Math.min(y, area.bottom - h - 2));
+  BAR.style.left = x + 'px'; BAR.style.top = y + 'px';
 }
 function hideBar() { BAR.style.display = 'none'; barHref = null; }
 
@@ -346,6 +389,7 @@ class WebOutput(wx.Panel):
         self.top = self.client_h = self.scroll_h = 0
         self.at_bottom = True
         self.css_vars = {}
+        self.header_html = ""
         self.hover = WebHover(self)
         self.seq = self.shown_seq = 0     # content sent / content the page confirmed (watchdog)
         self.restarts = 0
@@ -447,13 +491,18 @@ class WebOutput(wx.Panel):
         print(f"web: page not responding ({'loading' if loading else 'content ' + str(seq)}); recreating it")
         self.create_web()
 
+    def set_header(self, page):
+        """The chat header above the messages (render.render_header); "" = none."""
+        self.header_html = page
+        self.run(f"setHeader({json.dumps(dict(html=page, vars=self.css_vars))})")
+
     def SetStandardFonts(self, size, face, mono=None):
         self.css_vars["--size"] = f"{size}pt"
         self.css_vars["--face"] = f"'{face}', sans-serif" if face else "sans-serif"
 
     def set_scheme(self, s):
         self.css_vars.update({"--bar": s["header_bg"], "--sep": s["sep"], "--tab": s["tab"],
-                              "--att": s["attention"], "--bg": s["bg"], "--fg": s["fg"], "--link": s["link"],
+                              "--att": s["attention"], "--bg": s["bg"], "--hbg": s["header_bg"], "--hlab": s["header_lab"], "--fg": s["fg"], "--link": s["link"],
                               "--cs": "dark" if s["dark"] else "light",
                               "--hov": mix(s["bg"], s["link"], 0.10 if s["dark"] else 0.05),
                               "--chipmine": mix(s["bg"], s["link"], 0.25 if s["dark"] else 0.16),
@@ -510,6 +559,8 @@ class WebOutput(wx.Panel):
             if self.ready:
                 print("web: page loaded again")
             self.ready = True
+            if self.header_html:
+                self.set_header(self.header_html)
             data, self.queued = self.queued or self.last, None
             if data:
                 self.run(f"setContent({json.dumps(data)})")

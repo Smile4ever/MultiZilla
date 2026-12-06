@@ -4,7 +4,6 @@ import unicodedata
 
 import wx
 import wx.adv
-import wx.html
 from wx.lib.buttons import GenButton
 
 from .config import APPDIR
@@ -682,11 +681,11 @@ def fold(text):
 def scale_ui(win, factor):
     """Scale the fonts (and fixed button sizes) of win and all its children.
     The original is remembered the first time, so scaling does not stack.
-    HTML windows (own font size) and webviews are skipped."""
+    Webviews (own font size) are skipped."""
     todo, stack = [], [win]
     while stack:                       # 1) collect all windows and remember their original
         w = stack.pop()
-        if isinstance(w, wx.html.HtmlWindow) or type(w).__name__ == "WebView":
+        if type(w).__name__ == "WebView":
             continue
         stack.extend(w.GetChildren())
         if not hasattr(w, "_mz_font"):

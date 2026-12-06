@@ -3,7 +3,6 @@ import os
 import sys
 
 import wx
-import wx.html
 
 from .avatars import Avatars
 from .config import APP, APPDIR, APPDIR_HINT, VERSION, Config
@@ -289,14 +288,9 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
         self.mappanel = MapPanel(self.inner, self)
         self.mappanel.Hide()
         self.allowed_reactions = {}
-        self.header = wx.html.HtmlWindow(self.right, style=wx.html.HW_SCROLLBAR_NEVER | wx.BORDER_NONE)
-        self.header.Bind(wx.html.EVT_HTML_LINK_CLICKED, lambda e: self.on_link(e.GetLinkInfo().GetHref()))
-        self.header_line = wx.Panel(self.right, size=(-1, 1))
-        self.output = WebOutput(self.right, self)
+        self.output = WebOutput(self.right, self)     # header and messages, one web page
         self.hover = self.output.hover          # reaction bar, drawn in the page
         rs = wx.BoxSizer(wx.VERTICAL)
-        rs.Add(self.header, 0, wx.EXPAND)
-        rs.Add(self.header_line, 0, wx.EXPAND)
         rs.Add(self.output, 1, wx.EXPAND)
         self.right.SetSizer(rs)
         self.right.Bind(wx.EVT_SIZE, self.on_right_size)

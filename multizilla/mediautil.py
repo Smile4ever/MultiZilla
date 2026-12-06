@@ -71,7 +71,7 @@ def make_thumb(src, dst, max_w=MAX_W, max_h=MAX_H, play=False, label=None, round
 
 
 def display_image(src, w, h, play=False, label=None, round_=False):
-    """src scaled to exactly w × h (wx.html scales poorly itself), with the play button,
+    """src scaled to exactly w × h (sharper than letting the browser scale), with the play button,
     duration label or round mask drawn at that size. Cached on disk; returns the path.
     Without anything to change, src itself."""
     try:
@@ -136,7 +136,7 @@ def prune_cache(days=45):
 
 
 def spacer_png():
-    """1 × 1 transparent PNG (exact gaps in wx.html, where &nbsp; depends on the font)."""
+    """1 × 1 transparent PNG (exact gaps between album tiles)."""
     path = os.path.join(CACHEDIR, "spacer.png")
     if not os.path.exists(path):
         Image.new("RGBA", (1, 1), (0, 0, 0, 0)).save(path)
