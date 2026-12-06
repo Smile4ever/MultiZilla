@@ -265,6 +265,16 @@ def setup_webview_env(demo=False):
     still closing attached itself to that dying browser and never got a working message
     window. Folders of processes that are gone are removed (in use = locked = skipped)."""
     import shutil
+    if os.name == "nt":
+        # wx looks for WebView2Loader.dll by name only. Started via the Python Install Manager's
+        # launcher (Python/bin/python.exe, e.g. a double-click on MultiZilla.pyw) Windows does not
+        # find it next to wx: then Edge seemed unavailable and the ancient IE engine was used,
+        # which cannot run the page. Loaded once by full path, every later lookup finds it.
+        try:
+            import ctypes
+            ctypes.WinDLL(os.path.join(os.path.dirname(wx.__file__), "WebView2Loader.dll"))
+        except OSError as e:
+            print(f"web: WebView2Loader.dll could not be loaded: {e}")
     base = os.path.join(os.path.dirname(CACHEDIR), "webview-demo" if demo else "webview")
     mine = os.path.join(base, str(os.getpid()))
     try:
@@ -358,10 +368,11 @@ class WebOutput(wx.Panel):
             self.web = None
         s.Clear(delete_windows=True)
         self.ready = False
-        backend = (wx.html2.WebViewBackendEdge
-                   if wx.html2.WebView.IsBackendAvailable(wx.html2.WebViewBackendEdge)
-                   else wx.html2.WebViewBackendDefault)
+        edge = wx.html2.WebView.IsBackendAvailable(wx.html2.WebViewBackendEdge)
+        backend = wx.html2.WebViewBackendEdge if edge else wx.html2.WebViewBackendDefault
         try:
+            if os.name == "nt" and not edge:         # the default would be IE: it cannot run the page
+                raise RuntimeError("Microsoft Edge WebView2 is not available")
             self.web = wx.html2.WebView.New(self, backend=backend, style=wx.BORDER_NONE)
         except Exception as e:                   # noqa: BLE001 - no WebView2 / WebKitGTK
             self.web = None
