@@ -416,7 +416,10 @@ class StickerPicker(wx.Dialog):
         for it in self.wrap.GetChildren():
             if not it.IsShown():
                 continue
-            iw, ih = it.GetMinSizeWithBorder()
+            iw, ih = it.GetMinSize()               # + border (no GetMinSizeWithBorder in wxPython)
+            b, f = it.GetBorder(), it.GetFlag()
+            iw += b * (bool(f & wx.LEFT) + bool(f & wx.RIGHT))
+            ih += b * (bool(f & wx.TOP) + bool(f & wx.BOTTOM))
             if x and x + iw > w:
                 y, x, row = y + row, 0, 0
             x, row = x + iw, max(row, ih)

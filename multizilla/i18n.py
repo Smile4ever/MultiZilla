@@ -111,10 +111,40 @@ def setup(language="auto"):
     code, base = _candidates(language)
     if base == "en":
         _translations, current = gettext.NullTranslations(), "en"
-        return current
-    try:
-        _translations = gettext.translation(DOMAIN, LOCALEDIR, languages=[code, base])
-        current = base
-    except OSError:
-        _translations, current = gettext.NullTranslations(), "en"
+    else:
+        try:
+            _translations = gettext.translation(DOMAIN, LOCALEDIR, languages=[code, base])
+            current = base
+        except OSError:
+            _translations, current = gettext.NullTranslations(), "en"
+    _system_dialogs(code if current == base else "en")
     return current
+
+
+# Region used when only a language is known: Windows looks up its texts by name, e.g. "nl-NL".
+_REGION = {"en": "US", "nl": "NL", "de": "DE", "fr": "FR", "es": "ES", "it": "IT", "pt": "PT", "da": "DK",
+           "sv": "SE", "nb": "NO", "fi": "FI", "cs": "CZ", "pl": "PL", "ru": "RU", "uk": "UA", "tr": "TR"}
+
+
+def _system_dialogs(code):
+    """Windows: the standard dialogs (Yes/No/Cancel, open and save file) in the language of
+    MultiZilla instead of that of Windows. If Windows has no texts for that language, it
+    keeps its own."""
+    import sys
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        base, _sep, region = code.replace("-", "_").partition("_")
+        names = [f"{base}-{region.upper()}"] if region else []
+        if base in _REGION and f"{base}-{_REGION[base]}" not in names:
+            names.append(f"{base}-{_REGION[base]}")
+        if base != "en":
+            names.append("en-US")                     # rather English than the language of Windows
+        buf = ctypes.create_unicode_buffer("\0".join(names) + "\0\0")
+        n = ctypes.c_ulong(len(names))
+        k32 = ctypes.windll.kernel32
+        k32.SetProcessPreferredUILanguages(8, buf, ctypes.byref(n))     # 8 = MUI_LANGUAGE_NAME
+        k32.SetThreadPreferredUILanguages(8, buf, ctypes.byref(n))
+    except Exception:
+        pass

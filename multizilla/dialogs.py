@@ -296,7 +296,7 @@ class PrefsDialog(wx.Dialog):
         self.langs.SetCheckedItems([i for i, t in enumerate(self.spell_tags) if t in chosen])
         self.langs.Enable(cfg["spell_check"])
         self.spell.Bind(wx.EVT_CHECKBOX, lambda e: self.langs.Enable(e.IsChecked()))
-        lang_note = wx.StaticText(p, label=(
+        lang_note = wx.StaticText(p, label=wx.Control.EscapeMnemonics(
             _("The right language is chosen automatically for each message. More languages: add them in\n"
               "Windows Settings › Time & language › Language & region (with the ‘Spell checking’ feature).")
             if self.spell_tags else
