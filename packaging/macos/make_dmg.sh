@@ -3,7 +3,7 @@
 # Whoever opens the .dmg drags MultiZilla onto the "Applications" shortcut.
 #
 # Signing and notarising only happen if these variables exist
-# (an Apple Developer account is needed, see README):
+# (an Apple Developer account is needed, see docs/development.md):
 #   MACOS_SIGN_IDENTITY   e.g. "Developer ID Application: Name (TEAMID)"
 #   MACOS_NOTARY_PROFILE  name of a profile from: xcrun notarytool store-credentials
 set -eu
