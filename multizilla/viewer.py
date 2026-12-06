@@ -147,10 +147,7 @@ class MediaPanel(wx.Panel):
     def ensure_web(self):
         if self.web is not None:
             return True
-        # start videos with sound right away (the click happens in the chat, not in the webview)
-        args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
-        if "autoplay-policy" not in args:
-            os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (args + " --autoplay-policy=no-user-gesture-required").strip()
+        # autoplay with sound and the web engine's data folder: see webout.setup_webview_env
         import wx.html2
         backend = (wx.html2.WebViewBackendEdge
                    if wx.html2.WebView.IsBackendAvailable(wx.html2.WebViewBackendEdge)

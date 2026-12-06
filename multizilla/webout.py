@@ -257,6 +257,32 @@ post({t:'ready'});
 </script></body></html>"""
 
 
+def setup_webview_env(demo=False):
+    """Before the first webview: settings of the web engine (WebView2) for this process.
+
+    Every MultiZilla process gets its own data folder. Programs that share a folder share
+    one browser process: a new MultiZilla started while the previous one (or the demo) was
+    still closing attached itself to that dying browser and never got a working message
+    window. Folders of processes that are gone are removed (in use = locked = skipped)."""
+    import shutil
+    base = os.path.join(os.path.dirname(CACHEDIR), "webview-demo" if demo else "webview")
+    mine = os.path.join(base, str(os.getpid()))
+    try:
+        for name in os.listdir(base) if os.path.isdir(base) else ():
+            path = os.path.join(base, name)
+            if path != mine:
+                shutil.rmtree(path, ignore_errors=True)
+    except OSError:
+        pass
+    shutil.rmtree(os.path.join(os.path.dirname(CACHEDIR), "EBWebView"), ignore_errors=True)  # before 0.3: shared
+    os.makedirs(mine, exist_ok=True)
+    os.environ["WEBVIEW2_USER_DATA_FOLDER"] = mine
+    # read once, when the browser starts: videos in the viewer start with sound right away
+    args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
+    if "autoplay-policy" not in args:
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (args + " --autoplay-policy=no-user-gesture-required").strip()
+
+
 def _uri(path):
     return pathlib.Path(os.path.abspath(path)).as_uri()
 

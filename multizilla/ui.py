@@ -24,7 +24,7 @@ from .spelling import SpellChecker
 from .splitter import Splitter
 from .viewer import MediaPanel
 from .wizard import SettingsWizard
-from .webout import WebOutput
+from .webout import WebOutput, setup_webview_env
 from .widgets import TabBar, ChatList, Strip, PlayerStrip, Dropper, flat_button
 from .frame_backend import BackendMixin
 from .frame_notify import NotifyMixin
@@ -467,10 +467,8 @@ def main():
         pass
     args = sys.argv[1:]
     app = wx.App()
-    # The web engine's data folder (WebView2: %LOCALAPPDATA%\<app name>\EBWebView) follows the
-    # app name. Programs that share it also share one browser process: when one closes, the
-    # message window of the other dies. So always our own name, and another one for the demo.
     app.SetAppName("MultiZilla-demo" if "--demo" in args else "MultiZilla")
+    setup_webview_env(demo="--demo" in args)     # own web engine folder per process (webout.py)
     cfg = Config()
     lang = args[args.index("--lang") + 1] if "--lang" in args else cfg["language"]
     i18n.setup(lang)                    # before the first window: everything appears in that language
