@@ -381,6 +381,9 @@ class WebOutput(wx.Panel):
         self.web.Bind(wx.html2.EVT_WEBVIEW_NEWWINDOW, self.on_new_window)
         self.web.Bind(wx.html2.EVT_WEBVIEW_SCRIPT_RESULT, self.on_script_result)
         self.web.Bind(wx.html2.EVT_WEBVIEW_ERROR, lambda e: print(f"web: load error {e.GetString()} {e.GetURL()}"))
+        self.web.Bind(wx.html2.EVT_WEBVIEW_LOADED, self.on_loaded)
+        print(f"web: creating ({'Edge' if backend == wx.html2.WebViewBackendEdge else 'default'} backend, "
+              f"data {os.environ.get('WEBVIEW2_USER_DATA_FOLDER', '-')})")
         s.Add(self.web, 1, wx.EXPAND)
         self.Layout()
         self.web.LoadURL(_uri(self.shell))
@@ -422,6 +425,11 @@ class WebOutput(wx.Panel):
                 print("web: the message window keeps failing; not restarting it any more")
                 self.restarts += 1
             return
+        try:
+            state = f"url={self.web.GetCurrentURL()!r} busy={self.web.IsBusy()}"
+        except Exception as e:                   # noqa: BLE001
+            state = f"state unknown: {e}"
+        print(f"web: no answer from the page ({state})")
         self.restarts += 1
         if self.last:                            # the new page: same place as the old one
             self.last["restore_top"] = None if self.at_bottom else self.top
@@ -458,6 +466,10 @@ class WebOutput(wx.Panel):
         self.dropper = target                    # files dropped on the page: see on_navigating
 
     # ------------------------------------------------------------ from the page
+    def on_loaded(self, e):
+        if not self.ready:
+            print(f"web: page loaded, waiting for its script ({e.GetURL()})")
+
     def on_script_result(self, e):
         if e.IsError():
             print(f"web: script failed: {e.GetString()[:300]}")

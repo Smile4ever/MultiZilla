@@ -467,6 +467,7 @@ def main():
         pass
     args = sys.argv[1:]
     app = wx.App()
+    wx.Log.SetActiveTarget(wx.LogStderr())     # wx's own errors to the log file (no console with .pyw)
     app.SetAppName("MultiZilla-demo" if "--demo" in args else "MultiZilla")
     setup_webview_env(demo="--demo" in args)     # own web engine folder per process (webout.py)
     cfg = Config()
