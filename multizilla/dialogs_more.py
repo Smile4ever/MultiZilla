@@ -235,8 +235,8 @@ function setVideo(k, u) {
 
 
 class StickerPicker(wx.Dialog):
-    """Choose emoji, stickers and GIFs. Emoji go into the input field (the window stays open);
-    a sticker or GIF is sent right away."""
+    """Choose emoji, stickers and GIFs. An emoji goes into the input field and the window closes
+    (Shift+click: it stays open for more); a sticker or GIF is sent right away."""
     THUMB = 72
 
     def __init__(self, frame, start="emoji"):
@@ -306,9 +306,9 @@ class StickerPicker(wx.Dialog):
                 else:
                     b = wx.Button(self.grid, label=ch, style=wx.BU_EXACTFIT)
                 b.SetToolTip(ch)
-                b.Bind(wx.EVT_BUTTON, lambda e, c=ch: self.insert(c))
+                b.Bind(wx.EVT_BUTTON, lambda e, c=ch: self.insert(c, keep_open=wx.GetKeyState(wx.WXK_SHIFT)))
                 self.wrap.Add(b, 0, wx.ALL, 2)
-            self.status.SetLabel(_("Click to put an emoji in your message."))
+            self.status.SetLabel(_("Click to put an emoji in your message (Shift+click: choose more)."))
             self.relayout()
             return
         self.status.SetLabel(_("loading…"))
@@ -431,9 +431,11 @@ class StickerPicker(wx.Dialog):
         e.Skip()
         wx.CallAfter(self.fit_grid)               # other width: other number of rows
 
-    def insert(self, ch):
+    def insert(self, ch, keep_open=False):
         inp = self.frame.input
         inp.WriteText(ch) if hasattr(inp, "WriteText") else inp.SetValue(inp.GetValue() + ch)
+        if not keep_open:
+            self.EndModal(wx.ID_CANCEL)       # nothing to send: back to the input field
 
     def pick(self, key):
         self.choice = key
