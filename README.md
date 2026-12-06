@@ -1,15 +1,15 @@
 # MultiZilla
 
-Een Telegram-programma voor je computer, in de stijl van de klassieke chatclient ChatZilla: tabs onderaan, een zijbalk met vrienden en groepen, en een berichtenvenster met tijd en naam in kolommen.
-Werkt op Windows, macOS en Linux.
+A Telegram app for your computer in the style of the classic chat client ChatZilla: tabs at the bottom, a sidebar with friends and groups, and a message window with time and name in columns.
+Runs on Windows, macOS and Linux.
 
-![Een groepschat in MultiZilla](docs/screenshots/chat.png)
+![A group chat in MultiZilla](docs/screenshots/chat.png)
 
-Wil je aan MultiZilla zelf werken (tests, vertalingen, pakketten bouwen)? Zie [docs/development.md](docs/development.md).
+Want to work on MultiZilla itself (tests, translations, building packages)? See [docs/development.md](docs/development.md).
 
-## Installeren
+## Installing
 
-Je hebt Python 3.10 of nieuwer nodig.
+You need Python 3.10 or newer.
 
 **Windows**
 
@@ -17,7 +17,7 @@ Je hebt Python 3.10 of nieuwer nodig.
 pip install -r requirements.txt
 ```
 
-Windows 10 en 11 hebben de Edge WebView2-runtime al aan boord. MultiZilla gebruikt die voor het berichtenvenster en de viewer.
+Windows 10 and 11 already include the Edge WebView2 runtime. MultiZilla uses it for the message window and the viewer.
 
 **macOS**
 
@@ -34,224 +34,224 @@ pip install -f https://extras.wxpython.org/wxPython4/extras/linux/gtk3/ubuntu-24
 pip install -r requirements.txt
 ```
 
-Op andere distributies installeer je dezelfde bibliotheken met je pakketbeheerder. Kies de wxPython-map die bij je distributie past, of laat pip wxPython zelf bouwen (dat duurt lang).
+On other distributions, install the same libraries with your package manager. Pick the wxPython folder that matches your distribution, or let pip build wxPython itself (that takes a long time).
 
-Je kan ook `pip install .` uitvoeren in deze map. Dan komt er een commando `multizilla` bij.
+You can also run `pip install .` in this folder. That adds a `multizilla` command.
 
-## Starten
+## Starting
 
-- **Windows:** dubbelklik op `MultiZilla.pyw` om te starten zonder consolevenster.
-- `python -m multizilla` start met een console, zodat je foutmeldingen ziet (gebruik `python3` op macOS en Linux).
-- `python -m multizilla --demo` start de demo-modus met verzonnen chats, zonder account. Zo kan je alles eens proberen.
-- Foutmeldingen komen ook in een logbestand. Je opent het via *Help › Logbestand openen*.
-- De eerste keer helpt een instellingenwizard je de belangrijkste dingen te kiezen. Je opent hem later opnieuw via *MultiZilla › Instellingenwizard…*.
+- **Windows:** double-click `MultiZilla.pyw` to start without a console window.
+- `python -m multizilla` starts with a console, so you see error messages (use `python3` on macOS and Linux).
+- `python -m multizilla --demo` starts demo mode with made-up chats, without an account. A good way to try everything out.
+- Error messages also go to a log file. You open it with *Help › Open log file*.
+- The first time, a settings wizard helps you choose the most important settings. You can open it again later with *MultiZilla › Settings wizard…*.
 
-## Eerste keer inloggen
+## Logging in the first time
 
-1. Maak op <https://my.telegram.org/apps> een app aan. Platform: Desktop; naam en korte naam kies je zelf.
-2. Vul `api_id` en `api_hash` in het venster van MultiZilla in.
-3. Vul je telefoonnummer in (bv. `+32470…`), dan de code die je in de Telegram-app krijgt, en zo nodig je wachtwoord voor tweestapsverificatie.
+1. Create an app at <https://my.telegram.org/apps>. Platform: Desktop; you choose the name and short name.
+2. Enter the `api_id` and `api_hash` in MultiZilla's window.
+3. Enter your phone number (e.g. `+32470…`), then the code you get in the Telegram app, and your two-step verification password if you have one.
 
-Je kan de sleutel ook in een bestand `telegram.config` zetten, in de map met instellingen:
+You can also put the key in a file `telegram.config`, in the settings folder:
 
 ```
 api_id 1234567
 api_hash 0123456789abcdef0123456789abcdef
 ```
 
-**Deel je `api_hash` met niemand en zet hem nooit in een repository.** `.gitignore` sluit `telegram.config` al uit.
+**Never share your `api_hash` and never put it in a repository.** `.gitignore` already excludes `telegram.config`.
 
-Waar MultiZilla zijn bestanden bewaart:
+Where MultiZilla keeps its files:
 
-| Systeem | Instellingen, sessie en logbestand | Cache (afbeeldingen, bestanden) |
+| System | Settings, session and log file | Cache (images, files) |
 |---|---|---|
 | Windows | `%APPDATA%\MultiZilla` | `%LOCALAPPDATA%\MultiZilla\cache` |
 | macOS | `~/Library/Application Support/MultiZilla` | `~/Library/Caches/MultiZilla` |
 | Linux | `~/.config/MultiZilla` | `~/.cache/MultiZilla` |
 
-**Het bestand `telegram.session` geeft volledige toegang tot je account. Deel het met niemand en zet het niet in Dropbox.**
-Met *Telegram › Uitloggen…* wordt de sessie ook aan de kant van Telegram ingetrokken.
+**The file `telegram.session` gives full access to your account. Never share it and don't put it in Dropbox.**
+*Telegram › Log out…* also revokes the session on Telegram's side.
 
-## Wat het kan
+## What it does
 
-### Het venster
+### The window
 
-- **Zijbalk.**
-  - Echte vrienden staan bovenaan: mensen naar wie je de laatste 14 dagen minstens één bericht stuurde. De anderen staan eronder bij *Kennissen*. MultiZilla bepaalt dat bij het opstarten op de achtergrond en onthoudt het in `friends.json` (in de map met instellingen).
-  - Je ziet ook de profielfoto's, of zoals in Telegram initialen op een kleur.
-  - In groepen staat de ledenlijst met rol (eigenaar, beheerder, bot) en online-status ("online" = nu online of in de laatste 60 seconden).
-- **Kopbalk.** Bovenaan de chat staan:
-  - de profielfoto, de naam en het soort chat;
-  - de belangrijkste gegevens (leden, online, beheerders, link);
-  - knoppen zoals *Gedeelde media*;
-  - het vastgezette bericht (klik om erheen te springen) en de beschrijving (klik om alles te lezen).
-- **Berichtenvenster.**
-  - Een kolom voor tijd en naam, en markeringen `===`, `-->|` en `|<--` zoals in ChatZilla.
-  - Een lijn *nieuwe berichten* toont waar je gebleven was.
-- **Tabs onderaan**, met een pictogram. Ze kleuren bij activiteit en vermeldingen.
-  - Middelklik sluit een tab; wat dubbelklikken doet, kies je in *Voorkeuren*.
-  - Rechtsklik op een tab sluit ook alle tabs, de andere tabs of de tabs rechts ervan (alle tabs: Ctrl+Shift+W of `/closeall`).
-  - Rechtsklik › *Tab vastzetten* zet een tab compact vooraan, met een streepje eronder. Vastgezette tabs blijven staan als je door de andere tabs scrolt, gaan niet per ongeluk dicht en komen terug na een herstart.
-  - Half getypte berichten blijven per tab bewaard als je van tab wisselt.
-- **Invoerregel.**
-  - `/commando's` en Tab-aanvulling van namen.
-  - Enter verstuurt, Shift+Enter begint een nieuwe regel.
-  - Spelfouten krijgen een rode golflijn; rechtsklik toont suggesties.
-- **Kleurenschema's** Standaard, Donker en Licht, en een instelbare tekstgrootte.
+- **Sidebar.**
+  - Real friends are at the top: people you sent at least one message to in the last 14 days. The others are below them under *Acquaintances*. MultiZilla works this out in the background at startup and remembers it in `friends.json` (in the settings folder).
+  - You also see profile photos, or, as in Telegram, initials on a colour.
+  - In groups, the member list shows each member's role (owner, admin, bot) and online status ("online" = online now or in the last 60 seconds).
+- **Header.** At the top of the chat:
+  - the profile photo, the name and the kind of chat;
+  - the main facts (members, online, admins, link);
+  - buttons such as *Shared media*;
+  - the pinned message (click to jump to it) and the description (click to read all of it).
+- **Message window.**
+  - A column for time and name, and the markers `===`, `-->|` and `|<--` as in ChatZilla.
+  - A *new messages* line shows where you left off.
+- **Tabs at the bottom**, with an icon. They change colour on activity and mentions.
+  - Middle-click closes a tab; what a double-click does is set in *Preferences*.
+  - Right-click a tab to close all tabs, the other tabs or the tabs to the right of it (all tabs: Ctrl+Shift+W or `/closeall`).
+  - Right-click › *Pin tab* puts a tab compactly at the front, with a line under it. Pinned tabs stay in place when you scroll through the other tabs, don't close by accident and come back after a restart.
+  - Half-typed messages are kept per tab when you switch tabs.
+- **Input line.**
+  - `/commands` and Tab completion of names.
+  - Enter sends, Shift+Enter starts a new line.
+  - Spelling mistakes get a red wavy line; right-click shows suggestions.
+- **Colour schemes** Default, Dark and Light, and an adjustable text size.
 
-![Het donkere kleurenschema](docs/screenshots/dark.png)
+![The dark colour scheme](docs/screenshots/dark.png)
 
-- Uit ChatZilla, via het menu *Beeld*:
-  - *Lettertype*: Standaard, Schreef, Schreefloos of Vaste breedte;
-  - *Tijdstempel*: datum en uur, alleen het uur, of het uur met seconden;
-  - *Opeenvolgende berichten samenvouwen*: stuurt dezelfde persoon binnen 5 minuten meerdere berichten na elkaar, dan staat de naam er maar één keer (standaard aan);
-  - *Vrienden en groepen rechts*: de zijbalk rechts in plaats van links.
+- From ChatZilla, in the *View* menu:
+  - *Font*: Default, Serif, Sans serif or Fixed width;
+  - *Timestamp*: date and time, time only, or time with seconds;
+  - *Collapse consecutive messages*: when the same person sends several messages in a row within 5 minutes, the name appears only once (on by default);
+  - *Friends and groups on the right*: the sidebar on the right instead of the left.
 
-### Berichten
+### Messages
 
-Wijs een bericht aan en er verschijnt een balk met snelle reacties, *Antwoorden* en een menu met de rest.
+Point at a message and a bar appears with quick reactions, *Reply* and a menu with everything else.
 
-![De balk bij een bericht](docs/screenshots/hover.png)
+![The bar on a message](docs/screenshots/hover.png)
 
-- Antwoorden, reageren met emoji, bewerken, verwijderen, doorsturen, tekst of link kopiëren en bijlagen opslaan. Dat kan ook via een klik op het tijdstip of rechtsklik op een bericht.
-- Berichten die iemand anders verwijdert, kan je lichtgrijs laten staan met "verwijderd" erachter (Voorkeuren). Standaard verdwijnen ze, zoals in Telegram.
-- Stil versturen (`/silent tekst`, zonder melding bij de ontvanger) en later versturen (`/schedule 18:30 tekst`, ook `+30m`, `morgen 9:00` of `24/12 18:00`). `/scheduled` toont de ingeplande berichten; je kan ze nu versturen of verwijderen.
-- Peilingen.
-  - Stemmen: klik op een optie (bij meerdere antwoorden: aanvinken en dan *stemmen*). Rechtsklik › *Stem intrekken*.
-  - Een eigen peiling maak je met `/poll Vraag? | optie 1 | optie 2`. `-m` geeft meerdere antwoorden, `-o` maakt ze openbaar en een `*` voor een optie maakt er een quiz van.
-- Knoppen onder botberichten: klik erop. Een link opent pas na bevestiging.
-- Berichten vastzetten en losmaken (rechtsklik op een bericht, of `/pinmsg`).
-- Locatie versturen met `/location 51.05, 3.72` of `/location adres` (het adres gaat na bevestiging naar OpenStreetMap), en een contactkaart met `/contact naam` (uit Google Contacten of je Telegram-vrienden).
-- Leesbevestigingen (✓ en ✓✓), "… typt", ongelezen-tellers en oudere berichten laden door naar boven te scrollen.
-- Concepten: een half getypt bericht staat ook in je andere Telegram-apps, en omgekeerd.
-- Emoticons in de stijl van emesene (*Beeld › Emoticons › emesene*). Emoji en tekst-smileys zoals `:)` en `:D` worden emesene-emoticons; emoji zonder tegenhanger blijven systeem-emoji. Een bericht met alleen 1 tot 3 emoji wordt groot getoond.
+- Reply, react with emoji, edit, delete, forward, copy text or a link, and save attachments. You can also click the time or right-click a message.
+- Messages someone else deletes can stay in light grey with "deleted" after them (Preferences). By default they disappear, as in Telegram.
+- Send silently (`/silent text`, no notification for the recipient) and send later (`/schedule 18:30 text`, also `+30m`, `tomorrow 9:00` or `24/12 18:00`). `/scheduled` shows the scheduled messages; you can send them now or delete them.
+- Polls.
+  - Voting: click an option (with multiple answers: tick them, then *vote*). Right-click › *Retract vote*.
+  - Create your own poll with `/poll Question? | option 1 | option 2`. `-m` allows multiple answers, `-o` makes it public and a `*` before an option makes it a quiz.
+- Buttons under bot messages: click them. A link only opens after you confirm.
+- Pin and unpin messages (right-click a message, or `/pinmsg`).
+- Send a location with `/location 51.05, 3.72` or `/location address` (the address goes to OpenStreetMap after you confirm), and a contact card with `/contact name` (from Google Contacts or your Telegram friends).
+- Read receipts (✓ and ✓✓), "… is typing", unread counters, and loading older messages by scrolling up.
+- Drafts: a half-typed message also shows up in your other Telegram apps, and the other way round.
+- Emoticons in the style of emesene (*View › Emoticons › emesene (classic smileys)*). Emoji and text smileys such as `:)` and `:D` become emesene emoticons; emoji without a counterpart stay system emoji. A message with only 1 to 3 emoji is shown large.
 
-![Een privégesprek met een spraakbericht](docs/screenshots/private.png)
+![A private chat with a voice message](docs/screenshots/private.png)
 
-### Foto's, video's en bestanden
+### Photos, videos and files
 
-- Foto's, stickers en voorbeeldbeelden van video's, GIF's en videoberichten staan groot in het gesprek. Een fotoalbum staat netjes in rijen.
-- Klik op een foto, video of PDF om hem te openen in de viewer.
-  - Met ← en → (of ◀ ▶) blader je door alle foto's en video's van de chat. Esc sluit.
-  - Een video speelt al terwijl hij nog downloadt. Bij andere bestanden zie je hoe ver de download is, met snelheid en resterende tijd.
-  - *Extern* opent het bestand in je eigen programma, *Opslaan…* bewaart het.
+- Photos, stickers and previews of videos, GIFs and video messages are shown large in the conversation. A photo album is laid out neatly in rows.
+- Click a photo, video or PDF to open it in the viewer.
+  - Use ← and → (or ◀ ▶) to browse all photos and videos of the chat. Esc closes.
+  - A video already plays while it is still downloading. For other files you see how far the download is, with speed and time left.
+  - *External* opens the file in your own program, *Save…* saves it.
 
-![Een foto in de viewer](docs/screenshots/viewer.png)
+![A photo in the viewer](docs/screenshots/viewer.png)
 
-- *Gedeelde media* in de kopbalk toont alle foto's en video's, bestanden, links, muziek en spraakberichten van een chat. Kom je terug uit de viewer, dan sta je nog op dezelfde plek.
+- *Shared media* in the header shows all photos and videos, files, links, music and voice messages of a chat. When you come back from the viewer, you are still at the same place.
 
-![Gedeelde media van een groep](docs/screenshots/shared.png)
+![Shared media of a group](docs/screenshots/shared.png)
 
-- Spraakberichten en audio met golfvorm, rechtstreeks afspelen, en een miniplayer om te pauzeren en te spoelen.
-- Spraakberichten opnemen met *● Spraak* (Ctrl+R of `/record`): nog eens klikken verstuurt, Esc annuleert.
-- Bijlagen versturen via de knop *Bijlage…*, door bestanden te slepen, of door een afbeelding of bestanden te plakken met Ctrl+V.
-- Emoji, stickers en GIF's kiezen met de knop ☺ (Ctrl+E of `/sticker`, `/gif`). Emoji gaan in je bericht; een sticker of bewaarde GIF wordt meteen verstuurd.
+- Voice messages and audio with a waveform, played right away, and a mini player to pause and seek.
+- Record voice messages with *● Voice* (Ctrl+R or `/record`): click again to send, Esc cancels.
+- Send attachments with the *Attach…* button, by dragging files in, or by pasting an image or files with Ctrl+V.
+- Choose emoji, stickers and GIFs with the ☺ button (Ctrl+E or `/sticker`, `/gif`). An emoji goes into your message and the window closes (Shift+click to pick several); a sticker or saved GIF is sent right away.
 
-![Emoji, stickers en GIF's kiezen](docs/screenshots/picker.png)
+![Choosing emoji, stickers and GIFs](docs/screenshots/picker.png)
 
-- Voor je een ontvangen bijlage opent die een programma of script kan zijn (`.exe`, `.bat`, `.js`, `.sh`, `.app`, …), vraagt MultiZilla eerst of je dat echt wil.
+- Before you open a received attachment that may be a program or script (`.exe`, `.bat`, `.js`, `.sh`, `.app`, …), MultiZilla asks whether you really want to.
 
-### Chats vinden en ordenen
+### Finding and organising chats
 
-- Chat openen met Ctrl+O (of Ctrl+J). Gearchiveerde chats tonen pas als je het vinkje *Ook gearchiveerde chats* aanzet.
+- Open a chat with Ctrl+O (or Ctrl+J). Archived chats only show when you tick *Also archived chats*.
 
-![Een chat openen met Ctrl+O](docs/screenshots/open.png)
+![Opening a chat with Ctrl+O](docs/screenshots/open.png)
 
-- Zoeken:
-  - in al je chats tegelijk: *Bewerken › Zoeken in alle chats…* (Ctrl+Shift+F) of `/search tekst`. Klik op een treffer om erheen te gaan;
-  - in de hele geschiedenis van één chat (Ctrl+F), niet alleen in de geladen berichten. Een treffer aanklikken springt naar het bericht en laat het even oplichten.
-- Chatmappen van Telegram: kies een map boven de zoekbalk in de zijbalk.
-- Archief: rechtsklik op een chat › *Archiveren* (of `/archive`).
-  - Gearchiveerde chats zitten onderaan de lijst achter *► Gearchiveerd (n)*.
-  - Je toont ze met een klik daarop, met *Beeld › Gearchiveerde chats tonen* (Ctrl+Shift+A) of met `/archived`. Zoeken vindt ze altijd.
-  - Dit is Telegrams eigen archief, dus het geldt op al je toestellen.
-- Chats dempen: rechtsklik › *Dempen* (1 uur, 8 uur, 2 dagen of altijd), of `/mute 8u` en `/unmute`. Gedempte chats staan als *gedempt* in de lijst.
-- Forumgroepen: klik op *onderwerpen* in de kopbalk (of `/topics`); een onderwerp opent in een eigen tabblad. Onder kanaalberichten staat *💬 reacties*: klik om de reacties te lezen en zelf te reageren.
-- Een gesprek opslaan als tekstbestand (Ctrl+S of `/save`): de geladen berichten of de volledige geschiedenis, in de stijl van een ChatZilla-log.
+- Searching:
+  - in all your chats at once: *Edit › Search in all chats…* (Ctrl+Shift+F) or `/search text`. Click a result to go there;
+  - in the whole history of one chat (Ctrl+F), not just in the loaded messages. Clicking a result jumps to the message and briefly highlights it.
+- Telegram chat folders: choose a folder above the search box in the sidebar.
+- Archive: right-click a chat › *Archive* (or `/archive`).
+  - Archived chats sit at the bottom of the list behind *► Archived (n)*.
+  - You show them by clicking that, with *View › Show archived chats* (Ctrl+Shift+A) or with `/archived`. Search always finds them.
+  - This is Telegram's own archive, so it applies on all your devices.
+- Mute chats: right-click › *Mute* (1 hour, 8 hours, 2 days or forever), or `/mute 8h` and `/unmute`. Muted chats are marked *muted* in the list.
+- Forum groups: click *topics* in the header (or `/topics`); a topic opens in a tab of its own. Under channel posts there is *💬 comments*: click to read the comments and add your own.
+- Save a conversation as a text file (Ctrl+S or `/save`): the loaded messages or the whole history, in the style of a ChatZilla log.
 
-### Meldingen
+### Notifications
 
-- Meldingen bij privéberichten en vermeldingen, per chat gebundeld ("3 nieuwe berichten in …").
-- Pictogram in het systeemvak met een rood bolletje en het aantal ongelezen berichten. Gedempte en gearchiveerde chats tellen niet mee.
-  - Klik erop om MultiZilla naar voren te halen.
-  - Rechtsklik toont: volgende ongelezen chat, meldingen aan of uit, en afsluiten.
-  - In *Voorkeuren* stel je in of minimaliseren of sluiten (X) MultiZilla naar het systeemvak stuurt.
-- Trefwoorden, zoals de stalk words van ChatZilla: `/stalk woord` (of *Voorkeuren › Trefwoorden*).
-  - Een bericht met dat woord wordt gemarkeerd zoals een vermelding, de tab kleurt rood en je krijgt een melding.
-  - `/unstalk woord` haalt het weg, `/stalk` toont de lijst.
-- Melden als iemand online komt, zoals `/notify` in ChatZilla.
-  - `/notify Anna` zet het aan of uit (ook via rechtsklik op een vriend).
-  - Je krijgt een melding en een regel in de Telegram-tab. `/notify` toont de lijst.
+- Notifications for private messages and mentions, bundled per chat ("3 new messages in …").
+- An icon in the system tray with a red dot and the number of unread messages. Muted and archived chats don't count.
+  - Click it to bring MultiZilla to the front.
+  - Right-click shows: next unread chat, notifications on or off, and quit.
+  - In *Preferences* you choose whether minimising or closing (X) sends MultiZilla to the system tray.
+- Keywords, like ChatZilla's stalk words: `/stalk word` (or *Preferences › Keywords*).
+  - A message with that word is highlighted like a mention, the tab turns red and you get a notification.
+  - `/unstalk word` removes it, `/stalk` shows the list.
+- Notify when someone comes online, like `/notify` in ChatZilla.
+  - `/notify Anna` turns it on or off (also via right-click on a friend).
+  - You get a notification and a line in the Telegram tab. `/notify` shows the list.
 
-### Groepen, contacten en je account
+### Groups, contacts and your account
 
-- Groepen en kanalen aanmaken (*Telegram › Nieuwe groep…* of *Nieuw kanaal…*) en beheren: rechtsklik › *Beheer*, of IRC-commando's als `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic` en `/link`.
-- Lid worden van een kanaal of groep met `/join @naam` of een uitnodigingslink (t.me/+…); MultiZilla vraagt het eerst.
-- Contact toevoegen met een telefoonnummer: *Telegram › Contact toevoegen…* of `/add +32470… Naam`.
-- Mensen blokkeren en deblokkeren: rechtsklik op iemand › *Blokkeren…*, of `/block`, `/unblock`, `/blocked`.
-- Je profiel bewerken: *Telegram › Profiel bewerken…* (naam, gebruikersnaam, bio en profielfoto), of `/bio`, `/username`, `/photo`.
-- Privacy (wie je laatst gezien, profielfoto, telefoonnummer, … mag zien): *Telegram › Privacy…*. Uitzonderingen die je in de Telegram-app instelde, blijven staan.
-- Actieve sessies bekijken en afmelden: *Telegram › Actieve sessies* of `/sessions`.
-- Verhalen van je contacten en kanalen bekijken: *Telegram › Verhalen* of `/stories`.
-- Meerdere accounts: *Telegram › Account › Account toevoegen…*. Je wisselt via hetzelfde menu (of `/account naam`); er is telkens één account tegelijk verbonden. Elk account heeft een eigen sessiebestand (`telegram-naam.session`).
-- `/whois` toont ook de profielfoto. Commando's die MultiZilla niet kent (zoals `/mybots`) gaan in een bot- of groepschat gewoon naar Telegram. Met `//` verstuur je altijd een tekst die met `/` begint.
+- Create groups and channels (*Telegram › New group…* or *New channel…*) and manage them: right-click › *Manage*, or IRC commands such as `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic` and `/link`.
+- Join a channel or group with `/join @name` or an invite link (t.me/+…); MultiZilla asks first.
+- Add a contact by phone number: *Telegram › Add contact…* or `/add +32470… Name`.
+- Block and unblock people: right-click someone › *Block…*, or `/block`, `/unblock`, `/blocked`.
+- Edit your profile: *Telegram › Edit profile…* (name, username, bio and profile photo), or `/bio`, `/username`, `/photo`.
+- Privacy (who may see your last seen time, profile photo, phone number, …): *Telegram › Privacy…*. Exceptions you set in the Telegram app stay as they are.
+- View and end active sessions: *Telegram › Active sessions* or `/sessions`.
+- View stories from your contacts and channels: *Telegram › Stories* or `/stories`.
+- Several accounts: *Telegram › Account › Add account…*. You switch in the same menu (or with `/account name`); one account is connected at a time. Each account has its own session file (`telegram-name.session`).
+- `/whois` also shows the profile photo. Commands MultiZilla doesn't know (such as `/mybots`) simply go to Telegram in a bot or group chat. With `//` you always send a text that starts with `/`.
 
-Typ `/help` in de app voor alle commando's en sneltoetsen.
+Type `/help` in the app for all commands and keyboard shortcuts.
 
-## Voorkeuren en taal
+## Preferences and language
 
-Alles instellen doe je in *MultiZilla › Voorkeuren…*:
+You set everything in *MultiZilla › Preferences…*:
 
-![Voorkeuren](docs/screenshots/prefs.png)
+![Preferences](docs/screenshots/prefs.png)
 
-De interface is standaard in het Engels. Er is ook een Nederlandse vertaling.
-Je kiest de taal in de voorkeuren of in de instellingenwizard. Met *Automatisch* volgt MultiZilla de taal van het systeem; zonder vertaling voor die taal blijft het Engels.
-Op Windows krijgen ook de standaardvensters (Ja/Nee, bestand openen en opslaan) de taal van MultiZilla, als Windows die taal kent.
-Na een taalwissel vraagt MultiZilla om opnieuw te starten. Eenmalig een andere taal: `python -m multizilla --lang nl`.
+The interface is in English by default. There is also a Dutch translation.
+You choose the language in the preferences or in the settings wizard. With *Automatic*, MultiZilla follows the system language; without a translation for that language it stays English.
+On Windows, the standard dialogs (Yes/No, open and save file) also use MultiZilla's language, if Windows has that language.
+After changing the language, MultiZilla asks you to restart. For a different language just once: `python -m multizilla --lang nl`.
 
-Wil je MultiZilla vertalen? Zie *Vertalingen* in [docs/development.md](docs/development.md#vertalingen).
+Want to translate MultiZilla? See *Translations* in [docs/development.md](docs/development.md#translations).
 
-## Spellingscontrole
+## Spell checking
 
-MultiZilla gebruikt de spellingscontrole van Windows, volledig lokaal: er gaat niets naar het internet.
-- In *Voorkeuren* kies je de talen. Standaard is dat de taal van Windows.
-- Per bericht neemt MultiZilla automatisch de taal met de minste fouten.
-- De lijst toont alleen talen waarvoor Windows een woordenboek heeft.
-- Een taal toevoegen doe je in *Instellingen › Tijd en taal › Taal en regio*: voeg de taal toe met het onderdeel voor spellingscontrole.
+MultiZilla uses the Windows spell checker, entirely locally: nothing goes to the internet.
+- In *Preferences* you choose the languages. By default that is the Windows language.
+- For each message, MultiZilla automatically takes the language with the fewest mistakes.
+- The list only shows languages for which Windows has a dictionary.
+- To add a language, go to *Settings › Time & language › Language & region* and add the language with the spell checking feature.
 
-Op macOS en Linux doet het invoerveld zelf de spellingscontrole, met de talen van het systeem (op Linux via GTK en de woordenboeken van hunspell/enchant). Een taalkeuze per bericht is daar niet mogelijk.
+On macOS and Linux the input field does the spell checking itself, with the system's languages (on Linux via GTK and the hunspell/enchant dictionaries). Choosing a language per message isn't possible there.
 
-## Google Contacten en vriendenkaart
+## Google Contacts and the friends map
 
-1. Ga naar <https://contacts.google.com>, kies *Exporteren* en dan *Google CSV* of *vCard*.
-2. Kies in MultiZilla *Contacten › Google Contacten importeren…* en open het bestand.
+1. Go to <https://contacts.google.com>, choose *Export* and then *Google CSV* or *vCard*.
+2. In MultiZilla, choose *Contacts › Import Google Contacts…* and open the file.
 
-MultiZilla koppelt contacten aan je Telegram-vrienden. Dat gebeurt op telefoonnummer, of anders op naam als die naam maar één keer voorkomt.
-Bij een gekoppelde vriend toont de kopbalk het adres, de verjaardag, het werk en het e-mailadres. Klik op het adres om het op de kaart te zien.
+MultiZilla links contacts to your Telegram friends. It matches on phone number, or otherwise on name if that name occurs only once.
+For a linked friend, the header shows the address, birthday, work and email address. Click the address to see it on the map.
 
-*Contacten › Vriendenkaart* (Ctrl+Shift+K) toont alle contacten met een adres op een OpenStreetMap-kaart:
+*Contacts › Friends map* (Ctrl+Shift+K) shows all contacts with an address on an OpenStreetMap map:
 
-- blauw: Telegram-vrienden;
-- grijs: andere contacten.
+- blue: Telegram friends;
+- grey: other contacts.
 
-Klik op een punt voor de gegevens en de link *Chat openen*.
+Click a dot for the details and the *Open chat* link.
 
-![De vriendenkaart](docs/screenshots/map.png)
+![The friends map](docs/screenshots/map.png)
 
-Om adressen op de kaart te zetten, stuurt MultiZilla ze één keer naar Nominatim van OpenStreetMap, met hoogstens één adres per seconde. Het resultaat wordt bewaard in `geocache.json`.
-De contacten zelf staan in `contacts.json`. Beide bestanden staan in de map met instellingen, dus niet in Dropbox.
-Opnieuw importeren werkt de contacten bij. *Geïmporteerde contacten wissen…* verwijdert ze weer.
+To put addresses on the map, MultiZilla sends them once to OpenStreetMap's Nominatim, at most one address per second. The result is kept in `geocache.json`.
+The contacts themselves are in `contacts.json`. Both files are in the settings folder, so not in Dropbox.
+Importing again updates the contacts. *Remove imported contacts…* removes them again.
 
-## Bekende beperkingen
+## Known limitations
 
-- Samengestelde emoji (gezinnen, huidskleuren, vlaggen) tonen alleen het eerste teken.
-- Video's, GIF's en geanimeerde stickers spelen niet in het gesprek zelf: je ziet een stilstaand beeld met ▶, en een klik opent ze in de viewer.
-- Nog niet ingebouwd: geheime chats en bellen (ook videobellen en groepsgesprekken).
-- Meerdere accounts zijn er één tegelijk: wisselen verbreekt de verbinding met het vorige account.
-- Chatmappen kan je kiezen, maar niet aanmaken of wijzigen; dat doe je in de Telegram-app.
-- macOS en Linux zijn alleen automatisch getest, nog niet met de hand.
+- Composite emoji (families, skin tones, flags) only show the first character.
+- Videos, GIFs and animated stickers don't play in the conversation itself: you see a still image with ▶, and a click opens them in the viewer.
+- Not built in yet: secret chats and calls (including video calls and group calls).
+- Several accounts work one at a time: switching disconnects the previous account.
+- You can choose chat folders but not create or change them; do that in the Telegram app.
+- macOS and Linux have only been tested automatically, not by hand yet.
 
-## Licentie
+## Licence
 
-MultiZilla valt onder de GNU GPL v3 of later (zie `COPYING`). De emoticons in `multizilla/themes/emesene` komen uit [emesene](https://github.com/emesene/emesene) en vallen onder dezelfde licentie.
-Leaflet (`multizilla/web/leaflet`) valt onder de BSD-2-licentie (zie het `LICENSE`-bestand in die map). De kaartgegevens zijn © OpenStreetMap-bijdragers.
+MultiZilla is licensed under the GNU GPL v3 or later (see `COPYING`). The emoticons in `multizilla/themes/emesene` come from [emesene](https://github.com/emesene/emesene) and are under the same licence.
+Leaflet (`multizilla/web/leaflet`) is under the BSD-2 licence (see the `LICENSE` file in that folder). Map data © OpenStreetMap contributors.

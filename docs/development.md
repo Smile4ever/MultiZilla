@@ -1,102 +1,105 @@
-# MultiZilla ontwikkelen
+# Developing MultiZilla
 
-Voor wie aan MultiZilla zelf werkt: tests, vertalingen, screenshots, pakketten bouwen en de opbouw van de code.
-Installeren en gebruiken staat in de [README](../README.md).
+For people working on MultiZilla itself: tests, translations, screenshots, building packages and the layout of the code.
+Installing and using it is covered in the [README](../README.md).
 
-## Starten vanuit de broncode
+## Running from source
 
 ```
 pip install -r requirements.txt
-python -m multizilla              # met console: je ziet de foutmeldingen
-python -m multizilla --demo       # verzonnen chats, zonder account of verbinding
-python -m multizilla --lang en    # eenmalig een andere taal
+python -m multizilla              # with a console: you see the error messages
+python -m multizilla --demo       # made-up chats, no account or connection
+python -m multizilla --lang en    # a different language just this once
 ```
 
-De demo gebruikt eigen mappen (de app heet dan `MultiZilla-demo`) en bewaart geen instellingen. Ze raakt je echte account en instellingen dus niet.
+The demo uses its own folders (the app is then called `MultiZilla-demo`) and saves no settings, so it doesn't touch your real account or settings.
 
-Op Windows heeft het berichtenvenster de Edge WebView2-runtime nodig. Die zit standaard in Windows 10 en 11. Start je Python via het startprogramma van de Python Install Manager (`bin\python.exe`), dan zoekt `webout.setup_webview_env()` zelf `WebView2Loader.dll` op.
+On Windows the message window needs the Edge WebView2 runtime, which comes with Windows 10 and 11. If you start Python via the Python Install Manager's launcher (`bin\python.exe`), `webout.setup_webview_env()` finds `WebView2Loader.dll` itself.
 
 ## Tests
 
 ```
 python -m unittest discover -s tests -t . -v
-python tools/translations.py check     # vertalingen actueel (gebeurt ook in CI)
+python tools/translations.py check     # translations up to date (also runs in CI)
 ```
 
-De tests in `tests/` testen de delen zonder venster: commando's ontleden, exporteren, mediagroottes, de videostream, enzovoort.
+The tests in `tests/` cover the parts without a window: parsing commands, exporting, media sizes, the video stream, and so on.
 
-## Vertalingen
+## Translations
 
-De vertalingen werken met GNU gettext. Ze staan in `multizilla/locale/<taal>/LC_MESSAGES/multizilla.po` en zijn te bewerken met elk PO-programma (Poedit, Weblate, Lokalize) of een teksteditor.
+Translations use GNU gettext. They live in `multizilla/locale/<language>/LC_MESSAGES/multizilla.po` and can be edited with any PO editor (Poedit, Weblate, Lokalize) or a text editor.
 
 ```
-python tools/translations.py extract    # teksten uit de code -> multizilla/locale/multizilla.pot
-python tools/translations.py update     # nieuwe teksten in elke .po zetten
-python tools/translations.py compile    # .po -> .mo (wat het programma leest)
-python tools/translations.py new de     # een nieuwe vertaling beginnen (hier: Duits)
+python tools/translations.py extract    # texts from the code -> multizilla/locale/multizilla.pot
+python tools/translations.py update     # put new texts into every .po
+python tools/translations.py compile    # .po -> .mo (what the program reads)
+python tools/translations.py new de     # start a new translation (here: German)
 ```
 
-Bij een nieuwe taal komt er ook een regel in `LANGUAGES` in `multizilla/i18n.py`. Is de taal niet bekend in `_REGION` in hetzelfde bestand, voeg ze daar dan ook toe: zo krijgen de standaardvensters van Windows dezelfde taal.
+A new language also needs a line in `LANGUAGES` in `multizilla/i18n.py`. If the language isn't in `_REGION` in the same file, add it there too: that way the standard Windows dialogs get the same language.
 
-In de code is elke zichtbare tekst Engels en staat ze in `_("...")`, of in `ngettext(...)` als er een aantal in zit. De regels staan bovenaan `i18n.py`. Commit ook het gecompileerde `.mo`-bestand.
+In the code, every visible text is English and wrapped in `_("...")`, or in `ngettext(...)` if it contains a count. The rules are at the top of `i18n.py`. Commit the compiled `.mo` file as well.
 
 ## Screenshots
 
-De afbeeldingen in `docs/screenshots/` komen uit de demo, dus met verzonnen chats:
+The pictures in `docs/screenshots/` come from demo mode, so they show made-up chats:
 
 ```
-python tools/screenshots.py                 # alle scènes, Engelse interface
-python tools/screenshots.py chat viewer     # alleen deze scènes
-python tools/screenshots.py --lang nl       # Nederlandse interface
+python tools/screenshots.py                 # all scenes, English interface
+python tools/screenshots.py chat viewer     # only these scenes
+python tools/screenshots.py --lang nl       # Dutch interface
 ```
 
-Elke scène draait in een eigen MultiZilla-proces. De vensters verschijnen even op het scherm. Laat de muis met rust tijdens de scène `hover`: die beweegt de muis zelf. Voor `map` is internet nodig voor de kaarttegels.
-Ook de standaardvensters van Windows (Ja/Nee, bestand openen) volgen de gekozen taal; zie `i18n._system_dialogs`.
-Nieuwe scènes voeg je toe in `SCENES` in `tools/screenshots.py`. Een dialoogvenster staat in `DIALOGS`; daarvan wordt alleen het venster zelf vastgelegd.
+Each scene runs in its own MultiZilla process, and the windows briefly appear on screen.
+- Leave the mouse alone during the `hover` scene: it moves the mouse itself.
+- The `map` scene needs internet for the map tiles.
+- The standard Windows dialogs (Yes/No, open file) follow the chosen language as well; see `i18n._system_dialogs`.
 
-## Een los programma bouwen
+Add new scenes to `SCENES` in `tools/screenshots.py`. A dialog goes in `DIALOGS`; for those, only the dialog itself is captured.
 
-Bouw met PyInstaller (resultaat in de map `dist/`), op het systeem waarvoor je bouwt:
+## Building a standalone program
+
+Build with PyInstaller (result in the `dist/` folder), on the system you are building for:
 
 ```
 pip install pyinstaller
 pyinstaller --noconfirm packaging/multizilla.spec
 ```
 
-Op macOS geeft dat `MultiZilla.app`. Op Linux kan je `packaging/multizilla.desktop` in `~/.local/share/applications` zetten voor een menu-item.
-Het pakket bevat geen sleutels of sessies: die staan altijd in de map met instellingen van de gebruiker.
+On macOS that gives `MultiZilla.app`. On Linux you can put `packaging/multizilla.desktop` in `~/.local/share/applications` for a menu entry.
+The package contains no keys or sessions: those always live in the user's settings folder.
 
-### Installatiepakketten
+### Installers
 
-**Windows (NSIS).** Installeer [NSIS](https://nsis.sourceforge.io) en voer na PyInstaller uit:
+**Windows (NSIS).** Install [NSIS](https://nsis.sourceforge.io) and run this after PyInstaller:
 
 ```
 makensis /DVERSION=0.3 packaging\windows\multizilla.nsi
 ```
 
-Dat geeft `dist\MultiZilla-0.3-setup.exe`.
-- Het installeert per gebruiker, zonder beheerdersrechten, in `%LOCALAPPDATA%\Programs\MultiZilla`.
-- Er komt een snelkoppeling in het Startmenu en een vermelding bij *Apps* om te verwijderen.
-- Bij het verwijderen kan je kiezen of je instellingen en aanmelding ook weg moeten.
+That gives `dist\MultiZilla-0.3-setup.exe`.
+- It installs per user, without admin rights, in `%LOCALAPPDATA%\Programs\MultiZilla`.
+- It adds a Start menu shortcut and an entry under *Apps* for uninstalling.
+- When uninstalling, you can choose whether your settings and login should go too.
 
-Zonder codesigning-certificaat toont Windows SmartScreen de eerste keer "Onbekende uitgever" (*Meer info › Toch uitvoeren*).
+Without a code signing certificate, Windows SmartScreen shows "Unknown publisher" the first time (*More info › Run anyway*).
 
-**macOS (DMG).** Op een Mac, na PyInstaller:
+**macOS (DMG).** On a Mac, after PyInstaller:
 
 ```
 sh packaging/macos/make_dmg.sh
 ```
 
-Dat geeft `dist/MultiZilla-0.3-macOS.dmg`. Zonder ondertekening blokkeert macOS de app de eerste keer. De gebruiker opent ze dan via *Systeeminstellingen › Privacy en beveiliging › Toch openen*.
+That gives `dist/MultiZilla-0.3-macOS.dmg`. Without signing, macOS blocks the app the first time. The user then opens it via *System Settings › Privacy & Security › Open Anyway*.
 
-Ondertekenen kan alleen met een Apple Developer-account (99 dollar per jaar):
-1. Maak een "Developer ID Application"-certificaat.
-2. Maak een profiel met `xcrun notarytool store-credentials`.
-3. Zet `MACOS_SIGN_IDENTITY` en `MACOS_NOTARY_PROFILE`. Het script ondertekent en notariseert dan zelf.
+Signing needs an Apple Developer account (99 dollars a year):
+1. Create a "Developer ID Application" certificate.
+2. Create a profile with `xcrun notarytool store-credentials`.
+3. Set `MACOS_SIGN_IDENTITY` and `MACOS_NOTARY_PROFILE`. The script then signs and notarises by itself.
 
-Een pakket werkt alleen op het type Mac waarop het gebouwd is (Apple Silicon of Intel).
+A package only works on the kind of Mac it was built on (Apple Silicon or Intel).
 
-**Linux (Flatpak).** Met `flatpak-builder`:
+**Linux (Flatpak).** With `flatpak-builder`:
 
 ```
 flatpak install flathub org.gnome.Platform//50 org.gnome.Sdk//50
@@ -104,59 +107,59 @@ flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/o
 flatpak run org.itsafeature.MultiZilla
 ```
 
-De eerste keer duurt dat lang, omdat wxPython gecompileerd wordt.
-In de Flatpak staan de instellingen in `~/.var/app/org.itsafeature.MultiZilla/config/MultiZilla`. MultiZilla mag er alleen in de mappen Downloads, Documenten, Afbeeldingen, Video's en Muziek.
+The first time takes long, because wxPython is compiled.
+In the Flatpak, settings live in `~/.var/app/org.itsafeature.MultiZilla/config/MultiZilla`. MultiZilla may only use the Downloads, Documents, Pictures, Videos and Music folders.
 
-Voor Flathub zelf moet het manifest nog aangepast worden. Daar mag het bouwen geen internet gebruiken, dus alle Python-pakketten moeten als bron in het manifest staan (met `flatpak-pip-generator`).
+For Flathub itself the manifest still needs changes. Builds there may not use the network, so all Python packages must be listed as sources in the manifest (with `flatpak-pip-generator`).
 
 ### CI
 
-`.github/workflows/ci.yml` draait bij elke push naar GitHub de tests en bouwt:
-- de setup.exe;
-- de .dmg;
-- een .tar.gz voor Linux;
-- de .flatpak.
+On every push to GitHub, `.github/workflows/ci.yml` runs the tests and builds:
+- the setup.exe;
+- the .dmg;
+- a .tar.gz for Linux;
+- the .flatpak.
 
-Je vindt ze bij de run onder *Artifacts*.
+You find them with the run under *Artifacts*.
 
-## Opbouw
+## Code layout
 
-| Bestand | Inhoud |
+| File | Contents |
 |---|---|
-| `multizilla/ui.py` | hoofdvenster: opbouw, menu's, voorkeuren, afsluiten, `main()` |
-| `multizilla/frame_*.py` | de rest van het hoofdvenster, per onderwerp: `backend` (gebeurtenissen), `tabs`, `look` (schema's, tekenen), `sidebar`, `input`, `messages`, `media`, `search` (zoeken, opslaan), `notify` (meldingen, systeemvak), `contacts` (kaart), `commands` |
-| `multizilla/webout.py` | het berichtenvenster en de kopbalk: één webpagina in een WebView (Edge WebView2 op Windows), met de zweefbalk; zet ook de web-engine klaar (`setup_webview_env`) |
-| `multizilla/render.py` | HTML voor berichtenvenster, kopbalk en gedeelde media; kleurenschema's |
-| `multizilla/viewer.py` | viewer voor foto's, video's en PDF's, met voortgang tijdens het downloaden |
-| `multizilla/streamer.py` | lokale HTTP-server die een video al laat spelen terwijl hij nog downloadt |
-| `multizilla/mapview.py` | vriendenkaart (Leaflet en OpenStreetMap in een WebView) |
-| `multizilla/widgets.py` | tabbalk, chatlijsten en andere delen van het hoofdvenster |
-| `multizilla/splitter.py`, `tray.py` | scheidingsbalk tussen de panelen, pictogram in het systeemvak |
-| `multizilla/backend_tg.py` | Telegram via Telethon, in een eigen asyncio-thread |
-| `multizilla/backend_tg_more.py` | extra Telegram-functies: dempen, peilingen, groepen, privacy, stickers, draden, verhalen |
-| `multizilla/frame_more.py`, `frame_groups.py`, `frame_extras.py` | de interface daarvan (commando's, menu's, draad-tabbladen, opnemen, chatmappen, accounts) |
-| `multizilla/frame_watch.py` | trefwoorden (`/stalk`) en melden als iemand online komt (`/notify`) |
-| `multizilla/cmdparse.py` | argumenten van commando's ontleden (tijdstippen, peilingen, coördinaten) |
-| `multizilla/backend_demo.py` | offline demo met dezelfde interface als `backend_tg` |
-| `multizilla/mediautil.py` | miniaturen, mediagroottes, golfvormen, emoji, audiospeler |
-| `multizilla/avatars.py` | ronde profielfoto's en initialen (zijbalk, kop, meldingen) |
-| `multizilla/model.py`, `config.py`, `dialogs.py`, `dialogs_more.py` | datamodel, instellingen, dialoogvensters |
-| `multizilla/wizard.py` | instellingenwizard |
-| `multizilla/export.py` | gesprek als tekstbestand |
-| `multizilla/osutil.py` | verschillen tussen Windows, macOS en Linux (mappen, lettertypen, bestanden openen) |
-| `multizilla/inputctrl.py`, `spellcheck.py` | invoerveld en spellingscontrole voor Windows |
-| `multizilla/inputctrl_portable.py`, `spelling.py` | invoerveld voor macOS en Linux, spellingscontrole per systeem |
-| `multizilla/applog.py` | logbestand en foutafhandeling |
-| `multizilla/i18n.py`, `multizilla/locale/` | taalkeuze en vertalingen (gettext) |
-| `tools/translations.py` | vertalingen bijwerken en compileren |
-| `tools/screenshots.py` | screenshots voor de documentatie |
+| `multizilla/ui.py` | main window: construction, menus, preferences, quitting, `main()` |
+| `multizilla/frame_*.py` | the rest of the main window, by topic: `backend` (events), `tabs`, `look` (schemes, drawing), `sidebar`, `input`, `messages`, `media`, `search` (searching, saving), `notify` (notifications, system tray), `contacts` (map), `commands` |
+| `multizilla/webout.py` | the message window and the header: one web page in a WebView (Edge WebView2 on Windows), with the hover bar; also prepares the web engine (`setup_webview_env`) |
+| `multizilla/render.py` | HTML for the message window, the header and shared media; colour schemes |
+| `multizilla/viewer.py` | viewer for photos, videos and PDFs, with progress while downloading |
+| `multizilla/streamer.py` | local HTTP server that lets a video play while it is still downloading |
+| `multizilla/mapview.py` | friends map (Leaflet and OpenStreetMap in a WebView) |
+| `multizilla/widgets.py` | tab bar, chat lists and other parts of the main window |
+| `multizilla/splitter.py`, `tray.py` | the divider between the panels, the system tray icon |
+| `multizilla/backend_tg.py` | Telegram via Telethon, in its own asyncio thread |
+| `multizilla/backend_tg_more.py` | more Telegram features: muting, polls, groups, privacy, stickers, threads, stories |
+| `multizilla/frame_more.py`, `frame_groups.py`, `frame_extras.py` | their interface (commands, menus, thread tabs, recording, chat folders, accounts) |
+| `multizilla/frame_watch.py` | keywords (`/stalk`) and notifying when someone comes online (`/notify`) |
+| `multizilla/cmdparse.py` | parsing command arguments (times, polls, coordinates) |
+| `multizilla/backend_demo.py` | offline demo with the same interface as `backend_tg` |
+| `multizilla/mediautil.py` | thumbnails, media sizes, waveforms, emoji, audio player |
+| `multizilla/avatars.py` | round profile photos and initials (sidebar, header, notifications) |
+| `multizilla/model.py`, `config.py`, `dialogs.py`, `dialogs_more.py` | data model, settings, dialogs |
+| `multizilla/wizard.py` | setup wizard |
+| `multizilla/export.py` | conversation as a text file |
+| `multizilla/osutil.py` | differences between Windows, macOS and Linux (folders, fonts, opening files) |
+| `multizilla/inputctrl.py`, `spellcheck.py` | input field and spell checking for Windows |
+| `multizilla/inputctrl_portable.py`, `spelling.py` | input field for macOS and Linux, spell checking per system |
+| `multizilla/applog.py` | log file and error handling |
+| `multizilla/i18n.py`, `multizilla/locale/` | language choice and translations (gettext) |
+| `tools/translations.py` | updating and compiling translations |
+| `tools/screenshots.py` | screenshots for the documentation |
 | `tests/` | tests |
-| `packaging/` | PyInstaller-recept, Linux-menu-item, macOS-icoon; `windows/` (NSIS), `macos/` (DMG, ondertekening), `flatpak/` |
+| `packaging/` | PyInstaller recipe, Linux menu entry, macOS icon; `windows/` (NSIS), `macos/` (DMG, signing), `flatpak/` |
 
-Een paar dingen die je niet meteen uit de code haalt:
+A few things you won't immediately see from the code:
 
-- **Berichtenvenster.** De pagina is een vaste HTML/JS-schil. Python geeft nieuwe inhoud door met `setContent(...)` en de pagina stuurt gebeurtenissen terug via `window.mz.postMessage`.
-  Een waakhond maakt de WebView opnieuw aan als de pagina niet meer antwoordt, en zet je dan terug op dezelfde plaats.
-- **Web-engine.** Elk proces krijgt een eigen gegevensmap voor de web-engine (`%LOCALAPPDATA%\MultiZilla\webview\<pid>`). Zo zitten twee MultiZilla's, of de demo en een test, elkaar niet in de weg.
-- **Afbeeldingen.** Ze worden op schermpixels gemaakt en in CSS-pixels getoond, zodat ze scherp zijn op schermen met hoge DPI.
-- **Backend en interface.** De backend draait in een eigen thread. Naar de interface gaat alles via `wx.CallAfter` (`_ui(...)` in `backend_tg.py`).
+- **Message window.** The page is a fixed HTML/JS shell. Python passes new content with `setContent(...)`, and the page sends events back via `window.mz.postMessage`.
+  A watchdog recreates the WebView if the page stops responding, and puts you back at the same place.
+- **Web engine.** Each process gets its own data folder for the web engine (`%LOCALAPPDATA%\MultiZilla\webview\<pid>`). That way two MultiZillas, or the demo and a test, don't get in each other's way.
+- **Images.** They are made at screen pixels and shown at CSS pixels, so they stay sharp on high-DPI screens.
+- **Backend and interface.** The backend runs in its own thread. Everything going to the interface goes through `wx.CallAfter` (`_ui(...)` in `backend_tg.py`).
