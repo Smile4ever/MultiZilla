@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multizilla"
+version = "0.3"
+description = "Telegram client in the style of ChatZilla (wxPython + Telethon)"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["COPYING"]
+authors = [{ name = "Geoffrey De Belie" }]
+requires-python = ">=3.10"
+dependencies = [
+    "wxPython>=4.2",
+    "telethon>=1.36",
+    "Pillow>=10",
+    "soundfile>=0.12",
+    "sounddevice>=0.4",
+    "numpy",
+    "cryptg>=0.4",
+]
+classifiers = [
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: Dutch",
+    "Natural Language :: English",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications :: Chat",
+]
+
+[project.urls]
+Homepage = "https://itsafeature.org"
+
+[project.gui-scripts]
+multizilla = "multizilla.ui:main"
+
+[tool.setuptools]
+packages = ["multizilla"]
+
+[tool.setuptools.package-data]
+multizilla = ["*.png", "*.ico", "themes/emesene/*", "web/leaflet/*", "locale/*/LC_MESSAGES/*.mo"]

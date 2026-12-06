@@ -1,0 +1,97 @@
+# Tests and packages for Windows, macOS and Linux, on every push and pull request.
+# The built packages are then attached to the run under "Artifacts".
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-0 libwebkit2gtk-4.1-0 libsdl2-2.0-0 libnotify4 \
+            libportaudio2 libsndfile1 xvfb fonts-noto-color-emoji
+
+      - name: Python packages
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            # ready-made wxPython for Ubuntu (otherwise it becomes a long compile)
+            pip install -f https://extras.wxpython.org/wxPython4/extras/linux/gtk3/ubuntu-24.04 wxPython
+          fi
+          pip install -r requirements.txt pyinstaller
+
+      - name: Tests
+        shell: bash
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Translations up to date (.pot, .po and .mo)
+        shell: bash
+        run: python tools/translations.py check
+
+      - name: Load all modules
+        shell: bash
+        run: |
+          CMD='import multizilla.ui, multizilla.wizard, multizilla.dialogs, multizilla.spelling; print("ok")'
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -c "$CMD"; else python -c "$CMD"; fi
+
+      - name: Build package
+        shell: bash
+        run: pyinstaller --noconfirm packaging/multizilla.spec
+
+      - name: Installer (Windows, NSIS)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          command -v makensis || choco install nsis -y --no-progress
+          export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          makensis -DVERSION="$VERSION" packaging/windows/multizilla.nsi
+
+      - name: Disk image (macOS, DMG)
+        if: runner.os == 'macOS'
+        run: sh packaging/macos/make_dmg.sh
+
+      - name: Archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          tar -C dist -czf "dist/MultiZilla-$VERSION-linux-x86_64.tar.gz" MultiZilla
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MultiZilla-${{ runner.os }}
+          path: |
+            dist/*-setup.exe
+            dist/*.dmg
+            dist/*.tar.gz
+
+  flatpak:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        with:
+          bundle: MultiZilla.flatpak
+          manifest-path: packaging/flatpak/org.itsafeature.MultiZilla.yml
+          cache-key: flatpak-builder-${{ hashFiles('packaging/flatpak/*.yml') }}
