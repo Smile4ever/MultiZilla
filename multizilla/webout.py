@@ -453,12 +453,14 @@ class WebOutput(wx.Panel):
         except AttributeError:                   # older wxPython
             self.web.RunScript(js)
 
-    def set_content(self, page, mode="keep", anchor=None, nicktips=None):
+    def set_content(self, page, mode="keep", anchor=None, nicktips=None, restore_top=None):
         """mode: bottom (go to the end and stay there), anchor (that <a name> at the top)
-        or keep (same scroll position)."""
+        or keep (same scroll position, or restore_top if given)."""
         self.seq += 1
         data = dict(html=page, mode=mode, anchor=anchor, vars=self.css_vars, nicktips=nicktips or {},
                     seq=self.seq)
+        if restore_top is not None:
+            data["restore_top"] = restore_top
         self.last = dict(data, mode="bottom" if self.at_bottom else "keep")
         if not self.ready:
             self.queued = data

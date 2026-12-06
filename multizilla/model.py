@@ -140,6 +140,7 @@ class View:
         self.typing = {}            # name -> time
         self.early = []             # messages that came in while the chat was loading
         self.media_src = None       # media tab: (source View, Msg)
+        self.saved_top = None       # shared-media tab: scroll position when you left it
         self.map_tab = False        # tab with the friends map
         self.pinned_tab = False     # pinned: at the front, compact, can't be closed by accident
         self.shared_chat = None     # "shared media" tab: ChatInfo

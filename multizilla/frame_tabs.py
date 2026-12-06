@@ -77,6 +77,9 @@ class TabsMixin:
             self.sync_draft(owner)
         if self.active != i:
             self.cancel_context()
+            old = self.views[self.active] if 0 <= self.active < len(self.views) else None
+            if old is not None and old.shared_chat and self.inner.a is self.right:
+                old.saved_top = self.output.top      # coming back: same place in the grid
         self.active = i
         self.tabbar.ensure_visible(i)
         v = self.view

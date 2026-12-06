@@ -185,6 +185,8 @@ class LookMixin:
         if not self:
             return
         v, ow = self.view, self.output
+        if v.media_src or v.map_tab:               # the message window is hidden: leave its page
+            return                                 # alone (back in the tab = same place)
         if self.force_bottom:
             v.stick_bottom = True
         if self.scroll_anchor:
@@ -210,7 +212,8 @@ class LookMixin:
                 t = self.nick_target(href)
                 if t is not None:
                     tips[href] = _("Click for a private conversation with {name}").format(name=t.nick)
-        ow.set_content(page, mode, self.scroll_anchor, tips)
+        restore, v.saved_top = v.saved_top, None   # back in a shared-media tab: where you were
+        ow.set_content(page, mode, self.scroll_anchor, tips, restore if mode == "keep" else None)
         self.scroll_anchor = None
         if self.hover.target and self.hover.target[0] is not v:
             self.hover.hide()
