@@ -4,6 +4,7 @@ WebKitGTK on Linux) with the HTML from render.py.
 The page is a fixed shell (SHELL) that is loaded once; every render replaces its
 content via JavaScript. Everything the user does in the page (links, the reaction bar,
 right-click, clicking a name, scrolling, keys) comes back as a JSON message."""
+import hashlib
 import html
 import json
 import os
@@ -134,6 +135,14 @@ function markRows() {
   }
 }
 function setContent(o) {
+  try { fill(o); }
+  catch (e) {                                // never an empty window: show the HTML as it is
+    post({t:'jserr', msg:'setContent: ' + e, stack:String(e.stack || '')});
+    try { C.innerHTML = o.html; markRows(); toBottom(); } catch (e2) {}
+    post({t:'shown', seq:o.seq || 0});
+  }
+}
+function fill(o) {
   const doc = new DOMParser().parseFromString(o.html, 'text/html');
   const b = doc.body, st = document.documentElement.style;
   for (const [attr, v] of [['bgcolor', '--bg'], ['text', '--fg'], ['link', '--link']])
@@ -152,9 +161,10 @@ function setContent(o) {
     const el = a ? (a.closest('tr') || a) : null;
     if (el) { el.scrollIntoView({block:'start'}); }
     stick = atBottom();
-  } else { SE().scrollTop = top; stick = atBottom(); }
+  } else { SE().scrollTop = (o.restore_top != null ? o.restore_top : top); stick = atBottom(); }
   if (barHref) { if (!findRow(barHref)) hideBar(); else placeBar(); }
   lastReport = ''; report();
+  post({t:'shown', seq:o.seq || 0});
 }
 function findRow(href) {
   for (const tr of C.querySelectorAll('tr')) if (tr.dataset.m === href) return tr;
@@ -241,6 +251,8 @@ document.addEventListener('keydown', e => {
 function scrollPages(n) { SE().scrollBy(0, n * SE().clientHeight * 0.9); }
 function selectAll() { const r = document.createRange(); r.selectNodeContents(C);
                        const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+window.addEventListener('error', e => post({t:'jserr', msg:String(e.message), line:e.lineno}));
+window.addEventListener('unhandledrejection', e => post({t:'jserr', msg:'promise: ' + e.reason}));
 post({t:'ready'});
 </script></body></html>"""
 
@@ -299,8 +311,27 @@ class WebOutput(wx.Panel):
         self.at_bottom = True
         self.css_vars = {}
         self.hover = WebHover(self)
-        s = wx.BoxSizer(wx.VERTICAL)
-        self.SetSizer(s)
+        self.seq = self.shown_seq = 0     # content sent / content the page confirmed (watchdog)
+        self.restarts = 0
+        self.web = None
+        self.SetSizer(wx.BoxSizer(wx.VERTICAL))
+        # same shell = same file; another version (demo, update) gets its own file
+        digest = hashlib.md5(SHELL.encode()).hexdigest()[:10]
+        self.shell = os.path.join(CACHEDIR, f"output_{digest}.html")
+        os.makedirs(CACHEDIR, exist_ok=True)
+        if not os.path.exists(self.shell):
+            with open(self.shell, "w", encoding="utf-8") as f:
+                f.write(SHELL)
+        self.create_web()
+
+    def create_web(self):
+        """(Re)creates the webview: at the start, and when its browser process died."""
+        s = self.GetSizer()
+        if self.web is not None:
+            self.web.Destroy()
+            self.web = None
+        s.Clear(delete_windows=True)
+        self.ready = False
         backend = (wx.html2.WebViewBackendEdge
                    if wx.html2.WebView.IsBackendAvailable(wx.html2.WebViewBackendEdge)
                    else wx.html2.WebViewBackendDefault)
@@ -311,6 +342,7 @@ class WebOutput(wx.Panel):
             msg = wx.StaticText(self, label=_("The message window needs a web engine (WebView2 on Windows, "
                                               "WebKitGTK on Linux), which is not available: {error}").format(error=e))
             s.Add(msg, 1, wx.EXPAND | wx.ALL, self.FromDIP(12))
+            self.Layout()
             return
         self.web.EnableContextMenu(False)
         try:
@@ -321,12 +353,12 @@ class WebOutput(wx.Panel):
         self.web.Bind(wx.html2.EVT_WEBVIEW_SCRIPT_MESSAGE_RECEIVED, self.on_message)
         self.web.Bind(wx.html2.EVT_WEBVIEW_NAVIGATING, self.on_navigating)
         self.web.Bind(wx.html2.EVT_WEBVIEW_NEWWINDOW, self.on_new_window)
+        self.web.Bind(wx.html2.EVT_WEBVIEW_SCRIPT_RESULT, self.on_script_result)
+        self.web.Bind(wx.html2.EVT_WEBVIEW_ERROR, lambda e: print(f"web: load error {e.GetString()} {e.GetURL()}"))
         s.Add(self.web, 1, wx.EXPAND)
-        self.shell = os.path.join(CACHEDIR, "output.html")
-        os.makedirs(CACHEDIR, exist_ok=True)
-        with open(self.shell, "w", encoding="utf-8") as f:
-            f.write(SHELL)
+        self.Layout()
         self.web.LoadURL(_uri(self.shell))
+        wx.CallLater(15000, self.check_alive, self.seq, True)
 
     # ------------------------------------------------------------- to the page
     def run(self, js):
@@ -340,12 +372,35 @@ class WebOutput(wx.Panel):
     def set_content(self, page, mode="keep", anchor=None, nicktips=None):
         """mode: bottom (go to the end and stay there), anchor (that <a name> at the top)
         or keep (same scroll position)."""
-        data = dict(html=page, mode=mode, anchor=anchor, vars=self.css_vars, nicktips=nicktips or {})
+        self.seq += 1
+        data = dict(html=page, mode=mode, anchor=anchor, vars=self.css_vars, nicktips=nicktips or {},
+                    seq=self.seq)
         self.last = dict(data, mode="bottom" if self.at_bottom else "keep")
         if not self.ready:
             self.queued = data
             return
         self.run(f"setContent({json.dumps(data)})")
+        self.last.pop("restore_top", None)
+        wx.CallLater(6000, self.check_alive, self.seq)
+
+    def check_alive(self, seq, loading=False):
+        """Watchdog: the page has not confirmed content `seq` (or never got ready). Then its
+        browser process is gone (crash, or a WebView2 process shared with another program
+        that closed): make a new webview and show the last content again."""
+        if not self or self.web is None:
+            return
+        if (self.ready if loading else self.shown_seq >= seq):
+            return
+        if self.restarts >= 5:
+            if self.restarts == 5:
+                print("web: the message window keeps failing; not restarting it any more")
+                self.restarts += 1
+            return
+        self.restarts += 1
+        if self.last:                            # the new page: same place as the old one
+            self.last["restore_top"] = None if self.at_bottom else self.top
+        print(f"web: page not responding ({'loading' if loading else 'content ' + str(seq)}); recreating it")
+        self.create_web()
 
     def SetStandardFonts(self, size, face, mono=None):
         self.css_vars["--size"] = f"{size}pt"
@@ -377,6 +432,10 @@ class WebOutput(wx.Panel):
         self.dropper = target                    # files dropped on the page: see on_navigating
 
     # ------------------------------------------------------------ from the page
+    def on_script_result(self, e):
+        if e.IsError():
+            print(f"web: script failed: {e.GetString()[:300]}")
+
     def on_navigating(self, e):
         url = e.GetURL()
         if url.split("?")[0] == _uri(self.shell) or url.startswith(("about:", "data:")):
@@ -399,10 +458,18 @@ class WebOutput(wx.Panel):
             return
         t, f = msg.get("t"), self.frame
         if t == "ready":
+            if self.ready:
+                print("web: page loaded again")
             self.ready = True
             data, self.queued = self.queued or self.last, None
             if data:
                 self.run(f"setContent({json.dumps(data)})")
+                wx.CallLater(6000, self.check_alive, data.get("seq", 0))
+        elif t == "shown":
+            self.shown_seq = max(self.shown_seq, int(msg.get("seq") or 0))
+            self.restarts = 0
+        elif t == "jserr":
+            print(f"web: script error: {msg.get('msg')} (line {msg.get('line')}) {msg.get('stack') or ''}".rstrip())
         elif t == "link":
             href = msg.get("href") or ""
             if href.startswith("bar:"):

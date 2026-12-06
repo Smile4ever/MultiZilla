@@ -467,6 +467,10 @@ def main():
         pass
     args = sys.argv[1:]
     app = wx.App()
+    # The web engine's data folder (WebView2: %LOCALAPPDATA%\<app name>\EBWebView) follows the
+    # app name. Programs that share it also share one browser process: when one closes, the
+    # message window of the other dies. So always our own name, and another one for the demo.
+    app.SetAppName("MultiZilla-demo" if "--demo" in args else "MultiZilla")
     cfg = Config()
     lang = args[args.index("--lang") + 1] if "--lang" in args else cfg["language"]
     i18n.setup(lang)                    # before the first window: everything appears in that language
