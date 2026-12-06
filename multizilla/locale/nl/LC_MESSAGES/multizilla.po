@@ -1175,8 +1175,9 @@ msgstr "&Sluiten"
 msgid "Click to put an emoji in your message."
 msgstr "Klik om een emoji in je bericht te zetten."
 
-#: multizilla/dialogs_more.py:314 multizilla/render.py:262
-#: multizilla/render.py:326 multizilla/render.py:568 multizilla/render.py:603
+#: multizilla/dialogs_more.py:314 multizilla/render.py:271
+#: multizilla/render.py:273 multizilla/render.py:338 multizilla/render.py:577
+#: multizilla/render.py:612
 msgid "loading…"
 msgstr "laden…"
 
@@ -1205,7 +1206,7 @@ msgid_plural "Saved with {app} on {date} at {time} · {n} messages"
 msgstr[0] "Opgeslagen met {app} op {date} om {time} · {n} bericht"
 msgstr[1] "Opgeslagen met {app} op {date} om {time} · {n} berichten"
 
-#: multizilla/export.py:46 multizilla/render.py:443
+#: multizilla/export.py:46 multizilla/render.py:454
 #, python-brace-format
 msgid "forwarded from {name}"
 msgstr "doorgestuurd van {name}"
@@ -2350,107 +2351,108 @@ msgstr "Annuleren"
 msgid "Can't open: {error}"
 msgstr "Openen lukt niet: {error}"
 
-#: multizilla/frame_messages.py:203 multizilla/inputctrl.py:286
+#: multizilla/frame_messages.py:209 multizilla/inputctrl.py:286
 #: multizilla/ui.py:178
 msgid "&Copy"
 msgstr "&Kopiëren"
 
-#: multizilla/frame_messages.py:206
+#: multizilla/frame_messages.py:212
 msgid "Message menu…"
 msgstr "Berichtmenu…"
 
-#: multizilla/frame_messages.py:219 multizilla/frame_messages.py:248
+#: multizilla/frame_messages.py:225 multizilla/frame_messages.py:254
 msgid "&Copy text"
 msgstr "Tekst &kopiëren"
 
-#: multizilla/frame_messages.py:235
+#: multizilla/frame_messages.py:241
 msgid "&Reply"
 msgstr "&Antwoorden"
 
-#: multizilla/frame_messages.py:241
+#: multizilla/frame_messages.py:247
 msgid "(reactions are disabled in this chat)"
 msgstr "(reacties uitgeschakeld in deze chat)"
 
-#: multizilla/frame_messages.py:246 multizilla/webout.py:233
+#: multizilla/frame_messages.py:252 multizilla/render.py:383
+#: multizilla/webout.py:278
 msgid "Remove my reaction"
 msgstr "Mijn reactie verwijderen"
 
-#: multizilla/frame_messages.py:247
+#: multizilla/frame_messages.py:253
 msgid "R&eact"
 msgstr "&Reageren"
 
-#: multizilla/frame_messages.py:250
+#: multizilla/frame_messages.py:256
 msgid "Copy &link to message"
 msgstr "&Link naar bericht kopiëren"
 
-#: multizilla/frame_messages.py:252
+#: multizilla/frame_messages.py:258
 msgid "&Forward to…"
 msgstr "&Doorsturen naar…"
 
-#: multizilla/frame_messages.py:253
+#: multizilla/frame_messages.py:259
 msgid "&Unpin message"
 msgstr "Bericht &losmaken"
 
-#: multizilla/frame_messages.py:253 multizilla/frame_more.py:193
+#: multizilla/frame_messages.py:259 multizilla/frame_more.py:193
 msgid "&Pin message"
 msgstr "Bericht &vastzetten"
 
-#: multizilla/frame_messages.py:255
+#: multizilla/frame_messages.py:261
 msgid "Retract &vote"
 msgstr "Stem &intrekken"
 
-#: multizilla/frame_messages.py:259
+#: multizilla/frame_messages.py:265
 msgid "&Play"
 msgstr "Af&spelen"
 
-#: multizilla/frame_messages.py:261
+#: multizilla/frame_messages.py:267
 msgid "Open in new &tab"
 msgstr "Openen in nieuw &tabblad"
 
-#: multizilla/frame_messages.py:262
+#: multizilla/frame_messages.py:268
 msgid "&Open with default program"
 msgstr "&Openen met standaardprogramma"
 
-#: multizilla/frame_messages.py:263
+#: multizilla/frame_messages.py:269
 msgid "Save &as…"
 msgstr "Opslaan &als…"
 
-#: multizilla/frame_messages.py:267 multizilla/ui.py:183
+#: multizilla/frame_messages.py:273 multizilla/ui.py:183
 msgid "&Edit"
 msgstr "&Bewerken"
 
-#: multizilla/frame_messages.py:268
+#: multizilla/frame_messages.py:274
 msgid "&Delete for everyone"
 msgstr "&Verwijderen voor iedereen"
 
-#: multizilla/frame_messages.py:272
+#: multizilla/frame_messages.py:278
 msgid "&Delete message for everyone"
 msgstr "Bericht &verwijderen voor iedereen"
 
-#: multizilla/frame_messages.py:275
+#: multizilla/frame_messages.py:281
 #, python-brace-format
 msgid "Remove {name} from the group…"
 msgstr "{name} uit de groep verwijderen…"
 
-#: multizilla/frame_messages.py:277
+#: multizilla/frame_messages.py:283
 #, python-brace-format
 msgid "Ban {name}…"
 msgstr "{name} verbannen…"
 
-#: multizilla/frame_messages.py:285
+#: multizilla/frame_messages.py:291
 msgid "Copied"
 msgstr "Gekopieerd"
 
-#: multizilla/frame_messages.py:289 multizilla/viewer.py:241
+#: multizilla/frame_messages.py:295 multizilla/viewer.py:241
 msgid "Save as"
 msgstr "Opslaan als"
 
-#: multizilla/frame_messages.py:293 multizilla/viewer.py:246
+#: multizilla/frame_messages.py:299 multizilla/viewer.py:246
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr "Opgeslagen: {path}"
 
-#: multizilla/frame_messages.py:300
+#: multizilla/frame_messages.py:306
 #, python-brace-format
 msgid ""
 "Delete this message for everyone?\n"
@@ -2461,11 +2463,11 @@ msgstr ""
 "\n"
 "{text}"
 
-#: multizilla/frame_messages.py:305
+#: multizilla/frame_messages.py:311
 msgid "Forward to…"
 msgstr "Doorsturen naar…"
 
-#: multizilla/frame_messages.py:318
+#: multizilla/frame_messages.py:324
 #, python-brace-format
 msgid "Forwarded to {name}"
 msgstr "Doorgestuurd naar {name}"
@@ -3414,114 +3416,119 @@ msgstr "meerdere antwoorden"
 msgid "closed"
 msgstr "gesloten"
 
-#: multizilla/render.py:195
+#: multizilla/render.py:196
 msgid "correct"
 msgstr "juist"
 
-#: multizilla/render.py:197
+#: multizilla/render.py:201
 #, python-brace-format
 msgid "{n} vote"
 msgid_plural "{n} votes"
 msgstr[0] "{n} stem"
 msgstr[1] "{n} stemmen"
 
-#: multizilla/render.py:199
+#: multizilla/render.py:203
 msgid "vote"
 msgstr "stemmen"
 
-#: multizilla/render.py:201
+#: multizilla/render.py:205
 msgid "retract vote"
 msgstr "stem intrekken"
 
-#: multizilla/render.py:387
+#: multizilla/render.py:383 multizilla/webout.py:278
+#, python-brace-format
+msgid "React with {emoji}"
+msgstr "Reageren met {emoji}"
+
+#: multizilla/render.py:399
 #, python-brace-format
 msgid "show {n} older message"
 msgid_plural "show {n} older messages"
 msgstr[0] "{n} ouder bericht tonen"
 msgstr[1] "{n} oudere berichten tonen"
 
-#: multizilla/render.py:391
+#: multizilla/render.py:403
 msgid "loading older messages…"
 msgstr "oudere berichten laden…"
 
-#: multizilla/render.py:394
+#: multizilla/render.py:406
 msgid "load older messages"
 msgstr "oudere berichten laden"
 
-#: multizilla/render.py:408
+#: multizilla/render.py:419
 msgid "new messages"
 msgstr "nieuwe berichten"
 
-#: multizilla/render.py:471
+#: multizilla/render.py:479
 msgid "deleted"
 msgstr "verwijderd"
 
-#: multizilla/render.py:473
+#: multizilla/render.py:481
 msgid "pinned"
 msgstr "vastgezet"
 
-#: multizilla/render.py:475
+#: multizilla/render.py:483
 msgid "edited"
 msgstr "bewerkt"
 
-#: multizilla/render.py:477
+#: multizilla/render.py:485
 #, python-brace-format
 msgid "{n} view"
 msgid_plural "{n} views"
 msgstr[0] "{n} weergave"
 msgstr[1] "{n} weergaven"
 
-#: multizilla/render.py:479
+#: multizilla/render.py:487
 msgid "not sent"
 msgstr "niet verzonden"
 
-#: multizilla/render.py:486
+#: multizilla/render.py:494
 msgid "0 comments – comment"
 msgstr "0 reacties – reageren"
 
-#: multizilla/render.py:486
+#: multizilla/render.py:494
 #, python-brace-format
 msgid "{n} comment – view"
 msgid_plural "{n} comments – view"
 msgstr[0] "{n} reactie – bekijken"
 msgstr[1] "{n} reacties – bekijken"
 
-#: multizilla/render.py:518
+#: multizilla/render.py:527
 msgid "photos, videos, files, links"
 msgstr "foto's, video's, bestanden, links"
 
-#: multizilla/render.py:532
+#: multizilla/render.py:541
 msgid "topics"
 msgstr "onderwerpen"
 
-#: multizilla/render.py:535
+#: multizilla/render.py:544
 #, python-brace-format
 msgid "{n} group in common"
 msgid_plural "{n} groups in common"
 msgstr[0] "{n} gemeenschappelijke groep"
 msgstr[1] "{n} gemeenschappelijke groepen"
 
-#: multizilla/render.py:551
+#: multizilla/render.py:560
 msgid "Photos and videos"
 msgstr "Foto's en video's"
 
-#: multizilla/render.py:551
+#: multizilla/render.py:560
 msgid "Files"
 msgstr "Bestanden"
 
-#: multizilla/render.py:551
+#: multizilla/render.py:560
 msgid "Links"
 msgstr "Links"
 
-#: multizilla/render.py:552
+#: multizilla/render.py:561
 msgid "Music"
 msgstr "Muziek"
 
-#: multizilla/render.py:552
+#: multizilla/render.py:561
 msgid "Voice"
 msgstr "Spraak"
 
-#: multizilla/render.py:570
+#: multizilla/render.py:579
 msgid "Nothing found in this category."
 msgstr "Niets gevonden in deze categorie."
 
@@ -3925,27 +3932,22 @@ msgstr ""
 "Dit videoformaat speelt niet in MultiZilla; geopend in je "
 "standaardspeler."
 
-#: multizilla/webout.py:233
-#, python-brace-format
-msgid "React with {emoji}"
-msgstr "Reageren met {emoji}"
-
-#: multizilla/webout.py:239
+#: multizilla/webout.py:284
 msgid "Reply"
 msgstr "Antwoorden"
 
-#: multizilla/webout.py:240
+#: multizilla/webout.py:285
 msgid "More (same as right-click)"
 msgstr "Meer (zelfde als rechtsklik)"
 
-#: multizilla/webout.py:266
+#: multizilla/webout.py:311
 #, python-brace-format
 msgid ""
 "The message window needs a web engine (WebView2 on Windows, WebKitGTK "
 "on Linux), which is not available: {error}"
 msgstr ""
-"Het berichtvenster heeft een webengine nodig (WebView2 op Windows, WebKitGTK "
-"op Linux), maar die is niet beschikbaar: {error}"
+"Het berichtvenster heeft een webengine nodig (WebView2 op Windows, "
+"WebKitGTK op Linux), maar die is niet beschikbaar: {error}"
 
 #: multizilla/widgets.py:196
 msgid "&Unpin tab"

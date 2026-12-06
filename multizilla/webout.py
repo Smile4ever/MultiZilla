@@ -15,7 +15,7 @@ import wx.html2
 from .config import CACHEDIR
 from .i18n import _
 from .mediautil import emojify
-from .render import file_url
+from .render import file_url, mix
 
 SHELL = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
@@ -37,6 +37,51 @@ font[size="+2"] { font-size:1.45em; }
 span.e, #bar a { font-family:'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', var(--face); }
 span.e { line-height:1; vertical-align:-0.1em; }
 td.nick.click { cursor:pointer; }
+td.time a { text-decoration:none; }
+td.time a:hover { text-decoration:underline; }
+tr.msg > td { transition:background-color .08s; }
+tr.msg:not(.hl):hover > td.body, tr.msg:not(.hl):hover > td.time { background:var(--hov); }
+tr.day > td { padding:8px 6px 4px; }
+tr.day span { display:flex; align-items:center; gap:10px; color:var(--info); font-size:.85em; }
+tr.day span::before, tr.day span::after { content:""; flex:1; height:1px; background:var(--sep); }
+tr.day.new span { color:var(--act); font-weight:bold; }
+tr.day.new span::before, tr.day.new span::after { background:var(--act); opacity:.6; }
+a.quote { display:block; max-width:36em; margin:1px 0 3px; padding:2px 8px; text-decoration:none;
+          border-left:3px solid; border-radius:0 6px 6px 0; background:var(--qbg); font-size:.9em; }
+a.quote b, a.quote span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+a.quote:hover { filter:brightness(.96); }
+img.media { border-radius:8px; display:block; margin:2px 0; }
+img.media.sticker { border-radius:0; }
+img.media.round { border-radius:50%; }
+a:has(> img.media) { display:inline-block; }
+span.ph { display:flex; align-items:center; justify-content:center; margin:2px 0; border-radius:8px;
+          background:var(--qbg); color:var(--info); font-size:.85em; }
+div.chips { display:flex; flex-wrap:wrap; gap:4px; margin:3px 0 1px; }
+.chip { display:inline-flex; align-items:center; gap:4px; padding:1px 8px 1px 5px; border-radius:999px;
+        background:var(--tab); color:var(--quote); text-decoration:none; border:1px solid transparent;
+        line-height:1.35; }
+a.chip:hover { border-color:var(--sep); }
+.chip.mine { background:var(--chipmine); color:var(--fg); border-color:var(--link); }
+.chip img { vertical-align:middle; }
+div.btnrow { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; max-width:40em; }
+a.btn { flex:1 1 auto; text-align:center; padding:3px 10px; border-radius:6px; text-decoration:none;
+        background:var(--tab); color:var(--link); border:1px solid var(--sep); }
+a.btn:hover { background:var(--hov); }
+font.meta { margin-left:.6em; }
+div.poll { display:flex; flex-direction:column; gap:3px; margin:4px 0 3px; max-width:28em; }
+.opt { position:relative; display:flex; align-items:center; gap:8px; padding:3px 10px; border-radius:6px;
+       background:var(--tab); color:var(--fg); text-decoration:none; border:1px solid transparent;
+       overflow:hidden; }
+a.opt:hover { border-color:var(--link); }
+.opt.on { border-color:var(--link); }
+.opt.res::before { content:""; position:absolute; left:0; top:0; bottom:0; width:var(--pct);
+                   background:var(--chipmine); }
+.opt > span { position:relative; }
+.opt .txt { flex:1; }
+.opt .mark { color:var(--link); }
+.opt .pct { font-size:.85em; color:var(--quote); }
+.opt .ok { font-size:.85em; color:var(--join); }
+::selection { background:var(--sel); }
 #bar { position:absolute; display:none; z-index:10; white-space:nowrap; padding:1px;
        background:var(--bar); border:1px solid var(--sep); border-radius:5px;
        box-shadow:0 2px 6px rgba(0,0,0,.25); -webkit-user-select:none; user-select:none; }
@@ -125,10 +170,10 @@ function placeBar() {
   const body = tr.cells[tr.cells.length - 1].getBoundingClientRect(), r = tr.getBoundingClientRect();
   const w = BAR.offsetWidth, h = BAR.offsetHeight, vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
-  let x = Math.max(0, Math.min(body.left, vw - w - 4));
-  let y = r.bottom - 2;
-  if (y + h > vh) y = r.top - h + 2;
-  y = Math.max(0, Math.min(y, vh - h));
+  // top right of the message, half over the line above it (it covers no text of the next one)
+  let x = Math.max(body.left, Math.min(body.right, vw) - w - 10);
+  let y = r.top - Math.round(h * 0.55);
+  y = Math.max(2, Math.min(y, vh - h - 2));
   BAR.style.left = (x + window.scrollX) + 'px'; BAR.style.top = (y + window.scrollY) + 'px';
 }
 function hideBar() { BAR.style.display = 'none'; barHref = null; }
@@ -309,7 +354,11 @@ class WebOutput(wx.Panel):
     def set_scheme(self, s):
         self.css_vars.update({"--bar": s["header_bg"], "--sep": s["sep"], "--tab": s["tab"],
                               "--att": s["attention"], "--bg": s["bg"], "--fg": s["fg"], "--link": s["link"],
-                              "--cs": "dark" if s["dark"] else "light"})
+                              "--cs": "dark" if s["dark"] else "light",
+                              "--hov": mix(s["bg"], s["link"], 0.10 if s["dark"] else 0.05),
+                              "--chipmine": mix(s["bg"], s["link"], 0.25 if s["dark"] else 0.16),
+                              "--qbg": s["nickcol"], "--info": s["info"], "--join": s["join"], "--act": s["activity"],
+                              "--quote": s["quote"], "--sel": mix(s["bg"], s["link"], 0.35 if s["dark"] else 0.25)})
         self.SetBackgroundColour(s["bg"])
 
     def ScrollPages(self, n):

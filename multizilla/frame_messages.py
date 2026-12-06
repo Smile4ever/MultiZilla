@@ -36,6 +36,12 @@ class MessagesMixin:
         kind, _, rest = href.partition(":")
         if kind == "m":
             self.msg_menu(*self.find_msg(rest))
+        elif kind == "rx":                           # click on a reaction chip: on/off, as in Telegram
+            chat, mid, emoji = rest.split(":", 2)
+            v, m = self.find_msg(f"{chat}:{mid}")
+            if m and v and v.chat and self.backend:
+                mine = next((r[0] for r in m.reactions if r[2]), None)
+                self.backend.react(v.chat.id, m.id, None if emoji == mine else emoji)
         elif kind in ("img", "open"):
             v, m = self.find_msg(rest)
             if m and m.media:

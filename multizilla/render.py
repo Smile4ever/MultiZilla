@@ -183,24 +183,28 @@ def poll_html(m, s, ref, px=0):
     total = p["total"] or 0
     pick = p.get("pick") or set()
     can = not p["closed"] and not p["voted"]
+    opts = []
     for i, (text, votes, chosen, correct) in enumerate(p["options"]):
         on = chosen or i in pick
         mark = ("☑" if on else "☐") if p["multiple"] else ("◉" if on else "○")
-        label = f"{mark} {emo(esc(text), px)}"
-        line = f'<a href="vote:{ref}:{i}">{label}</a>' if can else label
+        label = f'<span class="mark">{mark}</span><span class="txt">{emo(esc(text), px)}</span>'
+        style = ""
         if show:
             pct = round(votes * 100 / total) if total else 0
-            bar = "█" * round(pct / 10) + "░" * (10 - round(pct / 10))
-            line += (f' &nbsp;<font color="{s["quote"]}" {small}>{bar} {pct}% ({votes})</font>'
-                     + (f' <font color="{s["join"]}">✓ {_("correct")}</font>' if correct else ""))
-        out.append("&nbsp;&nbsp;" + line)
+            style = f' style="--pct:{pct}%"'
+            label += (f'<span class="pct">{pct}%</span>'
+                      + (f'<span class="ok">✓ {_("correct")}</span>' if correct else ""))
+        cls = "opt" + (" on" if on else "") + (" res" if show else "")
+        opts.append(f'<a class="{cls}" href="vote:{ref}:{i}"{style}>{label}</a>' if can
+                    else f'<span class="{cls}"{style}>{label}</span>')
+    out.append(f'<div class="poll">{"".join(opts)}</div>')
     foot = ngettext("{n} vote", "{n} votes", total).format(n=fmt_int(total))
     if can and p["multiple"] and pick:
         foot += f' · <a href="votesend:{ref}"><b>{_("vote")}</b></a>'
     if p["voted"] and not p["closed"] and not p["quiz"]:
         foot += f' · <a href="unvote:{ref}">{_("retract vote")}</a>'
     out.append(f'<font color="{s["time"]}" {small}>{foot}</font>')
-    return "<br>".join(out)
+    return out[0] + "".join(out[1:-1]) + out[-1]
 
 
 def buttons_html(m, s, ref, px=0):
@@ -211,9 +215,9 @@ def buttons_html(m, s, ref, px=0):
         for c, (text, kind, url) in enumerate(row):
             href = esc(url) if kind == "url" and url else f"btn:{ref}:{r}:{c}"
             arrow = " ↗" if kind == "url" else ""
-            cells.append(f'<a href="{href}">[&nbsp;{emo(esc(text), px)}{arrow}&nbsp;]</a>')
-        rows.append("&nbsp; ".join(cells))
-    return "<br>".join(rows)
+            cells.append(f'<a class="btn" href="{href}">{emo(esc(text), px)}{arrow}</a>')
+        rows.append(f'<div class="btnrow">{"".join(cells)}</div>')
+    return "".join(rows)
 
 
 def render_media(m, s, chat_id, playing_key, px=0):
@@ -258,6 +262,13 @@ def render_media(m, s, chat_id, playing_key, px=0):
 
     if md.kind in ("poll", "contact", "dice", "other"):
         return f'<font color="{s["quote"]}">[{icon} {emo(esc(md.label), px)}]</font>'
+
+    if md.kind in VISUAL and md.w and md.h and md.kind != "sticker":
+        # still loading, but the size is known: reserve the space (nothing jumps later)
+        limit = media_max_w or None
+        w, h = media_size(md.kind, md.w, md.h, scale_of(px), limit, None, 1.0, media_max_h or None)
+        return (f'<span class="ph" style="width:{w}px;height:{h}px">'
+                f'<span>{icon} {_("loading…")}</span></span>')
 
     loading = " · " + _("loading…") if md.loading else ""
     size = f" · {size_str(md.size)}" if md.size else ""
@@ -313,7 +324,8 @@ def media_img(md, px, box=None, max_w=None, alt="", size=None):
         dw, dh = md.w, md.h                     # not larger than the original: the browser scales
     src = display_image(md.thumb, dw, dh, play=vid, label=label if w >= 120 else None,
                         round_=md.kind == "videonote")
-    return f'<img src="{file_url(src)}" width="{w}" height="{h}" alt="{alt}">'
+    cls = "media round" if md.kind == "videonote" else ("media sticker" if md.kind == "sticker" else "media")
+    return f'<img class="{cls}" src="{file_url(src)}" width="{w}" height="{h}" alt="{alt}">'
 
 
 def tile(x, s, chat_id, box=200, px=0, max_w=None, size=None):
@@ -355,7 +367,7 @@ def mix(a, b, t):
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb))
 
 
-def reactions_html(reactions, s, px):
+def reactions_html(reactions, s, px, ref=None):
     """Reactions as chips below the message, as in Telegram: emoji and name (or count)
     each in a cell of its own, vertically centred; your own reaction in the accent colour.
     (One cell with an image and small text put the text too low in wx.html.)"""
@@ -367,12 +379,12 @@ def reactions_html(reactions, s, px):
         who = ", ".join(esc(x) for x in names)
         if names and n > len(names):
             who += f" +{n - len(names)}"
-        bg = mix(s["bg"], s["link"], 0.25 if s["dark"] else 0.16) if mine else s["tab"]
-        fg = s["fg"] if mine else s["quote"]
-        cells.append(f'<td bgcolor="{bg}" valign="middle" nowrap>&nbsp;{emo(esc(e), px)}</td>'
-                     f'<td bgcolor="{bg}" valign="middle" nowrap><font {small} color="{fg}">'
-                     f'&nbsp;{who or n}&nbsp;&nbsp;</font></td><td width="5"></td>')
-    return f'<table cellspacing="0" cellpadding="1"><tr>{"".join(cells)}</tr></table>'
+        cls = "chip mine" if mine else "chip"
+        tip = esc(_("Remove my reaction") if mine else _("React with {emoji}").format(emoji=e))
+        inner = f'{emo(esc(e), px)}<font {small}>{who or n}</font>'
+        cells.append(f'<a class="{cls}" href="rx:{ref}:{esc(e)}" title="{tip}">{inner}</a>' if ref
+                     else f'<span class="{cls}">{inner}</span>')
+    return f'<div class="chips">{"".join(cells)}</div>'
 
 
 def render_view(view, s, show_time, playing_key=None, px=0, collapse=False):
@@ -397,24 +409,23 @@ def render_view(view, s, show_time, playing_key=None, px=0, collapse=False):
     for m, album in group_albums(shown):
         day = m.date.date()
         if day != last_day and m.kind not in ("info", "error"):
-            rows.append(f'<tr><td colspan="4" align="center"><font color="{s["info"]}" {small}>'
-                        f'——— {date_label(day)} ———</font></td></tr>')
+            rows.append(f'<tr class="day"><td colspan="4"><span>{date_label(day)}</span></td></tr>')
             last_day = day
             prev = None
         if view.new_from and any(x.id == view.new_from for x in (album or [m])):
             prev = None
             # this is where you left off: everything below was unread when you opened the chat
-            rows.append(f'<tr><td colspan="4" align="center"><a name="new"></a>'
-                        f'<font color="{s["activity"]}" {small}><b>——— {_("new messages")} ———</b></font></td></tr>')
+            rows.append(f'<tr class="day new"><td colspan="4"><a name="new"></a>'
+                        f'<span>{_("new messages")}</span></td></tr>')
 
         ref = f"{view.id}:{m.id}"
         stamp = time_stamp(m.date) if show_time else "·"
         if m.kind in ("info", "error"):
-            tcell = (f'<td valign="top" nowrap><font color="{s["time"]}" {small}>[{stamp}]</font></td>'
-                     if show_time else '<td width="1"></td>')
+            tcell = (f'<td class="time" valign="top" nowrap><font color="{s["time"]}" {small}>[{stamp}]</font></td>'
+                     if show_time else '<td class="time" width="1"></td>')
         else:
             anchors = "".join(f'<a name="m{x.id}"></a>' for x in (album or [m]))
-            tcell = (f'<td valign="top" nowrap>{anchors}<a href="m:{ref}">'
+            tcell = (f'<td class="time" valign="top" nowrap>{anchors}<a href="m:{ref}">'
                      f'<font color="{s["time"]}" {small}>{"[" + stamp + "]" if show_time else stamp}</font></a></td>')
         stalked = stalk_re is not None and m.kind == "msg" and not m.out and stalk_re.search(m.plain or "")
         rowbg = s["hilite"] if m.mentioned or stalked or (view.flash_id and m.id == view.flash_id) else None
@@ -448,12 +459,9 @@ def render_view(view, s, show_time, playing_key=None, px=0, collapse=False):
                 bar = s["palette"][sum(map(ord, rname or "")) % len(s["palette"])]
                 href = f"goto:{view.id}:{rid}"
                 parts.append(
-                    f'<table cellspacing="0" cellpadding="0"><tr>'
-                    f'<td bgcolor="{bar}" width="4"><font size="-2">&nbsp;</font></td>'
-                    f'<td bgcolor="{s["nickcol"]}" nowrap>&nbsp;<a href="{href}"><font color="{bar}" {small}>'
-                    f'<b>↳ {esc(rname)}</b></font></a>&nbsp;<br>'
-                    f'&nbsp;<font color="{s["quote"]}" {small}>{emo(esc(rtext), px)}</font>&nbsp;'
-                    f'</td></tr></table>')
+                    f'<a class="quote" href="{href}" style="border-color:{bar}">'
+                    f'<b style="color:{bar}">{esc(rname)}</b>'
+                    f'<span style="color:{s["quote"]}">{emo(esc(rtext), px)}</span></a>')
             text = "<br>".join(x.html for x in album if x.html) if album else m.html
             if album:
                 parts.append(album_html(album, s, view.id, playing_key, px))
@@ -478,15 +486,15 @@ def render_view(view, s, show_time, playing_key=None, px=0, collapse=False):
             if m.out and m.status:
                 meta.append({"pending": "⏳", "sent": "✓", "read": "✓✓", "failed": "⚠ " + _("not sent")}[m.status])
             if meta:
-                parts.append(f'&nbsp;&nbsp;<font color="{s["time"]}" {small}>{" · ".join(meta)}</font>')
+                parts.append(f'<font class="meta" color="{s["time"]}" {small}>{" · ".join(meta)}</font>')
             if m.reactions:
-                parts.append(reactions_html(m.reactions, s, px))
+                parts.append(reactions_html(m.reactions, s, px, None if m.deleted else ref))
             if m.comments is not None:
                 n = m.comments
                 label = "💬 " + (ngettext("{n} comment – view", "{n} comments – view", n).format(n=n) if n else _("0 comments – comment"))
                 parts.append(f'<br><font {small}><a href="comments:{ref}">{emo(esc(label), px)}</a></font>')
             if m.buttons and not m.deleted:
-                parts.append("<br>" + buttons_html(m, s, ref, px))
+                parts.append(buttons_html(m, s, ref, px))
             body = "".join(parts)
             if m.deleted:                            # light grey, links too (colour inside the link)
                 grey = f'<font color="{s["time"]}">'
@@ -495,10 +503,11 @@ def render_view(view, s, show_time, playing_key=None, px=0, collapse=False):
         prev = (album or [m])[-1]
         nickbg = rowbg or s["nickcol"]
         bodybg = f' bgcolor="{rowbg}"' if rowbg else ""
+        cls = "msg hl" if rowbg else "msg"
         rows.append(
-            f'<tr>{tcell}<td align="right" valign="top" nowrap bgcolor="{nickbg}">{nick}</td>'
-            f'<td bgcolor="{s["sep"]}" width="1"></td>'
-            f'<td valign="top" width="100%"{bodybg}>{body}</td></tr>')
+            f'<tr class="{cls}">{tcell}<td align="right" valign="top" nowrap bgcolor="{nickbg}">{nick}</td>'
+            f'<td class="sep" bgcolor="{s["sep"]}" width="1"></td>'
+            f'<td class="body" valign="top" width="100%"{bodybg}>{body}</td></tr>')
 
     return with_symbol_face(
         f'<html><body bgcolor="{s["bg"]}" text="{s["fg"]}" link="{s["link"]}">'
