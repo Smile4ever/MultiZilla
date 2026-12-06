@@ -106,24 +106,24 @@ class MessagesMixin:
         self.backend.load_older(v.chat.id, oldest, done, thread=v.thread_top)
 
     def output_at_bottom(self):
-        ow = self.output
-        _, vy = ow.GetViewStart()
-        ppu = ow.GetScrollPixelsPerUnit()[1] or 1
-        return vy * ppu + ow.GetClientSize().height >= ow.GetVirtualSize().height - max(ppu, self.FromDIP(6))
+        return self.output.at_bottom
 
     def update_stick_later(self):
-        wx.CallAfter(self._update_stick)          # after the scrolling itself
-
-    def _update_stick(self):
-        """User scrolled: up = let go, all the way down = stick to the bottom again."""
-        if self and self.view.chat and not self.view.shared_chat:
-            self.view.stick_bottom = self.output_at_bottom()
+        """Kept for callers (Page Up/Down): the page reports its scroll position itself."""
 
     def keep_bottom_later(self):
-        """Window got smaller/larger (header, player, reply bar, …): stay at the bottom."""
-        if self.view.chat and self.view.stick_bottom:
-            wx.CallAfter(lambda: self and self.view.stick_bottom and
-                         self.output.Scroll(-1, self.output.GetScrollRange(wx.VERTICAL)))
+        """Window got smaller/larger: the page itself stays at the bottom (ResizeObserver)."""
+
+    def on_web_scroll(self):
+        """The page scrolled (or got another size): stick to the bottom or let go, and
+        load more when you get to the top (chat) or the end (shared media)."""
+        if not self:
+            return
+        v = self.view
+        if v.chat and not v.shared_chat:
+            v.stick_bottom = self.output.at_bottom
+        self.hover_check_later()
+        self.scroll_check_later()
 
     def scroll_check_later(self):
         if not getattr(self, "_scroll_check_pending", False):
@@ -137,31 +137,25 @@ class MessagesMixin:
         if not self:
             return
         ow, v = self.output, self.view
-        _, vy = ow.GetViewStart()
-        ppu = ow.GetScrollPixelsPerUnit()[1] or 1
-        top, ch, total = vy * ppu, ow.GetClientSize().height, ow.GetVirtualSize().height
+        top, ch, total = ow.top, ow.client_h, ow.scroll_h
         if v.shared_chat:
             cat = v.shared_cat
             near_end = top + ch >= total - ch           # less than a screen from the end
             if v.shared_more.get(cat) and cat not in v.shared_loading and v.shared.get(cat) and near_end:
                 self.load_shared(v, cat, more=True)
-        elif v.chat and v.loaded and not v.loading_older and top <= ppu:
+        elif v.chat and v.loaded and not v.loading_older and top <= 2 and total > ch:
             if len(v.msgs) > v.render_limit or v.has_older:
                 self.load_older()
 
     # -------------------------------------------------- reacting on hover
-    def on_output_hover(self, pos):
+    def on_web_hover(self, href):
+        """The mouse is on another message (href = its m: link) or on none (None)."""
         v = self.view
-        if not v.chat or v.media_src or not self.backend:
+        if not href or not v.chat or v.media_src or not self.backend:
             self.hover.hide()
             return
-        res = self.output.href_at(pos, with_cell=True)
-        if not res:
-            self.hover.hide()
-            return
-        href, cell = res
         hv, m = self.find_msg(href[2:])
-        if not m or m.kind != "msg" or m.id < 0 or m.deleted:
+        if not m or m.kind != "msg" or m.id < 0 or m.deleted or not hv or not hv.chat:
             self.hover.hide()
             return
         if self.hover.IsShown() and self.hover.target == (hv, m):
@@ -169,32 +163,11 @@ class MessagesMixin:
         allowed = self.allowed_reactions.get(hv.chat.id)
         emojis = REACTIONS[:6] if allowed is None else allowed[:6]
         mine = next((r[0] for r in m.reactions if r[2]), None)
-        self.hover.build(emojis, mine, hv.can_send)
-        abs_y, c = 0, cell
-        while c is not None:                 # absolute y = sum of the positions of all parents
-            abs_y += c.GetPosY()
-            c = c.GetParent()
-        row_y = self.output.CalcScrolledPosition(0, abs_y)[1]
-        try:
-            box = self.output.row_box(cell)
-        except Exception:                    # noqa: BLE001 - then just the old position
-            box = None
-        self.hover.show_for(hv, m, row_y, box)
+        with self.web_render():
+            self.hover.show(href, hv, m, emojis, mine, hv.can_send, self.web_px())
 
     def hover_check_later(self):
-        wx.CallLater(220, self.hover_check)
-
-    def hover_check(self):
-        """Hide when the mouse is no longer over the message or the bar."""
-        if not (self and self.hover.IsShown()):
-            return
-        mp = wx.GetMousePosition()
-        if self.hover.GetScreenRect().Contains(mp):
-            return
-        if self.output.GetScreenRect().Contains(mp):
-            self.on_output_hover(self.output.ScreenToClient(mp))
-        else:
-            self.hover.hide()
+        """Kept for callers: the page hides the bar itself when the mouse leaves."""
 
     def hover_react(self, emoji):
         if not self.hover.target:
@@ -214,10 +187,28 @@ class MessagesMixin:
         else:
             self.msg_menu(v, m)
 
+    def on_web_wheel(self, mod, steps):
+        """Ctrl+wheel (text size) and Shift+wheel (tabs) in the message window."""
+        if mod == "shift":                           # wheel up = tab to the left
+            for _i in range(abs(steps)):
+                self.step_tab(-1 if steps > 0 else 1)
+        else:                                        # wheel up = larger
+            self.set_font(self.cfg["font_size"] + steps)
+
     # ------------------------------------------------------- message menu
-    def on_output_menu(self, pos):
-        href = self.output.href_at(pos)
-        if href:
+    def on_web_menu(self, href, selection=""):
+        """Right-click in the message window: the message menu, or Copy for a selection."""
+        if selection.strip():
+            menu = wx.Menu()
+            mi = menu.Append(wx.ID_ANY, _("&Copy"))
+            menu.Bind(wx.EVT_MENU, lambda e: self._clip(selection), id=mi.GetId())
+            if href:
+                mi2 = menu.Append(wx.ID_ANY, _("Message menu…"))
+                menu.Bind(wx.EVT_MENU, lambda e: wx.CallAfter(self.msg_menu, *self.find_msg(href[2:])),
+                          id=mi2.GetId())
+            self.PopupMenu(menu)
+            menu.Destroy()
+        elif href:
             self.msg_menu(*self.find_msg(href[2:]))
 
     def msg_menu(self, v, m):

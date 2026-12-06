@@ -372,13 +372,18 @@ def emoji_png(cluster, px):
     return found[0] if found else None
 
 
+def _emesene_base(cluster):
+    """The first character of an emoji sequence, without variation selector or skin tone."""
+    base = cluster.split("\u200d")[0].replace("\ufe0f", "")
+    return re.sub("[\U0001F3FB-\U0001F3FF]", "", base) or cluster[0]
+
+
 def emoji_img(cluster, px):
     """Emoji as (path, size): an emesene emoticon (if that style is on and there is one, at a
     sharp size near px), otherwise Segoe UI Emoji at px. Combined sequences show the
     first character. None if it fails."""
     global _emoji_font
-    base = cluster.split("\u200d")[0].replace("\ufe0f", "")
-    base = re.sub("[\U0001F3FB-\U0001F3FF]", "", base) or cluster[0]
+    base = _emesene_base(cluster)
     if _style == "emesene" and base in _EMESENE_FOR:
         key = ("emesene", base, px)
         if key not in _emoji_cache:
@@ -416,6 +421,13 @@ def emoji_img(cluster, px):
 
 
 _TAG_RE = re.compile(r"(<[^>]*>)")
+_native = False         # web page: Windows-style emoji as text (the browser draws them in colour)
+_scale = 1.0            # web page: device pixels per CSS pixel (sharp images on high-DPI screens)
+
+
+def set_web_mode(native, scale=1.0):
+    global _native, _scale
+    _native, _scale = bool(native), max(1.0, float(scale or 1.0))
 
 
 def emojify(html_text, px, to_url):
@@ -424,17 +436,22 @@ def emojify(html_text, px, to_url):
     smileys = _style == "emesene" and _SMILEY_RE is not None
     if not html_text or not (EMOJI_RE.search(html_text) or smileys):
         return html_text
+    dev = round(px * _scale)                     # drawn at device pixels, shown at px
 
     def img(found, alt):
         path, size = found                       # emesene: its own (sharp) size
+        size = round(size / _scale)
         return f'<img src="{to_url(path)}" width="{size}" height="{size}" align="absmiddle" alt="{alt}">'
 
     def repl(m):
-        found = emoji_img(m.group(0), px)
-        return img(found, m.group(0)) if found else m.group(0)
+        e = m.group(0)
+        if _native and not (_style == "emesene" and _emesene_base(e) in _EMESENE_FOR):
+            return f'<span class="e" style="font-size:{round(px * 0.82)}px">{e}</span>'
+        found = emoji_img(e, dev)
+        return img(found, e) if found else e
 
     def repl_smiley(m):
-        found = _emesene_png(_SMILEYS[m.group(1)], px)
+        found = _emesene_png(_SMILEYS[m.group(1)], dev)
         return img(found, m.group(1)) if found else m.group(0)
 
     out, in_link = [], False

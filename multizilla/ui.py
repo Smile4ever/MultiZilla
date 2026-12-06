@@ -24,7 +24,8 @@ from .spelling import SpellChecker
 from .splitter import Splitter
 from .viewer import MediaPanel
 from .wizard import SettingsWizard
-from .widgets import OutputWindow, HoverBar, TabBar, ChatList, Strip, PlayerStrip, Dropper, flat_button
+from .webout import WebOutput
+from .widgets import TabBar, ChatList, Strip, PlayerStrip, Dropper, flat_button
 from .frame_backend import BackendMixin
 from .frame_notify import NotifyMixin
 from .frame_tabs import TabsMixin
@@ -291,8 +292,8 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
         self.header = wx.html.HtmlWindow(self.right, style=wx.html.HW_SCROLLBAR_NEVER | wx.BORDER_NONE)
         self.header.Bind(wx.html.EVT_HTML_LINK_CLICKED, lambda e: self.on_link(e.GetLinkInfo().GetHref()))
         self.header_line = wx.Panel(self.right, size=(-1, 1))
-        self.output = OutputWindow(self.right, self)
-        self.hover = HoverBar(self.output, self)
+        self.output = WebOutput(self.right, self)
+        self.hover = self.output.hover          # reaction bar, drawn in the page
         rs = wx.BoxSizer(wx.VERTICAL)
         rs.Add(self.header, 0, wx.EXPAND)
         rs.Add(self.header_line, 0, wx.EXPAND)

@@ -125,6 +125,7 @@ def with_symbol_face(html_text):
 stalk_re = None      # keywords (frame_watch.py): such messages are highlighted
 media_max_w = 0      # widest an inline image may be (message column width in pixels; 0 = no limit)
 media_max_h = 0      # highest an inline image may be (part of the window height; 0 = no limit)
+img_scale = 1.0      # device pixels per CSS pixel: images are made this much larger (sharp on high DPI)
 COLLAPSE_GAP = 300   # collapse: same sender within 5 minutes
 
 
@@ -232,10 +233,11 @@ def render_media(m, s, chat_id, playing_key, px=0):
     if md.kind in ("voice", "audio"):
         playing = playing_key == ref
         colour = s["wave_play"] if playing else s["wave"]
-        k = (px or 16) / 16
+        k = (px or 16) / 16 * img_scale              # drawn at device pixels, shown at CSS pixels
         path, w, h = waveform_png(md.waveform, colour, ref, bar_w=max(2, round(3 * k)),
                                   gap=max(1, round(2 * k)), height=round(24 * k))
         bpath, bs = play_icon(colour, playing, size=round(26 * k))
+        w, h, bs = round(w / img_scale), round(h / img_scale), round(bs / img_scale)
         dur = duration_str(md.duration) if md.duration else ""
         title = "" if md.kind == "voice" else f'<b>{esc(md.label)}</b><br>'
         return (f'{title}<a href="play:{ref}"><img src="{file_url(bpath)}" width="{bs}" height="{bs}" '
@@ -306,7 +308,10 @@ def media_img(md, px, box=None, max_w=None, alt="", size=None):
         w, h = media_size(md.kind, md.w, md.h, k, limit, box, upscale, media_max_h or None)
     vid = md.kind in ("video", "gif", "videonote")
     label = (duration_str(md.duration) if md.duration else ("GIF" if md.kind == "gif" else None)) if vid else None
-    src = display_image(md.thumb, w, h, play=vid, label=label if w >= 120 else None,
+    dw, dh = round(w * img_scale), round(h * img_scale)
+    if img_scale > 1 and (dw > md.w or dh > md.h) and md.kind in ("photo", "sticker"):
+        dw, dh = md.w, md.h                     # not larger than the original: the browser scales
+    src = display_image(md.thumb, dw, dh, play=vid, label=label if w >= 120 else None,
                         round_=md.kind == "videonote")
     return f'<img src="{file_url(src)}" width="{w}" height="{h}" alt="{alt}">'
 

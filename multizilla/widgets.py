@@ -1,11 +1,11 @@
-"""Parts of the main window: message window, hover bar, tab bar, chat lists."""
+"""Parts of the main window: tab bar, chat lists, strips (the message window: webout.py)."""
 import os
 import unicodedata
 
 import wx
 import wx.adv
 import wx.html
-from wx.lib.buttons import GenBitmapButton, GenButton
+from wx.lib.buttons import GenButton
 
 from .config import APPDIR
 from .mediautil import duration_str, emoji_png
@@ -18,253 +18,6 @@ FRIENDS_FILE = os.path.join(APPDIR, "friends.json")   # when I sent whom somethi
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp")
 
 # ---------------------------------------------------------------- widgets
-class OutputWindow(wx.html.HtmlWindow):
-    def __init__(self, parent, frame):
-        super().__init__(parent, style=wx.html.HW_SCROLLBAR_AUTO | wx.BORDER_NONE)
-        # No "physical" scrolling (shifting pixels + drawing only the new strip):
-        # at a display scale of 125%/150% that left a line of old pixels per scroll step.
-        # Now the whole window is redrawn on every scroll step.
-        self.EnableScrolling(False, False)
-        self.SetBackgroundStyle(wx.BG_STYLE_PAINT)
-        self.frame = frame
-        self.hover_pos = None
-        self.hover_pending = False
-        self.Bind(wx.EVT_RIGHT_UP, lambda e: frame.on_output_menu(e.GetPosition()))
-        self.Bind(wx.EVT_MOTION, self.on_motion)
-        self.Bind(wx.EVT_LEAVE_WINDOW, lambda e: (e.Skip(), frame.hover_check_later()))
-        self.Bind(wx.EVT_SCROLLWIN, lambda e: (e.Skip(), frame.hover.hide(), frame.scroll_check_later(),
-                                              frame.update_stick_later()))
-        self.Bind(wx.EVT_MOUSEWHEEL, lambda e: (e.Skip(), frame.hover.hide(), frame.scroll_check_later(),
-                                               frame.update_stick_later()))
-        self.Bind(wx.EVT_SIZE, lambda e: (e.Skip(), frame.keep_bottom_later()))
-
-    def OnLinkClicked(self, link):
-        self.frame.on_link(link.GetHref())
-
-    def OnCellClicked(self, cell, x, y, event):
-        """Click on a name in the name column → private chat (without a link: links get underlined)."""
-        if cell is not None and cell.GetLink() is None and event.LeftUp():
-            m = self.frame.nick_target(self.nick_href(cell))
-            if m is not None:
-                self.frame.user_private_id(m.sender_id)
-                return True
-        return super().OnCellClicked(cell, x, y, event)
-
-    @staticmethod
-    def _key(c):
-        return (c.GetPosX(), c.GetPosY(), c.GetWidth(), c.GetHeight())
-
-    @classmethod
-    def _m_link(cls, c):
-        """m: link (timestamp) somewhere in cell c, or None."""
-        ch = c.GetFirstChild()
-        if ch is None:
-            li = c.GetLink()
-            h = li.GetHref() if li else ""
-            return h if h.startswith("m:") else None
-        found = None
-        while ch is not None:
-            found = cls._m_link(ch) or found
-            ch = ch.GetNext()
-        return found
-
-    def nick_href(self, cell):
-        """If cell is in the name column: the m: link of that row. The name cell is the cell
-        right after the time cell; elsewhere (text, header, …) this returns None."""
-        cur = cell
-        while cur is not None and cur.GetParent() is not None:
-            parent = cur.GetParent()
-            prev, ch, k = None, parent.GetFirstChild(), self._key(cur)
-            while ch is not None and self._key(ch) != k:
-                prev, ch = ch, ch.GetNext()
-            if prev is not None and ch is not None:
-                href = self._m_link(prev)
-                if href:
-                    return href
-            cur = parent
-        return None
-
-    def nick_href_at(self, pos):
-        root = self.GetInternalRepresentation()
-        if root is None:
-            return None
-        x, y = self.CalcUnscrolledPosition(pos)
-        cell = root.FindCellByPos(x, y, wx.html.HTML_FIND_EXACT)
-        return self.nick_href(cell) if cell is not None and cell.GetLink() is None else None
-
-    def on_motion(self, e):
-        e.Skip()
-        self.hover_pos = e.GetPosition()
-        if not self.hover_pending:              # look up the row at most ~12 times per second
-            self.hover_pending = True
-            wx.CallLater(80, self._hover_now)
-
-    def _hover_now(self):
-        self.hover_pending = False
-        if self and self.hover_pos is not None:
-            self.frame.on_output_hover(self.hover_pos)
-            m = self.frame.nick_target(self.nick_href_at(self.hover_pos))
-            tip = _("Click for a private conversation with {name}").format(name=m.nick) if m is not None else ""
-            if tip != getattr(self, "_tip", ""):
-                self._tip = tip
-                if tip:
-                    self.SetToolTip(tip)
-                else:
-                    self.UnsetToolTip()
-
-    def href_at(self, pos, with_cell=False):
-        """Finds the message (m:chat:id link in the time column) on the row under the mouse."""
-        root = self.GetInternalRepresentation()
-        if root is None:
-            return None
-        x, y = self.CalcUnscrolledPosition(pos)
-        cell = root.FindCellByPos(x, y, wx.html.HTML_FIND_NEAREST_BEFORE)
-
-        def key(c):
-            return (c.GetPosX(), c.GetPosY(), c.GetWidth(), c.GetHeight())
-
-        def link_in(c):
-            ch = c.GetFirstChild()
-            if ch is None:
-                li = c.GetLink()
-                h = li.GetHref() if li else ""
-                return (h, c) if h.startswith("m:") else None
-            found = None
-            while ch is not None:
-                found = link_in(ch) or found
-                ch = ch.GetNext()
-            return found
-
-        cur = cell
-        while cur is not None:
-            parent = cur.GetParent()
-            if parent is None:
-                break
-            found, ch, k = None, parent.GetFirstChild(), key(cur)
-            while ch is not None:
-                found = link_in(ch) or found
-                if key(ch) == k:
-                    break
-                ch = ch.GetNext()
-            if found:
-                return found if with_cell else found[0]
-            cur = parent
-        return None
-
-    def row_box(self, cell):
-        """(x of the message column, top, bottom) of the row cell is in,
-        in window coordinates; None if that fails."""
-        chain, c = [], cell
-        while c is not None:
-            chain.append(c)
-            c = c.GetParent()
-        chain.reverse()                                  # from the root to the cell
-        for i in range(len(chain) - 1):
-            table, child = chain[i], chain[i + 1]
-            row, ch = [], table.GetFirstChild()
-            while ch is not None:
-                if ch.GetPosY() == child.GetPosY():
-                    row.append(ch)
-                ch = ch.GetNext()
-            if len(row) == 4:                            # time, name, separator, message
-                ox = oy = 0
-                for a in chain[:i + 1]:
-                    ox += a.GetPosX()
-                    oy += a.GetPosY()
-                body = row[-1]
-                top = oy + body.GetPosY()
-                bottom = top + max(r.GetHeight() for r in row)
-                x, y0 = self.CalcScrolledPosition(ox + body.GetPosX(), top)
-                return x, y0, self.CalcScrolledPosition(0, bottom)[1]
-        return None
-
-
-class HoverBar(wx.Panel):
-    """Floating bar at the message under the mouse: quick reactions, reply, menu."""
-
-    def __init__(self, output, frame):
-        super().__init__(output, style=wx.BORDER_SIMPLE)
-        self.frame = frame
-        self.target = None          # (View, Msg)
-        self.sig = None
-        self.SetSizer(wx.BoxSizer(wx.HORIZONTAL))
-        self.Bind(wx.EVT_LEAVE_WINDOW, lambda e: frame.hover_check_later())
-        self.Hide()
-
-    def hide(self):
-        if self.IsShown():
-            self.Hide()
-        self.target = None
-
-    def build(self, emojis, mine, can_reply):
-        factor = self.frame.ui_factor()
-        sig = (tuple(emojis), mine, can_reply, self.frame.cfg["scheme"], factor, self.frame.cfg["emoji_style"])
-        if sig == self.sig:
-            return
-        self.sig = sig
-        s = self.frame.scheme
-        self.DestroyChildren()
-        sz = self.GetSizer()
-        sz.Clear()
-        px = self.FromDIP(round(26 * factor))
-        bsz = wx.Size(px + self.FromDIP(10), px + self.FromDIP(8))
-        self.SetBackgroundColour(s["header_bg"])
-
-        def add(btn, tip, fn, highlight=False):
-            btn.SetBezelWidth(0)
-            btn.SetUseFocusIndicator(False)
-            btn.SetBackgroundColour(s["attention"] if highlight else s["header_bg"])
-            btn.SetForegroundColour(s["fg"])
-            btn.SetToolTip(tip)
-            btn.Bind(wx.EVT_BUTTON, lambda e: fn())
-            btn.Bind(wx.EVT_LEAVE_WINDOW, lambda e: (e.Skip(), self.frame.hover_check_later()))
-            if not isinstance(btn, GenBitmapButton):        # ↳ and ⋯ large enough to hit
-                f = btn.GetFont()
-                f.SetFractionalPointSize(f.GetFractionalPointSize() * factor * 1.9)   # ↳ and ⋯ are narrow characters
-                f.MakeBold()
-                btn.SetFont(f)
-            sz.Add(btn, 0, wx.ALL, self.FromDIP(1))
-
-        for emo in emojis:
-            path = emoji_png(emo, px)
-            if path:
-                b = GenBitmapButton(self, bitmap=wx.Bitmap(path), size=bsz, style=wx.BORDER_NONE)
-            else:
-                b = GenButton(self, label=emo, size=bsz, style=wx.BORDER_NONE)
-            add(b, _("Remove my reaction") if emo == mine else _("React with {emoji}").format(emoji=emo),
-                lambda e=emo: self.frame.hover_react(e), emo == mine)
-        if emojis:
-            sz.Add(wx.StaticLine(self, style=wx.LI_VERTICAL), 0, wx.EXPAND | wx.TOP | wx.BOTTOM, self.FromDIP(4))
-        if can_reply:
-            add(GenButton(self, label="↳", size=bsz, style=wx.BORDER_NONE), _("Reply"),
-                lambda: self.frame.hover_action("reply"))
-        add(GenButton(self, label="⋯", size=bsz, style=wx.BORDER_NONE), _("More (same as right-click)"),
-            lambda: self.frame.hover_action("menu"))
-        self.Fit()
-        self.Layout()       # Fit() doesn't rearrange if the size stays the same: then all buttons were at (0,0)
-
-    def show_for(self, v, m, row_y, box=None):
-        """Left below the message (box = message column and row); otherwise top right of the row."""
-        self.target = (v, m)
-        out = self.GetParent()
-        w, h = self.GetSize()
-        cw, ch = out.GetClientSize()
-        if box:
-            bx, top, bottom = box
-            x = max(0, min(bx, cw - w - self.FromDIP(14)))
-            y = bottom - self.FromDIP(2)
-            if y + h > ch:                                # doesn't fit below any more: just above it
-                y = top - h + self.FromDIP(2)
-            y = max(0, min(y, ch - h))
-        else:
-            x = cw - w - self.FromDIP(14)
-            y = max(0, min(row_y - self.FromDIP(4), ch - h))
-        self.SetPosition(wx.Point(x, y))
-        if not self.IsShown():
-            self.Show()
-        self.Raise()
-
-
 class TabBar(wx.Panel):
     """Tab strip at the bottom, like ChatZilla: the colour shows activity."""
 
@@ -929,11 +682,11 @@ def fold(text):
 def scale_ui(win, factor):
     """Scale the fonts (and fixed button sizes) of win and all its children.
     The original is remembered the first time, so scaling does not stack.
-    HTML windows (own font size), the webview and the reaction bar are skipped."""
+    HTML windows (own font size) and webviews are skipped."""
     todo, stack = [], [win]
     while stack:                       # 1) collect all windows and remember their original
         w = stack.pop()
-        if isinstance(w, (wx.html.HtmlWindow, HoverBar)) or type(w).__name__ == "WebView":
+        if isinstance(w, wx.html.HtmlWindow) or type(w).__name__ == "WebView":
             continue
         stack.extend(w.GetChildren())
         if not hasattr(w, "_mz_font"):

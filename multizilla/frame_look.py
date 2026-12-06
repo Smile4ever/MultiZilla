@@ -1,12 +1,13 @@
 """Look and drawing: colour scheme, text size, message window and header.
 
 Part of MainFrame (see ui.py)."""
+import contextlib
 import time
 
 import wx
 from wx.lib.buttons import GenButton
 
-from .mediautil import set_emoji_style
+from .mediautil import set_emoji_style, set_web_mode
 from .render import render_header, render_shared, render_view
 from . import render
 from .osutil import FONT_FACES, MONO_FONT, SYMBOL_FONT, UI_FONT
@@ -45,6 +46,7 @@ class LookMixin:
                 if isinstance(c, GenButton):
                     c.SetBackgroundColour(s["tab"])
         self.media.apply_scheme(s)
+        self.output.set_scheme(s)
         self.mappanel.apply_scheme(s)
         for w in (self.output, self.header):
             w.SetStandardFonts(self.cfg["font_size"], self.font_face(), MONO_FONT)
@@ -185,50 +187,67 @@ class LookMixin:
         self.last_render = time.monotonic()
         if not self:
             return
-        self.hover.hide()
-        ow = self.output
-        vy = ow.GetViewStart()[1]
-        render.media_max_w, render.media_max_h = self.media_max_w(), self.media_max_h()
+        v, ow = self.view, self.output
         if self.force_bottom:
-            self.view.stick_bottom = True
+            v.stick_bottom = True
         if self.scroll_anchor:
-            self.view.stick_bottom = False         # jumped to a particular message
-        bottom = self.view.stick_bottom
+            v.stick_bottom = False                 # jumped to a particular message
         self.force_bottom = False
         render.time_format = self.cfg["time_format"]
         render.stalk_re = self.stalk_re
-        render.symbol_face = SYMBOL_FONT if self.cfg["font_face"] != "standaard" else None
-        ow.Freeze()
+        render.symbol_face = None                  # the browser falls back on other fonts itself
+        with self.web_render():
+            if v.shared_chat:
+                page = render_shared(v, self.scheme, self.player.key, self.web_px())
+                mode = "keep"
+                self.scroll_check_later()          # screen not full yet? load more right away
+            else:
+                page = render_view(v, self.scheme, self.cfg["show_time"], self.player.key,
+                                   self.web_px(), self.cfg["collapse_msgs"])
+                mode = "bottom" if v.stick_bottom else "keep"
+        if self.scroll_anchor:
+            mode = "anchor"
+        tips = {}
+        if v.chat and not v.shared_chat:           # a click on a name: private conversation
+            for m in v.msgs[-v.render_limit:] if v.render_limit else v.msgs:
+                href = f"m:{v.id}:{m.id}"
+                t = self.nick_target(href)
+                if t is not None:
+                    tips[href] = _("Click for a private conversation with {name}").format(name=t.nick)
+        ow.set_content(page, mode, self.scroll_anchor, tips)
+        self.scroll_anchor = None
+        if self.hover.target and self.hover.target[0] is not v:
+            self.hover.hide()
+
+    @contextlib.contextmanager
+    def web_render(self):
+        """Render for the web page: CSS pixels, images at device pixels, emoji as text."""
+        scale = self.GetDPIScaleFactor()
+        render.img_scale = scale
+        render.media_max_w, render.media_max_h = self.media_max_w(), self.media_max_h()
+        set_web_mode(True, scale)
         try:
-            if self.view.shared_chat:
-                ow.SetPage(render_shared(self.view, self.scheme, self.player.key, self.emoji_px()))
-                bottom = False
-                self.scroll_check_later()        # screen not full yet? load more right away
-            else:
-                ow.SetPage(render_view(self.view, self.scheme, self.cfg["show_time"], self.player.key,
-                                       self.emoji_px(), self.cfg["collapse_msgs"]))
-            if self.scroll_anchor:
-                ow.ScrollToAnchor(self.scroll_anchor)
-                self.scroll_anchor = None
-            elif bottom:
-                ow.Scroll(-1, ow.GetScrollRange(wx.VERTICAL))
-            else:
-                ow.Scroll(-1, vy)
+            yield
         finally:
-            ow.Thaw()
-        if bottom:
-            wx.CallAfter(lambda: ow and ow.Scroll(-1, ow.GetScrollRange(wx.VERTICAL)))
+            set_web_mode(False)
+            render.img_scale = 1.0
+            render.symbol_face = SYMBOL_FONT if self.cfg["font_face"] != "standaard" else None
 
     def emoji_px(self):
         return self.FromDIP(round(self.cfg["font_size"] * 1.8))
 
+    def web_px(self):
+        """emoji_px in CSS pixels (the page scales with the DPI itself)."""
+        return round(self.cfg["font_size"] * 1.8)
+
     def media_max_w(self):
-        """Widest an inline image may be: the message column (window minus time and name)."""
-        return max(self.FromDIP(160), self.output.GetClientSize().width - self.FromDIP(240))
+        """Widest an inline image may be (CSS pixels): the message column (window minus time and name)."""
+        w = self.output.GetClientSize().width / self.GetDPIScaleFactor()
+        return max(160, int(w) - 240)
 
     def media_max_h(self):
-        """Highest an inline image may be: so that it never fills the whole window."""
-        return max(self.FromDIP(140), int(self.output.GetClientSize().height * 0.72))
+        """Highest an inline image may be (CSS pixels): so that it never fills the whole window."""
+        return max(140, int(self.output.GetClientSize().height / self.GetDPIScaleFactor() * 0.72))
 
     def render_header(self):
         v, avatar = self.view, None
@@ -272,7 +291,7 @@ class LookMixin:
         """Window got narrower or wider: draw images at the size that now fits."""
         if not self or not getattr(self, "output", None) or not getattr(self, "view", None):
             return
-        changed = (abs(self.media_max_w() - render.media_max_w) >= self.FromDIP(40)
-                   or abs(self.media_max_h() - render.media_max_h) >= self.FromDIP(40))
+        changed = (abs(self.media_max_w() - render.media_max_w) >= 40
+                   or abs(self.media_max_h() - render.media_max_h) >= 40)
         if changed and any(m.media and m.media.thumb for m in self.view.msgs[-self.view.render_limit:]):
             self.request_render()
