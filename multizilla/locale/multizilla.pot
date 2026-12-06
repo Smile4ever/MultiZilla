@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: MultiZilla\n"
-"POT-Creation-Date: 2026-12-06 21:07\n"
+"POT-Creation-Date: 2026-12-06 21:16\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -587,32 +587,32 @@ msgstr ""
 msgid "Downloading… {percent}% of {size}"
 msgstr ""
 
-#: multizilla/backend_tg.py:1278
+#: multizilla/backend_tg.py:1322
 #, python-brace-format
 msgid "No contact found for “{text}”. Try @username."
 msgstr ""
 
-#: multizilla/backend_tg.py:1282
+#: multizilla/backend_tg.py:1326
 #, python-brace-format
 msgid "{name} is not a user (id {id})."
 msgstr ""
 
-#: multizilla/backend_tg.py:1286
+#: multizilla/backend_tg.py:1330
 #, python-brace-format
 msgid "Phone: {phone}"
 msgstr ""
 
-#: multizilla/backend_tg.py:1287
+#: multizilla/backend_tg.py:1331
 #, python-brace-format
 msgid "Status: {status}"
 msgstr ""
 
-#: multizilla/backend_tg.py:1289
+#: multizilla/backend_tg.py:1333
 #, python-brace-format
 msgid "Bio: {text}"
 msgstr ""
 
-#: multizilla/backend_tg.py:1290
+#: multizilla/backend_tg.py:1334
 #, python-brace-format
 msgid "Groups in common: {n}"
 msgstr ""
@@ -2171,7 +2171,7 @@ msgstr ""
 msgid "Can't play this in MultiZilla ({error}); opening the system player."
 msgstr ""
 
-#: multizilla/frame_media.py:198
+#: multizilla/frame_media.py:212
 #, python-brace-format
 msgid ""
 "“{name}” is a program or script.\n"
@@ -2179,25 +2179,25 @@ msgid ""
 "Only open it if you trust the sender and expected this file: attachments like this can take over your computer."
 msgstr ""
 
-#: multizilla/frame_media.py:200
+#: multizilla/frame_media.py:214
 #, python-brace-format
 msgid "{app} – possibly dangerous attachment"
 msgstr ""
 
-#: multizilla/frame_media.py:201
+#: multizilla/frame_media.py:215
 msgid "&Open anyway"
 msgstr ""
 
-#: multizilla/frame_media.py:201
+#: multizilla/frame_media.py:215
 msgid "Show in &folder"
 msgstr ""
 
-#: multizilla/frame_media.py:201 multizilla/frame_search.py:127
+#: multizilla/frame_media.py:215 multizilla/frame_search.py:127
 #: multizilla/wizard.py:149
 msgid "Cancel"
 msgstr ""
 
-#: multizilla/frame_media.py:211
+#: multizilla/frame_media.py:225
 #, python-brace-format
 msgid "Can't open: {error}"
 msgstr ""
@@ -2294,11 +2294,11 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: multizilla/frame_messages.py:295 multizilla/viewer.py:238
+#: multizilla/frame_messages.py:295 multizilla/viewer.py:339
 msgid "Save as"
 msgstr ""
 
-#: multizilla/frame_messages.py:299 multizilla/viewer.py:243
+#: multizilla/frame_messages.py:299 multizilla/viewer.py:344
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr ""
@@ -3016,7 +3016,7 @@ msgstr ""
 msgid "Import Google Contacts (CSV or vCard export)"
 msgstr ""
 
-#: multizilla/mapview.py:139 multizilla/viewer.py:132
+#: multizilla/mapview.py:139 multizilla/viewer.py:171
 msgid "Close (Esc)"
 msgstr ""
 
@@ -3657,56 +3657,75 @@ msgstr ""
 msgid "About {app}"
 msgstr ""
 
-#: multizilla/viewer.py:70
+#: multizilla/viewer.py:71
 msgid "🔇 Click for sound"
 msgstr ""
 
-#: multizilla/viewer.py:71
+#: multizilla/viewer.py:72
 msgid ""
 "The built-in player can't play this video format;\n"
 "it will be opened in your default player."
 msgstr ""
 
-#: multizilla/viewer.py:128
+#: multizilla/viewer.py:167
 msgid "Previous image/video in this chat"
 msgstr ""
 
-#: multizilla/viewer.py:129
+#: multizilla/viewer.py:168
 msgid "Next image/video in this chat"
 msgstr ""
 
-#: multizilla/viewer.py:130
+#: multizilla/viewer.py:169
 msgid "External"
 msgstr ""
 
-#: multizilla/viewer.py:130
+#: multizilla/viewer.py:169
 msgid "Open with the default program"
 msgstr ""
 
-#: multizilla/viewer.py:131
+#: multizilla/viewer.py:170
 msgid "Save…"
 msgstr ""
 
-#: multizilla/viewer.py:131
+#: multizilla/viewer.py:170
 msgid "Save file as…"
 msgstr ""
 
-#: multizilla/viewer.py:158
+#: multizilla/viewer.py:197
 #, python-brace-format
 msgid ""
 "The built-in viewer is not available ({error}).\n"
 "Use ‘External’ to open the file."
 msgstr ""
 
-#: multizilla/viewer.py:200
-msgid "Loading…"
+#: multizilla/viewer.py:246 multizilla/viewer.py:273
+#, python-brace-format
+msgid "{done} of {total}"
 msgstr ""
 
-#: multizilla/viewer.py:216
+#: multizilla/viewer.py:247
+msgid "Starting download…"
+msgstr ""
+
+#: multizilla/viewer.py:255
+msgid "Downloading…"
+msgstr ""
+
+#: multizilla/viewer.py:275
+#, python-brace-format
+msgid "{speed}/s"
+msgstr ""
+
+#: multizilla/viewer.py:277
+#, python-brace-format
+msgid "{time} left"
+msgstr ""
+
+#: multizilla/viewer.py:313
 msgid "Click to close · double-click for 100%"
 msgstr ""
 
-#: multizilla/viewer.py:224
+#: multizilla/viewer.py:325
 msgid ""
 "This video format doesn't play in MultiZilla; opened in your default "
 "player."

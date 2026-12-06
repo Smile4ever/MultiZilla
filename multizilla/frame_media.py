@@ -107,13 +107,27 @@ class MediaMixin:
                 if kind_of(path) is None and md.kind in ("photo", "sticker"):
                     path = md.thumb or path         # e.g. a webp sticker without an extension
                 self.media.show(path, title, gif=md.kind == "gif")
+        def downloaded(path):
+            if self.view is t and t.media_src == (v, m) and path:
+                self.media.downloaded(path, title, gif=md.kind == "gif")
         if md.kind == "sticker" and md.thumb:
             show(md.thumb)
         elif md.path and os.path.exists(md.path):
             show(md.path)
         else:
-            self.media.loading(title)
-            self.download(v, m, show)
+            stream = None                   # a video can already play while it downloads
+            if md.kind == "video" and self.backend and hasattr(self.backend, "stream_url"):
+                stream = self.backend.stream_url(m.chat_id or self.chat_id_of(v), m.id)
+            self.media.loading(title, md.thumb, md.size, stream)
+            self.download(v, m, downloaded)
+
+    def on_download_progress(self, chat_id, msg_id, done, total):
+        """Backend: progress of a download that was asked for; shown in the viewer."""
+        t = self.view
+        if t.media_src:
+            v, m = t.media_src
+            if m.id == msg_id and (m.chat_id or self.chat_id_of(v)) == chat_id:
+                self.media.progress(done, total)
 
     def open_shared(self, info):
         """Tab with all photos/videos, files, links, music and voice of a chat."""

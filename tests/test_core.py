@@ -324,5 +324,45 @@ class MediaSizeTest(unittest.TestCase):
             self.assertEqual(mediautil.display_image(src, 800, 600), src)    # nothing to change
 
 
+class StreamerTest(unittest.TestCase):
+    """The video stream serves byte ranges from a file that is still growing, and fetches
+    pieces far beyond the download separately."""
+
+    def test_ranges_while_downloading(self):
+        import threading
+        import time
+        import urllib.request
+        from multizilla import streamer
+        data = bytes(range(256)) * 40000                       # about 10 MB
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "v.mp4")
+            with open(path, "wb") as f:
+                f.write(data[:100_000])
+            fetched = []
+
+            def fetch(offset):
+                fetched.append(offset)
+                return data[offset:offset + 300_000]
+            url = streamer.register(("t", 1), len(data), "video/mp4", streamer.file_locator(lambda: path), fetch)
+
+            def get(rng):
+                req = urllib.request.Request(url, headers={"Range": rng})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status, r.headers["Content-Range"], r.read()
+
+            def grow():                                        # the download goes on
+                time.sleep(0.3)
+                with open(path, "ab") as f:
+                    f.write(data[100_000:200_000])
+            threading.Thread(target=grow).start()
+            st, cr, body = get("bytes=50000-149999")             # half on disk, half still coming
+            self.assertEqual((st, cr), (206, f"bytes 50000-149999/{len(data)}"))
+            self.assertEqual(body, data[50000:150000])
+            self.assertEqual(fetched, [])
+            st, cr, body = get(f"bytes={len(data) - 1000}-")      # the end: fetched, not waited for
+            self.assertEqual(body, data[-1000:])
+            self.assertEqual(fetched, [len(data) - 1000])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ import wx
 from wx.lib.buttons import GenButton
 
 from .config import CACHEDIR
+from .mediautil import duration_str, size_str
 from .osutil import CSS_FONTS, open_path
 from .i18n import _
 
@@ -103,12 +104,50 @@ if (!window.__mzKeys) {
 KEYS_TAG = f"<script>{KEYS_JS}</script>"
 
 
+# While a file downloads: the preview (blurred) behind a card with progress, size, speed and
+# time left. prog() is called from MediaPanel.progress; with a streaming video only the small
+# pill at the top shows (the video already plays).
+LOAD_CSS = """<style>
+#bg{position:fixed;inset:-40px;background:center/cover no-repeat;filter:blur(22px) brightness(.45);transform:scale(1.1)}
+#card{position:relative;width:min(340px,80%);padding:22px 24px;border-radius:14px;background:#000a;color:#eee;
+ box-shadow:0 8px 30px #0008;text-align:center;-webkit-user-select:none;user-select:none}
+#card .t{font-size:15px;font-weight:600;margin:12px 0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:3px;background:#4ea1ff;transition:width .25s linear}
+.track.wait i{width:30%;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+#pt{margin-top:10px;font-size:13px;color:#bbb;font-variant-numeric:tabular-nums;min-height:1.3em}
+.spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:3px solid #ffffff2e;border-top-color:#4ea1ff;
+ animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#dl{position:fixed;top:10px;right:12px;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:14px;
+ background:#000b;color:#ddd;font-size:12px;font-variant-numeric:tabular-nums;transition:opacity .4s;pointer-events:none}
+#dl .track{width:90px;height:4px}
+#dl.done{opacity:0}
+</style>
+<script>
+function prog(d, t, text) {
+  for (const tr of document.querySelectorAll('.track')) {
+    tr.classList.remove('wait');
+    tr.firstElementChild.style.width = (t ? Math.min(100, d * 100 / t) : 0) + '%';
+  }
+  for (const el of document.querySelectorAll('.ptext')) el.textContent = text;
+  const dl = document.getElementById('dl');
+  if (dl && t && d >= t) dl.classList.add('done');
+}
+</script>"""
+
+
 class MediaPanel(wx.Panel):
     def __init__(self, parent, frame):
         super().__init__(parent)
         self.frame = frame
         self.web = None
         self.path = None
+        self.streaming = False        # the video plays from streamer.py while it downloads
+        self.stream_failed = False    # … but the player could not: show it when the download is done
+        self.load_args = (None, None)  # (preview, size) of what loading() shows
+        self.rate = None              # download speed (bytes/s, smoothed) and its last sample
         self.bar = wx.Panel(self)
         self.title = wx.StaticText(self.bar, style=wx.ST_ELLIPSIZE_END)
         tf = self.title.GetFont()
@@ -193,16 +232,74 @@ class MediaPanel(wx.Panel):
         self.prev_btn.Enable(has_prev)
         self.next_btn.Enable(has_next)
 
-    def loading(self, title):
+    def loading(self, title, thumb=None, size=None, stream=None):
+        """The file is still downloading. stream: URL at which the video can already play
+        (streamer.py); otherwise a card with the progress, over the blurred preview."""
         self.title.SetLabel(title)
+        self.title.SetToolTip(title)
         self.path = None
-        if self.ensure_web():
-            self._page("<p>" + html.escape(_("Loading…")) + "</p>")
+        self.streaming, self.stream_failed = bool(stream), False
+        self.rate = None
+        self.load_args = (thumb, size)
+        if not self.ensure_web():
+            return
+        start = html.escape(_("{done} of {total}").format(done="0 B", total=size_str(size))
+                            if size else _("Starting download…"))
+        poster = f' poster="{html.escape(uri(thumb))}"' if thumb and os.path.exists(thumb) else ""
+        if stream:
+            self._page(f'<video id="v" src="{html.escape(stream)}"{poster} controls autoplay></video>'
+                       f'<div id="dl" title=""><span>⬇</span><span class="track wait"><i></i></span>'
+                       f'<span class="ptext"></span></div>' + LOAD_CSS + video_js() + KEYS_TAG)
+            return
+        bg = f'<div id="bg" style="background-image:url(&quot;{html.escape(uri(thumb))}&quot;)"></div>' if poster else ""
+        self._page(f'{bg}<div id="card"><div class="spin"></div><div class="t">{html.escape(_("Downloading…"))}</div>'
+                   f'<div class="track wait"><i></i></div><div id="pt" class="ptext">{start}</div></div>'
+                   + LOAD_CSS + KEYS_TAG)
+
+    def progress(self, done, total):
+        """Download progress of what is loading: bar, MB, speed and time left."""
+        if self.web is None or self.path:
+            return
+        now = time.monotonic()
+        if self.rate is None:
+            self.rate = [0.0, done, now]
+        else:
+            speed, last, at = self.rate
+            if now > at and done >= last:
+                inst = (done - last) / (now - at)
+                speed = inst if not speed else 0.7 * speed + 0.3 * inst
+            self.rate = [speed, done, now]
+        speed = self.rate[0]
+        parts = [_("{done} of {total}").format(done=size_str(done) or "0 B", total=size_str(total))]
+        if speed > 0:
+            parts.append(_("{speed}/s").format(speed=size_str(speed)))
+            if total > done:
+                parts.append(_("{time} left").format(time=duration_str((total - done) / speed + 0.5)))
+        text = f"{done * 100 // max(total, 1)} %  ·  " + "  ·  ".join(parts)
+        if self.streaming and not self.stream_failed:
+            text = f"{done * 100 // max(total, 1)} %"
+        try:
+            self.web.RunScriptAsync(f"prog({done},{total},{json.dumps(text)})")
+        except Exception:
+            pass
+
+    def downloaded(self, path, title, gif=False):
+        """The download that loading() waited for is done."""
+        if self.streaming and not self.stream_failed:
+            self.path = path                    # keeps playing; External and Save… now work
+            self.title.SetToolTip(path)
+            try:
+                self.web.RunScriptAsync("prog(1,1,'')")
+            except Exception:
+                pass
+        else:
+            self.show(path, title, gif)
 
     def show(self, path, title, gif=False):
         self.title.SetLabel(title)
         self.title.SetToolTip(path)
         self.path = path
+        self.streaming = False
         if not self.ensure_web():
             return
         kind = kind_of(path)
@@ -220,6 +317,10 @@ class MediaPanel(wx.Panel):
             wx.CallAfter(self.frame.close_viewer)
         elif e.GetString() in ("prev", "next"):
             wx.CallAfter(self.frame.viewer_step, -1 if e.GetString() == "prev" else 1)
+        elif e.GetString() == "video-error" and self.streaming and not self.path:
+            self.stream_failed = True           # can't stream it: wait for the whole file
+            self.loading(self.title.GetLabel(), *self.load_args)
+            self.stream_failed = True
         elif e.GetString() == "video-error" and self.path:
             self.frame.SetStatusText(_("This video format doesn't play in MultiZilla; opened in your default player."), 0)
             open_path(self.path)

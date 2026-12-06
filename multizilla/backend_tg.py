@@ -18,7 +18,7 @@ from PIL import Image
 from telethon import TelegramClient, errors, events, functions, types, utils
 from telethon.extensions import html as tg_html
 
-from . import avatars
+from . import avatars, streamer
 from .backend_tg_more import ExtrasMixin, GroupsMixin, MoreMixin, buttons_of, poll_data, when_text
 from .config import APP, CACHEDIR, FILESDIR, SESSION, VERSION
 from .mediautil import MAX_H, MAX_W, STICKER, duration_str, fit, make_thumb, size_str
@@ -1108,9 +1108,10 @@ class TelegramBackend(MoreMixin, GroupsMixin, ExtrasMixin):
         key = (chat_id, msg_id)
 
         def progress(done, total):
-            if key in self.verbose_downloads and time.monotonic() - last[0] > 0.3:
+            if key in self.verbose_downloads and time.monotonic() - last[0] > 0.25:
                 last[0] = time.monotonic()
                 self._ui("on_status", _("Downloading… {percent}% of {size}").format(percent=done * 100 // max(total, 1), size=size_str(total)))
+                self._ui("on_download_progress", chat_id, msg_id, done, total)
         # automatic downloads: at most 2 at a time in the queue; what you click goes separately
         async with (self.click_sem if priority else self.dl_sem):
             self.dl_started.add(key)
@@ -1120,7 +1121,14 @@ class TelegramBackend(MoreMixin, GroupsMixin, ExtrasMixin):
                 self.dl_started.discard(key)
         os.makedirs(folder, exist_ok=True)
         final = os.path.join(folder, os.path.basename(path))
-        os.replace(path, final)
+        for attempt in range(20):             # the video stream may have it open for a moment
+            try:
+                os.replace(path, final)
+                break
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                await asyncio.sleep(0.1)
         try:
             os.rmdir(tmp)
         except OSError:
@@ -1142,6 +1150,42 @@ class TelegramBackend(MoreMixin, GroupsMixin, ExtrasMixin):
         async def go():
             return await self._download_task(chat_id, msg_id)
         self._submit(go(), cb)
+
+    STREAM_MIME = ("video/mp4", "video/webm")
+
+    def stream_url(self, chat_id, msg_id):
+        """URL at which the viewer can already play a video while it downloads (see
+        streamer.py), or None: not a streamable video, or not known here."""
+        m = self.raw.get((chat_id, msg_id))
+        f = m.file if m is not None and m.document else None
+        if f is None or not f.size or (f.mime_type or "") not in self.STREAM_MIME:
+            return None
+        doc, size = m.document, f.size
+        tmp = self._paths(chat_id, msg_id)[1] + ".partial"
+
+        def where():
+            done = self._downloaded(chat_id, msg_id)
+            if done:
+                return done
+            try:
+                names = os.listdir(tmp)
+            except OSError:
+                return None
+            return os.path.join(tmp, names[0]) if len(names) == 1 else None
+
+        def fetch(offset):              # a piece the download has not reached yet (seeking)
+            async def go():
+                base = offset - offset % streamer.CHUNK          # Telegram wants aligned pieces
+                out = bytearray()
+                async for chunk in self.client.iter_download(doc, offset=base, request_size=streamer.CHUNK,
+                                                             limit=4, file_size=size):
+                    out += chunk
+                return bytes(out[offset - base:])
+            try:
+                return asyncio.run_coroutine_threadsafe(go(), self.loop).result(60)
+            except Exception:
+                return None
+        return streamer.register((chat_id, msg_id), size, f.mime_type, streamer.file_locator(where), fetch)
 
     SHARED_FILTERS = {
         "media": types.InputMessagesFilterPhotoVideo,

@@ -609,32 +609,32 @@ msgstr "Dit bericht heeft geen bestand (meer)."
 msgid "Downloading… {percent}% of {size}"
 msgstr "Downloaden… {percent}% van {size}"
 
-#: multizilla/backend_tg.py:1278
+#: multizilla/backend_tg.py:1322
 #, python-brace-format
 msgid "No contact found for “{text}”. Try @username."
 msgstr "Geen contact gevonden voor „{text}”. Probeer @gebruikersnaam."
 
-#: multizilla/backend_tg.py:1282
+#: multizilla/backend_tg.py:1326
 #, python-brace-format
 msgid "{name} is not a user (id {id})."
 msgstr "{name} is geen gebruiker (id {id})."
 
-#: multizilla/backend_tg.py:1286
+#: multizilla/backend_tg.py:1330
 #, python-brace-format
 msgid "Phone: {phone}"
 msgstr "Telefoon: {phone}"
 
-#: multizilla/backend_tg.py:1287
+#: multizilla/backend_tg.py:1331
 #, python-brace-format
 msgid "Status: {status}"
 msgstr "Status: {status}"
 
-#: multizilla/backend_tg.py:1289
+#: multizilla/backend_tg.py:1333
 #, python-brace-format
 msgid "Bio: {text}"
 msgstr "Bio: {text}"
 
-#: multizilla/backend_tg.py:1290
+#: multizilla/backend_tg.py:1334
 #, python-brace-format
 msgid "Groups in common: {n}"
 msgstr "Gemeenschappelijke groepen: {n}"
@@ -2320,7 +2320,7 @@ msgstr ""
 "Afspelen in MultiZilla lukt niet ({error}); systeemspeler wordt "
 "geopend."
 
-#: multizilla/frame_media.py:198
+#: multizilla/frame_media.py:212
 #, python-brace-format
 msgid ""
 "“{name}” is a program or script.\n"
@@ -2331,25 +2331,25 @@ msgstr ""
 "\n"
 "Open dit alleen als je de afzender vertrouwt én dit bestand verwachtte: zulke bijlagen kunnen je computer overnemen."
 
-#: multizilla/frame_media.py:200
+#: multizilla/frame_media.py:214
 #, python-brace-format
 msgid "{app} – possibly dangerous attachment"
 msgstr "{app} – mogelijk gevaarlijke bijlage"
 
-#: multizilla/frame_media.py:201
+#: multizilla/frame_media.py:215
 msgid "&Open anyway"
 msgstr "Toch &openen"
 
-#: multizilla/frame_media.py:201
+#: multizilla/frame_media.py:215
 msgid "Show in &folder"
 msgstr "In &map tonen"
 
-#: multizilla/frame_media.py:201 multizilla/frame_search.py:127
+#: multizilla/frame_media.py:215 multizilla/frame_search.py:127
 #: multizilla/wizard.py:149
 msgid "Cancel"
 msgstr "Annuleren"
 
-#: multizilla/frame_media.py:211
+#: multizilla/frame_media.py:225
 #, python-brace-format
 msgid "Can't open: {error}"
 msgstr "Openen lukt niet: {error}"
@@ -2446,11 +2446,11 @@ msgstr "{name} verbannen…"
 msgid "Copied"
 msgstr "Gekopieerd"
 
-#: multizilla/frame_messages.py:295 multizilla/viewer.py:238
+#: multizilla/frame_messages.py:295 multizilla/viewer.py:339
 msgid "Save as"
 msgstr "Opslaan als"
 
-#: multizilla/frame_messages.py:299 multizilla/viewer.py:243
+#: multizilla/frame_messages.py:299 multizilla/viewer.py:344
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr "Opgeslagen: {path}"
@@ -3225,7 +3225,7 @@ msgstr "Contacten importeren…"
 msgid "Import Google Contacts (CSV or vCard export)"
 msgstr "Google Contacten importeren (CSV- of vCard-export)"
 
-#: multizilla/mapview.py:139 multizilla/viewer.py:132
+#: multizilla/mapview.py:139 multizilla/viewer.py:171
 msgid "Close (Esc)"
 msgstr "Sluiten (Esc)"
 
@@ -3878,11 +3878,11 @@ msgstr ""
 msgid "About {app}"
 msgstr "Over {app}"
 
-#: multizilla/viewer.py:70
+#: multizilla/viewer.py:71
 msgid "🔇 Click for sound"
 msgstr "🔇 Klik voor geluid"
 
-#: multizilla/viewer.py:71
+#: multizilla/viewer.py:72
 msgid ""
 "The built-in player can't play this video format;\n"
 "it will be opened in your default player."
@@ -3890,31 +3890,31 @@ msgstr ""
 "Dit videoformaat kan de ingebouwde speler niet afspelen;\n"
 "het wordt geopend in je standaardspeler."
 
-#: multizilla/viewer.py:128
+#: multizilla/viewer.py:167
 msgid "Previous image/video in this chat"
 msgstr "Vorige afbeelding/video in deze chat"
 
-#: multizilla/viewer.py:129
+#: multizilla/viewer.py:168
 msgid "Next image/video in this chat"
 msgstr "Volgende afbeelding/video in deze chat"
 
-#: multizilla/viewer.py:130
+#: multizilla/viewer.py:169
 msgid "External"
 msgstr "Extern"
 
-#: multizilla/viewer.py:130
+#: multizilla/viewer.py:169
 msgid "Open with the default program"
 msgstr "Openen met het standaardprogramma"
 
-#: multizilla/viewer.py:131
+#: multizilla/viewer.py:170
 msgid "Save…"
 msgstr "Opslaan…"
 
-#: multizilla/viewer.py:131
+#: multizilla/viewer.py:170
 msgid "Save file as…"
 msgstr "Bestand opslaan als…"
 
-#: multizilla/viewer.py:158
+#: multizilla/viewer.py:197
 #, python-brace-format
 msgid ""
 "The built-in viewer is not available ({error}).\n"
@@ -3923,15 +3923,34 @@ msgstr ""
 "De ingebouwde viewer is niet beschikbaar ({error}).\n"
 "Gebruik ‘Extern’ om het bestand te openen."
 
-#: multizilla/viewer.py:200
-msgid "Loading…"
-msgstr "Laden…"
+#: multizilla/viewer.py:246 multizilla/viewer.py:273
+#, python-brace-format
+msgid "{done} of {total}"
+msgstr "{done} van {total}"
 
-#: multizilla/viewer.py:216
+#: multizilla/viewer.py:247
+msgid "Starting download…"
+msgstr "Download start…"
+
+#: multizilla/viewer.py:255
+msgid "Downloading…"
+msgstr "Downloaden…"
+
+#: multizilla/viewer.py:275
+#, python-brace-format
+msgid "{speed}/s"
+msgstr "{speed}/s"
+
+#: multizilla/viewer.py:277
+#, python-brace-format
+msgid "{time} left"
+msgstr "nog {time}"
+
+#: multizilla/viewer.py:313
 msgid "Click to close · double-click for 100%"
 msgstr "Klik om te sluiten · dubbelklik voor 100%"
 
-#: multizilla/viewer.py:224
+#: multizilla/viewer.py:325
 msgid ""
 "This video format doesn't play in MultiZilla; opened in your default "
 "player."
