@@ -113,7 +113,7 @@ class TabsMixin:
             self.render_sidebar()
             self.tabbar.Refresh()
             self.show_media_view(v)
-            self.media.SetFocus()
+            self.media.focus()
             return
         if v.shared_chat:
             v.header = []

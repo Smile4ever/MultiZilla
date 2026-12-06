@@ -25,6 +25,12 @@ class InputMixin:
         if k == wx.WXK_ESCAPE and (self.view.media_src or self.view.shared_chat or self.view.map_tab):
             self.close_viewer()
             return
+        if (self.view.media_src and k in (wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_NUMPAD_LEFT, wx.WXK_NUMPAD_RIGHT)
+                and not e.HasAnyModifiers()
+                and not (self.FindFocus() is self.input and self.input.GetValue())):
+            self.viewer_step(-1 if k in (wx.WXK_LEFT, wx.WXK_NUMPAD_LEFT) else 1)   # ← → in the viewer
+            self.media.focus()
+            return
         if k == ord("J") and e.GetModifiers() == wx.MOD_CONTROL:
             self.pick_chat()                         # Ctrl+J keeps working (J of /join), next to Ctrl+O
             return

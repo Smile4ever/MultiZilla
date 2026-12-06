@@ -88,8 +88,8 @@ document.addEventListener('dblclick', () => {
 </script>"""
 
 
-# The webview gets the keys itself (not the main window): Esc closes, ← and → browse.
-# With a video ← and → stay with the player (seeking).
+# The webview gets the keys itself (not the main window): Esc closes, ← and → browse,
+# also with a video (as in Telegram; the player's own seeking with arrows is skipped).
 KEYS_JS = """
 if (!window.__mzKeys) {
   window.__mzKeys = true;
@@ -97,8 +97,11 @@ if (!window.__mzKeys) {
     const send = m => { try { window.tz.postMessage(m); } catch (x) {} };
     if (document.fullscreenElement) return;        // Esc leaves full screen first
     if (e.key === 'Escape') { e.preventDefault(); send('close'); }
-    else if (!document.querySelector('video') && e.key === 'ArrowLeft') send('prev');
-    else if (!document.querySelector('video') && e.key === 'ArrowRight') send('next');
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey
+             && !e.shiftKey && !e.metaKey) {
+      e.preventDefault(); e.stopPropagation();
+      send(e.key === 'ArrowLeft' ? 'prev' : 'next');
+    }
   }, true);
 }"""
 KEYS_TAG = f"<script>{KEYS_JS}</script>"
@@ -324,6 +327,10 @@ class MediaPanel(wx.Panel):
         elif e.GetString() == "video-error" and self.path:
             self.frame.SetStatusText(_("This video format doesn't play in MultiZilla; opened in your default player."), 0)
             open_path(self.path)
+
+    def focus(self):
+        """Keys to the page (← → Esc), otherwise to the panel (the main window handles them)."""
+        (self.web or self).SetFocus()
 
     def stop(self):
         if self.web is not None:
