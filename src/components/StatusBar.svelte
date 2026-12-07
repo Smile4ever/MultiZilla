@@ -11,7 +11,7 @@
   {#each nets as n}
     <button class="net" onclick={() => { store.prefsPage = n; store.panel = "prefs"; }} title={t("Accounts")}>
       <span class="dot" class:on={store.netState[n].connected}></span>
-      {n === "tg" ? "Telegram" : "Discord"}: {t(store.netState[n].text || "not connected")}
+      {n === "tg" ? "Telegram" : "Discord"}: {t(store.netState[n].text || "not connected", store.netState[n].vars)}
     </button>
   {/each}
   {#if store.toast}

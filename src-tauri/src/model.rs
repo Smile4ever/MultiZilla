@@ -65,6 +65,14 @@ pub struct Chat {
     pub server: Option<String>,
     pub folders: Vec<i32>,
     pub can_send: bool,
+    /// half-typed message, kept by Telegram for all your apps
+    pub draft: String,
+    /// a forum group: its messages are in topics
+    pub forum: bool,
+    /// has stories you haven't seen
+    pub stories: bool,
+    /// Discord: the server's id (for search, kick, ban)
+    pub guild: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -83,6 +91,39 @@ pub struct Media {
     /// to download it: TDLib file id, or the Discord url
     pub file: Option<String>,
     pub mime: Option<String>,
+    /// voice messages: 0–31 per bar
+    pub waveform: Option<Vec<u8>>,
+}
+
+#[derive(Clone, Debug, Serialize, Default)]
+pub struct PollOption {
+    /// Telegram: the index; Discord: the answer id
+    pub id: String,
+    pub text: String,
+    pub votes: i64,
+    pub percent: i64,
+    pub chosen: bool,
+    pub correct: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Default)]
+pub struct Poll {
+    pub question: String,
+    pub options: Vec<PollOption>,
+    pub total: i64,
+    pub multiple: bool,
+    pub anonymous: bool,
+    pub quiz: bool,
+    pub closed: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Default)]
+pub struct Button {
+    pub text: String,
+    /// "callback" (asks the bot), "url" (a link), "other" (only shown)
+    pub kind: String,
+    /// callback data (base64) or the url
+    pub data: String,
 }
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -122,6 +163,17 @@ pub struct Message {
     pub forwarded: Option<String>,
     /// ✓ (sent) / ✓✓ (read by the other side), own messages only
     pub read: bool,
+    /// messages of one album share this
+    pub album: Option<String>,
+    pub poll: Option<Poll>,
+    /// buttons under a bot message, in rows
+    pub buttons: Vec<Vec<Button>>,
+    /// channel posts: number of comments (None = no comments possible)
+    pub comments: Option<i64>,
+    /// scheduled messages: when they go out
+    pub scheduled: Option<i64>,
+    /// also belongs in this tab (an open topic or comment thread)
+    pub thread: Option<String>,
 }
 
 impl Message {

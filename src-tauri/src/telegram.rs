@@ -8,7 +8,8 @@
 
 use crate::config::{self, Config};
 use crate::format::{self, Entity};
-use crate::model::{Chat, Identity, Media, Message, Net, Reaction, ReplyTo};
+use crate::media;
+use crate::model::{Button, Chat, Identity, Media, Message, Net, Poll, PollOption, Reaction, ReplyTo};
 use base64::Engine;
 use serde::Serialize;
 use serde_json::json;
@@ -19,7 +20,51 @@ use tdlib_rs::enums::{self, AuthorizationState, ChatList, MessageContent, Messag
 use tdlib_rs::{functions as f, types as t};
 use tokio::sync::mpsc;
 
+#[path = "telegram_more.rs"]
+mod more;
+
 type Tx = mpsc::UnboundedSender<Update>;
+
+/// A tab can show one topic of a forum group or the comments under a channel post:
+/// the key is then "tg:<chat>~f<topic>" or "tg:<chat>~t<thread>".
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Topic {
+    Forum(i32),
+    Thread(i64),
+}
+
+impl Topic {
+    fn suffix(self) -> String {
+        match self {
+            Topic::Forum(f) => format!("~f{f}"),
+            Topic::Thread(t) => format!("~t{t}"),
+        }
+    }
+    fn td(self) -> enums::MessageTopic {
+        match self {
+            Topic::Forum(f) => enums::MessageTopic::Forum(t::MessageTopicForum { forum_topic_id: f }),
+            Topic::Thread(x) => enums::MessageTopic::Thread(t::MessageTopicThread { message_thread_id: x }),
+        }
+    }
+}
+
+/// "-100123~f5" -> (-100123, Forum(5))
+pub fn parse_key_id(id: &str) -> Result<(i64, Option<Topic>), String> {
+    match id.split_once('~') {
+        None => Ok((parse_chat_id(id)?, None)),
+        Some((c, rest)) => {
+            let chat = parse_chat_id(c)?;
+            let topic = if let Some(f) = rest.strip_prefix('f') {
+                Topic::Forum(f.parse().map_err(|_| "bad topic")?)
+            } else if let Some(x) = rest.strip_prefix('t') {
+                Topic::Thread(x.parse().map_err(|_| "bad thread")?)
+            } else {
+                return Err("bad topic".into());
+            };
+            Ok((chat, Some(topic)))
+        }
+    }
+}
 
 /// client id -> where its updates go
 fn routes() -> &'static Mutex<HashMap<i32, Tx>> {
@@ -79,6 +124,12 @@ struct State {
     files: HashSet<i32>,
     phone: String,
     ready: bool,
+    supergroups: HashMap<i64, t::Supergroup>,
+    basic_groups: HashMap<i64, t::BasicGroup>,
+    /// chat -> (last story you saw, the active stories)
+    stories: HashMap<i64, (i32, Vec<t::StoryInfo>)>,
+    /// thread tabs that are open: chat -> topics
+    threads: HashMap<i64, HashSet<String>>,
 }
 
 pub struct Telegram {
@@ -488,6 +539,10 @@ impl Telegram {
                 }
             }
             Update::NewMessage(u) => {
+                if u.message.scheduling_state.is_some() {
+                    self.emit("scheduled-changed", json!({"chat": Net::Tg.key(u.message.chat_id)}));
+                    return;
+                }
                 let msg = self.convert(&u.message);
                 if u.message.is_outgoing {
                     self.st.lock().unwrap().friends.insert(u.message.chat_id);
@@ -546,6 +601,51 @@ impl Telegram {
                         "file-progress",
                         json!({"id": file.id.to_string(), "done": file.local.downloaded_size, "size": size}),
                     );
+                }
+            }
+            Update::Supergroup(u) => {
+                let mut st = self.st.lock().unwrap();
+                let sid = u.supergroup.id;
+                st.supergroups.insert(sid, u.supergroup);
+                let ids: Vec<i64> = st
+                    .chats
+                    .values()
+                    .filter(|c| matches!(&c.r#type, enums::ChatType::Supergroup(x) if x.supergroup_id == sid))
+                    .map(|c| c.id)
+                    .collect();
+                st.dirty.extend(ids);
+            }
+            Update::BasicGroup(u) => {
+                self.st.lock().unwrap().basic_groups.insert(u.basic_group.id, u.basic_group);
+            }
+            Update::ChatFolders(u) => {
+                let list: Vec<serde_json::Value> = u
+                    .chat_folders
+                    .iter()
+                    .map(|f| {
+                        let v = serde_json::to_value(f).unwrap_or_default();
+                        let name = v["name"]["text"]["text"].as_str().or(v["name"]["text"].as_str()).unwrap_or("").to_string();
+                        json!({"id": f.id, "title": name})
+                    })
+                    .collect();
+                self.emit("folders", json!({"net": "tg", "folders": list}));
+            }
+            Update::ChatDraftMessage(u) => self.edit_chat(u.chat_id, |c| {
+                c.draft_message = u.draft_message;
+                for p in u.positions {
+                    set_position(c, p);
+                }
+            }),
+            Update::ChatActiveStories(u) => {
+                let a = u.active_stories;
+                let mut st = self.st.lock().unwrap();
+                if a.stories.is_empty() {
+                    st.stories.remove(&a.chat_id);
+                } else {
+                    st.stories.insert(a.chat_id, (a.max_read_story_id, a.stories));
+                }
+                if st.chats.contains_key(&a.chat_id) {
+                    st.dirty.insert(a.chat_id);
                 }
             }
             Update::ConnectionState(u) => {
@@ -670,6 +770,20 @@ impl Telegram {
                 })
                 .collect(),
             can_send: c.permissions.can_send_basic_messages || kind == "private" || kind == "bot",
+            draft: c
+                .draft_message
+                .as_ref()
+                .and_then(|d| match &d.input_message_text {
+                    enums::InputMessageContent::InputMessageText(x) => Some(x.text.text.clone()),
+                    _ => None,
+                })
+                .unwrap_or_default(),
+            forum: match &c.r#type {
+                enums::ChatType::Supergroup(x) => st.supergroups.get(&x.supergroup_id).map(|g| g.is_forum).unwrap_or(false),
+                _ => false,
+            },
+            stories: st.stories.get(&c.id).map(|(read, list)| list.iter().any(|s| s.story_id > *read)).unwrap_or(false),
+            guild: None,
         }
     }
 
@@ -784,7 +898,9 @@ impl Telegram {
             MessageContent::MessageVoiceNote(x) => {
                 caption(&x.caption, &mut msg);
                 let v = &x.voice_note;
-                msg.media.push(file_media("voice", "", &v.voice, None, 0, 0, v.duration, &v.mime_type));
+                let mut md = file_media("voice", "", &v.voice, None, 0, 0, v.duration, &v.mime_type);
+                md.waveform = base64::engine::general_purpose::STANDARD.decode(&v.waveform).ok().map(|b| media::unpack_waveform(&b));
+                msg.media.push(md);
             }
             MessageContent::MessageVideoNote(x) => {
                 let v = &x.video_note;
@@ -810,12 +926,32 @@ impl Telegram {
             }
             MessageContent::MessagePoll(x) => {
                 let p = &x.poll;
-                let mut lines = vec![format!("📊 <b>{}</b>", format::escape(&p.question.text))];
-                for o in &p.options {
-                    lines.push(format!("• {} ({})", format::escape(&o.text.text), o.voter_count));
-                }
-                msg.text = p.question.text.clone();
-                msg.html = lines.join("<br>");
+                let (multiple, quiz, correct) = match &p.r#type {
+                    enums::PollType::Regular(r) => (r.allow_multiple_answers, false, -1),
+                    enums::PollType::Quiz(q) => (false, true, q.correct_option_id),
+                };
+                msg.text = format!("📊 {}", p.question.text);
+                msg.poll = Some(Poll {
+                    question: p.question.text.clone(),
+                    options: p
+                        .options
+                        .iter()
+                        .enumerate()
+                        .map(|(i, o)| PollOption {
+                            id: i.to_string(),
+                            text: o.text.text.clone(),
+                            votes: o.voter_count as i64,
+                            percent: o.vote_percentage as i64,
+                            chosen: o.is_chosen,
+                            correct: i as i32 == correct,
+                        })
+                        .collect(),
+                    total: p.total_voter_count as i64,
+                    multiple,
+                    anonymous: p.is_anonymous,
+                    quiz,
+                    closed: p.is_closed,
+                });
             }
             MessageContent::MessageChatAddMembers(x) => {
                 msg.kind = "join".into();
@@ -881,6 +1017,49 @@ impl Telegram {
         if m.is_outgoing {
             msg.read = st.chats.get(&m.chat_id).map(|c| c.last_read_outbox_message_id >= m.id).unwrap_or(false);
         }
+        // the tab of its topic / comment thread, if that is open
+        let topic = match &m.topic_id {
+            Some(enums::MessageTopic::Forum(f)) if f.forum_topic_id != 0 => Some(Topic::Forum(f.forum_topic_id)),
+            Some(enums::MessageTopic::Thread(x)) => Some(Topic::Thread(x.message_thread_id)),
+            _ => None,
+        };
+        if let Some(tp) = topic {
+            let key = format!("{}{}", Net::Tg.key(m.chat_id), tp.suffix());
+            if st.threads.get(&m.chat_id).map(|s| s.contains(&key)).unwrap_or(false) {
+                msg.thread = Some(key);
+            }
+        }
+        if m.media_album_id != 0 {
+            msg.album = Some(m.media_album_id.to_string());
+        }
+        if let Some(enums::MessageSchedulingState::SendAtDate(d)) = &m.scheduling_state {
+            msg.scheduled = Some(d.send_date as i64);
+        }
+        if let Some(enums::ReplyMarkup::InlineKeyboard(k)) = &m.reply_markup {
+            msg.buttons = k
+                .rows
+                .iter()
+                .map(|row| {
+                    row.iter()
+                        .map(|b| {
+                            let (kind, data) = match &b.r#type {
+                                enums::InlineKeyboardButtonType::Callback(c) => ("callback", c.data.clone()),
+                                enums::InlineKeyboardButtonType::Url(u) => ("url", u.url.clone()),
+                                enums::InlineKeyboardButtonType::LoginUrl(u) => ("url", u.url.clone()),
+                                enums::InlineKeyboardButtonType::CopyText(c) => ("copy", c.text.clone()),
+                                _ => ("other", String::new()),
+                            };
+                            Button { text: b.text.clone(), kind: kind.into(), data }
+                        })
+                        .collect()
+                })
+                .collect();
+        }
+        if m.is_channel_post {
+            if let Some(r) = m.interaction_info.as_ref().and_then(|i| i.reply_info.as_ref()) {
+                msg.comments = Some(r.reply_count as i64);
+            }
+        }
         msg
     }
 
@@ -922,30 +1101,49 @@ impl Telegram {
     }
 
     /// Opening a chat: the last `limit` messages, oldest first.
-    pub async fn open_chat(&self, chat_id: i64, limit: i32) -> Result<(Vec<Message>, bool), String> {
+    pub async fn open_chat(&self, chat_id: i64, topic: Option<Topic>, limit: i32) -> Result<(Vec<Message>, bool), String> {
         let id = self.client().ok_or("not connected")?;
-        self.st.lock().unwrap().open.insert(chat_id);
+        {
+            let mut st = self.st.lock().unwrap();
+            st.open.insert(chat_id);
+            if let Some(tp) = topic {
+                st.threads.entry(chat_id).or_default().insert(format!("{}{}", Net::Tg.key(chat_id), tp.suffix()));
+            }
+        }
         let _ = f::open_chat(chat_id, id).await;
-        self.history(chat_id, 0, limit).await
+        self.history(chat_id, topic, 0, limit).await
     }
 
-    pub async fn close_chat(&self, chat_id: i64) {
+    pub async fn close_chat(&self, chat_id: i64, topic: Option<Topic>) {
         if let Some(id) = self.client() {
-            self.st.lock().unwrap().open.remove(&chat_id);
+            {
+                let mut st = self.st.lock().unwrap();
+                if let Some(tp) = topic {
+                    if let Some(set) = st.threads.get_mut(&chat_id) {
+                        set.remove(&format!("{}{}", Net::Tg.key(chat_id), tp.suffix()));
+                    }
+                    return;
+                }
+                st.open.remove(&chat_id);
+            }
             let _ = f::close_chat(chat_id, id).await;
         }
     }
 
     /// Messages before `from` (0 = the newest), oldest first; and whether there are more.
-    pub async fn history(&self, chat_id: i64, from: i64, limit: i32) -> Result<(Vec<Message>, bool), String> {
+    pub async fn history(&self, chat_id: i64, topic: Option<Topic>, from: i64, limit: i32) -> Result<(Vec<Message>, bool), String> {
         let id = self.client().ok_or("not connected")?;
         let mut raw: Vec<t::Message> = Vec::new();
         let mut from_id = from;
         // TDLib returns what it has at hand first; ask again until there are enough
         for _ in 0..6 {
-            let got = f::get_chat_history(chat_id, from_id, 0, (limit - raw.len() as i32).max(1), false, id)
-                .await
-                .map_err(|e| e.message)?;
+            let n = (limit - raw.len() as i32).max(1);
+            let got = match topic {
+                None => f::get_chat_history(chat_id, from_id, 0, n, false, id).await,
+                Some(Topic::Forum(ft)) => f::get_forum_topic_history(chat_id, ft, from_id, 0, n, id).await,
+                Some(Topic::Thread(th)) => f::get_message_thread_history(chat_id, th, from_id, 0, n, id).await,
+            }
+            .map_err(|e| e.message)?;
             let enums::Messages::Messages(ms) = got;
             let batch: Vec<t::Message> = ms.messages.into_iter().flatten().collect();
             if batch.is_empty() {
@@ -963,14 +1161,21 @@ impl Telegram {
             self.auto_download(id, m);
         }
         let mut msgs: Vec<Message> = raw.iter().map(|m| self.convert(m)).collect();
+        if let Some(tp) = topic {
+            let key = format!("{}{}", Net::Tg.key(chat_id), tp.suffix());
+            for m in &mut msgs {
+                m.chat = key.clone();
+                m.thread = None;
+            }
+        }
         fill_replies(&mut msgs);
         Ok((msgs, more))
     }
 
-    pub async fn send_text(&self, chat_id: i64, text: String, reply_to: Option<i64>, silent: bool) -> Result<Message, String> {
+    pub async fn send_text(&self, chat_id: i64, topic: Option<Topic>, text: String, reply_to: Option<i64>, silent: bool) -> Result<Message, String> {
         let id = self.client().ok_or("not connected")?;
         let content = enums::InputMessageContent::InputMessageText(t::InputMessageText {
-            text: t::FormattedText { text, entities: vec![] },
+            text: more::formatted(&text),
             link_preview_options: None,
             clear_draft: true,
         });
@@ -978,10 +1183,14 @@ impl Telegram {
             enums::InputMessageReplyTo::Message(t::InputMessageReplyToMessage { message_id: m, quote: None, checklist_task_id: 0 })
         });
         let options = silent.then(|| t::MessageSendOptions { disable_notification: true, ..Default::default() });
-        match f::send_message(chat_id, None, reply, options, content, id).await {
+        match f::send_message(chat_id, topic.map(Topic::td), reply, options, content, id).await {
             Ok(enums::Message::Message(m)) => {
                 self.st.lock().unwrap().friends.insert(chat_id);
-                Ok(self.convert(&m))
+                let mut msg = self.convert(&m);
+                if let Some(tp) = topic {
+                    msg.chat = format!("{}{}", Net::Tg.key(chat_id), tp.suffix());
+                }
+                Ok(msg)
             }
             Err(e) => Err(e.message),
         }
@@ -990,7 +1199,7 @@ impl Telegram {
     pub async fn edit_text(&self, chat_id: i64, message_id: i64, text: String) -> Result<Message, String> {
         let id = self.client().ok_or("not connected")?;
         let content = enums::InputMessageContent::InputMessageText(t::InputMessageText {
-            text: t::FormattedText { text, entities: vec![] },
+            text: more::formatted(&text),
             link_preview_options: None,
             clear_draft: false,
         });
@@ -1055,6 +1264,7 @@ impl Telegram {
 
 // ------------------------------------------------------------------ helpers
 
+
 fn set_position(c: &mut t::Chat, p: t::ChatPosition) {
     let same = |a: &ChatList, b: &ChatList| match (a, b) {
         (ChatList::Main, ChatList::Main) | (ChatList::Archive, ChatList::Archive) => true,
@@ -1113,6 +1323,7 @@ fn file_media(kind: &str, name: &str, file: &t::File, mini: Option<&t::Minithumb
         path: done_path(file),
         file: Some(file.id.to_string()),
         mime: (!mime.is_empty()).then(|| mime.to_string()),
+        waveform: None,
     }
 }
 

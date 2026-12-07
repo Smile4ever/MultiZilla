@@ -152,6 +152,32 @@
     });
   }
 
+  // files: base64 from MultiZilla, sent as multipart like the Discord app does
+  function upload(o) {
+    var form = new FormData();
+    var payload = { content: o.content || "", nonce: String(Date.now()), attachments: [] };
+    if (o.replyId) payload.message_reference = { message_id: o.replyId, channel_id: o.channelId };
+    (o.files || []).forEach(function (f, i) {
+      var bin = atob(f.b64), bytes = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      form.append("files[" + i + "]", new Blob([bytes], { type: f.mime || "application/octet-stream" }), f.name);
+      var att = { id: i, filename: f.name };
+      if (o.voice) { att.duration_secs = o.voice.duration; att.waveform = o.voice.waveform; }
+      payload.attachments.push(att);
+    });
+    if (o.voice) { payload.flags = 8192; delete payload.content; }
+    form.append("payload_json", JSON.stringify(payload));
+    return fetch("https://discord.com" + API + "/channels/" + o.channelId + "/messages", {
+      method: "POST", headers: { "Authorization": token }, credentials: "include", body: form
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) { var err = new Error((data && data.message) || ("HTTP " + r.status)); err.status = r.status; err.data = data; throw err; }
+        return data;
+      });
+    });
+  }
+
   // --- startup -----------------------------------------------------------------
   function waitReady() {
     tries++;
@@ -319,6 +345,10 @@
       if (o.channelId) payload.channel_overrides[o.channelId] = { muted: o.muted, mute_config: o.until ? { selected_time_window: -1, end_time: o.until } : null };
       else payload.muted = o.muted;
       api("PATCH", "/users/@me/guilds/" + guild + "/settings", payload).then(function () { done(o.rid, o.muted); }).catch(function (e) { fail(o.rid, e); });
+    } else if (c === "rest") {         // any other Discord API call MultiZilla needs
+      api(o.method, o.path, o.body).then(function (r) { done(o.rid, r); }).catch(function (e) { fail(o.rid, e); });
+    } else if (c === "upload") {       // files (and voice messages) with an optional text
+      upload(o).then(function (m) { done(o.rid, m); }).catch(function (e) { fail(o.rid, e); });
     } else {
       fail(o.rid, new Error("unknown command " + c));
     }

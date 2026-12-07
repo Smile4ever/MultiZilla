@@ -21,10 +21,15 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://cdn.discordapp.com https://media.discordapp.net https://*.discordapp.net data: blob:; media-src 'self' asset: http://asset.localhost https://cdn.discordapp.com https://media.discordapp.net blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://cdn.discordapp.com https://media.discordapp.net https://*.discordapp.net https://*.tile.openstreetmap.org data: blob:; media-src 'self' asset: http://asset.localhost http://127.0.0.1:* https://cdn.discordapp.com https://media.discordapp.net blob:; frame-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost 'self'",
       "assetProtocol": {
         "enable": true,
-        "scope": ["$CONFIG/MultiZilla/**", "$CACHE/MultiZilla/**", "$LOCALDATA/MultiZilla/**"]
+        "scope": [
+          "$CONFIG/MultiZilla/**",
+          "$CACHE/MultiZilla/**",
+          "$LOCALDATA/MultiZilla/**",
+          "$TEMP/MultiZilla/**"
+        ]
       }
     }
   },

@@ -1,0 +1,467 @@
+//! What Discord can do beyond text, through the agent's REST calls: files and voice
+//! messages, polls, forwarding, links, search and shared media, chat info, kicking and
+//! banning, invites, joining, profiles, blocking.
+
+use super::*;
+use base64::Engine;
+
+type R<T> = Result<T, String>;
+
+fn arg_str(a: &Value, k: &str) -> String {
+    a.get(k).and_then(|v| v.as_str().map(String::from).or_else(|| v.as_i64().map(|n| n.to_string()))).unwrap_or_default()
+}
+
+fn arg_bool(a: &Value, k: &str) -> bool {
+    a.get(k).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn strs(a: &Value, k: &str) -> Vec<String> {
+    a.get(k)
+        .and_then(Value::as_array)
+        .map(|l| l.iter().filter_map(|v| v.as_str().map(String::from).or_else(|| v.as_i64().map(|n| n.to_string()))).collect())
+        .unwrap_or_default()
+}
+
+fn mime_of(name: &str) -> &'static str {
+    let ext = std::path::Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
+        "mp3" => "audio/mpeg",
+        "ogg" | "oga" => "audio/ogg",
+        "m4a" => "audio/mp4",
+        "pdf" => "application/pdf",
+        "txt" => "text/plain",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Discord's free limit per upload.
+const MAX_UPLOAD: u64 = 10 * 1024 * 1024;
+
+impl Discord {
+    async fn rest(&self, method: &str, path: &str, body: Option<Value>) -> R<Value> {
+        self.call(json!({"c": "rest", "method": method, "path": path, "body": body})).await
+    }
+
+    fn guild(&self, channel: &str) -> Option<String> {
+        self.st.lock().unwrap().guild_of.get(channel).cloned()
+    }
+
+    fn convert_list(&self, raw: &Value) -> Vec<Message> {
+        raw.as_array().map(|l| l.iter().map(|m| self.convert(m)).collect()).unwrap_or_default()
+    }
+
+    /// A person by id, @username or display name, among the people MultiZilla saw.
+    fn find_user(&self, q: &str) -> Option<String> {
+        let q = q.trim().trim_start_matches('@').to_lowercase();
+        if q.chars().all(|c| c.is_ascii_digit()) && q.len() >= 15 {
+            return Some(q);
+        }
+        let st = self.st.lock().unwrap();
+        st.chats
+            .values()
+            .find(|c| c.user_id.is_some() && (c.title.to_lowercase() == q || c.username.as_deref().map(str::to_lowercase).as_deref() == Some(q.as_str())))
+            .and_then(|c| c.user_id.clone())
+            .or_else(|| st.users.iter().find(|(_, n)| n.to_lowercase() == q).map(|(id, _)| id.clone()))
+    }
+
+    async fn dm_with(&self, user: &str) -> R<String> {
+        let existing = self.st.lock().unwrap().chats.values().find(|c| c.user_id.as_deref() == Some(user)).map(|c| c.key.clone());
+        if let Some(k) = existing {
+            return Ok(k);
+        }
+        let ch = self.call(json!({"c": "opendm", "userId": user})).await?;
+        let chat = self.dm_chat(&ch);
+        let key = chat.key.clone();
+        self.st.lock().unwrap().chats.insert(key.clone(), chat.clone());
+        self.emit("chats", json!({"net": "dc", "chats": [chat]}));
+        Ok(key)
+    }
+
+    async fn search_in(&self, guild: Option<&str>, channel: Option<&str>, query: &str, has: Option<&str>, offset: i64) -> R<(Vec<Message>, i64)> {
+        let mut qs = format!("?sort_by=timestamp&sort_order=desc&offset={offset}");
+        if !query.is_empty() {
+            qs.push_str(&format!("&content={}", urlencode(query)));
+        }
+        if let Some(h) = has {
+            qs.push_str(&format!("&has={h}"));
+        }
+        let path = match (guild, channel) {
+            (Some(g), Some(c)) => format!("/guilds/{g}/messages/search{qs}&channel_id={c}"),
+            (Some(g), None) => format!("/guilds/{g}/messages/search{qs}"),
+            (None, Some(c)) => format!("/channels/{c}/messages/search{qs}"),
+            (None, None) => return Ok((vec![], 0)),
+        };
+        let r = self.rest("GET", &path, None).await?;
+        let total = r.get("total_results").and_then(Value::as_i64).unwrap_or(0);
+        let msgs = r
+            .get("messages")
+            .and_then(Value::as_array)
+            .map(|groups| groups.iter().filter_map(|g| g.get(0)).map(|m| self.convert(m)).collect())
+            .unwrap_or_default();
+        Ok((msgs, total))
+    }
+
+    pub async fn act(self: &Arc<Self>, op: &str, channel: Option<&str>, a: &Value) -> R<Value> {
+        let need = || channel.map(String::from).ok_or_else(|| tr!("This needs a chat.").to_string());
+        match op {
+            "files" | "voice" => {
+                let ch = need()?;
+                let paths = if op == "voice" { vec![arg_str(a, "path")] } else { strs(a, "paths") };
+                let mut files = Vec::new();
+                let mut voice = Value::Null;
+                for p in &paths {
+                    let (path, name) = if op == "voice" && !p.ends_with(".ogg") {
+                        let ogg = std::path::Path::new(p).with_extension("ogg");
+                        let secs = crate::media::webm_to_ogg(std::path::Path::new(p), &ogg)?;
+                        let wave: Vec<u8> = a
+                            .get("waveform")
+                            .and_then(Value::as_array)
+                            .map(|l| l.iter().filter_map(|v| v.as_u64()).map(|x| (x.min(31) * 8) as u8).collect())
+                            .unwrap_or_default();
+                        voice = json!({"duration": secs, "waveform": base64::engine::general_purpose::STANDARD.encode(wave)});
+                        (ogg.to_string_lossy().to_string(), "voice-message.ogg".to_string())
+                    } else {
+                        let name = std::path::Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+                        (p.clone(), name)
+                    };
+                    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                    if size > MAX_UPLOAD {
+                        return Err(format!("{name} is larger than Discord allows (10 MB)."));
+                    }
+                    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+                    files.push(json!({"name": name, "mime": mime_of(&name), "b64": base64::engine::general_purpose::STANDARD.encode(bytes)}));
+                }
+                let reply = a.get("reply").and_then(|v| v.as_str()).map(String::from);
+                let r = self
+                    .call(json!({"c": "upload", "channelId": ch, "files": files, "content": arg_str(a, "caption"), "replyId": reply,
+                        "voice": if voice.is_null() { Value::Null } else { voice }}))
+                    .await?;
+                Ok(json!([self.convert(&r)]))
+            }
+            "poll" => {
+                let ch = need()?;
+                let answers: Vec<Value> = strs(a, "options").iter().map(|o| json!({"poll_media": {"text": o}})).collect();
+                let body = json!({"content": "", "poll": {"question": {"text": arg_str(a, "question")}, "answers": answers,
+                    "duration": 24, "allow_multiselect": arg_bool(a, "multiple"), "layout_type": 1}});
+                let r = self.rest("POST", &format!("/channels/{ch}/messages"), Some(body)).await?;
+                Ok(json!(self.convert(&r)))
+            }
+            "vote" => {
+                let ch = need()?;
+                let ids: Vec<i64> = strs(a, "options").iter().filter_map(|s| s.parse().ok()).collect();
+                self.rest("PUT", &format!("/channels/{ch}/polls/{}/answers/@me", arg_str(a, "id")), Some(json!({"answer_ids": ids})))
+                    .await?;
+                Ok(Value::Null)
+            }
+            "stop_poll" => {
+                let ch = need()?;
+                self.rest("POST", &format!("/channels/{ch}/polls/{}/expire", arg_str(a, "id")), None).await?;
+                Ok(Value::Null)
+            }
+            "forward" => {
+                let ch = need()?;
+                let to = arg_str(a, "to");
+                for id in strs(a, "ids") {
+                    let body = json!({"message_reference": {"type": 1, "message_id": id, "channel_id": ch}});
+                    self.rest("POST", &format!("/channels/{to}/messages"), Some(body)).await?;
+                }
+                Ok(Value::Null)
+            }
+            "link" => {
+                let ch = need()?;
+                let g = self.guild(&ch).unwrap_or_else(|| "@me".into());
+                Ok(json!(format!("https://discord.com/channels/{g}/{ch}/{}", arg_str(a, "id"))))
+            }
+            "around" => {
+                let ch = need()?;
+                let r = self.rest("GET", &format!("/channels/{ch}/messages?around={}&limit=50", arg_str(a, "id")), None).await?;
+                let mut msgs = self.convert_list(&r);
+                msgs.reverse();
+                Ok(json!({"messages": msgs, "more": true}))
+            }
+            "search" => {
+                let q = arg_str(a, "query");
+                let offset = a.get("next").and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))).unwrap_or(0);
+                let (msgs, total) = if let Some(ch) = channel {
+                    let g = self.guild(ch);
+                    self.search_in(g.as_deref(), Some(ch), &q, None, offset).await?
+                } else {
+                    // every server you are in (Discord has no search across everything)
+                    let guilds: Vec<String> = {
+                        let st = self.st.lock().unwrap();
+                        let mut g: Vec<String> = st.guild_of.values().cloned().collect();
+                        g.sort();
+                        g.dedup();
+                        g
+                    };
+                    let mut all = Vec::new();
+                    let mut total = 0;
+                    for g in guilds.iter().take(15) {
+                        if let Ok((m, t)) = self.search_in(Some(g), None, &q, None, offset).await {
+                            all.extend(m);
+                            total += t;
+                        }
+                    }
+                    all.sort_by_key(|m| -m.date);
+                    (all, total)
+                };
+                let next = (offset + 25 < total).then(|| (offset + 25).to_string());
+                Ok(json!({"messages": msgs, "next": next, "total": total}))
+            }
+            "shared" => {
+                let ch = need()?;
+                let has = match arg_str(a, "kind").as_str() {
+                    "files" => "file",
+                    "links" => "link",
+                    "music" | "voice" => "sound",
+                    _ => "image",
+                };
+                let offset = a.get("next").and_then(|v| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(0);
+                let g = self.guild(&ch);
+                let (msgs, total) = self.search_in(g.as_deref(), Some(&ch), "", Some(has), offset).await?;
+                let next = (offset + 25 < total).then(|| (offset + 25).to_string());
+                Ok(json!({"messages": msgs, "next": next, "total": total}))
+            }
+            "info" => {
+                let ch = need()?;
+                let chat = self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).cloned();
+                let mut v = json!({});
+                if let Some(uid) = chat.as_ref().and_then(|c| c.user_id.clone()) {
+                    v = self.whois(&uid).await.unwrap_or(json!({}));
+                } else if let Some(g) = self.guild(&ch) {
+                    let c = self.rest("GET", &format!("/channels/{ch}"), None).await.unwrap_or(Value::Null);
+                    let gi = self.rest("GET", &format!("/guilds/{g}?with_counts=true"), None).await.unwrap_or(Value::Null);
+                    v = json!({"description": s(&c, "topic"), "members": gi.get("approximate_member_count"),
+                        "online": gi.get("approximate_presence_count"),
+                        "link": format!("https://discord.com/channels/{g}/{ch}")});
+                } else {
+                    let c = self.rest("GET", &format!("/channels/{ch}"), None).await.unwrap_or(Value::Null);
+                    v = json!({"members": c.get("recipients").and_then(Value::as_array).map(|r| r.len() + 1)});
+                }
+                let pins = self.call(json!({"c": "pins", "channelId": ch})).await.unwrap_or(Value::Null);
+                let pinned = pins.as_array().and_then(|l| l.first()).or_else(|| pins.pointer("/items/0/message")).map(|m| self.convert(m));
+                v["pinned"] = json!(pinned);
+                Ok(v)
+            }
+            "members" => {
+                let ch = need()?;
+                // Discord gives apps no member list; the people of a group DM are known
+                let c = self.rest("GET", &format!("/channels/{ch}"), None).await?;
+                let list: Vec<Value> = c
+                    .get("recipients")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .map(|u| json!({"user": s(u, "id"), "name": s(u, "global_name").or_else(|| s(u, "username")), "role": "member",
+                        "username": s(u, "username"), "online": false}))
+                    .collect();
+                if list.is_empty() {
+                    return Err(tr!("Discord doesn't give member lists of servers to other apps.").into());
+                }
+                Ok(json!(list))
+            }
+            "kick" | "ban" | "unban" => {
+                let ch = need()?;
+                let g = self.guild(&ch).ok_or(tr!("Only in a server."))?;
+                let user = a.get("user").and_then(Value::as_str).map(String::from).or_else(|| self.find_user(&arg_str(a, "query"))).ok_or(tr!("Nobody found."))?;
+                match op {
+                    "kick" => self.rest("DELETE", &format!("/guilds/{g}/members/{user}"), None).await?,
+                    "ban" => self.rest("PUT", &format!("/guilds/{g}/bans/{user}"), Some(json!({}))).await?,
+                    _ => self.rest("DELETE", &format!("/guilds/{g}/bans/{user}"), None).await?,
+                };
+                Ok(Value::Null)
+            }
+            "op" | "deop" => Err(tr!("On Discord, roles are given in the server settings.").into()),
+            "title" => {
+                let ch = need()?;
+                let name = arg_str(a, "text");
+                let name = if self.guild(&ch).is_some() { name.to_lowercase().replace(' ', "-") } else { name };
+                self.rest("PATCH", &format!("/channels/{ch}"), Some(json!({"name": name}))).await?;
+                Ok(Value::Null)
+            }
+            "topic" => {
+                let ch = need()?;
+                self.rest("PATCH", &format!("/channels/{ch}"), Some(json!({"topic": arg_str(a, "text")}))).await?;
+                Ok(Value::Null)
+            }
+            "invite_link" => {
+                let ch = need()?;
+                let r = self.rest("POST", &format!("/channels/{ch}/invites"), Some(json!({"max_age": 86400, "max_uses": 0}))).await?;
+                Ok(json!(format!("https://discord.gg/{}", s(&r, "code").unwrap_or_default())))
+            }
+            "leave" | "delete_chat" => {
+                let ch = need()?;
+                match self.guild(&ch) {
+                    Some(g) if op == "leave" => self.call(json!({"c": "leave", "guildId": g})).await?,
+                    Some(_) => return Err(tr!("Leave the server instead (/leave).").into()),
+                    None => self.call(json!({"c": "closedm", "channelId": ch})).await?,
+                };
+                Ok(Value::Null)
+            }
+            "find" => {
+                let q = arg_str(a, "query");
+                let lower = q.trim().to_lowercase();
+                let hit = self.st.lock().unwrap().chats.values().find(|c| c.title.to_lowercase() == lower).map(|c| c.key.clone());
+                if let Some(k) = hit {
+                    return Ok(json!(k));
+                }
+                let user = self.find_user(&q).ok_or_else(|| format!("Nobody found for “{q}”."))?;
+                Ok(json!(self.dm_with(&user).await?))
+            }
+            "open_user" => Ok(json!(self.dm_with(&arg_str(a, "user")).await?)),
+            "join_check" => {
+                let code = invite_code(&arg_str(a, "target")).ok_or(tr!("That is not a Discord invite."))?;
+                let r = self.rest("GET", &format!("/invites/{code}?with_counts=true"), None).await?;
+                let title = r.pointer("/guild/name").or(r.pointer("/channel/name")).and_then(Value::as_str).unwrap_or("").to_string();
+                let gid = r.pointer("/guild/id").and_then(Value::as_str).map(String::from);
+                let member = gid.map(|g| self.st.lock().unwrap().guild_of.values().any(|x| *x == g)).unwrap_or(false);
+                Ok(json!({"title": title, "members": r.get("approximate_member_count"), "description": r.pointer("/guild/description"), "member": member}))
+            }
+            "join" => {
+                let code = invite_code(&arg_str(a, "target")).ok_or(tr!("That is not a Discord invite."))?;
+                self.rest("POST", &format!("/invites/{code}"), Some(json!({}))).await?;
+                Ok(Value::Null)
+            }
+            "whois" => {
+                let user = match a.get("user").and_then(Value::as_str) {
+                    Some(u) => u.to_string(),
+                    None => {
+                        let q = arg_str(a, "query");
+                        if q.is_empty() {
+                            let ch = need()?;
+                            self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
+                        } else {
+                            self.find_user(&q).ok_or_else(|| format!("Nobody found for “{q}”."))?
+                        }
+                    }
+                };
+                self.whois(&user).await
+            }
+            "blocked" => {
+                let list: Vec<Value> = self.st.lock().unwrap().blocked.iter().map(|(id, n)| json!({"user": id, "name": n})).collect();
+                Ok(json!(list))
+            }
+            "block" => {
+                let user = match a.get("user").and_then(Value::as_str) {
+                    Some(u) => u.to_string(),
+                    None => {
+                        let ch = need()?;
+                        self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
+                    }
+                };
+                if arg_bool(a, "on") {
+                    self.rest("PUT", &format!("/users/@me/relationships/{user}"), Some(json!({"type": 2}))).await?;
+                    let name = self.st.lock().unwrap().users.get(&user).cloned().unwrap_or_default();
+                    self.st.lock().unwrap().blocked.push((user, name));
+                } else {
+                    self.rest("DELETE", &format!("/users/@me/relationships/{user}"), None).await?;
+                    self.st.lock().unwrap().blocked.retain(|(u, _)| *u != user);
+                }
+                Ok(Value::Null)
+            }
+            "me_full" => {
+                let me = self.st.lock().unwrap().me.clone().unwrap_or(Value::Null);
+                let id = s(&me, "id").unwrap_or_default();
+                let p = self.call(json!({"c": "user", "userId": id})).await.unwrap_or(Value::Null);
+                Ok(json!({"name": s(&me, "global_name").unwrap_or_default(), "username": s(&me, "username"),
+                    "bio": p.pointer("/user_profile/bio").or(p.pointer("/user/bio")).and_then(Value::as_str).unwrap_or(""),
+                    "email": s(&me, "email"), "phone": s(&me, "phone")}))
+            }
+            "set_name" => {
+                let r = self.rest("PATCH", "/users/@me", Some(json!({"global_name": arg_str(a, "name")}))).await?;
+                self.st.lock().unwrap().me = Some(r);
+                if let Some(who) = self.identity() {
+                    self.emit("me", json!({"net": "dc", "identity": who}));
+                }
+                Ok(Value::Null)
+            }
+            "set_bio" => {
+                self.rest("PATCH", "/users/@me/profile", Some(json!({"bio": arg_str(a, "bio")}))).await?;
+                Ok(Value::Null)
+            }
+            "mute" => {
+                let ch = need()?;
+                let secs = a.get("seconds").and_then(Value::as_i64).unwrap_or(0);
+                let until = (secs > 0 && secs < 365 * 86400)
+                    .then(|| (chrono::Utc::now() + chrono::Duration::seconds(secs)).to_rfc3339());
+                self.call(json!({"c": "mute", "guildId": self.guild(&ch), "channelId": ch, "muted": secs > 0, "until": until})).await?;
+                let chat = {
+                    let mut st = self.st.lock().unwrap();
+                    st.chats.get_mut(&Net::Dc.key(&ch)).map(|c| {
+                        c.muted = secs > 0;
+                        c.clone()
+                    })
+                };
+                if let Some(c) = chat {
+                    self.emit("chats", json!({"net": "dc", "chats": [c]}));
+                }
+                Ok(Value::Null)
+            }
+            "schedule" => Err(tr!("Discord has no scheduled messages.").into()),
+            "scheduled" | "send_now" | "button" | "topics" | "comments" | "archive" | "new_group" | "invite" | "add_contact"
+            | "set_username" | "set_photo" | "privacy" | "privacy_set" | "sessions" | "terminate" | "sticker_sets" | "sticker_set"
+            | "gifs" | "stories" | "story" | "contacts" | "location" | "contact" | "sticker" | "gif" => {
+                Err(tr!("This isn't possible in Discord chats.").into())
+            }
+            "draft" | "read_mentions" | "stream" | "cancel_download" => Ok(Value::Null),
+            _ => Err(format!("unknown action {op}")),
+        }
+    }
+
+    async fn whois(&self, user: &str) -> R<Value> {
+        let p = self.call(json!({"c": "user", "userId": user})).await?;
+        let u = p.get("user").cloned().unwrap_or(Value::Null);
+        let uid = s(&u, "id").unwrap_or_else(|| user.to_string());
+        let mutual: Vec<String> = p
+            .get("mutual_guilds")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|g| s(g, "id"))
+            .filter_map(|g| self.st.lock().unwrap().guild_names.get(&g).cloned())
+            .collect();
+        let (online, contact) = {
+            let st = self.st.lock().unwrap();
+            (
+                st.chats.values().any(|c| c.user_id.as_deref() == Some(uid.as_str()) && c.online),
+                st.friends.contains(&uid),
+            )
+        };
+        Ok(json!({
+            "name": s(&u, "global_name").or_else(|| s(&u, "username")),
+            "username": s(&u, "username"),
+            "bio": p.pointer("/user_profile/bio").or(u.get("bio")).and_then(Value::as_str),
+            "user": uid,
+            "photo": s(&u, "avatar").map(|a| format!("{CDN}/avatars/{uid}/{a}.png?size=160")),
+            "online": online,
+            "seen": "",
+            "common": mutual.len(),
+            "servers": mutual,
+            "bot": u.get("bot").and_then(Value::as_bool).unwrap_or(false),
+            "contact": contact,
+            "since": snowflake_time(Some(&uid)),
+        }))
+    }
+}
+
+fn invite_code(t: &str) -> Option<String> {
+    let t = t.trim().trim_end_matches('/');
+    let code = t.rsplit('/').next()?;
+    (!code.is_empty() && (t.contains("discord.gg") || t.contains("discord.com/invite") || !t.contains('.'))).then(|| code.to_string())
+}
+
+fn urlencode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}

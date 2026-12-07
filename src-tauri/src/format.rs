@@ -309,6 +309,79 @@ pub fn dc_html(text: &str, n: &Names) -> String {
     out
 }
 
+
+/// What you type → text and formatting for Telegram: **bold**, __italic__, `code`,
+/// ```block```, ~~strike~~, ||spoiler|| and [text](https://link). Offsets are in UTF-16
+/// units, as Telegram counts them.
+pub fn md_entities(input: &str) -> (String, Vec<Entity>) {
+    let chars: Vec<char> = input.chars().collect();
+    let mut out = String::new();
+    let mut u16pos = 0usize;
+    let mut ents = Vec::new();
+    let mut i = 0;
+    let push = |out: &mut String, u16pos: &mut usize, c: char| {
+        out.push(c);
+        *u16pos += c.len_utf16();
+    };
+    let starts = |i: usize, pat: &str| -> bool {
+        let p: Vec<char> = pat.chars().collect();
+        i + p.len() <= chars.len() && chars[i..i + p.len()] == p[..]
+    };
+    let find = |from: usize, pat: &str| -> Option<usize> {
+        let p: Vec<char> = pat.chars().collect();
+        (from..chars.len().saturating_sub(p.len() - 1)).find(|&j| chars[j..j + p.len()] == p[..])
+    };
+    while i < chars.len() {
+        let mut matched = false;
+        for (pat, kind) in [("```", "pre"), ("**", "bold"), ("__", "italic"), ("~~", "strike"), ("||", "spoiler"), ("`", "code")] {
+            if starts(i, pat) {
+                let n = pat.chars().count();
+                if let Some(end) = find(i + n, pat).filter(|&e| e > i + n) {
+                    let inner: String = chars[i + n..end].iter().collect();
+                    let inner = if kind == "pre" { inner.trim_matches('\n').to_string() } else { inner };
+                    let start = u16pos;
+                    let (txt, sub) = if kind == "code" || kind == "pre" { (inner.clone(), vec![]) } else { md_entities(&inner) };
+                    for e in sub {
+                        ents.push(Entity { offset: e.offset + start, ..e });
+                    }
+                    for c in txt.chars() {
+                        push(&mut out, &mut u16pos, c);
+                    }
+                    ents.push(Entity { offset: start, length: u16pos - start, kind: kind.into(), url: None });
+                    i = end + n;
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        if matched {
+            continue;
+        }
+        if chars[i] == '[' {
+            if let Some(close) = find(i + 1, "](") {
+                if let Some(end) = find(close + 2, ")") {
+                    let label: String = chars[i + 1..close].iter().collect();
+                    let url: String = chars[close + 2..end].iter().collect();
+                    if !label.is_empty() && safe_url(&url).is_some() && !label.contains('\n') {
+                        let start = u16pos;
+                        for c in label.chars() {
+                            push(&mut out, &mut u16pos, c);
+                        }
+                        ents.push(Entity { offset: start, length: u16pos - start, kind: "text_url".into(), url: Some(url) });
+                        i = end + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        push(&mut out, &mut u16pos, chars[i]);
+        i += 1;
+    }
+    ents.retain(|e| e.length > 0);
+    ents.sort_by_key(|e| e.offset);
+    (out, ents)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,5 +431,16 @@ mod tests {
         assert_eq!(tg_html("link", &[t]), r#"<a href="https://x.org">link</a>"#);
         assert_eq!(tg_html("go to https://x.org now", &[]), r#"go to <a href="https://x.org">https://x.org</a> now"#);
         assert_eq!(tg_html("a\nb", &[]), "a<br>b");
+    }
+
+    #[test]
+    fn markdown_in() {
+        let (t, e) = md_entities("a **b** __c__ `d*` [x](https://x.org) é**ü**");
+        assert_eq!(t, "a b c d* x éü");
+        let k: Vec<(&str, usize, usize)> = e.iter().map(|x| (x.kind.as_str(), x.offset, x.length)).collect();
+        assert_eq!(k, vec![("bold", 2, 1), ("italic", 4, 1), ("code", 6, 2), ("text_url", 9, 1), ("bold", 12, 1)]);
+        assert_eq!(md_entities("2 ** 3 and a_b").0, "2 ** 3 and a_b");
+        let (t, e) = md_entities("😀**x**");
+        assert_eq!((t.as_str(), e[0].offset), ("😀x", 2));
     }
 }

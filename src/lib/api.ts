@@ -28,6 +28,10 @@ export interface Chat {
   server: string | null;
   folders: number[];
   can_send: boolean;
+  draft: string;
+  forum: boolean;
+  stories: boolean;
+  guild: string | null;
 }
 
 export interface Media {
@@ -41,7 +45,12 @@ export interface Media {
   path: string | null;
   file: string | null;
   mime: string | null;
+  waveform: number[] | null;
 }
+
+export interface PollOption { id: string; text: string; votes: number; percent: number; chosen: boolean; correct: boolean }
+export interface Poll { question: string; options: PollOption[]; total: number; multiple: boolean; anonymous: boolean; quiz: boolean; closed: boolean }
+export interface Button { text: string; kind: "callback" | "url" | "copy" | "other"; data: string }
 
 export interface Reaction {
   emoji: string;
@@ -67,9 +76,29 @@ export interface Message {
   mentioned: boolean;
   forwarded: string | null;
   read: boolean;
+  album: string | null;
+  poll: Poll | null;
+  buttons: Button[][];
+  comments: number | null;
+  scheduled: number | null;
+  thread: string | null;
   /** shown in grey: deleted by someone else (preference keep_deleted) */
   deleted?: boolean;
+  /** briefly highlighted (jumped to from search or the pinned message) */
+  flash?: boolean;
 }
+
+/** Facts of a chat for the header (Telegram or Discord, whatever is known). */
+export interface ChatInfo {
+  members?: number; online?: number; admins?: number; description?: string | null; link?: string | null;
+  role?: string; pinned?: Message | null; bio?: string | null; phone?: string | null; username?: string | null;
+  seen?: string; birthdate?: string | null; common?: number; servers?: string[]; user?: string; name?: string;
+  photo?: string | null; bot?: boolean; contact?: boolean; blocked?: boolean; linked?: string | null; can_members?: boolean;
+}
+
+export interface Member { user: string; name: string; role: string; online: boolean; username?: string | null; bot?: boolean }
+
+export interface Found { messages: Message[]; next: string | null; total: number }
 
 export interface Identity {
   name: string;
@@ -98,6 +127,9 @@ export interface StartState {
   identity: { tg: Identity | null; dc: Identity | null };
   chats: Chat[];
   settings_dir: string;
+  demo: boolean;
+  stream_port: number | null;
+  language_arg: string | null;
 }
 
 export const api = {
@@ -138,6 +170,21 @@ export const api = {
   setMuted: (chat: string, seconds: number) => invoke<void>("set_muted", { chat, seconds }),
   pinMessage: (chat: string, id: string, pin: boolean) => invoke<void>("pin_message", { chat, id, pin }),
   download: (file: string, wait = false) => invoke<string | null>("download", { file, wait }),
+
+  /** Everything else a network can do (see telegram_more.rs / discord_more.rs). */
+  act: <T = unknown>(op: string, chat: string | null, args: Record<string, unknown> = {}, net?: NetId) =>
+    invoke<T>("act", { op, chat, net: net ?? null, args }),
+  saveTemp: (data: string, name: string) => invoke<string>("save_temp", { data, name }),
+  saveFile: (src: string, dst: string) => invoke<void>("save_file", { src, dst }),
+  writeText: (path: string, text: string) => invoke<void>("write_text", { path, text }),
+  readText: (path: string) => invoke<string>("read_text", { path }),
+  storeGet: <T = unknown>(name: string) => invoke<T | null>("store_get", { name }),
+  storeSet: (name: string, value: unknown) => invoke<void>("store_set", { name, value }),
+  geocode: (address: string) => invoke<[number, number] | null>("geocode", { address }),
+  isRisky: (path: string) => invoke<boolean>("is_risky", { path }),
+  logPath: () => invoke<string | null>("log_path"),
+  setTray: (unread: number, notify: boolean, tooltip: string) => invoke<void>("set_tray", { unread, notify, tooltip }),
+  quit: () => invoke<void>("quit"),
 };
 
 export function on<T>(event: string, handler: (payload: T) => void): Promise<UnlistenFn> {

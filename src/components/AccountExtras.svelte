@@ -1,0 +1,118 @@
+<script lang="ts">
+  // On the account pages of Preferences: your profile (name, username, bio, photo), who
+  // may see what (Telegram privacy), active sessions and blocked people. Loaded when shown.
+  import { convertFileSrc } from "@tauri-apps/api/core";
+  import { open as openDialog } from "@tauri-apps/plugin-dialog";
+  import { store } from "../lib/store.svelte";
+  import { t } from "../lib/i18n.svelte";
+  import { stamp } from "../lib/time";
+  import type { NetId } from "../lib/api";
+
+  let { net }: { net: NetId } = $props();
+  type Me = { first?: string; last?: string; name?: string; username?: string; bio?: string; photo?: string | null };
+  type Session = { id: string; current: boolean; app: string; device: string; location: string; ip: string; active: number };
+  let me = $state<Me | null>(null);
+  let privacy = $state<Record<string, { level: string; exceptions: number }> | null>(null);
+  let sessions = $state<Session[] | null>(null);
+  let blocked = $state<{ user: string; name: string }[] | null>(null);
+  let saved = $state("");
+
+  const PRIVACY: [string, string][] = [
+    ["status", /* i18n */ "Last seen and online"], ["photo", /* i18n */ "Profile photo"], ["phone", /* i18n */ "Phone number"],
+    ["forwards", /* i18n */ "Link in forwarded messages"], ["bio", /* i18n */ "Bio"], ["birthdate", /* i18n */ "Birthday"],
+    ["invites", /* i18n */ "Who may add you to groups"], ["calls", /* i18n */ "Calls"], ["voice", /* i18n */ "Voice and video messages"],
+    ["find_by_phone", /* i18n */ "Find me by my number"],
+  ];
+
+  async function load() {
+    me = await store.run<Me>("me_full", null, {}, net);
+    blocked = await store.run("blocked", null, {}, net);
+    if (net === "tg") {
+      privacy = await store.run("privacy", null, {}, "tg");
+      sessions = await store.run("sessions", null, {}, "tg");
+    }
+  }
+  $effect(() => { if (store.netState[net].connected) load(); });
+
+  async function save(op: string, args: Record<string, unknown>) {
+    if ((await store.run(op, null, args, net)) !== null) {
+      saved = op;
+      setTimeout(() => (saved = ""), 2500);
+    }
+  }
+  async function photo() {
+    const p = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }] });
+    if (p && (await store.run("set_photo", null, { path: String(p) }, "tg")) !== null) load();
+  }
+  async function setPrivacy(setting: string, level: string) {
+    if ((await store.run("privacy_set", null, { setting, level }, "tg")) !== null && privacy) privacy[setting] = { ...privacy[setting], level };
+  }
+  function end(s: Session) {
+    store.confirm(t("End the session on {device}? That device is logged out.", { device: s.device }), t("End session"), async () => {
+      if ((await store.run("terminate", null, { id: s.id }, "tg")) !== null) sessions = (sessions ?? []).filter((x) => x.id !== s.id);
+    }, true);
+  }
+  async function unblock(b: { user: string; name: string }) {
+    if ((await store.run("block", null, { user: b.user, on: false }, net)) !== null) blocked = (blocked ?? []).filter((x) => x.user !== b.user);
+  }
+</script>
+
+{#if store.netState[net].connected && me}
+  <h3>{t("Profile")}</h3>
+  {#if net === "tg"}
+    <div class="profile">
+      {#if me.photo}<img src={convertFileSrc(me.photo)} alt="" />{/if}
+      <button onclick={photo}>{t("Change photo…")}</button>
+    </div>
+    <label class="row">{t("First name")}<input bind:value={me.first} /></label>
+    <label class="row">{t("Last name")}<input bind:value={me.last} /></label>
+    <div class="save"><button onclick={() => save("set_name", { first: me!.first, last: me!.last })}>{saved === "set_name" ? "✓" : t("Save name")}</button></div>
+    <label class="row">{t("Username")}<input bind:value={me.username} placeholder="@" /></label>
+    <div class="save"><button onclick={() => save("set_username", { username: me!.username })}>{saved === "set_username" ? "✓" : t("Save username")}</button></div>
+  {:else}
+    <label class="row">{t("Display name")}<input bind:value={me.name} /></label>
+    <div class="save"><button onclick={() => save("set_name", { name: me!.name })}>{saved === "set_name" ? "✓" : t("Save name")}</button></div>
+  {/if}
+  <label class="row">{t("Bio")}<textarea rows="2" bind:value={me.bio}></textarea></label>
+  <div class="save"><button onclick={() => save("set_bio", { bio: me!.bio })}>{saved === "set_bio" ? "✓" : t("Save bio")}</button></div>
+
+  {#if net === "tg" && privacy}
+    <h3 id="privacy">{t("Privacy")}</h3>
+    {#each PRIVACY as [k, name]}
+      {#if privacy[k]}
+        <label class="row">{t(name)}
+          <select value={privacy[k].level} onchange={(e) => setPrivacy(k, e.currentTarget.value)}>
+            <option value="everybody">{t("Everybody")}</option><option value="contacts">{t("My contacts")}</option><option value="nobody">{t("Nobody")}</option>
+          </select>
+        </label>
+      {/if}
+    {/each}
+    <p class="muted">{t("Exceptions you set in the Telegram app stay as they are.")}</p>
+  {/if}
+
+  {#if net === "tg" && sessions}
+    <h3 id="sessions">{t("Active sessions")}</h3>
+    {#each sessions as s (s.id)}
+      <div class="session">
+        <div><b>{s.app}</b>{s.current ? ` · ${t("this device")}` : ""}<br /><span class="muted">{s.device} · {s.location} · {stamp(s.active, "datum")}</span></div>
+        {#if !s.current}<button onclick={() => end(s)}>{t("End")}</button>{/if}
+      </div>
+    {/each}
+  {/if}
+
+  <h3>{t("Blocked people")}</h3>
+  {#each blocked ?? [] as b (b.user)}
+    <div class="session"><span>{b.name}</span><button onclick={() => unblock(b)}>{t("Unblock")}</button></div>
+  {:else}
+    <p class="muted">{t("Nobody is blocked.")}</p>
+  {/each}
+{/if}
+
+<style>
+  h3 { margin: 16px 0 6px; font-size: 13px; border-bottom: 1px solid var(--sep); padding-bottom: 3px; }
+  .row { display: grid; grid-template-columns: 1fr 260px; align-items: center; gap: 10px; margin: 5px 0; }
+  .save { display: flex; justify-content: flex-end; }
+  .profile { display: flex; gap: 10px; align-items: center; }
+  .profile img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+  .session { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--sep); }
+</style>

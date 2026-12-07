@@ -10,7 +10,9 @@ fn main() {
         "tg_password", "tg_restart_login", "tg_logout", "tg_add_start", "tg_add_cancel", "tg_switch",
         "identity", "dc_start", "dc_logout", "dc_show", "dc_event", "open_chat", "load_older",
         "close_chat", "send_text", "edit_text", "delete_messages", "react", "mark_read", "typing",
-        "set_pinned", "set_muted", "pin_message", "download",
+        "set_pinned", "set_muted", "pin_message", "download", "act", "save_temp", "save_file",
+        "write_text", "read_text", "store_get", "store_set", "geocode", "is_risky", "log_path",
+        "set_tray", "quit",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

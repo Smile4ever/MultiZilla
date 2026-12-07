@@ -11,67 +11,349 @@ msgstr ""
 msgid "…"
 msgstr ""
 
-#: src/App.svelte:105
+#: src/components/Manage.svelte:35 src/components/Members.svelte:38
+msgid "{action}: {name}?"
+msgstr ""
+
+#: src/App.svelte:189
 msgid "{app} – settings wizard"
 msgstr ""
 
-#: src/components/MessageList.svelte:173
+#: src/components/FriendsMap.svelte:79
+msgid "{n} addresses looked up."
+msgstr ""
+
+#: src/lib/commands.ts:188
+msgid "{n} chats: {list}"
+msgstr ""
+
+#: src/components/MessageList.svelte:341
+msgid "{n} comments"
+msgstr ""
+
+#: src/components/Contacts.svelte:23
+msgid "{n} contacts imported, {m} linked to a Telegram friend."
+msgstr ""
+
+#: src/components/Contacts.svelte:44
+msgid "{n} contacts, {m} linked to a Telegram friend, {a} with an address."
+msgstr ""
+
+#: src/components/Whois.svelte:28
+msgid "{n} groups"
+msgstr ""
+
+#: src/lib/commands.ts:125
+msgid "{n} members"
+msgstr ""
+
+#: src/lib/store.svelte.ts:287
+msgid "{n} new messages in {chat}"
+msgstr ""
+
+#: src/components/Stories.svelte:43
+msgid "{n} stories"
+msgstr ""
+
+#: src/components/MessageList.svelte:322
+msgid "{n} votes"
+msgstr ""
+
+#: src/lib/commands.ts:279
+msgid "{name} is blocked."
+msgstr ""
+
+#: src/lib/store.svelte.ts:304 src/lib/store.svelte.ts:305
+msgid "{name} is online now."
+msgstr ""
+
+#: src/components/MessageList.svelte:363
 msgid "{name} is typing…"
 msgstr ""
 
-#: src/App.svelte:109 src/components/Menubar.svelte:52
+#: src/lib/commands.ts:279
+msgid "{name} is unblocked."
+msgstr ""
+
+#: src/components/MessageList.svelte:123
+msgid ""
+"{name} may be a program or script. Open it anyway? Only do this if "
+"you trust the sender."
+msgstr ""
+
+#: src/lib/commands.ts:348
+msgid "/{cmd} {name} in {chat}?"
+msgstr ""
+
+#: src/lib/commands.ts:39
+msgid ""
+"/add +32470… First name [Last name] — add a phone number as a contact "
+"and open the chat"
+msgstr ""
+
+#: src/lib/commands.ts:33
+msgid "/bio <text> · /username <name> · /photo — change your profile"
+msgstr ""
+
+#: src/lib/commands.ts:32
+msgid ""
+"/block · /unblock [name] — block or unblock someone · /blocked — "
+"blocked people"
+msgstr ""
+
+#: src/lib/commands.ts:23
+msgid ""
+"/delete — delete the current chat (groups and channels: leave), after "
+"asking"
+msgstr ""
+
+#: src/lib/commands.ts:16
+msgid "/edit <text> — edit your last message (or: ↑ in an empty line)"
+msgstr ""
+
+#: src/lib/commands.ts:19
+msgid "/file — send a file (also: drag it in or paste with Ctrl+V)"
+msgstr ""
+
+#: src/lib/commands.ts:24
+msgid "/files — shared photos, videos, files and links of this chat"
+msgstr ""
+
+#: src/lib/commands.ts:36
+msgid "/invite <name, @user, …> — add members"
+msgstr ""
+
+#: src/lib/commands.ts:13
+msgid ""
+"/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
+"without an argument: chat picker (Ctrl+O)"
+msgstr ""
+
+#: src/lib/commands.ts:37
+msgid ""
+"/kick · /ban · /unban · /op · /deop <name> — remove, ban, make admin "
+"or not"
+msgstr ""
+
+#: src/lib/commands.ts:14
+msgid "/list [filter] — show all chats"
+msgstr ""
+
+#: src/lib/commands.ts:40
+msgid ""
+"/location <lat, lon | address> — send a location · /contact <name> — "
+"send a contact card"
+msgstr ""
+
+#: src/lib/commands.ts:17
+msgid "/me <action> — italic message"
+msgstr ""
+
+#: src/lib/commands.ts:21
+msgid "/motif default|dark|light · /nick <name> — change your name"
+msgstr ""
+
+#: src/lib/commands.ts:27
+msgid ""
+"/mute [1h|8h|2d|forever] · /unmute — mute the current chat or unmute "
+"it"
+msgstr ""
+
+#: src/lib/commands.ts:35
+msgid "/newgroup [name] · /newchannel [name] — new group or new channel"
+msgstr ""
+
+#: src/lib/commands.ts:46
+msgid ""
+"/notify [name] · /unnotify <name> — notify when someone comes online "
+"(without a name: the list)"
+msgstr ""
+
+#: src/lib/commands.ts:20
+msgid "/older — load older messages · /clear — clear the window"
+msgstr ""
+
+#: src/lib/commands.ts:26
+msgid ""
+"/part — close the tab · /closeall — close all tabs except pinned ones "
+"· /logout · /quit"
+msgstr ""
+
+#: src/lib/commands.ts:22
+msgid ""
+"/pin · /unpin — pin or unpin the current chat · /archive · /unarchive "
+"· /archived"
+msgstr ""
+
+#: src/lib/commands.ts:31
+msgid "/pinmsg · /unpinmsg — pin the last message / unpin the pinned message"
+msgstr ""
+
+#: src/lib/commands.ts:30
+msgid ""
+"/poll [-m] [-o] Question? | option 1 | option 2 — poll (-m: multiple "
+"answers, -o: public, *option: quiz answer)"
+msgstr ""
+
+#: src/lib/commands.ts:12
+msgid "/query <name|@user> [text] — open a private conversation (alias /msg)"
+msgstr ""
+
+#: src/lib/commands.ts:15
+msgid "/reply <text> — reply to the last message from someone else"
+msgstr ""
+
+#: src/lib/commands.ts:25
+msgid "/save — save the conversation as a text file (Ctrl+S)"
+msgstr ""
+
+#: src/lib/commands.ts:29
+msgid ""
+"/schedule <time> <text> — send later (18:30, +30m, tomorrow 9:00, "
+"24/12 18:00) · /scheduled — the list"
+msgstr ""
+
+#: src/lib/commands.ts:34
+msgid "/search <text> — search in all your chats (Ctrl+Shift+F)"
+msgstr ""
+
+#: src/lib/commands.ts:41
+msgid ""
+"/sessions — active sessions (devices) · /privacy — who may see what "
+"of you"
+msgstr ""
+
+#: src/lib/commands.ts:28
+msgid "/silent <text> — send without a notification for the recipient"
+msgstr ""
+
+#: src/lib/commands.ts:45
+msgid ""
+"/stalk [word] · /unstalk <word> — keywords: messages with that word "
+"are highlighted and notify you"
+msgstr ""
+
+#: src/lib/commands.ts:42
+msgid ""
+"/sticker · /gif — choose an emoji, sticker or GIF (Ctrl+E) · /record "
+"— record a voice message (Ctrl+R)"
+msgstr ""
+
+#: src/lib/commands.ts:44
+msgid ""
+"/stories — stories of your contacts · /account [name] — switch "
+"Telegram account"
+msgstr ""
+
+#: src/lib/commands.ts:38
+msgid ""
+"/title <name> · /topic <description> · /link — name, description or "
+"invite link of the group"
+msgstr ""
+
+#: src/lib/commands.ts:43
+msgid ""
+"/topics — topics of a forum group · click “💬 comments” under a "
+"channel post to comment"
+msgstr ""
+
+#: src/lib/commands.ts:18
+msgid "/whois <name|@user> — info about someone · /names — member list"
+msgstr ""
+
+#: src/App.svelte:193 src/components/Menubar.svelte:104
 msgid "&About {app}"
 msgstr ""
 
-#: src/components/Menubar.svelte:17
+#: src/components/Menubar.svelte:33
 msgid "&Accounts…"
 msgstr ""
 
-#: src/components/Prefs.svelte:150
+#: src/components/Prefs.svelte:184
 msgid "&Add account…"
 msgstr ""
 
-#: src/components/Menubar.svelte:48 src/components/Tabs.svelte:33
+#: src/components/Menubar.svelte:58
+msgid "&Archive"
+msgstr ""
+
+#: src/components/Menubar.svelte:96 src/components/Tabs.svelte:33
 msgid "&Close tab"
 msgstr ""
 
-#: src/components/Menubar.svelte:33 src/components/Prefs.svelte:105
+#: src/components/Menubar.svelte:77 src/components/Prefs.svelte:117
 msgid "&Collapse consecutive messages"
 msgstr ""
 
-#: src/components/Menubar.svelte:27
+#: src/components/Menubar.svelte:100
+msgid "&Commands and keys"
+msgstr ""
+
+#: src/components/Menubar.svelte:63
 msgid "&Copy"
 msgstr ""
 
-#: src/components/Menubar.svelte:26
+#: src/components/Menubar.svelte:60
+msgid "&Delete or leave…"
+msgstr ""
+
+#: src/components/Menubar.svelte:62
 msgid "&Edit"
+msgstr ""
+
+#: src/components/Menubar.svelte:48
+msgid "&Emoji, stickers and GIFs…"
+msgstr ""
+
+#: src/components/Menubar.svelte:66
+msgid "&Find in this chat…"
 msgstr ""
 
 #: src/components/Wizard.svelte:89
 msgid "&Finish"
 msgstr ""
 
-#: src/components/Prefs.svelte:84
+#: src/components/Prefs.svelte:91
 msgid "&Font"
 msgstr ""
 
-#: src/components/Menubar.svelte:51
+#: src/components/Menubar.svelte:71
+msgid "&Friends map"
+msgstr ""
+
+#: src/components/Menubar.svelte:99
 msgid "&Help"
 msgstr ""
 
-#: src/components/Menubar.svelte:36
+#: src/components/Menubar.svelte:70
+msgid "&Import Google Contacts…"
+msgstr ""
+
+#: src/components/Menubar.svelte:41
+msgid "&Join a group or channel…"
+msgstr ""
+
+#: src/components/Menubar.svelte:72
+msgid "&Keywords and notify when online…"
+msgstr ""
+
+#: src/components/Menubar.svelte:84
 msgid "&Larger text"
 msgstr ""
 
-#: src/components/Prefs.svelte:167
+#: src/components/Prefs.svelte:202
 msgid "&Log in…"
 msgstr ""
 
-#: src/components/Prefs.svelte:144
+#: src/components/Prefs.svelte:178
 msgid "&Log out…"
 msgstr ""
 
-#: src/components/Menubar.svelte:16
+#: src/components/Menubar.svelte:54
+msgid "&Members"
+msgstr ""
+
+#: src/components/Menubar.svelte:32
 msgid "&MultiZilla"
 msgstr ""
 
@@ -79,47 +361,63 @@ msgstr ""
 msgid "&Next >"
 msgstr ""
 
-#: src/components/Menubar.svelte:41
+#: src/components/Menubar.svelte:89
 msgid "&Next tab"
 msgstr ""
 
-#: src/components/Menubar.svelte:38
+#: src/components/Menubar.svelte:86
 msgid "&Normal text size"
 msgstr ""
 
-#: src/App.svelte:107 src/components/Menubar.svelte:24 src/components/Sidebar.svelte:33
+#: src/App.svelte:191 src/components/Menubar.svelte:40 src/components/Sidebar.svelte:40
 msgid "&Open chat…"
 msgstr ""
 
-#: src/App.svelte:103 src/components/Menubar.svelte:18
+#: src/App.svelte:187 src/components/Menubar.svelte:34
 msgid "&Preferences…"
 msgstr ""
 
-#: src/components/Menubar.svelte:42
+#: src/components/Menubar.svelte:90
 msgid "&Previous tab"
 msgstr ""
 
-#: src/components/Menubar.svelte:21
+#: src/components/Menubar.svelte:37
 msgid "&Quit"
 msgstr ""
 
-#: src/components/Menubar.svelte:37
+#: src/components/Menubar.svelte:49
+msgid "&Record voice message"
+msgstr ""
+
+#: src/components/Menubar.svelte:56
+msgid "&Save conversation…"
+msgstr ""
+
+#: src/components/Menubar.svelte:67
+msgid "&Search in all chats…"
+msgstr ""
+
+#: src/components/Menubar.svelte:85
 msgid "&Smaller text"
 msgstr ""
 
-#: src/components/Prefs.svelte:128
+#: src/components/Prefs.svelte:162
 msgid "&Switch now"
 msgstr ""
 
-#: src/components/Menubar.svelte:40
+#: src/components/Menubar.svelte:88
 msgid "&Tabs"
 msgstr ""
 
-#: src/components/Prefs.svelte:93
+#: src/components/Prefs.svelte:100
 msgid "&Time only  [14:03]"
 msgstr ""
 
-#: src/components/Menubar.svelte:30
+#: src/components/Menubar.svelte:59
+msgid "&Unmute"
+msgstr ""
+
+#: src/components/Menubar.svelte:74
 msgid "&View"
 msgstr ""
 
@@ -127,24 +425,95 @@ msgstr ""
 msgid "< &Back"
 msgstr ""
 
-#: src/components/Prefs.svelte:11 src/components/Prefs.svelte:110 src/components/StatusBar.svelte:12
+#: src/components/Prefs.svelte:134
+msgid ""
+"A message with one of these words is highlighted like a mention, its "
+"tab turns red and you get a notification (like ChatZilla's stalk "
+"words, /stalk)."
+msgstr ""
+
+#: src/lib/cmdparse.ts:85
+msgid "A poll has 2 to 12 options."
+msgstr ""
+
+#: src/lib/cmdparse.ts:94
+msgid "A quiz can't have multiple answers."
+msgstr ""
+
+#: src/lib/cmdparse.ts:89
+msgid "A quiz has one correct answer (one option with *)."
+msgstr ""
+
+#: src/components/Prefs.svelte:15 src/components/Prefs.svelte:144 src/components/StatusBar.svelte:12
 msgid "Accounts"
 msgstr ""
 
-#: src/components/Prefs.svelte:146
+#: src/components/Prefs.svelte:180
 msgid "Accounts on this computer"
 msgstr ""
 
-#: src/components/Sidebar.svelte:51
+#: src/lib/commands.ts:444
+msgid "Accounts: {list}"
+msgstr ""
+
+#: src/components/Sidebar.svelte:88
 msgid "Acquaintances"
 msgstr ""
 
-#: src/components/Prefs.svelte:125
+#: src/components/AccountExtras.svelte:94
+msgid "Active sessions"
+msgstr ""
+
+#: src/components/Picker.svelte:24
+msgid "Activities"
+msgstr ""
+
+#: src/components/Manage.svelte:45 src/components/Prefs.svelte:136
+msgid "Add"
+msgstr ""
+
+#: src/components/Menubar.svelte:44
+msgid "Add &contact…"
+msgstr ""
+
+#: src/components/Prefs.svelte:159
 msgid "Add a Telegram account"
+msgstr ""
+
+#: src/components/Manage.svelte:45
+msgid "Add people (names or @usernames, separated by commas)"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:52
+msgid "Address"
+msgstr ""
+
+#: src/lib/commands.ts:394
+msgid "Address not found: {text}"
+msgstr ""
+
+#: src/components/Members.svelte:17
+msgid "admin"
+msgstr ""
+
+#: src/components/Manage.svelte:52
+msgid "Admin"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:44
+msgid "Admins"
+msgstr ""
+
+#: src/components/Sidebar.svelte:76
+msgid "All chats"
 msgstr ""
 
 #: src/components/OpenChat.svelte:31
 msgid "Also archived chats"
+msgstr ""
+
+#: src/components/Picker.svelte:23
+msgid "Animals and nature"
 msgstr ""
 
 #: src/components/TgLogin.svelte:62
@@ -159,7 +528,11 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: src/components/Sidebar.svelte:74
+#: src/components/Sidebar.svelte:50
+msgid "Archive"
+msgstr ""
+
+#: src/components/Sidebar.svelte:111
 msgid "Archived ({n})"
 msgstr ""
 
@@ -169,7 +542,11 @@ msgid ""
 "Middle-clicking a tab closes it."
 msgstr ""
 
-#: src/components/MessageList.svelte:15
+#: src/components/InputLine.svelte:234
+msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
+msgstr ""
+
+#: src/components/MessageList.svelte:18 src/components/MessageList.svelte:296
 msgid "audio"
 msgstr ""
 
@@ -177,27 +554,101 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:10
+#: src/components/Manage.svelte:54 src/components/Members.svelte:37
+msgid "Ban"
+msgstr ""
+
+#: src/components/Members.svelte:17
+msgid "banned"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:22 src/components/AccountExtras.svelte:76 src/components/Whois.svelte:25
+msgid "Bio"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:22 src/components/ChatHeader.svelte:53 src/components/Whois.svelte:27
+msgid "Birthday"
+msgstr ""
+
+#: src/components/Sidebar.svelte:61 src/lib/commands.ts:278
+msgid "Block"
+msgstr ""
+
+#: src/components/Sidebar.svelte:61 src/lib/commands.ts:277
+msgid "Block {name}? They can no longer send you messages."
+msgstr ""
+
+#: src/components/Sidebar.svelte:61
+msgid "Block…"
+msgstr ""
+
+#: src/components/Whois.svelte:30
+msgid "Blocked"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:103
+msgid "Blocked people"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:18
 msgid "bot"
 msgstr ""
 
-#: src/components/Prefs.svelte:127 src/components/Wizard.svelte:88
+#: src/lib/commands.ts:48
+msgid ""
+"Bot commands (/start, …) that MultiZilla doesn't know go to the chat "
+"in bot conversations and groups"
+msgstr ""
+
+#: src/components/Menubar.svelte:69
+msgid "C&ontacts"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:23
+msgid "Calls"
+msgstr ""
+
+#: src/components/AskBar.svelte:23 src/components/Forward.svelte:36 src/components/NewGroup.svelte:41 src/components/Prefs.svelte:161 src/components/Wizard.svelte:88
 msgid "Cancel"
 msgstr ""
 
-#: src/components/Menubar.svelte:23
+#: src/components/Menubar.svelte:39
 msgid "Ch&at"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:10 src/components/Sidebar.svelte:27
+#: src/lib/commands.ts:151
+msgid "Change"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:65
+msgid "Change photo…"
+msgstr ""
+
+#: src/lib/commands.ts:151
+msgid "Change your {net} name to “{name}”? Everyone sees the new name."
+msgstr ""
+
+#: src/components/ChatHeader.svelte:18 src/components/Sidebar.svelte:27
 msgid "channel"
 msgstr ""
 
-#: src/components/Prefs.svelte:105
+#: src/components/NewGroup.svelte:30
+msgid "Channel"
+msgstr ""
+
+#: src/components/Menubar.svelte:79
+msgid "Chat &header"
+msgstr ""
+
+#: src/components/Sidebar.svelte:75
+msgid "Chat folder"
+msgstr ""
+
+#: src/components/Prefs.svelte:117
 msgid "Check spelling while typing"
 msgstr ""
 
-#: src/components/Prefs.svelte:119
+#: src/components/Prefs.svelte:153
 msgid ""
 "Choose a network on the left to log in or out, or to manage its "
 "account."
@@ -205,6 +656,10 @@ msgstr ""
 
 #: src/components/Wizard.svelte:25
 msgid "Choose at least one network."
+msgstr ""
+
+#: src/components/InputLine.svelte:238
+msgid "Click ● again to send, Esc cancels"
 msgstr ""
 
 #: src/components/Wizard.svelte:82
@@ -218,15 +673,15 @@ msgid ""
 "•  Type /help in the input field for all commands."
 msgstr ""
 
-#: src/components/Prefs.svelte:127
+#: src/components/Prefs.svelte:161
 msgid "Close"
 msgstr ""
 
-#: src/components/Menubar.svelte:49 src/components/Tabs.svelte:36
+#: src/components/Menubar.svelte:97 src/components/Tabs.svelte:36
 msgid "Close a&ll tabs"
 msgstr ""
 
-#: src/components/Prefs.svelte:99
+#: src/components/Prefs.svelte:106
 msgid "Close tab"
 msgstr ""
 
@@ -238,7 +693,15 @@ msgstr ""
 msgid "Close the tabs to the right"
 msgstr ""
 
-#: src/components/Prefs.svelte:143
+#: src/components/MessageList.svelte:314
+msgid "closed"
+msgstr ""
+
+#: src/components/Prefs.svelte:129
+msgid "Closing (X) sends MultiZilla to the system tray"
+msgstr ""
+
+#: src/components/Prefs.svelte:177
 msgid "Co&nnect / log in…"
 msgstr ""
 
@@ -246,38 +709,71 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#: src/components/Prefs.svelte:76 src/components/Wizard.svelte:68
+#: src/components/Prefs.svelte:83 src/components/Wizard.svelte:68
 msgid "Colour sc&heme"
 msgstr ""
 
-#: src/components/InputLine.svelte:35
-msgid ""
-"Commands: /silent text (no notification), //text (a text that starts "
-"with /), /close, /help."
+#: src/lib/commands.ts:11
+msgid "Commands:"
 msgstr ""
 
-#: src/components/TgLogin.svelte:88 src-tauri/src/discord.rs:375 src-tauri/src/telegram.rs:300 src-tauri/src/telegram.rs:559
+#: src/components/MessageList.svelte:164 src/components/MessageList.svelte:341
+msgid "comments"
+msgstr ""
+
+#: src/components/TgLogin.svelte:88 src-tauri/src/discord.rs:391 src-tauri/src/telegram.rs:351 src-tauri/src/telegram.rs:659
 msgid "connected"
 msgstr ""
 
-#: src/components/TgLogin.svelte:60 src-tauri/src/discord.rs:131 src-tauri/src/telegram.rs:149 src-tauri/src/telegram.rs:556
+#: src/components/TgLogin.svelte:60 src-tauri/src/discord.rs:137 src-tauri/src/telegram.rs:200 src-tauri/src/telegram.rs:656
 msgid "connecting…"
 msgstr ""
 
-#: src-tauri/src/discord_agent.js:194
+#: src-tauri/src/discord_agent.js:220
 msgid "connection error: {error}"
+msgstr ""
+
+#: src/components/Whois.svelte:29
+msgid "Contact"
+msgstr ""
+
+#: src/components/Contacts.svelte:50
+msgid ""
+"Contacts are linked by phone number, or otherwise by name if that "
+"name occurs only once. They are kept in contacts.json in the settings "
+"folder."
+msgstr ""
+
+#: src/lib/save.ts:22
+msgid "Conversation with {name}"
 msgstr ""
 
 #: src/components/Wizard.svelte:76
 msgid "Conversations"
 msgstr ""
 
-#: src/components/MessageList.svelte:94
+#: src/components/MessageList.svelte:210
+msgid "Copied: {text}"
+msgstr ""
+
+#: src/components/Manage.svelte:44
+msgid "Copy"
+msgstr ""
+
+#: src/components/MessageList.svelte:175
+msgid "Copy link"
+msgstr ""
+
+#: src/components/MessageList.svelte:174
 msgid "Copy text"
 msgstr ""
 
-#: src/lib/store.svelte.ts:227
+#: src/lib/store.svelte.ts:373
 msgid "Couldn't load the messages: {error}"
+msgstr ""
+
+#: src/components/NewGroup.svelte:42
+msgid "Create"
 msgstr ""
 
 #: src/components/TgLogin.svelte:63
@@ -286,27 +782,55 @@ msgid ""
 "its api_id and api_hash."
 msgstr ""
 
-#: src/components/Prefs.svelte:78 src/components/Wizard.svelte:70
+#: src/components/Prefs.svelte:85 src/components/Wizard.svelte:70
 msgid "Dark"
 msgstr ""
 
-#: src/components/Prefs.svelte:92
+#: src/components/Prefs.svelte:99
 msgid "Date and &time  [06/12 14:03]"
 msgstr ""
 
-#: src/components/Prefs.svelte:78 src/components/Prefs.svelte:86 src/components/Wizard.svelte:70
+#: src/components/Prefs.svelte:85 src/components/Prefs.svelte:93 src/components/Wizard.svelte:70
 msgid "Default"
 msgstr ""
 
-#: src/components/MessageList.svelte:99
+#: src/components/MessageList.svelte:188 src/components/Scheduled.svelte:29 src/lib/commands.ts:194
 msgid "Delete"
 msgstr ""
 
-#: src/components/MessageList.svelte:158
+#: src/components/Sidebar.svelte:66
+msgid "Delete chat…"
+msgstr ""
+
+#: src/components/Sidebar.svelte:67 src/lib/commands.ts:193
+msgid "Delete the whole conversation with {name}? This can't be undone."
+msgstr ""
+
+#: src/components/MessageList.svelte:188
+msgid "Delete this message for everyone?"
+msgstr ""
+
+#: src/components/MessageList.svelte:329
 msgid "deleted"
 msgstr ""
 
-#: src-tauri/src/discord.rs:216
+#: src/App.svelte:165
+msgid "demo mode: made-up chats"
+msgstr ""
+
+#: src/lib/store.svelte.ts:113
+msgid "Demo mode: made-up chats, nothing is sent anywhere."
+msgstr ""
+
+#: src/components/Manage.svelte:43
+msgid "Description"
+msgstr ""
+
+#: src/components/NewGroup.svelte:33
+msgid "Description (optional)"
+msgstr ""
+
+#: src-tauri/src/discord.rs:222
 msgid "Discord changed: live updates don't work"
 msgstr ""
 
@@ -316,31 +840,67 @@ msgid ""
 "block it for that. Only choose Discord if you accept that risk."
 msgstr ""
 
-#: src-tauri/src/discord.rs:219
+#: src-tauri/src/discord_more.rs:266
+msgid "Discord doesn't give member lists of servers to other apps."
+msgstr ""
+
+#: src-tauri/src/discord.rs:225
 msgid "Discord ended the session: log in again"
 msgstr ""
 
-#: src/lib/store.svelte.ts:104
+#: src/lib/store.svelte.ts:177
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr ""
 
-#: src/components/Prefs.svelte:171
+#: src-tauri/src/discord_more.rs:407
+msgid "Discord has no scheduled messages."
+msgstr ""
+
+#: src/components/Prefs.svelte:206
 msgid "Discord window"
+msgstr ""
+
+#: src/components/Sidebar.svelte:81
+msgid "Discord: {server}"
+msgstr ""
+
+#: src/components/Sidebar.svelte:80
+msgid "Discord: direct messages"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:73
+msgid "Display name"
+msgstr ""
+
+#: src/components/Sidebar.svelte:56
+msgid "Don't notify when online"
 msgstr ""
 
 #: src/components/Wizard.svelte:81
 msgid "Done"
 msgstr ""
 
-#: src/components/Prefs.svelte:97
+#: src/lib/commands.ts:349
+msgid "Done: /{cmd} {name}"
+msgstr ""
+
+#: src/components/Prefs.svelte:104
 msgid "Double-click on a tab:"
 msgstr ""
 
-#: src/components/MessageList.svelte:79
+#: src/components/MessageList.svelte:103
 msgid "Downloading {name}…"
 msgstr ""
 
-#: src/components/Prefs.svelte:161
+#: src/App.svelte:178
+msgid "Drop to send to {chat}"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:55
+msgid "E-mail"
+msgstr ""
+
+#: src/components/Prefs.svelte:196
 msgid "E-mail address"
 msgstr ""
 
@@ -352,16 +912,56 @@ msgstr ""
 msgid "e.g. 12345"
 msgstr ""
 
-#: src/components/MessageList.svelte:98
+#: src/components/MessageList.svelte:186
 msgid "Edit"
 msgstr ""
 
-#: src/components/MessageList.svelte:157
+#: src/components/MessageList.svelte:328
 msgid "edited"
 msgstr ""
 
-#: src/components/InputLine.svelte:78
+#: src/components/InputLine.svelte:228
 msgid "Editing"
+msgstr ""
+
+#: src/components/Prefs.svelte:114
+msgid "emesene (classic smileys)"
+msgstr ""
+
+#: src/components/Picker.svelte:70
+msgid "Emoji"
+msgstr ""
+
+#: src/App.svelte:136
+msgid "Emoji, stickers and GIFs"
+msgstr ""
+
+#: src/components/InputLine.svelte:252
+msgid "Emoji, stickers and GIFs (Ctrl+E)"
+msgstr ""
+
+#: src/components/Prefs.svelte:112
+msgid "Emoticons"
+msgstr ""
+
+#: src/components/Menubar.svelte:82
+msgid "Emoticons: &emesene (classic smileys)"
+msgstr ""
+
+#: src/components/Menubar.svelte:81
+msgid "Emoticons: &system emoji"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:98
+msgid "End"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:51
+msgid "End session"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:51
+msgid "End the session on {device}? That device is logged out."
 msgstr ""
 
 #: src/components/TgLogin.svelte:69
@@ -376,52 +976,155 @@ msgid ""
 "you a code."
 msgstr ""
 
-#: src/components/MessageList.svelte:15
+#: src/components/AccountExtras.svelte:85
+msgid "Everybody"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:90
+msgid "Exceptions you set in the Telegram app stay as they are."
+msgstr ""
+
+#: src/components/Viewer.svelte:74
+msgid "External"
+msgstr ""
+
+#: src/components/MessageList.svelte:18
 msgid "file"
 msgstr ""
 
-#: src/components/Sidebar.svelte:49
+#: src/components/SharedMedia.svelte:13
+msgid "Files"
+msgstr ""
+
+#: src/components/Manage.svelte:46 src/components/Members.svelte:51
+msgid "Filter"
+msgstr ""
+
+#: src/components/NewGroup.svelte:35
+msgid "Find a friend"
+msgstr ""
+
+#: src/components/Forward.svelte:29 src/components/Sidebar.svelte:86
 msgid "Find a friend or group"
 msgstr ""
 
-#: src/components/Prefs.svelte:87
+#: src/components/AccountExtras.svelte:24
+msgid "Find me by my number"
+msgstr ""
+
+#: src/lib/commands.ts:444
+msgid "first account"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:67
+msgid "First name"
+msgstr ""
+
+#: src/components/Prefs.svelte:94
 msgid "Fixed width"
 msgstr ""
 
-#: src/components/MessageList.svelte:129
+#: src/components/Picker.svelte:25
+msgid "Flags"
+msgstr ""
+
+#: src/components/Picker.svelte:24
+msgid "Food and drink"
+msgstr ""
+
+#: src/lib/commands.ts:47
+msgid ""
+"Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, "
+"[text](https://link) · // at the start sends a literal /"
+msgstr ""
+
+#: src/components/Forward.svelte:36
+msgid "Forward"
+msgstr ""
+
+#: src/App.svelte:140
+msgid "Forward to…"
+msgstr ""
+
+#: src/components/MessageList.svelte:173
+msgid "Forward…"
+msgstr ""
+
+#: src/components/MessageList.svelte:266
 msgid "forwarded"
 msgstr ""
 
-#: src/components/Sidebar.svelte:51
+#: src/components/Forward.svelte:23
+msgid "Forwarded to {n} chat(s)."
+msgstr ""
+
+#: src/components/Picker.svelte:33
+msgid "Found"
+msgstr ""
+
+#: src/components/Sidebar.svelte:88
 msgid "Friends"
 msgstr ""
 
-#: src/components/Menubar.svelte:34 src/components/Prefs.svelte:105
+#: src/components/Menubar.svelte:78 src/components/Prefs.svelte:117
 msgid "Friends and groups on the &right"
 msgstr ""
 
-#: src/components/Prefs.svelte:102
+#: src/App.svelte:145 src/components/Contacts.svelte:47
+msgid "Friends map"
+msgstr ""
+
+#: src/components/Prefs.svelte:109
 msgid "Friends: people you sent something in the last … days"
 msgstr ""
 
-#: src/components/Prefs.svelte:10 src/components/Prefs.svelte:70
+#: src/components/Prefs.svelte:12 src/components/Prefs.svelte:77
 msgid "General"
 msgstr ""
 
-#: src/components/MessageList.svelte:14
+#: src/components/MessageList.svelte:17
 msgid "gif"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:10
+#: src/lib/commands.ts:261
+msgid "Give a text after the time."
+msgstr ""
+
+#: src/lib/cmdparse.ts:36
+msgid "Give a time, e.g. 18:30, +30m or 24/12 9:00."
+msgstr ""
+
+#: src/components/Contacts.svelte:41
+msgid ""
+"Go to contacts.google.com, choose Export and then Google CSV or vCard."
+msgstr ""
+
+#: src/App.svelte:144
+msgid "Google Contacts"
+msgstr ""
+
+#: src/components/Contacts.svelte:15
+msgid "Google Contacts export"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:18
 msgid "group"
 msgstr ""
 
-#: src/components/Sidebar.svelte:51
+#: src/components/NewGroup.svelte:29
+msgid "Group"
+msgstr ""
+
+#: src/components/Sidebar.svelte:88
 msgid "Groups"
 msgstr ""
 
 #: src/components/TgLogin.svelte:82
 msgid "Hint: {hint}"
+msgstr ""
+
+#: src/lib/contacts.ts:127
+msgid "Home"
 msgstr ""
 
 #: src/components/Wizard.svelte:67
@@ -430,15 +1133,74 @@ msgid ""
 "evening."
 msgstr ""
 
-#: src/components/MessageList.svelte:136
+#: src/components/Contacts.svelte:46
+msgid "Import Google Contacts…"
+msgstr ""
+
+#: src/components/Contacts.svelte:42
+msgid "Import that file here."
+msgstr ""
+
+#: src/components/Whois.svelte:28
+msgid "In common"
+msgstr ""
+
+#: src/lib/cmdparse.ts:28
+msgid "Invalid time: {text}"
+msgstr ""
+
+#: src/components/Manage.svelte:44
+msgid "Invite link"
+msgstr ""
+
+#: src/lib/commands.ts:365
+msgid "Invite link (copied): {link}"
+msgstr ""
+
+#: src/lib/commands.ts:340
+msgid "Invited: {list}"
+msgstr ""
+
+#: src/lib/commands.ts:126
+msgid "Join"
+msgstr ""
+
+#: src/lib/commands.ts:126
+msgid "Join {chat}?"
+msgstr ""
+
+#: src/components/MessageList.svelte:273 src/lib/save.ts:14
 msgid "joined"
 msgstr ""
 
-#: src/components/Prefs.svelte:105
+#: src/components/Prefs.svelte:117
 msgid "Keep messages others delete, in light grey"
 msgstr ""
 
-#: src/components/Prefs.svelte:71
+#: src/lib/commands.ts:49
+msgid ""
+"Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · "
+"Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels "
+"reply/edit"
+msgstr ""
+
+#: src/lib/commands.ts:460
+msgid "Keyword added: {word}"
+msgstr ""
+
+#: src/lib/commands.ts:466
+msgid "Keyword removed: {word}"
+msgstr ""
+
+#: src/components/Prefs.svelte:14 src/components/Prefs.svelte:133
+msgid "Keywords"
+msgstr ""
+
+#: src/lib/commands.ts:455
+msgid "Keywords: {list}"
+msgstr ""
+
+#: src/components/Prefs.svelte:78
 msgid "Language"
 msgstr ""
 
@@ -446,77 +1208,211 @@ msgstr ""
 msgid "Language:"
 msgstr ""
 
-#: src/components/MessageList.svelte:136
+#: src/components/AccountExtras.svelte:68
+msgid "Last name"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:21
+msgid "Last seen and online"
+msgstr ""
+
+#: src/lib/commands.ts:194
+msgid "Leave"
+msgstr ""
+
+#: src/components/Sidebar.svelte:67 src/lib/commands.ts:194
+msgid "Leave {name}?"
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:303
+msgid "Leave the server instead (/leave)."
+msgstr ""
+
+#: src/components/Sidebar.svelte:66
+msgid "Leave…"
+msgstr ""
+
+#: src/components/MessageList.svelte:273 src/lib/save.ts:15
 msgid "left"
 msgstr ""
 
-#: src/components/Prefs.svelte:78 src/components/Wizard.svelte:70
+#: src/components/Prefs.svelte:85 src/components/Wizard.svelte:70
 msgid "Light"
 msgstr ""
 
-#: src-tauri/src/discord_agent.js:199
+#: src/components/ChatHeader.svelte:47
+msgid "link"
+msgstr ""
+
+#: src/components/MessageList.svelte:158
+msgid "Link copied: {link}"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:22
+msgid "Link in forwarded messages"
+msgstr ""
+
+#: src/components/SharedMedia.svelte:13
+msgid "Links"
+msgstr ""
+
+#: src/lib/save.ts:36
+msgid "Loaded messages"
+msgstr ""
+
+#: src-tauri/src/discord_agent.js:225
 msgid "loading chats…"
 msgstr ""
 
-#: src-tauri/src/discord_agent.js:215
+#: src-tauri/src/discord_agent.js:241
 msgid "loading servers… ({n}/{total})"
 msgstr ""
 
-#: src/components/MessageList.svelte:110
+#: src/lib/save.ts:42
+msgid "Loading the whole history…"
+msgstr ""
+
+#: src/components/MessageList.svelte:237 src/components/Picker.svelte:106 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:82 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:89
 msgid "Loading…"
 msgstr ""
 
-#: src/components/MessageList.svelte:15
+#: src/components/MessageList.svelte:18
 msgid "location"
 msgstr ""
 
-#: src/components/Prefs.svelte:168
+#: src/components/Prefs.svelte:203
 msgid "Log &out…"
 msgstr ""
 
-#: src/components/Prefs.svelte:167
+#: src/components/Prefs.svelte:202
 msgid "Log in &again…"
 msgstr ""
 
-#: src/components/Prefs.svelte:134 src/components/Prefs.svelte:157
+#: src/components/Prefs.svelte:168 src/components/Prefs.svelte:192
 msgid "Logged in as"
 msgstr ""
 
-#: src/components/Prefs.svelte:141 src/components/Prefs.svelte:165
+#: src/components/Prefs.svelte:175 src/components/Prefs.svelte:200
 msgid "Login"
 msgstr ""
 
-#: src/components/Prefs.svelte:99
+#: src/lib/commands.ts:391
+msgid "Look up"
+msgstr ""
+
+#: src/lib/commands.ts:391
+msgid ""
+"Look up “{address}” on OpenStreetMap? The address is sent to their "
+"server."
+msgstr ""
+
+#: src/components/FriendsMap.svelte:69
+msgid "Looking up addresses on OpenStreetMap: {n} of {total}…"
+msgstr ""
+
+#: src/components/Menubar.svelte:59
+msgid "M&ute for 8 hours"
+msgstr ""
+
+#: src/components/Manage.svelte:52 src/components/Members.svelte:37
+msgid "Make admin"
+msgstr ""
+
+#: src/components/Menubar.svelte:55
+msgid "Mana&ge…"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:69
+msgid "Manage"
+msgstr ""
+
+#: src/App.svelte:143
+msgid "Manage {chat}"
+msgstr ""
+
+#: src/components/Sidebar.svelte:64
+msgid "Manage…"
+msgstr ""
+
+#: src/components/Prefs.svelte:106 src/components/Sidebar.svelte:51
 msgid "Mark as read"
 msgstr ""
 
-#: src/components/Menubar.svelte:45
+#: src/components/ChatHeader.svelte:42 src/components/ChatHeader.svelte:68 src/components/Manage.svelte:46 src/components/Members.svelte:48 src/components/NewGroup.svelte:34 src/components/Sidebar.svelte:63
+msgid "Members"
+msgstr ""
+
+#: src/lib/commands.ts:181
+msgid "Members of {name}: {list}"
+msgstr ""
+
+#: src/components/Prefs.svelte:128
+msgid "Minimising sends MultiZilla to the system tray"
+msgstr ""
+
+#: src/components/MessageList.svelte:356 src/components/SharedMedia.svelte:83
+msgid "More"
+msgstr ""
+
+#: src/components/Search.svelte:73
+msgid "More results"
+msgstr ""
+
+#: src/components/Menubar.svelte:93
 msgid "Move tab &left"
 msgstr ""
 
-#: src/components/Menubar.svelte:46
+#: src/components/Menubar.svelte:94
 msgid "Move tab &right"
 msgstr ""
 
-#: src/components/Prefs.svelte:170
+#: src/components/MessageList.svelte:314
+msgid "multiple answers"
+msgstr ""
+
+#: src/App.svelte:75
+msgid "MultiZilla – {n} unread chats"
+msgstr ""
+
+#: src/components/Prefs.svelte:205
 msgid ""
 "MultiZilla uses the real Discord web app for this. Discord doesn't "
 "allow that and can block your account for it."
 msgstr ""
 
-#: src/components/Sidebar.svelte:40
+#: src/components/SharedMedia.svelte:13
+msgid "Music"
+msgstr ""
+
+#: src/components/Sidebar.svelte:45
+msgid "Mute for 1 hour"
+msgstr ""
+
+#: src/components/Sidebar.svelte:47
+msgid "Mute for 2 days"
+msgstr ""
+
+#: src/components/Sidebar.svelte:46
 msgid "Mute for 8 hours"
 msgstr ""
 
-#: src/components/Sidebar.svelte:42
+#: src/components/Sidebar.svelte:48
 msgid "Mute forever"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:23 src/components/Sidebar.svelte:28
+#: src/components/ChatHeader.svelte:48 src/components/Sidebar.svelte:28
 msgid "muted"
 msgstr ""
 
-#: src/components/Prefs.svelte:136 src/components/Prefs.svelte:159
+#: src/lib/commands.ts:243
+msgid "Muted: {chat}"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:85
+msgid "My contacts"
+msgstr ""
+
+#: src/components/Manage.svelte:42 src/components/NewGroup.svelte:32 src/components/Prefs.svelte:170 src/components/Prefs.svelte:194
 msgid "Name"
 msgstr ""
 
@@ -524,7 +1420,7 @@ msgstr ""
 msgid "Name of a friend, group or channel"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:22
+#: src/components/ChatHeader.svelte:41
 msgid "Network"
 msgstr ""
 
@@ -532,51 +1428,235 @@ msgstr ""
 msgid "Networks"
 msgstr ""
 
-#: src/components/MessageList.svelte:114
+#: src/components/Menubar.svelte:42
+msgid "New &group…"
+msgstr ""
+
+#: src/components/Menubar.svelte:43
+msgid "New c&hannel…"
+msgstr ""
+
+#: src/App.svelte:142
+msgid "New group or channel"
+msgstr ""
+
+#: src/components/Prefs.svelte:136
+msgid "New keyword"
+msgstr ""
+
+#: src/components/Manage.svelte:44
+msgid "New link"
+msgstr ""
+
+#: src/components/MessageList.svelte:242
 msgid "new messages"
+msgstr ""
+
+#: src/components/Manage.svelte:18 src/lib/commands.ts:354
+msgid "New name: {name}"
 msgstr ""
 
 #: src/components/TgLogin.svelte:100
 msgid "Next"
 msgstr ""
 
-#: src/components/Menubar.svelte:43
+#: src/components/Menubar.svelte:91
 msgid "Next &unread tab"
 msgstr ""
 
-#: src-tauri/src/discord.rs:150 src-tauri/src/telegram.rs:165
+#: src/lib/commands.ts:448
+msgid "No account “{name}”."
+msgstr ""
+
+#: src/components/Manage.svelte:52
+msgid "No admin"
+msgstr ""
+
+#: src/components/Contacts.svelte:19
+msgid "No contacts in this file."
+msgstr ""
+
+#: src/lib/commands.ts:455
+msgid "No keywords yet. /stalk <word> adds one."
+msgstr ""
+
+#: src/lib/commands.ts:182
+msgid "No member list available for {name}."
+msgstr ""
+
+#: src/components/InputLine.svelte:198
+msgid "No microphone: {error}"
+msgstr ""
+
+#: src/lib/commands.ts:482
+msgid "No more notifications for {name}."
+msgstr ""
+
+#: src/components/Picker.svelte:104
+msgid "No saved GIFs. Save GIFs in the Telegram app to see them here."
+msgstr ""
+
+#: src/components/Scheduled.svelte:32
+msgid "No scheduled messages. /schedule 18:30 text plans one."
+msgstr ""
+
+#: src/components/Stories.svelte:47
+msgid "No stories right now."
+msgstr ""
+
+#: src/components/AccountExtras.svelte:85
+msgid "Nobody"
+msgstr ""
+
+#: src/lib/commands.ts:411
+msgid "Nobody found for “{text}”."
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:273
+msgid "Nobody found."
+msgstr ""
+
+#: src/components/AccountExtras.svelte:107
+msgid "Nobody is blocked."
+msgstr ""
+
+#: src/lib/commands.ts:473
+msgid "Nobody on the list. /notify <name> adds someone."
+msgstr ""
+
+#: src-tauri/src/discord.rs:156 src-tauri/src/telegram.rs:216
 msgid "not connected"
 msgstr ""
 
-#: src/components/Prefs.svelte:21
+#: src/lib/store.svelte.ts:569
+msgid "Not in demo mode."
+msgstr ""
+
+#: src/components/Prefs.svelte:25
 msgid "Not logged in yet"
 msgstr ""
 
-#: src/components/Prefs.svelte:99
+#: src/components/Prefs.svelte:106
 msgid "Nothing (like ChatZilla)"
+msgstr ""
+
+#: src/components/Search.svelte:70
+msgid "Nothing found."
+msgstr ""
+
+#: src/components/SharedMedia.svelte:81
+msgid "Nothing here yet."
+msgstr ""
+
+#: src/components/Prefs.svelte:13 src/components/Prefs.svelte:124
+msgid "Notifications"
+msgstr ""
+
+#: src/components/Prefs.svelte:125
+msgid "Notifications for private messages and mentions"
+msgstr ""
+
+#: src/components/Prefs.svelte:139 src/components/Sidebar.svelte:56
+msgid "Notify when online"
+msgstr ""
+
+#: src/lib/commands.ts:473
+msgid "Notify when online: {list}"
+msgstr ""
+
+#: src/components/Picker.svelte:25
+msgid "Objects"
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:281
+msgid "On Discord, roles are given in the server settings."
 msgstr ""
 
 #: src/components/TgLogin.svelte:100
 msgid "One moment…"
 msgstr ""
 
-#: src/components/Prefs.svelte:105 src/components/Wizard.svelte:78
+#: src/components/ChatHeader.svelte:46 src/components/Whois.svelte:26
+msgid "online"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:43
+msgid "Online"
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:272
+msgid "Only in a server."
+msgstr ""
+
+#: src/components/MessageList.svelte:123 src/components/MessageList.svelte:209 src/lib/store.svelte.ts:621
+msgid "Open"
+msgstr ""
+
+#: src/components/Menubar.svelte:101
+msgid "Open &log file"
+msgstr ""
+
+#: src/components/Menubar.svelte:102
+msgid "Open &settings folder"
+msgstr ""
+
+#: src/lib/commands.ts:79
+msgid "Open a chat first."
+msgstr ""
+
+#: src/components/FriendsMap.svelte:52
+msgid "Open chat"
+msgstr ""
+
+#: src/components/Prefs.svelte:117 src/components/Wizard.svelte:78
 msgid "Open new private conversations in a tab automatically"
+msgstr ""
+
+#: src/components/MessageList.svelte:209 src/lib/store.svelte.ts:621
+msgid "Open this link? {url}"
+msgstr ""
+
+#: src/components/FriendsMap.svelte:87
+msgid "Other contacts"
+msgstr ""
+
+#: src/components/Members.svelte:17
+msgid "owner"
 msgstr ""
 
 #: src/components/TgLogin.svelte:80
 msgid "Password"
 msgstr ""
 
-#: src/components/Prefs.svelte:138 src/components/Prefs.svelte:162 src/components/TgLogin.svelte:67
+#: src/components/Picker.svelte:23
+msgid "People and body"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:45
+msgid "Phone"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:172 src/components/Prefs.svelte:197 src/components/TgLogin.svelte:67 src/components/Whois.svelte:24
 msgid "Phone number"
 msgstr ""
 
-#: src/components/MessageList.svelte:14
+#: src/components/MessageList.svelte:17
 msgid "photo"
 msgstr ""
 
-#: src/components/MessageList.svelte:95 src/components/Sidebar.svelte:34
+#: src/components/SharedMedia.svelte:13
+msgid "Photos and videos"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:66
+msgid "Photos, videos, files and links of this chat"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:296
+msgid "Pictures"
+msgstr ""
+
+#: src/components/MessageList.svelte:176 src/components/Sidebar.svelte:41
 msgid "Pin"
 msgstr ""
 
@@ -584,59 +1664,241 @@ msgstr ""
 msgid "Pin tab"
 msgstr ""
 
-#: src/components/MessageList.svelte:159
+#: src/components/MessageList.svelte:331
 msgid "Pinned"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:10
+#: src/components/Player.svelte:33
+msgid "Position"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:80
+msgid "Privacy"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:18
 msgid "private"
 msgstr ""
 
-#: src/components/MessageList.svelte:92
+#: src/components/Members.svelte:30 src/components/Whois.svelte:33
+msgid "Private chat"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:61
+msgid "Profile"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:21
+msgid "Profile photo"
+msgstr ""
+
+#: src/components/MessageList.svelte:314
+msgid "public"
+msgstr ""
+
+#: src/components/MessageList.svelte:314
+msgid "quiz"
+msgstr ""
+
+#: src/components/MessageList.svelte:171 src/components/MessageList.svelte:354
 msgid "React"
 msgstr ""
 
-#: src/components/Prefs.svelte:144 src/components/Prefs.svelte:168
+#: src/components/Prefs.svelte:178 src/components/Prefs.svelte:203
 msgid "Really log out? Click again"
 msgstr ""
 
-#: src/components/MessageList.svelte:91
+#: src/components/Picker.svelte:80
+msgid "Recently used"
+msgstr ""
+
+#: src/components/InputLine.svelte:237
+msgid "Recording…"
+msgstr ""
+
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:53 src/components/Prefs.svelte:138 src/components/Prefs.svelte:141
+msgid "Remove"
+msgstr ""
+
+#: src/components/Manage.svelte:52 src/components/Members.svelte:37
+msgid "Remove as admin"
+msgstr ""
+
+#: src/components/Manage.svelte:53 src/components/Members.svelte:37
+msgid "Remove from group"
+msgstr ""
+
+#: src/components/Contacts.svelte:48
+msgid "Remove imported contacts…"
+msgstr ""
+
+#: src/components/Contacts.svelte:30
+msgid ""
+"Remove the imported contacts from MultiZilla? Your Google account "
+"doesn't change."
+msgstr ""
+
+#: src/components/MessageList.svelte:170 src/components/MessageList.svelte:258 src/components/MessageList.svelte:355
 msgid "Reply"
 msgstr ""
 
-#: src/components/InputLine.svelte:78
+#: src/components/InputLine.svelte:228
 msgid "Reply to {name}"
 msgstr ""
 
-#: src/components/Prefs.svelte:87
+#: src/components/Members.svelte:17
+msgid "restricted"
+msgstr ""
+
+#: src/components/MessageList.svelte:179
+msgid "Retract vote"
+msgstr ""
+
+#: src/components/Prefs.svelte:140
+msgid "Right-click a friend › Notify when online, or /notify name."
+msgstr ""
+
+#: src/components/Menubar.svelte:45
+msgid "S&tories"
+msgstr ""
+
+#: src/components/Prefs.svelte:94
 msgid "Sans serif"
 msgstr ""
 
-#: src/components/Menubar.svelte:28
+#: src/components/Manage.svelte:42 src/components/Manage.svelte:43
+msgid "Save"
+msgstr ""
+
+#: src/components/MessageList.svelte:178
+msgid "Save {name} as…"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:77
+msgid "Save bio"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:69 src/components/AccountExtras.svelte:74
+msgid "Save name"
+msgstr ""
+
+#: src/lib/save.ts:35
+msgid ""
+"Save the conversation with {name}: only the loaded messages, or the "
+"whole history (that can take a while)?"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:71
+msgid "Save username"
+msgstr ""
+
+#: src/components/Viewer.svelte:75
+msgid "Save…"
+msgstr ""
+
+#: src/components/MessageList.svelte:136 src/components/Viewer.svelte:58 src/lib/save.ts:30
+msgid "Saved: {file}"
+msgstr ""
+
+#: src/components/Menubar.svelte:50
+msgid "Scheduled &messages"
+msgstr ""
+
+#: src/lib/commands.ts:263
+msgid "Scheduled for {when}: {text}"
+msgstr ""
+
+#: src/App.svelte:139
+msgid "Scheduled messages"
+msgstr ""
+
+#: src/lib/commands.ts:146
+msgid "Schemes: default, dark, light"
+msgstr ""
+
+#: src/components/Search.svelte:60
+msgid "Search"
+msgstr ""
+
+#: src/components/Picker.svelte:75
+msgid "Search emoji"
+msgstr ""
+
+#: src/App.svelte:134 src/components/Search.svelte:59
+msgid "Search in {chat}"
+msgstr ""
+
+#: src/App.svelte:134 src/components/Search.svelte:59
+msgid "Search in all chats"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:70
+msgid "Search in this chat (Ctrl+F)"
+msgstr ""
+
+#: src/components/Search.svelte:72
+msgid "Searching…"
+msgstr ""
+
+#: src/components/Menubar.svelte:64
 msgid "Select &all"
 msgstr ""
 
-#: src/components/Prefs.svelte:86
+#: src/components/Menubar.svelte:47
+msgid "Send &file…"
+msgstr ""
+
+#: src/components/Scheduled.svelte:28
+msgid "Send now"
+msgstr ""
+
+#: src/lib/store.svelte.ts:591
+msgid "Sending {n} file(s)…"
+msgstr ""
+
+#: src/components/Prefs.svelte:93
 msgid "Serif"
 msgstr ""
 
-#: src/components/ChatHeader.svelte:21
+#: src/components/ChatHeader.svelte:40
 msgid "Server"
 msgstr ""
 
-#: src/components/Menubar.svelte:19
+#: src/components/Menubar.svelte:35
 msgid "Settings &wizard…"
 msgstr ""
 
-#: src/App.svelte:114
+#: src/App.svelte:198
 msgid "Settings and session: {folder}"
 msgstr ""
 
-#: src/components/Menubar.svelte:31
+#: src/components/Prefs.svelte:126
+msgid ""
+"Several messages in a row from one chat come as one notification. "
+"Muted and archived chats stay quiet."
+msgstr ""
+
+#: src/components/Menubar.svelte:52
+msgid "Shared &media"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:66
+msgid "Shared media"
+msgstr ""
+
+#: src/App.svelte:135
+msgid "Shared media of {chat}"
+msgstr ""
+
+#: src/components/SharedMedia.svelte:77
+msgid "Show"
+msgstr ""
+
+#: src/components/Menubar.svelte:75
 msgid "Show &archived chats"
 msgstr ""
 
-#: src/components/Menubar.svelte:32
+#: src/components/Menubar.svelte:76
 msgid "Show &timestamps"
 msgstr ""
 
@@ -644,19 +1906,61 @@ msgstr ""
 msgid "Show a notification for private messages and when someone mentions me"
 msgstr ""
 
-#: src/components/Prefs.svelte:172
+#: src/components/Prefs.svelte:207
 msgid "Show the Discord &window"
 msgstr ""
 
-#: src/components/Prefs.svelte:105 src/components/Wizard.svelte:74
+#: src/components/Prefs.svelte:117 src/components/Wizard.svelte:74
 msgid "Show timestamps with every message"
 msgstr ""
 
-#: src/components/MessageList.svelte:14
+#: src/components/Picker.svelte:23
+msgid "Smileys and emotions"
+msgstr ""
+
+#: src/components/Prefs.svelte:121
+msgid ""
+"Spelling is checked by the system's own spell checker, in the "
+"languages of your system."
+msgstr ""
+
+#: src/components/Whois.svelte:26
+msgid "Status"
+msgstr ""
+
+#: src/components/MessageList.svelte:17
 msgid "sticker"
 msgstr ""
 
-#: src/App.svelte:112
+#: src/components/Picker.svelte:72
+msgid "Stickers"
+msgstr ""
+
+#: src/components/MessageList.svelte:180
+msgid "Stop poll"
+msgstr ""
+
+#: src/App.svelte:138
+msgid "Stories"
+msgstr ""
+
+#: src/components/NewGroup.svelte:34
+msgid "Subscribers to add (optional)"
+msgstr ""
+
+#: src/components/Picker.svelte:25
+msgid "Symbols"
+msgstr ""
+
+#: src/components/Prefs.svelte:114
+msgid "System emoji"
+msgstr ""
+
+#: src/components/Prefs.svelte:127
+msgid "System tray"
+msgstr ""
+
+#: src/App.svelte:196
 msgid "Telegram and Discord side by side, in the style of ChatZilla."
 msgstr ""
 
@@ -666,7 +1970,11 @@ msgid ""
 "the Telegram app first, then try again."
 msgstr ""
 
-#: src/lib/store.svelte.ts:63
+#: src/components/FriendsMap.svelte:87
+msgid "Telegram friends"
+msgstr ""
+
+#: src/lib/store.svelte.ts:118
 msgid "Telegram needs an API key: see Preferences › Accounts › Telegram."
 msgstr ""
 
@@ -680,7 +1988,11 @@ msgid ""
 "message from “Telegram”), for {phone}."
 msgstr ""
 
-#: src/components/Prefs.svelte:81 src/components/Wizard.svelte:73
+#: src/lib/save.ts:27
+msgid "Text"
+msgstr ""
+
+#: src/components/Prefs.svelte:88 src/components/Wizard.svelte:73
 msgid "Text size (10 = normal):"
 msgstr ""
 
@@ -690,24 +2002,63 @@ msgid ""
 "code."
 msgstr ""
 
+#: src-tauri/src/discord_more.rs:320 src-tauri/src/discord_more.rs:328
+msgid "That is not a Discord invite."
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:339 src-tauri/src/discord_more.rs:356 src-tauri/src/telegram_more.rs:260 src-tauri/src/telegram_more.rs:264
+msgid "That is not a person."
+msgstr ""
+
+#: src-tauri/src/telegram_more.rs:803
+msgid "That number isn't on Telegram."
+msgstr ""
+
 #: src/components/TgLogin.svelte:73
 msgid "The account you are using now stays connected while you do this."
 msgstr ""
 
-#: src/components/Prefs.svelte:173
+#: src/components/Manage.svelte:21 src/lib/commands.ts:358
+msgid "The description is changed."
+msgstr ""
+
+#: src/components/Prefs.svelte:208
 msgid ""
 "The Discord page MultiZilla runs in the background, for a captcha or "
 "a warning from Discord."
 msgstr ""
 
-#: src/lib/store.svelte.ts:315
+#: src/lib/store.svelte.ts:467
 msgid "The message wasn't sent: {error}"
+msgstr ""
+
+#: src/components/Prefs.svelte:130
+msgid ""
+"The tray icon gets a red dot when there are unread messages. Click it "
+"to bring MultiZilla back; right-click for the next unread chat, "
+"notifications and quitting."
 msgstr ""
 
 #: src/components/TgLogin.svelte:81
 msgid ""
 "This account has two-step verification. Enter its Telegram password "
 "(not the code, and not the password of your e-mail)."
+msgstr ""
+
+#: src/components/AccountExtras.svelte:97
+msgid "this device"
+msgstr ""
+
+#: src/components/Topics.svelte:27
+msgid "This group has no topics."
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:411
+msgid "This isn't possible in Discord chats."
+msgstr ""
+
+#: src-tauri/src/discord_more.rs:112 src-tauri/src/telegram_more.rs:354
+msgid "This needs a chat."
 msgstr ""
 
 #: src/components/Wizard.svelte:52
@@ -720,23 +2071,77 @@ msgid ""
 "start this wizard again via {app} › Settings wizard…"
 msgstr ""
 
-#: src/components/Prefs.svelte:94
+#: src/components/Prefs.svelte:101
 msgid "Time with &seconds  [14:03:27]"
 msgstr ""
 
-#: src/components/Prefs.svelte:90
+#: src/components/Prefs.svelte:97
 msgid "Time&stamp"
 msgstr ""
 
-#: src/components/InputLine.svelte:90
+#: src/components/Menubar.svelte:53
+msgid "To&pics"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:67
+msgid "Topics"
+msgstr ""
+
+#: src/App.svelte:137
+msgid "Topics of {chat}"
+msgstr ""
+
+#: src/components/Picker.svelte:24
+msgid "Travel and places"
+msgstr ""
+
+#: src/components/Menubar.svelte:44
+msgid "Type /add +32470… First name Last name"
+msgstr ""
+
+#: src/components/InputLine.svelte:248
+msgid "Type a /command, e.g. /help"
+msgstr ""
+
+#: src/components/InputLine.svelte:248
 msgid "Type a message"
 msgstr ""
 
-#: src/components/Sidebar.svelte:39
+#: src/components/Menubar.svelte:58
+msgid "Un&archive"
+msgstr ""
+
+#: src/components/Sidebar.svelte:50
+msgid "Unarchive"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:105 src/lib/commands.ts:278
+msgid "Unblock"
+msgstr ""
+
+#: src/lib/commands.ts:277
+msgid "Unblock {name}?"
+msgstr ""
+
+#: src/lib/commands.ts:488
+msgid ""
+"Unknown command or missing argument: /{command}. Try /help, or type "
+"//{line} to send it literally."
+msgstr ""
+
+#: src/lib/cmdparse.ts:20
+msgid "Unknown duration: {text}"
+msgstr ""
+
+#: src/lib/cmdparse.ts:65
+msgid "Unknown time: {text}. E.g. 18:30, +30m, tomorrow 9:00 or 24/12 18:00."
+msgstr ""
+
+#: src/components/Sidebar.svelte:43
 msgid "Unmute"
 msgstr ""
 
-#: src/components/MessageList.svelte:95 src/components/Sidebar.svelte:34
+#: src/components/MessageList.svelte:176 src/components/Sidebar.svelte:41
 msgid "Unpin"
 msgstr ""
 
@@ -744,31 +2149,59 @@ msgstr ""
 msgid "Unpin tab"
 msgstr ""
 
-#: src-tauri/src/telegram.rs:558
+#: src-tauri/src/telegram.rs:658
 msgid "updating…"
+msgstr ""
+
+#: src/lib/commands.ts:372
+msgid "Usage: /add +32470… First name [Last name]"
+msgstr ""
+
+#: src/lib/cmdparse.ts:83
+msgid "Usage: /poll Question? | option 1 | option 2 [| …]"
 msgstr ""
 
 #: src/components/TgLogin.svelte:98
 msgid "Use another phone number"
 msgstr ""
 
-#: src/components/Prefs.svelte:137 src/components/Prefs.svelte:160
+#: src/components/AccountExtras.svelte:70 src/components/Prefs.svelte:171 src/components/Prefs.svelte:195 src/components/Whois.svelte:23
 msgid "Username"
 msgstr ""
 
-#: src/components/MessageList.svelte:14
+#: src/components/MessageList.svelte:17
 msgid "video"
 msgstr ""
 
-#: src/components/MessageList.svelte:15
+#: src/components/Viewer.svelte:69
+msgid "Viewer"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:23
+msgid "Voice and video messages"
+msgstr ""
+
+#: src/components/MessageList.svelte:18
 msgid "voice message"
 msgstr ""
 
-#: src-tauri/src/discord_agent.js:170
+#: src/components/InputLine.svelte:253
+msgid "Voice message (Ctrl+R)"
+msgstr ""
+
+#: src/components/SharedMedia.svelte:13
+msgid "Voice messages"
+msgstr ""
+
+#: src/components/MessageList.svelte:323
+msgid "vote"
+msgstr ""
+
+#: src-tauri/src/discord_agent.js:196
 msgid "waiting for Discord…"
 msgstr ""
 
-#: src-tauri/src/telegram.rs:554
+#: src-tauri/src/telegram.rs:654
 msgid "waiting for network…"
 msgstr ""
 
@@ -783,6 +2216,50 @@ msgid ""
 "each right after this wizard."
 msgstr ""
 
+#: src/components/Members.svelte:31 src/components/MessageList.svelte:181 src/components/Sidebar.svelte:57
+msgid "Who is {name}?"
+msgstr ""
+
+#: src/App.svelte:141
+msgid "Who is it?"
+msgstr ""
+
+#: src/components/AccountExtras.svelte:23
+msgid "Who may add you to groups"
+msgstr ""
+
+#: src/lib/save.ts:40
+msgid "Whole history"
+msgstr ""
+
+#: src/components/ChatHeader.svelte:54 src/lib/contacts.ts:127
+msgid "Work"
+msgstr ""
+
+#: src/components/Manage.svelte:35 src/components/Members.svelte:38 src/components/Sidebar.svelte:68 src/lib/commands.ts:348
+msgid "Yes"
+msgstr ""
+
 #: src/components/TgLogin.svelte:88
 msgid "You are now logged in as {who}."
+msgstr ""
+
+#: src/lib/commands.ts:482
+msgid "You get a notification when {name} comes online."
+msgstr ""
+
+#: src/lib/commands.ts:288
+msgid "Your bio is changed."
+msgstr ""
+
+#: src/lib/commands.ts:155
+msgid "Your name is now {name}"
+msgstr ""
+
+#: src/lib/commands.ts:297
+msgid "Your profile photo is changed."
+msgstr ""
+
+#: src/lib/commands.ts:292
+msgid "Your username is now @{name}."
 msgstr ""

@@ -10,13 +10,16 @@
 
 use crate::config::{self, Config};
 use crate::format::{self, Names};
-use crate::model::{Chat, Identity, Media, Message, Net, Reaction, ReplyTo};
+use crate::model::{Button, Chat, Identity, Media, Message, Net, Poll, PollOption, Reaction, ReplyTo};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::oneshot;
+
+#[path = "discord_more.rs"]
+mod more;
 
 const AGENT: &str = include_str!("discord_agent.js");
 const CDN: &str = "https://cdn.discordapp.com";
@@ -40,6 +43,9 @@ struct State {
     mine: HashMap<String, Vec<String>>,
     pins: Vec<String>,
     ready: bool,
+    /// people you blocked: (id, name)
+    blocked: Vec<(String, String)>,
+    guild_names: HashMap<String, String>,
 }
 
 pub struct Discord {
@@ -241,7 +247,17 @@ impl Discord {
                     .filter(|r| r.get("type").and_then(Value::as_i64) == Some(1))
                     .filter_map(|r| r.get("user").and_then(|u| s(u, "id")))
                     .collect();
-                self.st.lock().unwrap().friends = friends;
+                let blocked = list
+                    .iter()
+                    .filter(|r| r.get("type").and_then(Value::as_i64) == Some(2))
+                    .filter_map(|r| {
+                        let u = r.get("user")?;
+                        Some((s(u, "id")?, s(u, "global_name").or_else(|| s(u, "username")).unwrap_or_default()))
+                    })
+                    .collect();
+                let mut st = self.st.lock().unwrap();
+                st.friends = friends;
+                st.blocked = blocked;
             }
             "dialogs" => self.on_dialogs(&m),
             "ready" => self.on_ready(),
@@ -466,6 +482,7 @@ impl Discord {
         let gname = s(g, "name").unwrap_or_default();
         let cname = s(ch, "name").unwrap_or_default();
         let mut st = self.st.lock().unwrap();
+        st.guild_names.insert(gid.clone(), gname.clone());
         st.guild_of.insert(id.clone(), gid.clone());
         st.channel_names.insert(id.clone(), cname.clone());
         Chat {
@@ -477,6 +494,7 @@ impl Discord {
             rank: snowflake_time(ch.get("last_message_id").and_then(Value::as_str)),
             photo: s(g, "icon").map(|i| format!("{CDN}/icons/{gid}/{i}.png?size=160")),
             server: Some(gname),
+            guild: Some(gid),
             pinned: st.pins.contains(&id),
             pin_order: st.pins.iter().position(|p| p == &id).unwrap_or(0) as i64,
             can_send: true,
@@ -634,6 +652,11 @@ impl Discord {
                 path: url.clone(),
                 file: url,
                 mime: Some(ctype),
+                waveform: a
+                    .get("waveform")
+                    .and_then(Value::as_str)
+                    .and_then(|w| base64::Engine::decode(&base64::engine::general_purpose::STANDARD, w).ok())
+                    .map(|b| b.iter().map(|x| x / 8).collect()),
             });
         }
         if msg.media.is_empty() {
@@ -654,6 +677,68 @@ impl Discord {
                         break;
                     }
                 }
+            }
+        }
+        if let Some(p) = raw.get("poll").filter(|p| !p.is_null()) {
+            let counts = p.pointer("/results/answer_counts").and_then(Value::as_array).cloned().unwrap_or_default();
+            let count = |aid: &str| counts.iter().find(|c| s(c, "id").as_deref() == Some(aid));
+            let options: Vec<PollOption> = p
+                .get("answers")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .map(|a| {
+                    let aid = s(a, "answer_id").unwrap_or_default();
+                    let c = count(&aid);
+                    PollOption {
+                        text: a.pointer("/poll_media/text").and_then(Value::as_str).unwrap_or("").into(),
+                        votes: c.and_then(|c| c.get("count")).and_then(Value::as_i64).unwrap_or(0),
+                        chosen: c.and_then(|c| c.get("me_voted")).and_then(Value::as_bool).unwrap_or(false),
+                        id: aid,
+                        ..Default::default()
+                    }
+                })
+                .collect();
+            let total: i64 = options.iter().map(|o| o.votes).sum();
+            let options = options
+                .into_iter()
+                .map(|mut o| {
+                    o.percent = if total > 0 { o.votes * 100 / total } else { 0 };
+                    o
+                })
+                .collect();
+            let question = p.pointer("/question/text").and_then(Value::as_str).unwrap_or("").to_string();
+            msg.text = format!("📊 {question}");
+            msg.poll = Some(Poll {
+                question,
+                options,
+                total,
+                multiple: p.get("allow_multiselect").and_then(Value::as_bool).unwrap_or(false),
+                anonymous: false,
+                quiz: false,
+                closed: p.pointer("/results/is_finalized").and_then(Value::as_bool).unwrap_or(false)
+                    || iso_time(p.get("expiry").and_then(Value::as_str)) < chrono::Utc::now().timestamp() && p.get("expiry").map(|e| !e.is_null()).unwrap_or(false),
+            });
+        }
+        // link buttons under bot messages (other buttons need Discord's own client)
+        for row in raw.get("components").and_then(Value::as_array).into_iter().flatten() {
+            let buttons: Vec<Button> = row
+                .get("components")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|c| c.get("type").and_then(Value::as_i64) == Some(2))
+                .map(|c| {
+                    let url = s(c, "url");
+                    Button {
+                        text: s(c, "label").or_else(|| c.pointer("/emoji/name").and_then(Value::as_str).map(String::from)).unwrap_or_default(),
+                        kind: if url.is_some() { "url" } else { "other" }.into(),
+                        data: url.unwrap_or_default(),
+                    }
+                })
+                .collect();
+            if !buttons.is_empty() {
+                msg.buttons.push(buttons);
             }
         }
         for st in raw.get("sticker_items").and_then(Value::as_array).into_iter().flatten() {
