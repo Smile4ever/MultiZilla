@@ -1,0 +1,79 @@
+/* MultiZilla: the three colour schemes of the Python version (render.SCHEMES), as CSS
+   variables. data-scheme on <html> chooses one; data-font the font family. */
+:root,
+[data-scheme="default"] {
+  --bg: #ffffff; --fg: #000000; --nickcol: #eef1f5; --sep: #c5cad2;
+  --nick-self: #a33c00; --info: #4a5a7a; --join: #2f7a2f; --part: #8a3a3a;
+  --time: #8a8a8a; --quote: #666666; --hilite: #fff1a8; --link: #0645ad; --error: #c00000;
+  --header-bg: #dde2ea; --header-lab: #2a3340; --header-val: #f7f9fb;
+  --tabbar: #c9ced6; --tab: #e4e7ec; --tab-sel: #ffffff; --tab-fg: #222222;
+  --activity: #b00000; --attention: #f3c54a; --panel: #d9dde3; --strip: #eef1f5;
+  --list-bg: #ffffff; --list-fg: #000000; --list-off: #9a9a9a;
+  --input-bg: #ffffff; --input-fg: #000000; --accent: #3a6ad0; --select: #cfe0ff;
+  --p0: #b03a2e; --p1: #1f618d; --p2: #117a65; --p3: #7d3c98; --p4: #a04000;
+  --p5: #2e4053; --p6: #196f3d; --p7: #943126; --p8: #1a5276;
+  color-scheme: light;
+}
+[data-scheme="dark"] {
+  --bg: #121314; --fg: #d4d4d4; --nickcol: #1c1e22; --sep: #34373d;
+  --nick-self: #ffa060; --info: #8ea4c8; --join: #7fc07f; --part: #d08080;
+  --time: #707070; --quote: #9a9a9a; --hilite: #4a3d10; --link: #8ab4ff; --error: #ff6b6b;
+  --header-bg: #24272c; --header-lab: #c0c6d0; --header-val: #1a1c20;
+  --tabbar: #1a1c1f; --tab: #2a2d33; --tab-sel: #3d424b; --tab-fg: #e0e0e0;
+  --activity: #ff7070; --attention: #8a6a10; --panel: #202226; --strip: #24272c;
+  --list-bg: #17191c; --list-fg: #d4d4d4; --list-off: #666a70;
+  --input-bg: #1a1c1f; --input-fg: #e0e0e0; --accent: #7fa8ff; --select: #2c3a55;
+  --p0: #ff8a80; --p1: #82b1ff; --p2: #69f0ae; --p3: #ea80fc; --p4: #ffd180;
+  --p5: #80d8ff; --p6: #b9f6ca; --p7: #ff9e80; --p8: #a7c0ff;
+  color-scheme: dark;
+}
+[data-scheme="light"] {
+  --bg: #ffffff; --fg: #202020; --nickcol: #ffffff; --sep: #e4e4e4;
+  --nick-self: #555555; --info: #6e6e6e; --join: #5a8a5a; --part: #9a6a6a;
+  --time: #a0a0a0; --quote: #7a7a7a; --hilite: #fff6cc; --link: #305090; --error: #b03030;
+  --header-bg: #f5f5f5; --header-lab: #505050; --header-val: #ffffff;
+  --tabbar: #ebebeb; --tab: #f6f6f6; --tab-sel: #ffffff; --tab-fg: #303030;
+  --activity: #a04020; --attention: #f0d070; --panel: #f5f5f5; --strip: #f6f6f6;
+  --list-bg: #ffffff; --list-fg: #202020; --list-off: #a0a0a0;
+  --input-bg: #ffffff; --input-fg: #202020; --accent: #305090; --select: #e3ebf7;
+  --p0: #7a4a3a; --p1: #3a5a7a; --p2: #3a6a5a; --p3: #6a4a7a; --p4: #7a5a2a;
+  --p5: #4a4a5a; --p6: #4a6a3a; --p7: #7a3a4a; --p8: #3a4a7a;
+  color-scheme: light;
+}
+
+:root { --font-size: 13px; --ui-font: "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; --chat-font: var(--ui-font); }
+[data-font="serif"] { --chat-font: Georgia, "Times New Roman", serif; }
+[data-font="sans"] { --chat-font: Arial, Helvetica, sans-serif; }
+[data-font="mono"] { --chat-font: Consolas, "DejaVu Sans Mono", monospace; }
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  font: 13px var(--ui-font);
+  color: var(--fg);
+  background: var(--panel);
+  overflow: hidden;
+  user-select: none;
+}
+a { color: var(--link); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  background: var(--tab); border: 1px solid var(--sep); border-radius: 3px; padding: 3px 10px; cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--tab-sel); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+input[type="text"], input[type="password"], input[type="number"], input:not([type]), select, textarea {
+  background: var(--input-bg); color: var(--input-fg); border: 1px solid var(--sep); border-radius: 3px; padding: 4px 6px;
+}
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.muted { color: var(--list-off); }
+.error-text { color: var(--error); }
+.selectable { user-select: text; }
+.spoiler { background: var(--fg); color: var(--fg); border-radius: 2px; cursor: pointer; }
+.spoiler:hover, .spoiler.open { background: transparent; }
+.mention { font-weight: bold; }
+blockquote { margin: 2px 0; padding-left: 8px; border-left: 3px solid var(--sep); color: var(--quote); }
+pre { margin: 2px 0; padding: 4px 6px; background: var(--nickcol); white-space: pre-wrap; }
+code { background: var(--nickcol); padding: 0 3px; border-radius: 2px; }

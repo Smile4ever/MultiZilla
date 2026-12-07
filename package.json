@@ -1,0 +1,31 @@
+{
+  "name": "multizilla",
+  "private": true,
+  "version": "0.4.0",
+  "description": "Telegram and Discord side by side, in the style of ChatZilla",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "i18n": "node tools/i18n.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-opener": "^2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7",
+    "@tauri-apps/cli": "^2.13.0",
+    "@tsconfig/svelte": "^5",
+    "@types/node": "^22.20.7",
+    "svelte": "^5.60",
+    "svelte-check": "^4",
+    "typescript": "^5.9",
+    "vite": "^8",
+    "vitest": "^5"
+  }
+}

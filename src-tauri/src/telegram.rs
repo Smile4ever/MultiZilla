@@ -1,0 +1,1176 @@
+//! Telegram through TDLib.
+//!
+//! One thread receives everything TDLib sends and hands each update to the client it
+//! belongs to: the account you use, and while you add an account, a second client that
+//! logs in next to it (your account stays connected). The interface gets events:
+//! "tg-auth" (login steps), "chats" (in batches), "message", "message-edit",
+//! "message-delete", "message-id", "typing", "read", "file", "net-state" and "me".
+
+use crate::config::{self, Config};
+use crate::format::{self, Entity};
+use crate::model::{Chat, Identity, Media, Message, Net, Reaction, ReplyTo};
+use base64::Engine;
+use serde::Serialize;
+use serde_json::json;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex, OnceLock};
+use tauri::{AppHandle, Emitter};
+use tdlib_rs::enums::{self, AuthorizationState, ChatList, MessageContent, MessageSender, Update};
+use tdlib_rs::{functions as f, types as t};
+use tokio::sync::mpsc;
+
+type Tx = mpsc::UnboundedSender<Update>;
+
+/// client id -> where its updates go
+fn routes() -> &'static Mutex<HashMap<i32, Tx>> {
+    static R: OnceLock<Mutex<HashMap<i32, Tx>>> = OnceLock::new();
+    R.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Starts the thread that receives TDLib's updates (once).
+pub fn start_receiver() {
+    static STARTED: OnceLock<()> = OnceLock::new();
+    STARTED.get_or_init(|| {
+        std::thread::Builder::new()
+            .name("tdlib-receive".into())
+            .spawn(|| loop {
+                if let Some((update, client)) = tdlib_rs::receive() {
+                    let tx = routes().lock().unwrap().get(&client).cloned();
+                    if let Some(tx) = tx {
+                        let _ = tx.send(update);
+                    }
+                }
+            })
+            .expect("tdlib thread");
+    });
+}
+
+fn new_client() -> (i32, mpsc::UnboundedReceiver<Update>) {
+    start_receiver();
+    let id = tdlib_rs::create_client();
+    let (tx, rx) = mpsc::unbounded_channel();
+    routes().lock().unwrap().insert(id, tx);
+    (id, rx)
+}
+
+#[derive(Serialize, Clone)]
+pub struct AuthEvent {
+    /// "keys", "phone", "code", "password", "email", "ready", "closed", "error"
+    pub step: String,
+    /// for "code": "app", "sms", "call", …; for "password": the hint
+    pub info: String,
+    pub phone: String,
+    pub error: String,
+    /// true for the login of an extra account (the window "add account")
+    pub adding: bool,
+}
+
+#[derive(Default)]
+struct State {
+    client: Option<i32>,
+    me: Option<t::User>,
+    users: HashMap<i64, t::User>,
+    chats: HashMap<i64, t::Chat>,
+    /// chats changed since the last batch to the interface
+    dirty: HashSet<i64>,
+    friends: HashSet<i64>,
+    open: HashSet<i64>,
+    /// file id -> wanted (downloads started by the interface or for avatars)
+    files: HashSet<i32>,
+    phone: String,
+    ready: bool,
+}
+
+pub struct Telegram {
+    app: AppHandle,
+    cfg: Arc<Mutex<Config>>,
+    st: Mutex<State>,
+    /// the client of "add account", while it logs in
+    adding: Mutex<Option<(i32, String)>>,
+}
+
+fn now() -> i64 {
+    chrono::Utc::now().timestamp()
+}
+
+impl Telegram {
+    pub fn new(app: AppHandle, cfg: Arc<Mutex<Config>>) -> Arc<Telegram> {
+        Arc::new(Telegram { app, cfg, st: Mutex::new(State::default()), adding: Mutex::new(None) })
+    }
+
+    fn emit<S: Serialize + Clone>(&self, ev: &str, payload: S) {
+        let _ = self.app.emit(ev, payload);
+    }
+
+    fn state(&self, text: &str, connected: bool) {
+        self.emit("net-state", json!({"net": "tg", "text": text, "connected": connected}));
+    }
+
+    fn auth(&self, step: &str, info: &str, error: &str, adding: bool) {
+        let phone = self.st.lock().unwrap().phone.clone();
+        self.emit(
+            "tg-auth",
+            AuthEvent { step: step.into(), info: info.into(), phone, error: error.into(), adding },
+        );
+    }
+
+    fn keys(&self) -> Option<(i32, String)> {
+        if let Some(k) = config::read_keyfile() {
+            return Some(k);
+        }
+        let cfg = self.cfg.lock().unwrap();
+        let id = cfg.values.get("api_id").and_then(|v| v.as_i64())?;
+        let hash = cfg.get_str("api_hash");
+        (hash.len() == 32).then_some((id as i32, hash))
+    }
+
+    pub fn client(&self) -> Option<i32> {
+        self.st.lock().unwrap().client
+    }
+
+    // ------------------------------------------------------------ starting
+
+    /// Connects the account you chose (cfg "account"). Without an API key the interface
+    /// asks for one first ("keys").
+    pub fn start(self: &Arc<Self>) {
+        if self.client().is_some() {
+            return;
+        }
+        if self.keys().is_none() {
+            self.auth("keys", "", "", false);
+            return;
+        }
+        let account = self.cfg.lock().unwrap().get_str("account");
+        let (id, rx) = new_client();
+        {
+            let mut st = self.st.lock().unwrap();
+            *st = State { client: Some(id), ..Default::default() };
+        }
+        self.state(tr!("connecting…"), false);
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = f::set_log_verbosity_level(1, id).await;
+            me.run(id, rx, account, false).await;
+        });
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move { me.flush_loop(id).await });
+    }
+
+    /// Stops the current client (switching account, logging out elsewhere).
+    pub async fn stop(&self) {
+        let id = self.st.lock().unwrap().client.take();
+        if let Some(id) = id {
+            let _ = f::close(id).await;
+        }
+        self.state(tr!("not connected"), false);
+    }
+
+    /// The updates of one client. `adding`: the client of "add account".
+    async fn run(self: Arc<Self>, id: i32, mut rx: mpsc::UnboundedReceiver<Update>, account: String, adding: bool) {
+        while let Some(update) = rx.recv().await {
+            if let Update::AuthorizationState(a) = &update {
+                self.on_auth(id, &a.authorization_state, &account, adding).await;
+                if matches!(a.authorization_state, AuthorizationState::Closed) {
+                    routes().lock().unwrap().remove(&id);
+                    break;
+                }
+                continue;
+            }
+            if !adding {
+                self.on_update(id, update);
+            }
+        }
+    }
+
+    async fn on_auth(self: &Arc<Self>, id: i32, state: &AuthorizationState, account: &str, adding: bool) {
+        match state {
+            AuthorizationState::WaitTdlibParameters => {
+                let Some((api_id, api_hash)) = self.keys() else {
+                    self.auth("keys", "", "", adding);
+                    return;
+                };
+                let dir = config::tdlib_dir(account);
+                let res = f::set_tdlib_parameters(
+                    false,
+                    dir.join("db").to_string_lossy().into(),
+                    dir.join("files").to_string_lossy().into(),
+                    String::new(),
+                    true,
+                    true,
+                    true,
+                    false,
+                    api_id,
+                    api_hash,
+                    "en".into(),
+                    "MultiZilla".into(),
+                    std::env::consts::OS.into(),
+                    env!("CARGO_PKG_VERSION").into(),
+                    id,
+                )
+                .await;
+                if let Err(e) = res {
+                    self.auth("error", "", &e.message, adding);
+                }
+            }
+            AuthorizationState::WaitPhoneNumber => self.auth("phone", "", "", adding),
+            AuthorizationState::WaitCode(c) => {
+                let kind = match &c.code_info.r#type {
+                    enums::AuthenticationCodeType::TelegramMessage(_) => "app",
+                    enums::AuthenticationCodeType::Sms(_) => "sms",
+                    enums::AuthenticationCodeType::Call(_) => "call",
+                    _ => "other",
+                };
+                self.auth("code", kind, "", adding)
+            }
+            AuthorizationState::WaitPassword(p) => self.auth("password", &p.password_hint, "", adding),
+            AuthorizationState::WaitEmailAddress(_) | AuthorizationState::WaitEmailCode(_) => {
+                self.auth("email", "", "", adding)
+            }
+            AuthorizationState::WaitOtherDeviceConfirmation(x) => self.auth("qr", &x.link, "", adding),
+            AuthorizationState::Ready => {
+                if adding {
+                    self.added(id).await;
+                } else {
+                    self.ready(id).await;
+                }
+            }
+            AuthorizationState::Closed => {
+                if !adding {
+                    let mut st = self.st.lock().unwrap();
+                    if st.client == Some(id) {
+                        st.client = None;
+                        st.ready = false;
+                    }
+                }
+                self.auth("closed", "", "", adding);
+            }
+            _ => {}
+        }
+    }
+
+    /// The login of the client in use (or the one being added) — the steps of the window.
+    fn auth_client(&self, adding: bool) -> Option<i32> {
+        if adding {
+            self.adding.lock().unwrap().as_ref().map(|(id, _)| *id)
+        } else {
+            self.client()
+        }
+    }
+
+    pub async fn send_phone(&self, phone: String, adding: bool) -> Result<(), String> {
+        let id = self.auth_client(adding).ok_or("no client")?;
+        self.st.lock().unwrap().phone = phone.clone();
+        f::set_authentication_phone_number(phone, None, id).await.map_err(|e| e.message)
+    }
+
+    pub async fn send_code(&self, code: String, adding: bool) -> Result<(), String> {
+        let id = self.auth_client(adding).ok_or("no client")?;
+        f::check_authentication_code(code, id).await.map_err(|e| e.message)
+    }
+
+    pub async fn send_password(&self, password: String, adding: bool) -> Result<(), String> {
+        let id = self.auth_client(adding).ok_or("no client")?;
+        f::check_authentication_password(password, id).await.map_err(|e| e.message)
+    }
+
+    /// Back to the phone number (another number).
+    pub async fn restart_login(&self, adding: bool) -> Result<(), String> {
+        let id = self.auth_client(adding).ok_or("no client")?;
+        f::log_out(id).await.map_err(|e| e.message)
+    }
+
+    pub fn set_keys(self: &Arc<Self>, api_id: i64, api_hash: String) {
+        {
+            let mut cfg = self.cfg.lock().unwrap();
+            cfg.values.insert("api_id".into(), json!(api_id));
+            cfg.values.insert("api_hash".into(), json!(api_hash));
+            let _ = cfg.save();
+        }
+        self.start();
+    }
+
+    async fn ready(self: &Arc<Self>, id: i32) {
+        if let Ok(enums::User::User(me)) = f::get_me(id).await {
+            self.remember_label(&me);
+            self.st.lock().unwrap().me = Some(me.clone());
+            self.emit("me", json!({"net": "tg", "identity": identity(&me)}));
+        }
+        self.st.lock().unwrap().ready = true;
+        self.cfg.lock().unwrap().set_network("tg", true);
+        self.state(tr!("connected"), true);
+        self.auth("ready", "", "", false);
+        // all chats, main list and archive; they arrive as updates
+        for list in [ChatList::Main, ChatList::Archive] {
+            for _ in 0..50 {
+                if f::load_chats(Some(list.clone()), 200, id).await.is_err() {
+                    break; // 404: everything is loaded
+                }
+            }
+        }
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move { me.find_friends(id).await });
+    }
+
+    /// "Name · +32…" of an account, for the account list.
+    fn remember_label(&self, me: &t::User) {
+        let who = identity(me);
+        let label = [Some(who.name.clone()), who.phone.clone()].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+        let mut cfg = self.cfg.lock().unwrap();
+        let account = cfg.get_str("account");
+        let labels = cfg.values.entry("account_labels").or_insert_with(|| json!({}));
+        if let Some(map) = labels.as_object_mut() {
+            if map.get(&account).and_then(|v| v.as_str()) != Some(label.as_str()) {
+                map.insert(account, json!(label));
+                let _ = cfg.save();
+            }
+        }
+    }
+
+    pub fn identity(&self) -> Option<Identity> {
+        self.st.lock().unwrap().me.as_ref().map(identity)
+    }
+
+    pub async fn logout(&self) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        f::log_out(id).await.map_err(|e| e.message)?;
+        self.cfg.lock().unwrap().set_network("tg", false);
+        Ok(())
+    }
+
+    // ------------------------------------------------------------ adding an account
+
+    /// A second client that logs in next to the account in use ("add account").
+    pub fn start_adding(self: &Arc<Self>) -> Result<(), String> {
+        if self.keys().is_none() {
+            return Err("no API key".into());
+        }
+        let slug = format!("new-{}", now());
+        let (id, rx) = new_client();
+        *self.adding.lock().unwrap() = Some((id, slug.clone()));
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = f::set_log_verbosity_level(1, id).await;
+            me.run(id, rx, slug, true).await;
+        });
+        Ok(())
+    }
+
+    pub async fn cancel_adding(&self) {
+        let taken = self.adding.lock().unwrap().take();
+        if let Some((id, slug)) = taken {
+            let _ = f::close(id).await;
+            let _ = std::fs::remove_dir_all(config::tdlib_dir(&slug));
+        }
+    }
+
+    /// Logged in: give the account a name of its own, put it in the list.
+    async fn added(self: &Arc<Self>, id: i32) {
+        let Ok(enums::User::User(me)) = f::get_me(id).await else { return };
+        let taken = self.adding.lock().unwrap().take();
+        let Some((_, tmp)) = taken else { return };
+        let _ = f::close(id).await;
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let base: String = me
+            .usernames
+            .as_ref()
+            .and_then(|u| u.active_usernames.first().cloned())
+            .unwrap_or_else(|| me.phone_number.chars().rev().take(6).collect::<String>().chars().rev().collect())
+            .to_lowercase()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+            .collect();
+        let base = if base.is_empty() { "account".to_string() } else { base };
+        let mut cfg = self.cfg.lock().unwrap();
+        let mut accounts: Vec<String> = cfg
+            .values
+            .get("accounts")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_else(|| vec![String::new()]);
+        let mut slug = base.clone();
+        let mut n = 2;
+        while accounts.contains(&slug) {
+            slug = format!("{base}{n}");
+            n += 1;
+        }
+        let _ = std::fs::rename(config::tdlib_dir(&tmp), config::tdlib_dir(&slug));
+        accounts.push(slug.clone());
+        cfg.values.insert("accounts".into(), json!(accounts));
+        let who = identity(&me);
+        let label = [Some(who.name.clone()), who.phone.clone()].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        if let Some(map) = cfg.values.entry("account_labels").or_insert_with(|| json!({})).as_object_mut() {
+            map.insert(slug.clone(), json!(label));
+        }
+        let _ = cfg.save();
+        drop(cfg);
+        self.emit("tg-added", json!({"account": slug, "label": label}));
+    }
+
+    pub async fn switch_account(self: &Arc<Self>, account: String) {
+        self.stop().await;
+        {
+            let mut cfg = self.cfg.lock().unwrap();
+            cfg.values.insert("account".into(), json!(account));
+            let _ = cfg.save();
+        }
+        self.emit("chats-reset", json!({"net": "tg"}));
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        self.start();
+    }
+
+    // ------------------------------------------------------------ updates
+
+    fn on_update(self: &Arc<Self>, id: i32, update: Update) {
+        if self.client() != Some(id) {
+            return;
+        }
+        match update {
+            Update::NewChat(u) => {
+                let mut st = self.st.lock().unwrap();
+                st.dirty.insert(u.chat.id);
+                let small = u.chat.photo.as_ref().map(|p| p.small.clone());
+                st.chats.insert(u.chat.id, u.chat);
+                drop(st);
+                if let Some(file) = small {
+                    self.want_file(id, &file, 1);
+                }
+            }
+            Update::ChatTitle(u) => self.edit_chat(u.chat_id, |c| c.title = u.title),
+            Update::ChatPhoto(u) => {
+                let small = u.photo.as_ref().map(|p| p.small.clone());
+                self.edit_chat(u.chat_id, |c| c.photo = u.photo);
+                if let Some(file) = small {
+                    self.want_file(id, &file, 1);
+                }
+            }
+            Update::ChatLastMessage(u) => self.edit_chat(u.chat_id, |c| {
+                c.last_message = u.last_message;
+                for p in u.positions {
+                    set_position(c, p);
+                }
+            }),
+            Update::ChatPosition(u) => self.edit_chat(u.chat_id, |c| set_position(c, u.position)),
+            Update::ChatReadInbox(u) => {
+                self.edit_chat(u.chat_id, |c| {
+                    c.unread_count = u.unread_count;
+                    c.last_read_inbox_message_id = u.last_read_inbox_message_id;
+                });
+                self.emit("read", json!({"chat": Net::Tg.key(u.chat_id), "unread": u.unread_count}));
+            }
+            Update::ChatReadOutbox(u) => {
+                self.edit_chat(u.chat_id, |c| c.last_read_outbox_message_id = u.last_read_outbox_message_id);
+                self.emit(
+                    "read-out",
+                    json!({"chat": Net::Tg.key(u.chat_id), "upto": u.last_read_outbox_message_id.to_string()}),
+                );
+            }
+            Update::ChatUnreadMentionCount(u) => {
+                self.edit_chat(u.chat_id, |c| c.unread_mention_count = u.unread_mention_count)
+            }
+            Update::ChatNotificationSettings(u) => {
+                self.edit_chat(u.chat_id, |c| c.notification_settings = u.notification_settings)
+            }
+            Update::User(u) => {
+                let mut st = self.st.lock().unwrap();
+                let uid = u.user.id;
+                st.users.insert(uid, u.user);
+                if st.chats.contains_key(&uid) {
+                    st.dirty.insert(uid);
+                }
+            }
+            Update::UserStatus(u) => {
+                let mut st = self.st.lock().unwrap();
+                if let Some(user) = st.users.get_mut(&u.user_id) {
+                    user.status = u.status;
+                }
+                if st.chats.contains_key(&u.user_id) {
+                    st.dirty.insert(u.user_id);
+                }
+            }
+            Update::NewMessage(u) => {
+                let msg = self.convert(&u.message);
+                if u.message.is_outgoing {
+                    self.st.lock().unwrap().friends.insert(u.message.chat_id);
+                }
+                self.auto_download(id, &u.message);
+                self.emit("message", json!({"msg": msg}));
+            }
+            Update::MessageSendSucceeded(u) => {
+                let msg = self.convert(&u.message);
+                self.emit(
+                    "message-id",
+                    json!({"chat": msg.chat, "old": u.old_message_id.to_string(), "msg": msg}),
+                );
+            }
+            Update::MessageContent(u) => self.refetch(id, u.chat_id, u.message_id),
+            Update::MessageEdited(u) => self.refetch(id, u.chat_id, u.message_id),
+            Update::MessageInteractionInfo(u) => self.refetch(id, u.chat_id, u.message_id),
+            Update::MessageIsPinned(u) => self.refetch(id, u.chat_id, u.message_id),
+            Update::DeleteMessages(u) => {
+                if u.is_permanent {
+                    let ids: Vec<String> = u.message_ids.iter().map(|i| i.to_string()).collect();
+                    self.emit("message-delete", json!({"chat": Net::Tg.key(u.chat_id), "ids": ids}));
+                }
+            }
+            Update::ChatAction(u) => {
+                if let MessageSender::User(s) = &u.sender_id {
+                    let typing = !matches!(u.action, enums::ChatAction::Cancel);
+                    let name = self.user_name(s.user_id);
+                    self.emit("typing", json!({"chat": Net::Tg.key(u.chat_id), "name": name, "typing": typing}));
+                }
+            }
+            Update::File(u) => {
+                let file = u.file;
+                let wanted = self.st.lock().unwrap().files.contains(&file.id);
+                if wanted && file.local.is_downloading_completed {
+                    self.emit("file", json!({"id": file.id.to_string(), "path": file.local.path}));
+                    // avatars: the chats that use it get the path
+                    let mut st = self.st.lock().unwrap();
+                    let ids: Vec<i64> = st
+                        .chats
+                        .values()
+                        .filter(|c| c.photo.as_ref().map(|p| p.small.id) == Some(file.id))
+                        .map(|c| c.id)
+                        .collect();
+                    for cid in ids {
+                        if let Some(c) = st.chats.get_mut(&cid) {
+                            if let Some(p) = c.photo.as_mut() {
+                                p.small.local = file.local.clone();
+                            }
+                        }
+                        st.dirty.insert(cid);
+                    }
+                } else if wanted && file.local.is_downloading_active {
+                    let size = file.size.max(file.expected_size).max(1);
+                    self.emit(
+                        "file-progress",
+                        json!({"id": file.id.to_string(), "done": file.local.downloaded_size, "size": size}),
+                    );
+                }
+            }
+            Update::ConnectionState(u) => {
+                let ready = self.st.lock().unwrap().ready;
+                let (text, on) = match u.state {
+                    enums::ConnectionState::WaitingForNetwork => (tr!("waiting for network…"), false),
+                    enums::ConnectionState::ConnectingToProxy | enums::ConnectionState::Connecting => {
+                        (tr!("connecting…"), false)
+                    }
+                    enums::ConnectionState::Updating => (tr!("updating…"), ready),
+                    enums::ConnectionState::Ready => (tr!("connected"), ready),
+                };
+                if ready || !on {
+                    self.state(text, on);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn edit_chat(&self, chat_id: i64, change: impl FnOnce(&mut t::Chat)) {
+        let mut st = self.st.lock().unwrap();
+        if let Some(c) = st.chats.get_mut(&chat_id) {
+            change(c);
+            st.dirty.insert(chat_id);
+        }
+    }
+
+    /// A message changed (text, reactions, pin): fetch it again and send it as an edit.
+    fn refetch(self: &Arc<Self>, id: i32, chat_id: i64, message_id: i64) {
+        if !self.st.lock().unwrap().open.contains(&chat_id) {
+            return;
+        }
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Ok(enums::Message::Message(m)) = f::get_message(chat_id, message_id, id).await {
+                let msg = me.convert(&m);
+                me.emit("message-edit", json!({"msg": msg}));
+            }
+        });
+    }
+
+    /// The chat list goes to the interface in batches, not with every update.
+    async fn flush_loop(self: Arc<Self>, id: i32) {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            if self.client() != Some(id) {
+                break;
+            }
+            let chats: Vec<Chat> = {
+                let mut st = self.st.lock().unwrap();
+                if st.dirty.is_empty() {
+                    continue;
+                }
+                let ids: Vec<i64> = st.dirty.drain().collect();
+                ids.iter().filter_map(|i| st.chats.get(i).map(|c| self.chat_model(&st, c))).collect()
+            };
+            if !chats.is_empty() {
+                self.emit("chats", json!({"net": "tg", "chats": chats}));
+            }
+        }
+    }
+
+    pub fn all_chats(&self) -> Vec<Chat> {
+        let st = self.st.lock().unwrap();
+        st.chats.values().map(|c| self.chat_model(&st, c)).collect()
+    }
+
+    fn chat_model(&self, st: &State, c: &t::Chat) -> Chat {
+        let (kind, user_id, username, online, contact) = match &c.r#type {
+            enums::ChatType::Private(p) => {
+                let u = st.users.get(&p.user_id);
+                let bot = u.map(|u| matches!(u.r#type, enums::UserType::Bot(_))).unwrap_or(false);
+                let uname = u.and_then(|u| u.usernames.as_ref()).and_then(|n| n.active_usernames.first().cloned());
+                let online = u.map(|u| matches!(u.status, enums::UserStatus::Online(_))).unwrap_or(false);
+                let contact = u.map(|u| u.is_contact).unwrap_or(false);
+                (if bot { "bot" } else { "private" }, Some(p.user_id.to_string()), uname, online, contact)
+            }
+            enums::ChatType::Secret(s) => ("private", Some(s.user_id.to_string()), None, false, false),
+            enums::ChatType::BasicGroup(_) => ("group", None, None, false, false),
+            enums::ChatType::Supergroup(s) => (if s.is_channel { "channel" } else { "group" }, None, None, false, false),
+        };
+        let main = c.positions.iter().find(|p| matches!(p.list, ChatList::Main));
+        let archived = main.is_none() && c.positions.iter().any(|p| matches!(p.list, ChatList::Archive));
+        let pinned = main.map(|p| p.is_pinned).unwrap_or(false);
+        let last = c.last_message.as_ref();
+        let photo = c
+            .photo
+            .as_ref()
+            .and_then(|p| p.small.local.is_downloading_completed.then(|| p.small.local.path.clone()))
+            .or_else(|| c.photo.as_ref().and_then(|p| p.minithumbnail.as_ref()).map(mini_url));
+        let days = self.cfg.lock().unwrap().values.get("friend_days").and_then(|v| v.as_i64()).unwrap_or(14);
+        let friend = st.friends.contains(&c.id)
+            || (kind == "private" && last.map(|m| m.is_outgoing && now() - m.date as i64 <= days * 86400).unwrap_or(false));
+        Chat {
+            key: Net::Tg.key(c.id),
+            net: "tg".into(),
+            id: c.id.to_string(),
+            title: c.title.clone(),
+            kind: kind.into(),
+            username,
+            user_id,
+            unread: c.unread_count as i64,
+            mentions: c.unread_mention_count as i64,
+            muted: c.notification_settings.mute_for > 0,
+            pinned,
+            pin_order: main.map(|p| -(p.order % 1_000_000_000)).unwrap_or(0),
+            archived,
+            rank: last.map(|m| m.date as i64).unwrap_or(0),
+            last_text: last.map(|m| self.convert_in(st, m).snippet(80)).unwrap_or_default(),
+            photo,
+            contact,
+            friend,
+            online,
+            server: None,
+            folders: c
+                .positions
+                .iter()
+                .filter_map(|p| match &p.list {
+                    ChatList::Folder(f) => Some(f.chat_folder_id),
+                    _ => None,
+                })
+                .collect(),
+            can_send: c.permissions.can_send_basic_messages || kind == "private" || kind == "bot",
+        }
+    }
+
+    /// Friends: private chats where you sent something in the last `friend_days` days.
+    async fn find_friends(self: Arc<Self>, id: i32) {
+        let days = self.cfg.lock().unwrap().values.get("friend_days").and_then(|v| v.as_i64()).unwrap_or(14);
+        let (me, candidates): (i64, Vec<i64>) = {
+            let st = self.st.lock().unwrap();
+            let me = st.me.as_ref().map(|u| u.id).unwrap_or(0);
+            let c = st
+                .chats
+                .values()
+                .filter(|c| matches!(c.r#type, enums::ChatType::Private(_)))
+                .filter(|c| c.last_message.as_ref().map(|m| now() - m.date as i64 <= days * 86400).unwrap_or(false))
+                .map(|c| c.id)
+                .collect();
+            (me, c)
+        };
+        for chat in candidates {
+            if self.client() != Some(id) {
+                return;
+            }
+            let sender = Some(MessageSender::User(t::MessageSenderUser { user_id: me }));
+            if let Ok(enums::FoundChatMessages::FoundChatMessages(found)) =
+                f::search_chat_messages(chat, None, String::new(), sender, 0, 0, 1, None, id).await
+            {
+                if found.messages.first().map(|m| now() - m.date as i64 <= days * 86400).unwrap_or(false) {
+                    let mut st = self.st.lock().unwrap();
+                    st.friends.insert(chat);
+                    st.dirty.insert(chat);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ messages
+
+    fn user_name(&self, uid: i64) -> String {
+        let st = self.st.lock().unwrap();
+        st.users.get(&uid).map(user_title).unwrap_or_else(|| uid.to_string())
+    }
+
+    fn convert(&self, m: &t::Message) -> Message {
+        let st = self.st.lock().unwrap();
+        self.convert_in(&st, m)
+    }
+
+    fn convert_in(&self, st: &State, m: &t::Message) -> Message {
+        let (sender_id, sender) = match &m.sender_id {
+            MessageSender::User(u) => (
+                Some(u.user_id.to_string()),
+                st.users.get(&u.user_id).map(user_title).unwrap_or_else(|| u.user_id.to_string()),
+            ),
+            MessageSender::Chat(c) => {
+                (Some(c.chat_id.to_string()), st.chats.get(&c.chat_id).map(|c| c.title.clone()).unwrap_or_default())
+            }
+        };
+        let mut msg = Message {
+            chat: Net::Tg.key(m.chat_id),
+            id: m.id.to_string(),
+            date: m.date as i64,
+            sender_id,
+            sender,
+            out: m.is_outgoing,
+            kind: "msg".into(),
+            edited: m.edit_date > 0,
+            pinned: m.is_pinned,
+            mentioned: m.contains_unread_mention,
+            ..Default::default()
+        };
+        let caption = |ft: &t::FormattedText, msg: &mut Message| {
+            msg.text = ft.text.clone();
+            msg.html = format::tg_html(&ft.text, &entities(ft));
+        };
+        match &m.content {
+            MessageContent::MessageText(x) => caption(&x.text, &mut msg),
+            MessageContent::MessagePhoto(x) => {
+                caption(&x.caption, &mut msg);
+                let best = x.photo.sizes.iter().filter(|s| s.width <= 1280).max_by_key(|s| s.width).or(x.photo.sizes.last());
+                msg.media.push(Media {
+                    kind: "photo".into(),
+                    width: best.map(|s| s.width).unwrap_or(0),
+                    height: best.map(|s| s.height).unwrap_or(0),
+                    preview: x.photo.minithumbnail.as_ref().map(mini_url),
+                    path: best.and_then(|s| done_path(&s.photo)),
+                    file: best.map(|s| s.photo.id.to_string()),
+                    size: best.map(|s| s.photo.size).unwrap_or(0),
+                    ..Default::default()
+                });
+            }
+            MessageContent::MessageVideo(x) => {
+                caption(&x.caption, &mut msg);
+                let v = &x.video;
+                msg.media.push(file_media("video", &v.file_name, &v.video, v.minithumbnail.as_ref(), v.width, v.height, v.duration, &v.mime_type));
+            }
+            MessageContent::MessageAnimation(x) => {
+                caption(&x.caption, &mut msg);
+                let a = &x.animation;
+                msg.media.push(file_media("gif", &a.file_name, &a.animation, a.minithumbnail.as_ref(), a.width, a.height, a.duration, &a.mime_type));
+            }
+            MessageContent::MessageDocument(x) => {
+                caption(&x.caption, &mut msg);
+                let d = &x.document;
+                msg.media.push(file_media("file", &d.file_name, &d.document, d.minithumbnail.as_ref(), 0, 0, 0, &d.mime_type));
+            }
+            MessageContent::MessageAudio(x) => {
+                caption(&x.caption, &mut msg);
+                let a = &x.audio;
+                let name = if a.title.is_empty() { a.file_name.clone() } else { format!("{} – {}", a.performer, a.title) };
+                msg.media.push(file_media("audio", &name, &a.audio, None, 0, 0, a.duration, &a.mime_type));
+            }
+            MessageContent::MessageVoiceNote(x) => {
+                caption(&x.caption, &mut msg);
+                let v = &x.voice_note;
+                msg.media.push(file_media("voice", "", &v.voice, None, 0, 0, v.duration, &v.mime_type));
+            }
+            MessageContent::MessageVideoNote(x) => {
+                let v = &x.video_note;
+                msg.media.push(file_media("video", "", &v.video, v.minithumbnail.as_ref(), v.length, v.length, v.duration, "video/mp4"));
+            }
+            MessageContent::MessageSticker(x) => {
+                let s = &x.sticker;
+                let mut md = file_media("sticker", &s.emoji, &s.sticker, None, s.width, s.height, 0, "image/webp");
+                md.name = s.emoji.clone();
+                msg.media.push(md);
+            }
+            MessageContent::MessageLocation(x) => {
+                let l = &x.location;
+                msg.text = format!("{:.5}, {:.5}", l.latitude, l.longitude);
+                let url = format!("https://www.openstreetmap.org/?mlat={0}&mlon={1}#map=16/{0}/{1}", l.latitude, l.longitude);
+                msg.html = format!(r#"📍 <a href="{}">{}</a>"#, format::escape(&url), format::escape(&msg.text));
+                msg.media.push(Media { kind: "location".into(), ..Default::default() });
+            }
+            MessageContent::MessageContact(x) => {
+                let c = &x.contact;
+                msg.text = format!("{} {} {}", c.first_name, c.last_name, c.phone_number).trim().to_string();
+                msg.html = format!("👤 {}", format::escape(&msg.text));
+            }
+            MessageContent::MessagePoll(x) => {
+                let p = &x.poll;
+                let mut lines = vec![format!("📊 <b>{}</b>", format::escape(&p.question.text))];
+                for o in &p.options {
+                    lines.push(format!("• {} ({})", format::escape(&o.text.text), o.voter_count));
+                }
+                msg.text = p.question.text.clone();
+                msg.html = lines.join("<br>");
+            }
+            MessageContent::MessageChatAddMembers(x) => {
+                msg.kind = "join".into();
+                let names: Vec<String> = x.member_user_ids.iter().map(|u| st.users.get(u).map(user_title).unwrap_or_default()).collect();
+                msg.text = names.join(", ");
+                msg.html = format::escape(&msg.text);
+            }
+            MessageContent::MessageChatJoinByLink | MessageContent::MessageChatJoinByRequest => {
+                msg.kind = "join".into();
+            }
+            MessageContent::MessageChatDeleteMember(x) => {
+                msg.kind = "part".into();
+                msg.text = st.users.get(&x.user_id).map(user_title).unwrap_or_default();
+                msg.html = format::escape(&msg.text);
+            }
+            MessageContent::MessagePinMessage(_) => {
+                msg.kind = "service".into();
+                msg.text = "pinned a message".into();
+                msg.html = msg.text.clone();
+            }
+            MessageContent::MessageChatChangeTitle(x) => {
+                msg.kind = "service".into();
+                msg.text = format!("→ {}", x.title);
+                msg.html = format::escape(&msg.text);
+            }
+            other => {
+                msg.kind = "service".into();
+                msg.text = content_name(other);
+                msg.html = format!("<i>{}</i>", format::escape(&msg.text));
+            }
+        }
+        if let Some(enums::MessageReplyTo::Message(r)) = &m.reply_to {
+            let snippet = r
+                .quote
+                .as_ref()
+                .map(|q| q.text.text.clone())
+                .unwrap_or_default();
+            msg.reply = Some(ReplyTo { id: r.message_id.to_string(), sender: String::new(), snippet });
+        }
+        if let Some(rx) = m.interaction_info.as_ref().and_then(|i| i.reactions.as_ref()) {
+            msg.reactions = rx
+                .reactions
+                .iter()
+                .map(|r| Reaction {
+                    emoji: match &r.r#type {
+                        enums::ReactionType::Emoji(e) => e.emoji.clone(),
+                        enums::ReactionType::CustomEmoji(_) => "★".into(),
+                        enums::ReactionType::Paid => "⭐".into(),
+                    },
+                    count: r.total_count as i64,
+                    mine: r.is_chosen,
+                })
+                .collect();
+        }
+        if let Some(fi) = &m.forward_info {
+            msg.forwarded = Some(match &fi.origin {
+                enums::MessageOrigin::User(u) => st.users.get(&u.sender_user_id).map(user_title).unwrap_or_default(),
+                enums::MessageOrigin::HiddenUser(h) => h.sender_name.clone(),
+                enums::MessageOrigin::Chat(c) => st.chats.get(&c.sender_chat_id).map(|c| c.title.clone()).unwrap_or_default(),
+                enums::MessageOrigin::Channel(c) => st.chats.get(&c.chat_id).map(|c| c.title.clone()).unwrap_or_default(),
+            });
+        }
+        if m.is_outgoing {
+            msg.read = st.chats.get(&m.chat_id).map(|c| c.last_read_outbox_message_id >= m.id).unwrap_or(false);
+        }
+        msg
+    }
+
+    /// Photos, stickers and small media of messages you see download by themselves.
+    fn auto_download(&self, id: i32, m: &t::Message) {
+        if !self.st.lock().unwrap().open.contains(&m.chat_id) {
+            return;
+        }
+        match &m.content {
+            MessageContent::MessagePhoto(x) => {
+                if let Some(s) = x.photo.sizes.iter().filter(|s| s.width <= 1280).max_by_key(|s| s.width) {
+                    self.want_file(id, &s.photo, 8);
+                }
+            }
+            MessageContent::MessageSticker(x) => self.want_file(id, &x.sticker.sticker, 8),
+            _ => {}
+        }
+    }
+
+    fn want_file(&self, id: i32, file: &t::File, priority: i32) {
+        if file.local.is_downloading_completed {
+            return;
+        }
+        self.st.lock().unwrap().files.insert(file.id);
+        let fid = file.id;
+        tauri::async_runtime::spawn(async move {
+            let _ = f::download_file(fid, priority, 0, 0, false, id).await;
+        });
+    }
+
+    /// The interface asks for a file (a photo it shows, an attachment you open).
+    pub async fn download(&self, file_id: i32, wait: bool) -> Result<Option<String>, String> {
+        let id = self.client().ok_or("not connected")?;
+        self.st.lock().unwrap().files.insert(file_id);
+        match f::download_file(file_id, 16, 0, 0, wait, id).await {
+            Ok(enums::File::File(file)) => Ok(file.local.is_downloading_completed.then_some(file.local.path)),
+            Err(e) => Err(e.message),
+        }
+    }
+
+    /// Opening a chat: the last `limit` messages, oldest first.
+    pub async fn open_chat(&self, chat_id: i64, limit: i32) -> Result<(Vec<Message>, bool), String> {
+        let id = self.client().ok_or("not connected")?;
+        self.st.lock().unwrap().open.insert(chat_id);
+        let _ = f::open_chat(chat_id, id).await;
+        self.history(chat_id, 0, limit).await
+    }
+
+    pub async fn close_chat(&self, chat_id: i64) {
+        if let Some(id) = self.client() {
+            self.st.lock().unwrap().open.remove(&chat_id);
+            let _ = f::close_chat(chat_id, id).await;
+        }
+    }
+
+    /// Messages before `from` (0 = the newest), oldest first; and whether there are more.
+    pub async fn history(&self, chat_id: i64, from: i64, limit: i32) -> Result<(Vec<Message>, bool), String> {
+        let id = self.client().ok_or("not connected")?;
+        let mut raw: Vec<t::Message> = Vec::new();
+        let mut from_id = from;
+        // TDLib returns what it has at hand first; ask again until there are enough
+        for _ in 0..6 {
+            let got = f::get_chat_history(chat_id, from_id, 0, (limit - raw.len() as i32).max(1), false, id)
+                .await
+                .map_err(|e| e.message)?;
+            let enums::Messages::Messages(ms) = got;
+            let batch: Vec<t::Message> = ms.messages.into_iter().flatten().collect();
+            if batch.is_empty() {
+                break;
+            }
+            from_id = batch.last().map(|m| m.id).unwrap_or(0);
+            raw.extend(batch);
+            if raw.len() as i32 >= limit {
+                break;
+            }
+        }
+        let more = raw.len() as i32 >= limit;
+        raw.reverse();
+        for m in &raw {
+            self.auto_download(id, m);
+        }
+        let mut msgs: Vec<Message> = raw.iter().map(|m| self.convert(m)).collect();
+        fill_replies(&mut msgs);
+        Ok((msgs, more))
+    }
+
+    pub async fn send_text(&self, chat_id: i64, text: String, reply_to: Option<i64>, silent: bool) -> Result<Message, String> {
+        let id = self.client().ok_or("not connected")?;
+        let content = enums::InputMessageContent::InputMessageText(t::InputMessageText {
+            text: t::FormattedText { text, entities: vec![] },
+            link_preview_options: None,
+            clear_draft: true,
+        });
+        let reply = reply_to.map(|m| {
+            enums::InputMessageReplyTo::Message(t::InputMessageReplyToMessage { message_id: m, quote: None, checklist_task_id: 0 })
+        });
+        let options = silent.then(|| t::MessageSendOptions { disable_notification: true, ..Default::default() });
+        match f::send_message(chat_id, None, reply, options, content, id).await {
+            Ok(enums::Message::Message(m)) => {
+                self.st.lock().unwrap().friends.insert(chat_id);
+                Ok(self.convert(&m))
+            }
+            Err(e) => Err(e.message),
+        }
+    }
+
+    pub async fn edit_text(&self, chat_id: i64, message_id: i64, text: String) -> Result<Message, String> {
+        let id = self.client().ok_or("not connected")?;
+        let content = enums::InputMessageContent::InputMessageText(t::InputMessageText {
+            text: t::FormattedText { text, entities: vec![] },
+            link_preview_options: None,
+            clear_draft: false,
+        });
+        match f::edit_message_text(chat_id, message_id, content, id).await {
+            Ok(enums::Message::Message(m)) => Ok(self.convert(&m)),
+            Err(e) => Err(e.message),
+        }
+    }
+
+    pub async fn delete(&self, chat_id: i64, ids: Vec<i64>, revoke: bool) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        f::delete_messages(chat_id, ids, revoke, id).await.map_err(|e| e.message)
+    }
+
+    /// Your reaction on or off (as Telegram: tapping the same emoji again removes it).
+    pub async fn react(&self, chat_id: i64, message_id: i64, emoji: String, add: bool) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        let r = enums::ReactionType::Emoji(t::ReactionTypeEmoji { emoji });
+        if add {
+            f::add_message_reaction(chat_id, message_id, r, false, true, id).await
+        } else {
+            f::remove_message_reaction(chat_id, message_id, r, id).await
+        }
+        .map_err(|e| e.message)
+    }
+
+    pub async fn mark_read(&self, chat_id: i64, ids: Vec<i64>) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        f::view_messages(chat_id, ids, None, true, id).await.map_err(|e| e.message)
+    }
+
+    pub async fn typing(&self, chat_id: i64) {
+        if let Some(id) = self.client() {
+            let _ = f::send_chat_action(chat_id, None, Some(enums::ChatAction::Typing), id).await;
+        }
+    }
+
+    pub async fn set_pinned(&self, chat_id: i64, pinned: bool) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        f::toggle_chat_is_pinned(ChatList::Main, chat_id, pinned, id).await.map_err(|e| e.message)
+    }
+
+    pub async fn set_muted(&self, chat_id: i64, seconds: i32) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        let current = self.st.lock().unwrap().chats.get(&chat_id).map(|c| c.notification_settings.clone());
+        let mut s = current.ok_or("unknown chat")?;
+        s.use_default_mute_for = false;
+        s.mute_for = seconds;
+        f::set_chat_notification_settings(chat_id, s, id).await.map_err(|e| e.message)
+    }
+
+    pub async fn pin_message(&self, chat_id: i64, message_id: i64, pin: bool) -> Result<(), String> {
+        let id = self.client().ok_or("not connected")?;
+        if pin {
+            f::pin_chat_message(chat_id, message_id, true, false, id).await
+        } else {
+            f::unpin_chat_message(chat_id, message_id, id).await
+        }
+        .map_err(|e| e.message)
+    }
+}
+
+// ------------------------------------------------------------------ helpers
+
+fn set_position(c: &mut t::Chat, p: t::ChatPosition) {
+    let same = |a: &ChatList, b: &ChatList| match (a, b) {
+        (ChatList::Main, ChatList::Main) | (ChatList::Archive, ChatList::Archive) => true,
+        (ChatList::Folder(x), ChatList::Folder(y)) => x.chat_folder_id == y.chat_folder_id,
+        _ => false,
+    };
+    c.positions.retain(|q| !same(&q.list, &p.list));
+    if p.order != 0 {
+        c.positions.push(p);
+    }
+}
+
+fn user_title(u: &t::User) -> String {
+    let n = format!("{} {}", u.first_name, u.last_name).trim().to_string();
+    if n.is_empty() {
+        u.usernames.as_ref().and_then(|x| x.active_usernames.first().cloned()).unwrap_or_else(|| u.id.to_string())
+    } else {
+        n
+    }
+}
+
+fn identity(u: &t::User) -> Identity {
+    Identity {
+        name: user_title(u),
+        username: u.usernames.as_ref().and_then(|x| x.active_usernames.first().cloned()),
+        phone: (!u.phone_number.is_empty()).then(|| format!("+{}", u.phone_number)),
+        email: None,
+        id: u.id.to_string(),
+    }
+}
+
+fn mini_url(m: &t::Minithumbnail) -> String {
+    // TDLib gives the JPEG base64 encoded already
+    let data = if base64::engine::general_purpose::STANDARD.decode(&m.data).is_ok() {
+        m.data.clone()
+    } else {
+        base64::engine::general_purpose::STANDARD.encode(m.data.as_bytes())
+    };
+    format!("data:image/jpeg;base64,{data}")
+}
+
+fn done_path(f: &t::File) -> Option<String> {
+    f.local.is_downloading_completed.then(|| f.local.path.clone())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn file_media(kind: &str, name: &str, file: &t::File, mini: Option<&t::Minithumbnail>, w: i32, h: i32, dur: i32, mime: &str) -> Media {
+    Media {
+        kind: kind.into(),
+        name: name.into(),
+        size: file.size.max(file.expected_size),
+        width: w,
+        height: h,
+        duration: dur,
+        preview: mini.map(mini_url),
+        path: done_path(file),
+        file: Some(file.id.to_string()),
+        mime: (!mime.is_empty()).then(|| mime.to_string()),
+    }
+}
+
+fn entities(ft: &t::FormattedText) -> Vec<Entity> {
+    ft.entities
+        .iter()
+        .filter_map(|e| {
+            let (kind, url) = match &e.r#type {
+                enums::TextEntityType::Bold => ("bold", None),
+                enums::TextEntityType::Italic => ("italic", None),
+                enums::TextEntityType::Underline => ("underline", None),
+                enums::TextEntityType::Strikethrough => ("strike", None),
+                enums::TextEntityType::Code => ("code", None),
+                enums::TextEntityType::Pre | enums::TextEntityType::PreCode(_) => ("pre", None),
+                enums::TextEntityType::Spoiler => ("spoiler", None),
+                enums::TextEntityType::BlockQuote | enums::TextEntityType::ExpandableBlockQuote => ("quote", None),
+                enums::TextEntityType::Url => ("url", None),
+                enums::TextEntityType::TextUrl(u) => ("text_url", Some(u.url.clone())),
+                enums::TextEntityType::Mention | enums::TextEntityType::Hashtag => ("mention", None),
+                enums::TextEntityType::MentionName(_) => ("mention_name", None),
+                enums::TextEntityType::EmailAddress => ("email", None),
+                _ => return None,
+            };
+            Some(Entity { offset: e.offset as usize, length: e.length as usize, kind: kind.into(), url })
+        })
+        .collect()
+}
+
+/// Replies to messages in the same batch get the name and text of what they answer.
+fn fill_replies(msgs: &mut [Message]) {
+    let index: HashMap<String, (String, String)> =
+        msgs.iter().map(|m| (m.id.clone(), (m.sender.clone(), m.snippet(60)))).collect();
+    for m in msgs.iter_mut() {
+        if let Some(r) = m.reply.as_mut() {
+            if let Some((s, t)) = index.get(&r.id) {
+                r.sender = s.clone();
+                if r.snippet.is_empty() {
+                    r.snippet = t.clone();
+                }
+            }
+        }
+    }
+}
+
+fn content_name(c: &MessageContent) -> String {
+    let dbg = format!("{c:?}");
+    let name = dbg.split('(').next().unwrap_or("Message").trim_start_matches("Message");
+    // "VideoChatStarted" -> "video chat started"
+    let mut out = String::new();
+    for (i, ch) in name.chars().enumerate() {
+        if ch.is_uppercase() && i > 0 {
+            out.push(' ');
+        }
+        out.extend(ch.to_lowercase());
+    }
+    out
+}
+
+pub fn parse_chat_id(id: &str) -> Result<i64, String> {
+    id.parse::<i64>().map_err(|_| format!("bad chat id {id}"))
+}

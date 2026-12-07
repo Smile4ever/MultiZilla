@@ -1,0 +1,46 @@
+[package]
+name = "multizilla"
+version = "0.4.0"
+description = "Telegram and Discord side by side, in the style of ChatZilla"
+authors = ["Geoffrey De Belie"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "multizilla_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Where TDLib comes from (exactly one): "tdlib-download" fetches the prebuilt library for
+# your platform from the tdlib-rs releases; "tdlib-local" uses LOCAL_TDLIB_PATH (an
+# unpacked release, e.g. behind a proxy that blocks the download).
+default = ["tdlib-download"]
+tdlib-download = ["tdlib-rs/download-tdlib"]
+tdlib-local = ["tdlib-rs/local-tdlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+# TDLib is linked statically: one executable, no tdjson.dll / libssl / zlib next to it.
+tdlib-rs = { version = "1.4", default-features = false, features = ["static"] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tdlib-rs = { version = "1.4", default-features = false, features = ["static"] }
+dirs = "6"
+fancy-regex = "0.14"
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+base64 = "0.22"
+log = "0.4"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
