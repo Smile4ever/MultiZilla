@@ -275,8 +275,16 @@ class TabsMixin:
         self.request_sidebar()
 
     def save_open_chats(self):
-        self.cfg["open_chats"] = [v.chat.id for v in self.views[1:] if v.chat and not v.thread]
-        self.cfg["pinned_tabs"] = [v.chat.id for v in self.views[1:] if v.chat and v.pinned_tab and not v.thread]
+        """Also keeps the tabs of a network that is still connecting: they come back when it's ready."""
+        parts = getattr(self.backend, "parts", None) or {}
+        waiting = set(parts) - self.ready_nets
+        opened = [v.chat.id for v in self.views[1:] if v.chat and not v.thread]
+        pinned = [v.chat.id for v in self.views[1:] if v.chat and v.pinned_tab and not v.thread]
+        if waiting:
+            from .networks import network_of
+            opened += [c for c in self.cfg["open_chats"] if network_of(c) in waiting and c not in opened]
+            pinned += [c for c in self.cfg["pinned_tabs"] if network_of(c) in waiting and c not in pinned]
+        self.cfg["open_chats"], self.cfg["pinned_tabs"] = opened, pinned
         if not 0 <= self.active < len(self.views):  # tabs are being rearranged: don't remember anything
             return
         if self.active == 0:                         # remember the active tab (0 = Telegram tab)

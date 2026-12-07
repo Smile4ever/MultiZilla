@@ -4,6 +4,7 @@ Part of MainFrame (see ui.py)."""
 
 import wx
 
+from .networks import is_discord
 from .widgets import fold, ARCHIVE_ROW, KNOWN_ROW, SPECIAL_ROWS
 from .i18n import _
 
@@ -79,9 +80,14 @@ class SidebarMixin:
             return normal + [head] + (archived if self.show_archived else [])
 
         friends = []
+        both = len(getattr(self.backend, "parts", ())) > 1     # Telegram and Discord: say which is which
+
+        def network(c):
+            return ("Discord" if is_discord(c.id) else "Telegram") if both else ""
         for c in (c for c in chats if c.type == "private"):
             is_online = bool(c.online) and c.id != self.me_id and not c.bot
-            tag = ", ".join(t for t in ("bot" if c.bot else "", "gedempt" if c.muted else "") if t)
+            tag = ", ".join(t for t in (network(c), "bot" if c.bot else "",
+                                        _("muted") if c.muted else "") if t)
             friends.append((c, self.unread_of(c), is_online, tag))
         if self.sent:                         # real friends first, below them "Acquaintances (n)"
             real = [r for r in friends if not r[0].archived and self.is_friend(r[0])]
@@ -100,7 +106,8 @@ class SidebarMixin:
 
         groups = []
         for c in (c for c in chats if c.type != "private"):
-            tag = ", ".join(t for t in (_("channel") if c.type == "channel" else "", _("muted") if c.muted else "") if t)
+            tag = ", ".join(t for t in (network(c), _("channel") if c.type == "channel" else "",
+                                        _("muted") if c.muted else "") if t)
             groups.append((c, self.unread_of(c), False, tag))
         shown = sum(1 for r in groups if not r[0].archived)
         self.groups.set_rows(_("Groups ({n})").format(n=shown), with_archive(groups), active, colours)

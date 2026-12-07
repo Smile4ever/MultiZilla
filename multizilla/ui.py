@@ -26,6 +26,7 @@ from .wizard import SettingsWizard
 from .webout import WebOutput, setup_webview_env
 from .widgets import TabBar, ChatList, Strip, PlayerStrip, Dropper, flat_button
 from .frame_backend import BackendMixin
+from .networks import read_token
 from .frame_notify import NotifyMixin
 from .frame_tabs import TabsMixin
 from .frame_look import LookMixin
@@ -41,6 +42,11 @@ from .frame_groups import GroupsMixin
 from .frame_extras import ExtrasMixin
 from .frame_watch import WatchMixin
 
+
+
+def net(label, network):
+    """A menu item that only works in one network: "Send file… (Telegram)"."""
+    return f"{label} ({network})"
 
 class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, SearchMixin, InputMixin, MediaMixin, MessagesMixin, ContactsMixin, CommandsMixin, MoreMixin, GroupsMixin, ExtrasMixin, WatchMixin,
                 wx.Frame):
@@ -86,6 +92,12 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
         self.quitting = False            # really quit, even if "close to the system tray" is on
         self.folders = []                # Telegram's chat folders (see frame_extras)
         self.recorder = None             # voice message being recorded
+        self.ready_nets = set()          # networks that are logged in and have their chats ("tg", "dc")
+        self.net_states = {}             # network -> connection state for the status bar
+        self.net_accounts = {}           # network -> header line of the first tab
+        self.account_menu = None         # Telegram accounts are switched in the account center
+        self.auto_tab = None             # tab chosen at start-up while other networks were still connecting
+        self.want_active = None          # chat that was active last time (restored when its network is ready)
         self.views[0].header = [[(_("Account"), _("not connected"))]]
 
         self.build_menu()
@@ -124,54 +136,29 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
     def build_menu(self):
         mb = wx.MenuBar()
         m = wx.Menu()
+        self._item(m, _("&Accounts…") + "\tCtrl+Shift+Y", lambda _: self.account_center())
         self._item(m, _("&Preferences…") + "\tCtrl+,", self.on_prefs, wx.ID_PREFERENCES)
         self._item(m, _("Settings &wizard…"), lambda _: self.run_wizard())
         m.AppendSeparator()
         self._item(m, _("&Quit") + "\tCtrl+Q", lambda _: self.quit(), wx.ID_EXIT)
         mb.Append(m, f"&{APP}")
 
+        # Chat: what you do in the open chat. Items that only work in one network say which.
         m = wx.Menu()
         self._item(m, _("&Open chat…") + "\tCtrl+O", lambda _: self.pick_chat())
-        self._item(m, _("Send &file…") + "\tCtrl+U", lambda _: self.choose_files())
-        self._item(m, _("&Emoji, sticker or GIF…") + "\tCtrl+E", lambda _: self.pick_sticker())
-        self._item(m, _("&Record voice message") + "\tCtrl+R", lambda _: self.toggle_record())
         self._item(m, _("Shared &media and files") + "\tCtrl+Shift+M",
                    lambda _: self.view.chat and self.open_shared(self.view.chat))
         self._item(m, _("&Save conversation as text…") + "\tCtrl+S", lambda _: self.save_chat())
-        self._item(m, _("&Close tab") + "\tCtrl+W", lambda _: self.close_view(self.active))
-        self._item(m, _("Close a&ll tabs") + "\tCtrl+Shift+W", lambda _: self.close_tabs())
         m.AppendSeparator()
-        self._item(m, _("&Next tab") + "\tCtrl+PgDn", lambda _: self.step_tab(1))
-        self._item(m, _("&Previous tab") + "\tCtrl+PgUp", lambda _: self.step_tab(-1))
-        self._item(m, _("Next &unread tab") + "\tCtrl+Shift+U", lambda _: self.next_unread())
-        self._item(m, _("Move tab &left") + "\tCtrl+Shift+PgUp", lambda _: self.shift_tab(-1))
-        self._item(m, _("Move tab &right") + "\tCtrl+Shift+PgDn", lambda _: self.shift_tab(1))
+        self._item(m, _("&Emoji, sticker or GIF…") + "\tCtrl+E", lambda _: self.pick_sticker())
+        self._item(m, net(_("Send &file…"), "Telegram") + "\tCtrl+U", lambda _: self.choose_files())
+        self._item(m, net(_("&Record voice message"), "Telegram") + "\tCtrl+R", lambda _: self.toggle_record())
         m.AppendSeparator()
-        self._item(m, _("New &group…"), lambda _: self.new_chat(False))
-        self._item(m, _("New c&hannel…"), lambda _: self.new_chat(True))
-        self._item(m, _("Add con&tact…"), lambda _: self.add_contact())
-        m.AppendSeparator()
-        self._item(m, _("Edit &profile…"), lambda _: self.edit_profile())
-        self._item(m, _("Pri&vacy…"), lambda _: self.edit_privacy())
-        self._item(m, _("Active sess&ions"), lambda _: self.backend and self.show_sessions())
-        self._item(m, _("&Blocked people"), lambda _: self.backend and self.show_blocked())
-        self._item(m, _("St&ories"), lambda _: self.show_stories())
-        m.AppendSeparator()
-        self.account_menu = wx.Menu()
-        self.build_account_menu(self.account_menu)
-        m.AppendSubMenu(self.account_menu, _("&Account"))
-        m.AppendSeparator()
-        self._item(m, _("Co&nnect / log in…"), lambda _: self.connect(force_setup=True))
-        self._item(m, _("&Log out…"), lambda _: self.logout())
-        mb.Append(m, "&Telegram")
-
-        m = wx.Menu()
-        self._item(m, _("&Import Google Contacts…"), lambda _: self.import_contacts())
-        self._item(m, _("&Friends map") + "\tCtrl+Shift+K", lambda _: self.open_map())
-        self._item(m, _("Open &Google Contacts"), lambda _: wx.LaunchDefaultBrowser("https://contacts.google.com/"))
-        m.AppendSeparator()
-        self._item(m, _("&Remove imported contacts…"), lambda _: self.clear_contacts())
-        mb.Append(m, _("&Contacts"))
+        self._item(m, net(_("New &group…"), "Telegram"), lambda _: self.new_chat(False))
+        self._item(m, net(_("New c&hannel…"), "Telegram"), lambda _: self.new_chat(True))
+        self._item(m, net(_("Add con&tact…"), "Telegram"), lambda _: self.add_contact())
+        self._item(m, net(_("St&ories"), "Telegram"), lambda _: self.show_stories())
+        mb.Append(m, _("Ch&at"))
 
         m = wx.Menu()
         self._item(m, _("&Copy") + "\tCtrl+Shift+C", lambda _: self.copy_selection(), wx.ID_COPY)
@@ -237,6 +224,26 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
         self._item(m, _("&Smaller text") + "\tCtrl+-", lambda _: self.set_font(self.cfg["font_size"] - 1))
         self._item(m, _("&Normal text size") + "\tCtrl+0", lambda _: self.set_font(10))
         mb.Append(m, _("&View"))
+
+        m = wx.Menu()
+        self._item(m, _("&Next tab") + "\tCtrl+PgDn", lambda _: self.step_tab(1))
+        self._item(m, _("&Previous tab") + "\tCtrl+PgUp", lambda _: self.step_tab(-1))
+        self._item(m, _("Next &unread tab") + "\tCtrl+Shift+U", lambda _: self.next_unread())
+        m.AppendSeparator()
+        self._item(m, _("Move tab &left") + "\tCtrl+Shift+PgUp", lambda _: self.shift_tab(-1))
+        self._item(m, _("Move tab &right") + "\tCtrl+Shift+PgDn", lambda _: self.shift_tab(1))
+        m.AppendSeparator()
+        self._item(m, _("&Close tab") + "\tCtrl+W", lambda _: self.close_view(self.active))
+        self._item(m, _("Close a&ll tabs") + "\tCtrl+Shift+W", lambda _: self.close_tabs())
+        mb.Append(m, _("&Tabs"))
+
+        m = wx.Menu()
+        self._item(m, _("&Import Google Contacts…"), lambda _: self.import_contacts())
+        self._item(m, _("&Friends map") + "\tCtrl+Shift+K", lambda _: self.open_map())
+        self._item(m, _("Open &Google Contacts"), lambda _: wx.LaunchDefaultBrowser("https://contacts.google.com/"))
+        m.AppendSeparator()
+        self._item(m, _("&Remove imported contacts…"), lambda _: self.clear_contacts())
+        mb.Append(m, _("&Contacts"))
 
         m = wx.Menu()
         self._item(m, _("&Commands"), lambda _: self.cmd_help())
@@ -346,14 +353,19 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
         open_path(path)
 
     # ------------------------------------------------------------ other
-    def on_prefs(self, _evt):
-        with PrefsDialog(self, self.cfg) as dlg:
+    def on_prefs(self, _evt, page=None):
+        """Preferences; page: "accounts", "tg" or "dc" to start on another page than General."""
+        action = None
+        with PrefsDialog(self, self.cfg, page) as dlg:
             self.scale_dialog(dlg)
             if dlg.ShowModal() == wx.ID_OK:
                 language = self.cfg["language"]
                 dlg.apply(self.cfg)
                 self.prefs_changed()
                 self.language_changed(language)
+                action = dlg.action
+        if action is not None:                   # an account button: only now its own window
+            wx.CallAfter(action)
 
     def language_changed(self, before):
         """Another language was chosen: it only applies after a restart (menus and windows are already built)."""
@@ -385,6 +397,7 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
 
     def run_wizard(self):
         wiz = SettingsWizard(self, self.cfg)
+        before = self.wanted_networks()
         try:
             if wiz.run():
                 language = self.cfg["language"]
@@ -393,6 +406,19 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
                 self.language_changed(language)
         finally:
             wiz.Destroy()
+        self.start_new_networks(before)
+
+    def start_new_networks(self, before):
+        """A network newly ticked in the wizard (run later from the menu) starts right away;
+        at the first start connect() starts them all."""
+        if self.backend is None or self.backend.is_demo or not hasattr(self.backend, "has"):
+            return
+        added = self.wanted_networks() - before
+        if "dc" in added and not self.backend.has("dc"):
+            self.add_discord(read_token())
+        if "tg" in added and not self.backend.has("tg"):
+            self.add_info(None, _("Log in to Telegram via MultiZilla › Accounts… › Telegram › Connect / log in…."),
+                          show=True)
 
     def first_start(self):
         """First time (no config.json yet): the wizard first, then connect."""
@@ -403,6 +429,8 @@ class MainFrame(BackendMixin, NotifyMixin, TabsMixin, LookMixin, SidebarMixin, S
 
     def on_about(self, _evt):
         mode = _("demo mode") if self.backend and self.backend.is_demo else "Telethon (MTProto)"
+        if self.backend and getattr(self.backend, "has", lambda n: False)("dc"):
+            mode += " · Discord (web)"
         wx.MessageBox(_("{app} {version}\n\nTelegram client in the style of ChatZilla.\n"
                         "wxPython {wx} · {mode}\n\n"
                         "Settings and session: {folder}").format(app=APP, version=VERSION, wx=wx.version(), mode=mode,

@@ -54,7 +54,7 @@ class SettingsWizard(wx.adv.Wizard):
         # 1. welcome (with the interface language)
         welcome, s = _page(self, _("Welcome to {app}").format(app=APP), _(
             "This wizard helps you choose the most important settings in a few steps: "
-            "the appearance, how conversations open, notifications, the system tray and the spell checker.\n\n"
+            "the networks you use, the appearance, how conversations open, notifications, the system tray and the spell checker.\n\n"
             "You can change everything later via {app} › Preferences (Ctrl+,), or start this wizard "
             "again via {app} › Settings wizard…").format(app=APP))
         self.languages = language_choices()
@@ -63,7 +63,27 @@ class SettingsWizard(wx.adv.Wizard):
         self.language.SetSelection(codes.index(cfg["language"]) if cfg["language"] in codes else 0)
         _row(welcome, s, _("Language:"), self.language)
 
-        # 2. look
+        # 2. networks: which ones you use (Telegram, Discord or both)
+        nets = frame.wanted_networks() if not cfg.is_new else set()
+        net_page, s = _page(self, _("Networks"), _(
+            "Which networks do you want to use in {app}? You can choose both: their chats then sit side by "
+            "side in the same window. You log in to each right after this wizard.").format(app=APP))
+        self.use_tg = _check(net_page, s, "Telegram", "tg" in nets)
+        self.use_dc = _check(net_page, s, "Discord", "dc" in nets)
+        note = wx.StaticText(net_page, label=_(
+            "Discord doesn't allow other programs to use your account and can block it for that. "
+            "Only choose Discord if you accept that risk."))
+        note.Wrap(net_page.FromDIP(420))
+        note.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
+        s.Add(note, 0, wx.LEFT | wx.BOTTOM, net_page.FromDIP(24))
+        self.net_err = wx.StaticText(net_page, label="")
+        self.net_err.SetForegroundColour(wx.Colour(200, 40, 40))
+        s.Add(self.net_err, 0, wx.TOP, 4)
+        self.net_page = net_page
+        for cb in (self.use_tg, self.use_dc):
+            cb.Bind(wx.EVT_CHECKBOX, lambda _e: self.net_err.SetLabel(""))
+
+        # 3. look
         look, s = _page(self, _("Appearance"), _("How MultiZilla looks. A dark scheme is easy on the eyes in the evening."))
         self.scheme_keys = list(SCHEMES)
         self.scheme = wx.RadioBox(look, label=_("Colour scheme"), choices=[scheme_label(k) for k in self.scheme_keys],
@@ -78,7 +98,7 @@ class SettingsWizard(wx.adv.Wizard):
         _row(look, s, _("Emoticons:"), self.emoji)
         self.time = _check(look, s, _("Show timestamps with every message"), cfg["show_time"])
 
-        # 3. conversations
+        # 4. conversations
         chats, s = _page(self, _("Conversations"), _(
             "As in ChatZilla, every conversation has its own tab at the bottom. "
             "Middle-clicking a tab closes it."))
@@ -92,7 +112,7 @@ class SettingsWizard(wx.adv.Wizard):
                                  if cfg["tab_dblclick"] in self.dclick_keys else 0)
         _row(chats, s, _("Double-click on a tab:"), self.dclick)
 
-        # 4. system tray
+        # 5. system tray
         tray, s = _page(self, _("System tray"), _(
             "An icon next to the clock shows how many unread messages there are. "
             "That way MultiZilla can keep running in the background without taking up room in the taskbar."))
@@ -104,7 +124,7 @@ class SettingsWizard(wx.adv.Wizard):
             cb.Enable(cfg["tray"])
         self.tray.Bind(wx.EVT_CHECKBOX, lambda e: [cb.Enable(e.IsChecked()) for cb in (self.min_tray, self.close_tray)])
 
-        # 5. spelling
+        # 6. spelling
         spell, s = _page(self, _("Spell checking"), (
             _("Typos get a red wavy line; right-click for suggestions.") + " " +
             (_("MultiZilla uses the dictionaries of Windows and chooses the language for each message itself.")
@@ -127,7 +147,7 @@ class SettingsWizard(wx.adv.Wizard):
             note.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
             s.Add(note, 0, wx.TOP | wx.LEFT, 8)
 
-        # 6. done
+        # 7. done
         done, s = _page(self, _("Done"), _(
             "Click Finish to apply the settings.\n\n"
             "Good to know:\n"
@@ -135,7 +155,7 @@ class SettingsWizard(wx.adv.Wizard):
             "•  Ctrl+S saves the current conversation as a text file.\n"
             "•  Type /help in the input field for all commands."))
 
-        self.pages = [welcome, look, chats, tray, spell, done]
+        self.pages = [welcome, net_page, look, chats, tray, spell, done]
         for a, b in zip(self.pages, self.pages[1:]):
             wx.adv.WizardPageSimple.Chain(a, b)
         for p in self.pages:
@@ -151,6 +171,16 @@ class SettingsWizard(wx.adv.Wizard):
             if b:
                 b.SetLabel(label)
         self.Bind(wx.adv.EVT_WIZARD_PAGE_CHANGED, self._on_changed)
+        self.Bind(wx.adv.EVT_WIZARD_PAGE_CHANGING, self._on_changing)
+
+    def _on_changing(self, e):
+        """Forward from Networks only with at least one network chosen (said on the page itself)."""
+        if e.GetPage() is self.net_page and e.GetDirection() and not (self.use_tg.GetValue() or self.use_dc.GetValue()):
+            self.net_err.SetLabel(_("Choose at least one network."))
+            self.net_page.Layout()
+            e.Veto()
+            return
+        e.Skip()
 
     def _on_changed(self, e):
         e.Skip()
@@ -163,6 +193,7 @@ class SettingsWizard(wx.adv.Wizard):
 
     def apply(self, cfg):
         cfg["language"] = self.languages[self.language.GetSelection()][0]
+        cfg["networks"] = [n for n, cb in (("tg", self.use_tg), ("dc", self.use_dc)) if cb.GetValue()]
         cfg["scheme"] = self.scheme_keys[self.scheme.GetSelection()]
         cfg["font_size"] = self.font.GetValue()
         cfg["emoji_style"] = self.emoji_keys[self.emoji.GetSelection()]

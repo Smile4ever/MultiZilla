@@ -253,9 +253,16 @@ class SearchDialog(wx.Dialog):
 
 
 class PrefsDialog(wx.Dialog):
-    def __init__(self, parent, cfg):
+    """Preferences: categories on the left (General; Accounts › Telegram, Discord), the
+    chosen page on the right. page: "general", "accounts", "tg" or "dc" to start on.
+    An account button that needs a window of its own closes this one first (OK, so the
+    settings are applied) and leaves what it wants to do in self.action."""
+
+    def __init__(self, parent, cfg, page=None):
         super().__init__(parent, title=_("Preferences"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
-        p = wx.Panel(self)
+        self.action = None
+        self.book = wx.Treebook(self)
+        p = wx.Panel(self.book)
         self.scheme_keys = list(SCHEMES)
         self.scheme = wx.Choice(p, choices=[scheme_label(k) for k in self.scheme_keys])
         self.scheme.SetSelection(self.scheme_keys.index(cfg["scheme"]) if cfg["scheme"] in self.scheme_keys else 0)
@@ -324,22 +331,57 @@ class PrefsDialog(wx.Dialog):
         g.Add(wx.StaticText(p, label=_("Keywords:")), 0, wx.ALIGN_CENTER_VERTICAL)
         g.Add(self.stalk)
         s = wx.BoxSizer(wx.VERTICAL)
+        title = wx.StaticText(p, label=_("General"))          # like the account pages
+        font = title.GetFont()
+        font.SetPointSize(font.GetPointSize() + 4)
+        title.SetFont(font.Bold())
+        s.Add(title, 0, wx.LEFT | wx.RIGHT | wx.TOP, 12)
         s.Add(g, 0, wx.ALL, 12)
         for cb in (self.time, self.keep_deleted, self.notify, self.auto, self.tray):
             s.Add(cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
-        for cb in (self.min_tray, self.close_tray):
-            s.Add(cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 28)
+        for cb in (self.min_tray, self.close_tray):   # indented under the tray option
+            row = wx.BoxSizer(wx.HORIZONTAL)
+            row.AddSpacer(28)
+            row.Add(cb)
+            s.Add(row, 0, wx.RIGHT | wx.BOTTOM, 12)
         s.Add(self.spell, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         s.Add(self.langs, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 28)
         s.AddSpacer(4)
         s.Add(lang_note, 0, wx.LEFT | wx.RIGHT, 28)
         lang_note.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
         p.SetSizer(s)
-        outer = wx.BoxSizer(wx.VERTICAL)        # buttons belong to the dialog, not to the panel
-        outer.Add(p, 1, wx.EXPAND)
+        self.book.AddPage(p, _("General"))
+        pages = {"general": 0}
+        if hasattr(parent, "accounts"):          # the main window: also the account pages
+            from .accountcenter import NETS, AccountPages
+            acc = AccountPages(self, parent, self._run)
+            pages["accounts"] = self.book.GetPageCount()
+            self.book.AddPage(acc.overview(self.book), _("Accounts"))
+            for net, name in NETS:
+                pages[net] = self.book.GetPageCount()
+                self.book.AddSubPage(acc.page(self.book, net), name)
+            self.book.ExpandNode(pages["accounts"])
+            self.timer = wx.Timer(self)            # the account pages follow the connections live
+            self.Bind(wx.EVT_TIMER, lambda _e: acc.refresh(), self.timer)
+            self.timer.Start(1000)
+            self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
+        self.book.GetTreeCtrl().SetMinSize(self.FromDIP(wx.Size(150, -1)))
+        outer = wx.BoxSizer(wx.VERTICAL)        # buttons belong to the dialog, not to the pages
+        outer.Add(self.book, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 12)
         outer.Add(self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL), 0, wx.EXPAND | wx.ALL, 12)
         self.SetSizerAndFit(outer)
+        self.book.SetSelection(pages.get(page, 0))
         self.CentreOnParent()
+
+    def _on_destroy(self, e):
+        if e.GetEventObject() is self:
+            self.timer.Stop()
+        e.Skip()
+
+    def _run(self, fn):
+        """An account button: close (as OK) and do fn afterwards, never a window on top of this one."""
+        self.action = fn
+        self.EndModal(wx.ID_OK)
 
     def apply(self, cfg):
         cfg["scheme"] = self.scheme_keys[self.scheme.GetSelection()]

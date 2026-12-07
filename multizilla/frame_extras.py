@@ -281,12 +281,42 @@ class ExtrasMixin:
     def accounts(self):
         return list(self.cfg.get("accounts") or [""])
 
+    def account_center(self, net=None):
+        """MultiZilla › Accounts…: Preferences, on the accounts (net: "tg" or "dc" for that network)."""
+        self.on_prefs(None, net or "accounts")
+
+    @staticmethod
+    def _who(ident):
+        return " · ".join(x for x in (ident.get("name"), ident.get("phone")) if x) if ident else ""
+
+    def account_label(self, name):
+        """How a Telegram account is shown: who it is (name · phone: live for the account that
+        is connected, else remembered at its last login), with the short name you gave it."""
+        who = None
+        if name == (self.cfg.get("account") or "") and self.backend is not None:
+            part = self.backend.part("tg") if hasattr(self.backend, "part") else self.backend
+            who = self._who(getattr(part, "identity", lambda: None)())
+        who = who or (self.cfg.get("account_labels") or {}).get(name)
+        if who:
+            return f"{who}  ({name})" if name else who
+        return name or _("Not logged in yet")
+
+    def remember_account(self, ident):
+        """After logging in to Telegram: remember who this account is, for the account list."""
+        who = self._who(ident)
+        labels = self.cfg.setdefault("account_labels", {})
+        if who and labels.get(self.cfg.get("account") or "") != who:
+            labels[self.cfg.get("account") or ""] = who
+            self.cfg.save()
+
     def build_account_menu(self, menu):
+        if menu is None:                 # accounts are switched in the account center now
+            return
         for item in list(menu.GetMenuItems()):
             menu.Delete(item)
         current = self.cfg.get("account") or ""
         for name in self.accounts():
-            mi = menu.AppendRadioItem(wx.ID_ANY, name or _("Main account"))
+            mi = menu.AppendRadioItem(wx.ID_ANY, self.account_label(name))
             mi.Check(name == current)
             menu.Bind(wx.EVT_MENU, lambda _, n=name: self.switch_account(n), id=mi.GetId())
         menu.AppendSeparator()
@@ -297,23 +327,18 @@ class ExtrasMixin:
             menu.Bind(wx.EVT_MENU, lambda _: self.remove_account(current), id=mi.GetId())
 
     def add_account(self):
-        with wx.TextEntryDialog(self, _("A short name for the new account (e.g. work):"), APP) as dlg:
-            if dlg.ShowModal() != wx.ID_OK:
-                return
-            name = "".join(c for c in dlg.GetValue().strip().lower() if c.isalnum() or c in "-_")
-        if not name or name in self.accounts():
-            self.add_info(None, _("Choose a new name with letters or digits."), "error")
-            return
-        self.cfg["accounts"] = self.accounts() + [name]
-        self.cfg.save()
+        """Add a Telegram account: one window for phone number, code and password (tg_login);
+        the account that is connected now stays connected meanwhile."""
+        from .tg_login import add_telegram_account
+        add_telegram_account(self)
         self.build_account_menu(self.account_menu)
-        self.switch_account(name)
 
     def remove_account(self, name):
-        if wx.MessageBox(_("Remove account “{name}” from the list? Log out first (Telegram › Log out…) "
+        if wx.MessageBox(_("Remove account “{name}” from the list? Log out first (MultiZilla › Accounts… › Log out…) "
                            "if you also want to end the session at Telegram.").format(name=name), APP, wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
             return
         self.cfg["accounts"] = [a for a in self.accounts() if a != name]
+        (self.cfg.get("account_labels") or {}).pop(name, None)
         self.switch_account("")
         for ext in (".session", ".session-journal"):
             try:
@@ -347,6 +372,6 @@ class ExtrasMixin:
         self.folder_choice.Hide()
         self.switch_to(0)
         self.request_sidebar()
-        self.add_info(None, (_("Switching to {name}…").format(name=name) if name else _("Switching to the main account…")))
+        self.add_info(None, _("Switching to {name}…").format(name=self.account_label(name)))
         self.build_account_menu(self.account_menu)
         self.connect()

@@ -10,6 +10,7 @@ import wx
 from .cmdparse import parse_coords
 from .config import APP
 from .model import plain_to_html
+from .networks import is_discord
 from .render import time_stamp
 from .i18n import _, N_, ngettext, fmt_int
 
@@ -91,8 +92,8 @@ class GroupsMixin:
             if arg in self.accounts() or arg in main:
                 self.switch_account("" if arg in main else arg)
             else:
-                self.add_info(None, _("Accounts: {list}. You add a new account via Telegram › Account.").format(
-                    list=", ".join(a or "main" for a in self.accounts())), "error")
+                self.add_info(None, _("Accounts: {list}. You add a new account via MultiZilla › Accounts….").format(
+                    list=", ".join(f"{a or 'main'} ({self.account_label(a)})" for a in self.accounts())), "error")
         elif cmd in ("stalk", "unstalk"):
             self.stalk_cmd(arg, cmd == "stalk")
         elif cmd in ("notify", "unnotify"):
@@ -113,7 +114,7 @@ class GroupsMixin:
         N_("/sticker · /gif — choose an emoji, sticker or GIF (Ctrl+E) · /record — record a voice message (Ctrl+R; "
            "again to send, Esc cancels)"),
         N_("/topics — topics of a forum group · click “💬 comments” under a channel post to comment"),
-        N_("/stories — stories of your contacts · /account [name] — switch account (Telegram › Account)"),
+        N_("/stories — stories of your contacts · /account [name] — switch account (MultiZilla › Accounts…)"),
     ]
 
     # -------------------------------------------------------- new chats
@@ -199,6 +200,8 @@ class GroupsMixin:
             return False
         if v.chat and v.chat.id == self.me_id:      # Saved Messages: always
             return True
+        if v.chat and is_discord(v.chat.id):        # Discord: always, but only the text
+            return bool(m.plain) and (m.grouped_id is None or m.id == m.grouped_id)
         return time.time() - m.date.timestamp() < self.EDIT_LIMIT
 
     def remove_member(self, info):

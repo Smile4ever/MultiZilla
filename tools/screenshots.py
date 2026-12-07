@@ -26,8 +26,15 @@ SCENES = {
     "picker": ("emoji, stickers and GIFs (dialog)", 4),
     "prefs": ("preferences (dialog)", 4),
     "open": ("open a chat with Ctrl+O (dialog)", 4),
+    "accounts": ("preferences › accounts: overview (dialog)", 4),
+    "accounts-tg": ("preferences › accounts › Telegram (dialog)", 4),
+    "accounts-dc": ("preferences › accounts › Discord (dialog)", 4),
+    "addaccount": ("add a Telegram account: phone number (dialog)", 4),
+    "addaccount-code": ("add a Telegram account: code (dialog)", 4),
+    "wizard-networks": ("settings wizard: which networks (dialog)", 4),
 }
-DIALOGS = {"picker": "pick_sticker", "prefs": "on_prefs", "open": "pick_chat"}
+DIALOGS = {"picker": "pick_sticker", "prefs": "on_prefs", "open": "pick_chat",
+           "accounts": "account_center", "accounts-tg": "account_center", "accounts-dc": "account_center"}
 
 
 def scene(name, path, lang):
@@ -36,6 +43,7 @@ def scene(name, path, lang):
     import wx
     sys.path.insert(0, ROOT)
     from multizilla import ui
+    from multizilla.i18n import _ as _t
 
     def shot(frame):
         dlg = next((w for w in wx.GetTopLevelWindows() if isinstance(w, wx.Dialog) and w.IsShown()), None)
@@ -92,9 +100,40 @@ def scene(name, path, lang):
                 frame.open_shared(frame.chats[-102])
             elif name in ("chat", "dark"):         # a bit up: photos, poll and video together
                 frame.output.run("SE().scrollTop = SE().scrollHeight - SE().clientHeight - 420")
+            elif name == "wizard-networks":
+                from multizilla.wizard import SettingsWizard
+
+                def wizard():
+                    wiz = SettingsWizard(frame, frame.cfg)
+                    wx.CallLater(300, wiz.ShowPage, wiz.pages[1])
+                    wiz.run()
+                    wiz.Destroy()
+                wx.CallAfter(wizard)
+            elif name.startswith("addaccount"):    # the window only: no real login
+                from multizilla.tg_login import AddTelegramAccount
+
+                def show():
+                    dlg = AddTelegramAccount(frame, 1, "0" * 32)
+                    frame.scale_dialog(dlg)
+                    dlg.phone_in.SetValue("+32 470 12 34 56")
+                    if name == "addaccount-code":
+                        dlg.set_text(dlg.code_intro, _t("Telegram sent a code to the Telegram app on your other "
+                                                        "devices (a message from “Telegram”), for {phone}.")
+                                     .format(phone="+32470123456"))
+                        dlg.code_in.SetValue("1234")
+                        dlg.go(1)
+                        dlg.set_error(dlg.code_err, _t("That code is not right. Check it and try again."))
+                    dlg.ShowModal()
+                    dlg.Destroy()
+                wx.CallAfter(show)
             elif name in DIALOGS:                  # modal: the timer for shot() still runs
                 fn = getattr(frame, DIALOGS[name])
-                wx.CallAfter(fn, None) if name == "prefs" else wx.CallAfter(fn)
+                if name == "prefs":
+                    wx.CallAfter(fn, None)
+                elif name in ("accounts-tg", "accounts-dc"):
+                    wx.CallAfter(fn, name[-2:])
+                else:
+                    wx.CallAfter(fn)
             elif name == "hover":
                 ow = frame.output
                 ow.scroll_bottom()

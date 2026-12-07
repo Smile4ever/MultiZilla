@@ -9,7 +9,8 @@ import wx
 
 from .config import APP, read_keyfile
 from .dialogs import ID_DEMO, SetupDialog
-from .model import Msg, plain_to_html
+from .model import Msg, View, plain_to_html
+from .networks import forget_token, network_of, read_token
 from .widgets import FRIENDS_FILE
 from .i18n import _, N_, ngettext
 
@@ -22,9 +23,28 @@ TYPING = {
 }
 
 
+NET_NAMES = {"tg": "Telegram", "dc": "Discord"}
+
+
 class BackendMixin:
     # --------------------------------------------------------- connecting
+    def wanted_networks(self):
+        """The networks you use (chosen in the wizard, then kept up to date by logging in
+        and out). Older settings without that choice: Telegram."""
+        nets = self.cfg.get("networks")
+        return set(nets) if nets is not None else {"tg"}
+
+    def set_network(self, net, on):
+        nets = self.wanted_networks()
+        if (net in nets) != on:
+            nets = nets | {net} if on else nets - {net}
+            self.cfg["networks"] = sorted(nets, key=lambda n: n != "tg")
+            self.cfg.save()
+
     def connect(self, force_setup=False):
+        """The networks you use, side by side (backend_multi.py): Telegram if you chose it
+        (force_setup: you asked to log in to it now), Discord if you chose it or are logged in.
+        Without a Telegram key (and Cancel in the setup dialog) only Discord starts."""
         if self.backend is not None:
             if not force_setup:
                 return
@@ -33,9 +53,22 @@ class BackendMixin:
                 return
             self.backend.shutdown()
             self.backend = None
+        self.ready_nets = set()
+        self.net_states = {}
         demo = self.demo_requested
-        keys = None if demo else read_keyfile()
-        if keys and not force_setup:
+        nets = self.wanted_networks()
+        token = None if demo else read_token()
+        want_dc = not demo and bool(token or getattr(self, "want_discord", False) or "dc" in nets)
+        self.want_discord = False
+        want_tg = demo or force_setup or "tg" in nets
+        if force_setup and not demo:
+            self.set_network("tg", True)
+        keys = None if demo or not want_tg else read_keyfile()
+        if not want_tg:
+            if not want_dc:
+                self.add_info(None, _("Not connected. Choose MultiZilla › Accounts… to log in."))
+                return
+        elif keys and not force_setup:
             path, self.cfg["api_id"], self.cfg["api_hash"] = keys
             self.add_info(None, _("API key read from {path}").format(path=path))
         elif not demo and (force_setup or not self.cfg["api_id"]):
@@ -47,37 +80,164 @@ class BackendMixin:
                 elif res == wx.ID_OK:
                     self.cfg["api_id"], self.cfg["api_hash"] = dlg.values()
                     self.cfg.save()
+                elif want_dc:
+                    want_tg = False                  # no Telegram, but Discord yes
                 else:
-                    self.add_info(None, _("Not connected. Choose Telegram › Connect / log in… to start."))
+                    self.add_info(None, _("Not connected. Choose MultiZilla › Accounts… to log in."))
                     return
         if demo:
             from .backend_demo import DemoBackend
             self.backend = DemoBackend(self)
-        else:
+            self.backend.start()
+            return
+        from .backend_multi import MultiBackend
+        self.backend = MultiBackend(self)
+        if want_tg:
             from .backend_tg import TelegramBackend
             from .frame_extras import session_path
-            self.backend = TelegramBackend(self, self.cfg["api_id"], self.cfg["api_hash"],
-                                           session=session_path(self.cfg.get("account") or ""))
+            api_id, api_hash = self.cfg["api_id"], self.cfg["api_hash"]
+            self.backend.add("tg", lambda ui: TelegramBackend(ui, api_id, api_hash,
+                                                              session=session_path(self.cfg.get("account") or "")))
+        if want_dc:
+            self.add_discord(token, start=False)     # token None on the first login
+        self.update_net_title()
         self.backend.start()
+
+    # ----------------------------------------------------------------- Discord
+    def add_discord(self, token, start=True):
+        """Discord runs in a hidden WebView with the real Discord web app (backend_dcweb).
+        token None: the first login, where Discord's own login page is shown."""
+        from . import backend_dcweb
+        part = self.backend.add("dc", lambda ui: backend_dcweb.DiscordWebBackend(ui, token))
+        if start:
+            part.start()
+        self.update_net_title()
+        return True
+
+    def discord_login(self):
+        """Accounts › Discord › Log in…: opens the real Discord in a window; after you log in,
+        MultiZilla keeps the session and shows your Discord chats next to Telegram."""
+        if self.backend is not None and getattr(self.backend, "has", lambda n: False)("dc"):
+            part = self.backend.part("dc")
+            if part is not None and hasattr(part, "show_login"):
+                part.show_login()          # already connecting: just show its window
+            if self.backend.part("dc").ready and wx.MessageBox(
+                    _("You are already logged in to Discord. Log in again (with another account)?"),
+                    APP, wx.YES_NO | wx.ICON_QUESTION, self) == wx.YES:
+                forget_token()
+                self.discord_drop()
+            else:
+                return
+        if self.backend is not None and self.backend.is_demo:
+            self.add_info(None, _("Discord is not available in demo mode."), "error", show=True)
+            return
+        if not self._warn_discord():
+            return
+        self.set_network("dc", True)
+        if self.backend is None:
+            self.want_discord = True       # connect() then also starts Discord (login window)
+            self.connect()
+        else:
+            self.add_discord(read_token())
+
+    def discord_window(self):
+        """Accounts › Discord › Show the Discord window: the real Discord page MultiZilla runs in the
+        background, e.g. for a captcha or a warning from Discord."""
+        part = self.backend.part("dc") if self.backend is not None and hasattr(self.backend, "part") else None
+        if part is None or not hasattr(part, "show_login"):
+            self.add_info(None, _("You are not logged in to Discord."), show=True)
+            return
+        part.show_login()
+
+    def _warn_discord(self):
+        return wx.MessageBox(_(
+            "Discord doesn't allow other programs to use your account, and can block it for that "
+            "without warning. You decide whether you take that risk.\n\n"
+            "MultiZilla opens the real Discord in a window. Log in there as usual; MultiZilla then "
+            "keeps your session and shows your Discord chats next to Telegram."), APP,
+            wx.OK | wx.CANCEL | wx.ICON_WARNING, self) == wx.OK
+
+    def discord_logout(self):
+        if not read_token() and not (self.backend and getattr(self.backend, "has", lambda n: False)("dc")):
+            self.add_info(None, _("You are not logged in to Discord."), show=True)
+            return
+        if wx.MessageBox(_("Log out of Discord? {app} forgets your Discord session; Telegram stays connected.").format(app=APP),
+                         APP, wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+            return
+        forget_token()
+        self.set_network("dc", False)
+        self.discord_drop()
+        self.add_info(None, _("Logged out of Discord."))
+
+    def discord_drop(self):
+        """Stop Discord and take its chats and tabs away."""
+        self.drop_network("dc")
+
+    def drop_network(self, net):
+        """Close the tabs of one network, forget its chats and stop it; the other stays."""
+        for i in range(len(self.views) - 1, 0, -1):
+            cid = self.chat_id_of(self.views[i])
+            if cid is not None and network_of(cid) == net:
+                self.close_view(i, force=True)
+        if self.backend is not None and getattr(self.backend, "has", lambda n: False)(net):
+            self.backend.remove(net)
+        self.ready_nets.discard(net)
+        self.net_states.pop(net, None)
+        self.net_accounts.pop(net, None)
+        for cid in [c for c in self.chats if network_of(c) == net]:
+            del self.chats[cid]
+        self.views[0].header = [line for n, line in sorted(self.net_accounts.items(), key=lambda kv: kv[0] != "tg")]
+        self.save_open_chats()
+        self.update_net_title()
+        self.show_net_state()
+        self.request_sidebar()
+        self.load_folders()
+
+    def on_login_failed(self, net):
+        if net == "dc":
+            forget_token()
+            self.add_info(None, _("Discord ended the session. That happens when you log out elsewhere or change your password, "
+                                  "but also when Discord notices a program like MultiZilla. Look in the Discord app "
+                                  "or your e-mail for a warning before you log in again via MultiZilla › Accounts…."), "error", show=True)
+            wx.CallAfter(self.discord_drop)
+
+    def update_net_title(self):
+        """The first tab is called after the network(s): Telegram, Discord or MultiZilla."""
+        nets = set(self.backend.parts) if self.backend is not None and hasattr(self.backend, "has") else {"tg"}
+        View.network_title = "Telegram" if nets == {"tg"} else "Discord" if nets == {"dc"} else APP
+        if hasattr(self, "tabbar"):
+            self.tabbar.Refresh()
+
+    def show_net_state(self):
+        parts = [_("{network}: {state}").format(network=NET_NAMES[n], state=t)
+                 for n, t in sorted(self.net_states.items(), key=lambda kv: kv[0] != "tg")]
+        self.SetStatusWidths([-1, self.FromDIP(300 if len(parts) < 2 else 560)])
+        self.SetStatusText("  ·  ".join(parts) or _("Telegram: not connected"), 1)
 
     def logout(self):
         if not self.backend:
+            return
+        if getattr(self.backend, "has", None) and not self.backend.has("tg"):
+            self.discord_logout()
             return
         if wx.MessageBox(_("Log out? The session on this computer will be removed and you will have "
                            "to log in again with a code."), APP, wx.YES_NO | wx.ICON_WARNING, self) != wx.YES:
             return
 
         def done():
-            self.backend.shutdown()
-            self.backend = None
-            for i in range(len(self.views) - 1, 0, -1):
-                del self.views[i]
-            self.cfg["open_chats"] = []
-            self.cfg["pinned_tabs"] = []
+            self.set_network("tg", False)        # next start: no Telegram (log in again via Accounts)
+            if getattr(self.backend, "has", None) and self.backend.has("dc"):
+                self.drop_network("tg")              # Discord stays: only Telegram's chats and tabs go
+            else:
+                self.backend.shutdown()
+                self.backend = None
+                for i in range(len(self.views) - 1, 0, -1):
+                    del self.views[i]
+                self.SetStatusText(_("Telegram: not connected"), 1)
+                self.save_open_chats()
             self.cfg.save()
             self.switch_to(0)
             self.add_info(None, _("Logged out."))
-            self.SetStatusText(_("Telegram: not connected"), 1)
         self.backend.logout(done)
 
     # ------------------------------------------------ backend → interface
@@ -89,11 +249,14 @@ class BackendMixin:
         with dlg:
             return dlg.GetValue().strip() if dlg.ShowModal() == wx.ID_OK else None
 
-    def on_state(self, text, connected, log=True):
-        """log=False: only the status bar (e.g. the periodic lag measurement)."""
-        self.SetStatusText(_("Telegram: {state}").format(state=text), 1)
+    def on_state(self, text, connected, log=True, net="tg"):
+        """log=False: only the status bar (e.g. the periodic lag measurement).
+        net: which network it is about (see backend_multi.py); the status bar shows them all."""
+        self.net_states[net] = text
+        self.show_net_state()
         if log:
-            self.add_info(None, text)
+            several = self.backend is not None and len(getattr(self.backend, "parts", ())) > 1
+            self.add_info(None, (NET_NAMES[net] + ": " + text) if several else text)
 
     def on_status(self, text):
         self.SetStatusText(text, 0)
@@ -102,11 +265,25 @@ class BackendMixin:
         self.add_info(self.view.id if self.view.chat else None, text, "error")
         self.SetStatusText(text, 0)
 
-    def on_ready(self, name, username, me_id, dialogs):
-        self.me_name, self.me_id = name, me_id
-        self.nick_btn.SetLabel(name)
-        self.root.Layout()
-        self.chats = {c.id: c for c in dialogs}
+    def on_ready(self, name, username, me_id, dialogs, net="tg"):
+        """A network is logged in and has its chat list. With Telegram and Discord side by
+        side this comes once per network: the first one sets everything up, the next one
+        adds its chats and reopens its tabs of last time without taking the focus away."""
+        first = not self.ready_nets
+        self.ready_nets.add(net)
+        if not self.backend.is_demo:             # ready = connected (the lag measurement comes later)
+            self.net_states[net] = _("connected")
+            self.show_net_state()
+        if net == "tg" and not self.backend.is_demo:
+            part = self.backend.part("tg") if hasattr(self.backend, "part") else self.backend
+            self.remember_account(getattr(part, "identity", lambda: None)())
+        if first or net == "tg":                # Telegram's name and id ("Saved Messages") win
+            self.me_name, self.me_id = name, me_id
+            self.nick_btn.SetLabel(name)
+            self.root.Layout()
+        if first:
+            self.chats = {}
+        self.chats.update({c.id: c for c in dialogs})
         self.load_contacts()
         for i, c in enumerate(dialogs):
             c.rank = c.rank or -i            # latest activity (or Telegram's order)
@@ -115,36 +292,82 @@ class BackendMixin:
         n_main = sum(1 for c in dialogs if not c.archived)     # archived chats don't count
         n_arch = len(dialogs) - n_main
         n_text = str(n_main) + (" " + _("(+{n} archived)").format(n=n_arch) if n_arch else "")
-        net = self.views[0]
-        net.header = [[(_("Account"), name + (f"  (@{username})" if username else "")),
-                       (_("Status"), _("demo mode") if self.backend.is_demo else _("connected")),
-                       (_("Chats"), ngettext("{chats} · {n} with unread messages", "{chats} · {n} with unread messages",
-                                             len(unread)).format(chats=n_text, n=len(unread)))]]
-        self.add_info(None, ngettext("Logged in as {name}. {chats} chat loaded.",
-                                     "Logged in as {name}. {chats} chats loaded.", n_main).format(name=name, chats=n_text))
+        several = len(getattr(self.backend, "parts", ())) > 1
+        self.net_accounts[net] = [
+            (_("Account") if not several else NET_NAMES[net], name + (f"  (@{username})" if username else "")),
+            (_("Status"), _("demo mode") if self.backend.is_demo else _("connected")),
+            (_("Chats"), ngettext("{chats} · {n} with unread messages", "{chats} · {n} with unread messages",
+                                  len(unread)).format(chats=n_text, n=len(unread)))]
+        tab = self.views[0]
+        tab.header = [line for n, line in sorted(self.net_accounts.items(), key=lambda kv: kv[0] != "tg")
+                      if n in self.ready_nets]
+        text = ngettext("Logged in as {name}. {chats} chat loaded.",
+                        "Logged in as {name}. {chats} chats loaded.", n_main).format(name=name, chats=n_text)
+        self.add_info(None, (NET_NAMES[net] + ": " + text) if several else text)
         if unread:
             links = ", ".join(f'<a href="chat:{c.id}">{plain_to_html(c.title)}</a> ({c.unread})' for c in unread[:25])
-            net.msgs.append(Msg.info("", html_text=_("Unread: {list}").format(list=links)))
-        self.add_info(None, _("Ctrl+O opens a chat, /list shows all chats, /help lists the commands."))
+            tab.msgs.append(Msg.info("", html_text=_("Unread: {list}").format(list=links)))
+        if first:
+            self.add_info(None, _("Ctrl+O opens a chat, /list shows all chats, /help lists the commands."))
 
-        last = self.cfg.get("active_chat")              # the tab that was active last time
-        pinned = [cid for cid in self.cfg["pinned_tabs"] if cid in self.chats]
-        wanted = [cid for cid in self.cfg["open_chats"] if cid in self.chats]
+        if first:                                       # the tab that was active last time (switching
+            self.want_active = self.cfg.get("active_chat")   # tabs meanwhile overwrites the setting)
+        last = self.want_active
+        mine = {c.id for c in dialogs}
+        pinned = [cid for cid in self.cfg["pinned_tabs"] if cid in mine]
+        wanted = [cid for cid in self.cfg["open_chats"] if cid in mine]
+        order = self.cfg["pinned_tabs"] + self.cfg["open_chats"]
         for cid in dict.fromkeys(pinned + wanted):
-            v = self.open_chat(self.chats[cid], focus=False)
-            v.pinned_tab = cid in pinned
+            if self.view_for(cid) is None:
+                v = self.open_chat(self.chats[cid], focus=False)
+                v.pinned_tab = cid in pinned
+        if not first:
+            self.sort_restored_tabs(order)
         self.save_open_chats()
         target = next((i for i, v in enumerate(self.views) if i and v.chat and v.chat.id == last), None)
-        if last == 0:                                   # last time the Telegram tab was in front
-            target = 0
-        if target is None and len(self.views) > 1:
-            target = 1
-        if target is not None:
-            self.switch_to(target)
+        if first:
+            if last == 0:                               # last time the first tab was in front
+                target = 0
+            if target is None and len(self.views) > 1:
+                target = 1
+            self.auto_tab = self.views[target] if target is not None else None
+            if target is not None:
+                self.switch_to(target)
+            else:
+                self.refresh_all()
+        elif target is not None and self.view is self.auto_tab:
+            self.switch_to(target)                      # still on the tab chosen while waiting for this network
         else:
-            self.refresh_all()
-        wx.CallLater(3000, self.check_friends)   # load the open chats first, then this in the background
+            self.tabbar.Refresh()
+            self.request_sidebar()
+        wx.CallLater(3000, lambda: self.check_friends(net))   # load the open chats first, then this in the background
         wx.CallLater(1500, self.load_folders)    # chat folders (frame_extras.py)
+
+    def sort_restored_tabs(self, order):
+        """Tabs that a later network reopened: back in last time's order among the others."""
+        rank = {cid: i for i, cid in enumerate(dict.fromkeys(order))}
+        tabs = self.views[1:]
+        current = self.view
+        keyed = [(rank.get(v.chat.id, len(rank) + n) if v.chat and not v.thread else None, n, v) for n, v in enumerate(tabs)]
+        slots = [n for k, n, _v in keyed if k is not None]
+        chats = sorted((x for x in keyed if x[0] is not None), key=lambda x: (not x[2].pinned_tab, x[0]))
+        for n, (_k, _n, v) in zip(slots, chats):
+            tabs[n] = v
+        self.views[1:] = tabs
+        self.active = self.views.index(current)
+
+    def on_dialogs(self, dialogs, net="tg"):
+        """A network reconnected from scratch (Discord after a long interruption): new list."""
+        for c in dialogs:
+            old = self.chats.get(c.id)
+            if old is not None:
+                c.rank = c.rank or old.rank
+                c.pin_order = getattr(old, "pin_order", 0)
+            self.chats[c.id] = c
+        for v in self.views:
+            if v.chat and v.chat.id in self.chats and network_of(v.chat.id) == net:
+                v.chat = self.chats[v.chat.id]
+        self.request_sidebar()
 
     # ------------------------------------------------- friends and acquaintances
     def load_sent(self):
@@ -155,8 +378,9 @@ class BackendMixin:
         except (OSError, ValueError, AttributeError):
             return {}
 
-    def check_friends(self):
-        """Look up again for every private chat when I last sent something there."""
+    def check_friends(self, net=None):
+        """Look up again for every private chat when I last sent something there
+        (net: only the chats of that network)."""
         b = self.backend
         if not self or not b or not hasattr(b, "sent_times"):
             return
@@ -164,7 +388,7 @@ class BackendMixin:
         since = time.time() - days * 86400
         todo = []
         for c in self.chats.values():
-            if c.type != "private":
+            if c.type != "private" or net and network_of(c.id) != net:
                 continue
             stale = c.rank > 1e9 and c.rank < since    # rank is a time (otherwise a sequence number)
             if c.bot or c.id == self.me_id or stale:
@@ -470,6 +694,8 @@ class BackendMixin:
         v = self.view_for(chat_id)
         if v:
             lines = [list(line) for line in lines] or [[]]
+            if not any(k == _("Network") for line in lines for k, _v in line):
+                lines[0].append((_("Network"), NET_NAMES[network_of(chat_id)]))
             lines[0].append((_("Shared"), f"shared:{chat_id}"))
             v.header = lines
             if v is self.view:

@@ -1,6 +1,7 @@
 # MultiZilla
 
 A Telegram app for your computer in the style of the classic chat client ChatZilla: tabs at the bottom, a sidebar with friends and groups, and a message window with time and name in columns.
+You can also add your Discord account: Telegram and Discord chats then sit side by side in the same window (see [Discord](#discord)).
 Runs on Windows, macOS and Linux.
 
 ![A group chat in MultiZilla](docs/screenshots/chat.png)
@@ -70,9 +71,32 @@ Where MultiZilla keeps its files:
 | Linux | `~/.config/MultiZilla` | `~/.cache/MultiZilla` |
 
 **The file `telegram.session` gives full access to your account. Never share it and don't put it in Dropbox.**
-*Telegram › Log out…* also revokes the session on Telegram's side.
+*Log out…* in *MultiZilla › Accounts…* also revokes the session on Telegram's side.
 
-## What it does
+## Discord
+
+MultiZilla can show your own Discord account next to Telegram: your DMs, group DMs and the text channels of your servers.
+
+> **Risk:** Discord doesn't allow other programs to use your account. Discord can block your account for it, without warning. Only use this if you accept that risk.
+
+MultiZilla doesn't need an extra package for this. It opens the **real Discord web app** in a window and reads it out:
+
+1. Open *MultiZilla › Accounts…* (Ctrl+Shift+Y: the *Accounts* pages of Preferences, one per network) and choose *Log in…* on the Discord page. A window with discord.com opens; log in there as usual (captcha, two-step verification and the QR code all work).
+2. After you log in, the window hides itself and your Discord chats appear next to your Telegram chats. MultiZilla keeps the session (the token) in `discord.token` in the settings folder. **That file gives full access to your Discord account: never share it.** *Log out…* under Discord in *MultiZilla › Accounts…* removes it. *Show the Discord window* there brings up the Discord page MultiZilla runs in the background (for a captcha or a warning from Discord).
+
+Because this drives Discord's own web app, it is harder for Discord to tell apart from a browser — but it is still against the rules, and it leans on Discord's internals, so a Discord update can break it. When that happens, MultiZilla says so.
+
+How Discord fits in:
+
+- DMs are among your friends, marked *Discord*. Someone counts as a real friend when they are on your Discord friend list and the DM was active in the last 14 days. Group DMs and server channels are among the groups, named *Server › #channel*.
+- Each server is also a chat folder (*Discord: name of the server*), so you can show one server at a time. There is a folder with all your Discord DMs too.
+- The first tab is called *MultiZilla* and shows both accounts; the status bar shows both connections.
+- Sending, replying, editing (without a time limit), deleting, reactions (several per message, as in Discord), attachments, searching and "… is typing" all work.
+- Not possible in Discord chats yet: scheduled messages, polls, sending files and voice messages, Telegram stickers, archive and chat folders of your own. Muting works through Discord's own settings.
+- Attachments only download by themselves in DMs, up to 10 MB; on servers you click what you want to see.
+- Pinning messages works as in Discord itself (in a server only where you may manage messages). Pinning a Discord chat (right-click › Pin) works too, but Discord has no pinned chats: MultiZilla keeps them itself (`discord_pins.json` in the settings folder), so they stay at the top here but not in the Discord app.
+- Unread counts come from Discord's own "read" marks, so they follow what you read on your phone or in the browser too.
+
 
 ### The window
 
@@ -185,15 +209,15 @@ Point at a message and a bar appears with quick reactions, *Reply* and a menu wi
 
 ### Groups, contacts and your account
 
-- Create groups and channels (*Telegram › New group…* or *New channel…*) and manage them: right-click › *Manage*, or IRC commands such as `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic` and `/link`.
+- Create groups and channels (*Chat › New group…* or *New channel…*) and manage them: right-click › *Manage*, or IRC commands such as `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic` and `/link`.
 - Join a channel or group with `/join @name` or an invite link (t.me/+…); MultiZilla asks first.
-- Add a contact by phone number: *Telegram › Add contact…* or `/add +32470… Name`.
+- Add a contact by phone number: *Chat › Add contact…* or `/add +32470… Name`.
 - Block and unblock people: right-click someone › *Block…*, or `/block`, `/unblock`, `/blocked`.
-- Edit your profile: *Telegram › Edit profile…* (name, username, bio and profile photo), or `/bio`, `/username`, `/photo`.
-- Privacy (who may see your last seen time, profile photo, phone number, …): *Telegram › Privacy…*. Exceptions you set in the Telegram app stay as they are.
-- View and end active sessions: *Telegram › Active sessions* or `/sessions`.
-- View stories from your contacts and channels: *Telegram › Stories* or `/stories`.
-- Several accounts: *Telegram › Account › Add account…*. You switch in the same menu (or with `/account name`); one account is connected at a time. Each account has its own session file (`telegram-name.session`).
+- Edit your profile: *MultiZilla › Accounts…* › *Edit profile…* (name, username, bio and profile photo), or `/bio`, `/username`, `/photo`.
+- Privacy (who may see your last seen time, profile photo, phone number, …): *MultiZilla › Accounts…* › *Privacy…*. Exceptions you set in the Telegram app stay as they are.
+- View and end active sessions: *MultiZilla › Accounts…* › *Active sessions* or `/sessions`.
+- View stories from your contacts and channels: *Chat › Stories* or `/stories`.
+- Several accounts: *MultiZilla › Accounts…* › Telegram › *Add account…*. One window guides you through phone number, code and (with two-step verification) password; the account you use now stays connected meanwhile. You switch there with the account list (or with `/account name`); one account is connected at a time. Each account has its own session file (`telegram-name.session`).
 - `/whois` also shows the profile photo. Commands MultiZilla doesn't know (such as `/mybots`) simply go to Telegram in a bot or group chat. With `//` you always send a text that starts with `/`.
 
 Type `/help` in the app for all commands and keyboard shortcuts.
@@ -247,7 +271,8 @@ Importing again updates the contacts. *Remove imported contacts…* removes them
 - Composite emoji (families, skin tones, flags) only show the first character.
 - Videos, GIFs and animated stickers don't play in the conversation itself: you see a still image with ▶, and a click opens them in the viewer.
 - Not built in yet: secret chats and calls (including video calls and group calls).
-- Several accounts work one at a time: switching disconnects the previous account.
+- Several Telegram accounts work one at a time: switching disconnects the previous account. Next to it, one Discord account can be connected.
+- Discord: no voice or video calls, threads and forum channels; sending files and voice messages aren't built in yet; custom emoji show as `:name:`.
 - You can choose chat folders but not create or change them; do that in the Telegram app.
 - macOS and Linux have only been tested automatically, not by hand yet.
 

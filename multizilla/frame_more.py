@@ -139,7 +139,7 @@ class MoreMixin:
            "*option: quiz with the correct answer)"),
         N_("/pinmsg · /unpinmsg — pin the last message / unpin the pinned message (also via right-click)"),
         N_("/block · /unblock [name] — block or unblock someone · /blocked — blocked people"),
-        N_("/bio <text> · /username <name> · /photo — change your profile (also: Telegram › Edit profile…)"),
+        N_("/bio <text> · /username <name> · /photo — change your profile (also: MultiZilla › Accounts…)"),
         N_("/search <text> — search in all your chats (Ctrl+Shift+F)"),
     ]
 

@@ -62,6 +62,7 @@ DEFAULTS = {
     "active_chat": None,         # tab that was active at quit (0 = Telegram tab)
     "pinned_tabs": [],           # chat ids of pinned tabs, in order
     "spell_langs": None,         # None = the language of Windows
+    "networks": None,            # ["tg", "dc"]: the networks chosen in the wizard; None = Telegram (older settings)
     "tab_dblclick": "none",     # "none", "close", "read" or "shared" (see TabBar.on_dclick)
 }
 

@@ -536,6 +536,10 @@ class DemoBackend:
     def refresh_dialogs(self, cb):
         wx.CallAfter(cb, list(self.chats.values()))
 
+    def identity(self):
+        """A fictional account (demo mode)."""
+        return dict(name=self.my_name, username="alex_demo", phone="+32 400 00 00 00", email=None)
+
     def logout(self, cb):
         wx.CallAfter(cb)
 

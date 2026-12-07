@@ -206,7 +206,7 @@ class TelegramBackend(MoreMixin, GroupsMixin, ExtrasMixin):
         if not await self.client.is_user_authorized():
             self._ui("on_state", _("Logging in…"), False)
             if not await self._login():
-                self._ui("on_state", _("Not logged in. Choose Telegram › Connect / log in… to try again."), False)
+                self._ui("on_state", _("Not logged in. Choose MultiZilla › Accounts… to try again."), False)
                 return
         self.me = await self.client.get_me()
         self.my_name = utils.get_display_name(self.me) or _("me")
@@ -259,7 +259,7 @@ class TelegramBackend(MoreMixin, GroupsMixin, ExtrasMixin):
             except errors.PhoneCodeInvalidError:
                 self._ui("on_error", _("Invalid code, try again."))
             except errors.PhoneCodeExpiredError:
-                self._ui("on_error", _("The code has expired. Start again via Telegram › Connect / log in…."))
+                self._ui("on_error", _("The code has expired. Start again via MultiZilla › Accounts…."))
                 return False
         return False
 
@@ -1372,6 +1372,14 @@ class TelegramBackend(MoreMixin, GroupsMixin, ExtrasMixin):
 
     def refresh_dialogs(self, cb):
         self._submit(self._load_dialogs(), cb)
+
+    def identity(self):
+        """Who is logged in: dict(name, username, phone, email), for Preferences › Accounts."""
+        me = self.me
+        if me is None:
+            return None
+        return dict(name=self.my_name, username=me.username,
+                    phone=("+" + me.phone) if getattr(me, "phone", None) else None, email=None)
 
     def logout(self, cb):
         async def go():

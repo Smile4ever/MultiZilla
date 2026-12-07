@@ -126,6 +126,8 @@ class ChatInfo:
 class View:
     """A tab. chat is None for the Telegram (account) tab."""
 
+    network_title = "Telegram"      # title of that tab: Telegram, Discord or MultiZilla (frame_backend)
+
     def __init__(self, chat=None):
         self.chat = chat
         self.msgs = []
@@ -175,7 +177,7 @@ class View:
         if self.thread and self.chat:
             t = f"{self.chat.title} › {self.thread[1]}"
             return t if len(t) <= 40 else t[:39] + "…"
-        return self.chat.title if self.chat else "Telegram"
+        return self.chat.title if self.chat else View.network_title
 
     @property
     def thread_top(self):

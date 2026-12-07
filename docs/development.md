@@ -141,6 +141,8 @@ You find them with the run under *Artifacts*.
 | `multizilla/frame_watch.py` | keywords (`/stalk`) and notifying when someone comes online (`/notify`) |
 | `multizilla/cmdparse.py` | parsing command arguments (times, polls, coordinates) |
 | `multizilla/backend_demo.py` | offline demo with the same interface as `backend_tg` |
+| `multizilla/backend_multi.py` | Telegram and Discord side by side: passes each call to the network of the chat (`networks.py`: Discord ids have 17+ digits) |
+| `multizilla/backend_dcweb.py`, `web/discord_agent.js`, `dcformat.py` | Discord through the real Discord web app in a hidden WebView: a JS agent talks to Discord's REST API and FluxDispatcher and reports back; the backend turns that into chats and messages. `dcformat.py` is Discord markdown → HTML |
 | `multizilla/mediautil.py` | thumbnails, media sizes, waveforms, emoji, audio player |
 | `multizilla/avatars.py` | round profile photos and initials (sidebar, header, notifications) |
 | `multizilla/model.py`, `config.py`, `dialogs.py`, `dialogs_more.py` | data model, settings, dialogs |
