@@ -1,6 +1,6 @@
 # Plugins: more chat networks
 
-Telegram, Discord and IRC are built into MultiZilla (Discord is planned to become a plugin in
+Telegram, Discord, IRC and Matrix are built into MultiZilla (IRC and Matrix as built-in plugins; Discord is planned to become a plugin in
 0.5, see [discord-plugin.md](discord-plugin.md)). A plugin adds another network. It is a
 program of its own, written in any language, and MultiZilla starts it and talks to it in JSON
 over its stdin and stdout. Language servers in code editors work the same way. This design

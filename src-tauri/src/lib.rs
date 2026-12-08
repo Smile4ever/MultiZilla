@@ -1,4 +1,4 @@
-//! MultiZilla: Telegram and Discord side by side, in the style of ChatZilla.
+//! MultiZilla: Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla.
 //!
 //! Rust keeps the connections (telegram.rs: TDLib; discord.rs: the Discord web app in a
 //! hidden window) and the settings (config.rs); the interface (Svelte, src/) shows

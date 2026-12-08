@@ -267,11 +267,16 @@
 {:else if started && store.panel === "about"}
   <Overlay title={label("&About {app}", { app: "MultiZilla" })} onclose={close}>
     <div class="about">
-      <h2><img class="logo" src={appIcon} alt="" width="48" height="48" />MultiZilla {store.version}</h2>
-      <p>{t("Telegram and Discord side by side, in the style of ChatZilla.")}</p>
+      <div class="head">
+        <img class="logo" src={appIcon} alt="" width="48" height="48" />
+        <div>
+          <h2>MultiZilla {store.version}</h2>
+          <div class="muted selectable">{t("Built on {time}", { time: store.buildTime })}</div>
+        </div>
+      </div>
+      <p>{t("Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla.")}</p>
       <p>{t("Made by {author}", { author: "Geoffrey De Belie" })}</p>
       <p><a href={GITHUB} onclick={(e) => { e.preventDefault(); openUrl(GITHUB).catch((err) => store.error(String(err))); }}>{GITHUB}</a></p>
-      <p class="muted selectable">{t("Built on {time}", { time: store.buildTime })}</p>
       <p class="muted">Tauri · Svelte · Rust · TDLib</p>
       <p class="muted selectable">{t("Settings and session: {folder}", { folder: store.settingsDir })}</p>
     </div>
@@ -312,6 +317,7 @@
   .demo { background: var(--attention); padding: 0 6px; border-radius: 3px; }
   .about { padding: 6px 24px 18px; max-width: 460px; }
   .slow { position: fixed; z-index: 200; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 460px; padding: 14px 18px; background: #c62828; color: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
-  .about h2 { display: flex; align-items: center; gap: 12px; }
+  .about .head { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+  .about h2 { margin: 0 0 2px; }
   .drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(58, 106, 208, 0.18); border: 3px dashed var(--accent); font-size: 18px; pointer-events: none; }
 </style>
