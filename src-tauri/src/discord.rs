@@ -271,6 +271,23 @@ impl Discord {
                     }
                 }
             }
+            "gone" => {
+                let keys: Vec<String> = {
+                    let mut st = self.st.lock().unwrap();
+                    let keys: Vec<String> = match (m.get("channelId").and_then(Value::as_str), m.get("guildId").and_then(Value::as_str)) {
+                        (Some(ch), _) => vec![Net::Dc.key(ch)],
+                        (None, Some(g)) => st.chats.values().filter(|c| c.guild.as_deref() == Some(g)).map(|c| c.key.clone()).collect(),
+                        _ => vec![],
+                    };
+                    for k in &keys {
+                        st.chats.remove(k);
+                    }
+                    keys
+                };
+                for key in keys {
+                    self.emit("chat-gone", json!({"chat": key}));
+                }
+            }
             "message" => {
                 if let Some(raw) = m.get("msg") {
                     let msg = self.convert(raw);
@@ -420,6 +437,9 @@ impl Discord {
             let open = st.open.contains(&msg.chat);
             st.chats.get_mut(&msg.chat).map(|c| {
                 c.rank = msg.date;
+                if msg.out {
+                    c.sent = c.sent.max(msg.date);
+                }
                 c.last_text = msg.snippet(80);
                 if !msg.out && !open {
                     c.unread += 1;
@@ -624,7 +644,7 @@ impl Discord {
             if mine {
                 self.st.lock().unwrap().mine.entry(format!("{ch}/{id}")).or_default().push(emoji.clone());
             }
-            msg.reactions.push(Reaction { emoji, count: r.get("count").and_then(Value::as_i64).unwrap_or(1), mine });
+            msg.reactions.push(Reaction { emoji, count: r.get("count").and_then(Value::as_i64).unwrap_or(1), mine, who: vec![] });
         }
         for a in &atts {
             let ctype = s(a, "content_type").unwrap_or_default();
@@ -657,6 +677,7 @@ impl Discord {
                     .and_then(Value::as_str)
                     .and_then(|w| base64::Engine::decode(&base64::engine::general_purpose::STANDARD, w).ok())
                     .map(|b| b.iter().map(|x| x / 8).collect()),
+                ..Default::default()
             });
         }
         if msg.media.is_empty() {

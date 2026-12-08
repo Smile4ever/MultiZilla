@@ -50,7 +50,7 @@
           const b = document.createElement("a");
           b.href = "#";
           b.textContent = t("Open chat");
-          b.onclick = (e) => { e.preventDefault(); store.panel = null; store.addTab(chat); };
+          b.onclick = (e) => { e.preventDefault(); store.addTab(chat); };
           div.append(document.createElement("br"), b);
         }
         m.bindPopup(div);
@@ -88,7 +88,8 @@
 </div>
 
 <style>
-  .map { width: 86vw; height: 76vh; display: flex; flex-direction: column; }
+  /* fills its tab */
+  .map { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .leaflet { flex: 1; }
   .foot { display: flex; justify-content: space-between; padding: 4px 10px; font-size: 12px; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; }

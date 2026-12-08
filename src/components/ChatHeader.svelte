@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { netName } from "../lib/api";
   // Above a chat: photo, name, kind and network; the main facts (members, online, admins,
   // link — or for a person: username, phone, last seen); buttons (shared media, members,
   // topics, manage); the pinned message (click to jump to it) and the description (click
   // to read all of it).
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { store } from "../lib/store.svelte";
+  import { command } from "../lib/commands";
+  import { store, MAP } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import Avatar from "./Avatar.svelte";
   import { prettyBirthday } from "../lib/contacts";
@@ -23,10 +25,7 @@
   // linked Google contact: address, birthday, work, e-mail
   const g = $derived(store.links[base]);
 
-  function members() {
-    store.showMembers = !store.showMembers;
-    if (store.showMembers && !store.members[base]) store.loadMembers(base);
-  }
+  const members = () => store.toggleMembers();
 </script>
 
 {#if c && store.config.show_header !== false}
@@ -38,7 +37,7 @@
         <span class="lab">{t(kinds[c.kind] ?? c.kind)}</span>
         {#if c.username}<span class="val">@{c.username}</span>{/if}
         {#if c.server}<span class="lab">{t("Server")}</span><span class="val">{c.server}</span>{/if}
-        <span class="lab">{t("Network")}</span><span class="val">{c.net === "tg" ? "Telegram" : "Discord"}</span>
+        <span class="lab">{t("Network")}</span><span class="val">{netName[c.net]}</span>
         {#if f.members}<span class="lab">{t("Members")}</span><span class="val">{f.members}</span>{/if}
         {#if f.online}<span class="lab">{t("Online")}</span><span class="val">{f.online}</span>{/if}
         {#if f.admins}<span class="lab">{t("Admins")}</span><span class="val">{f.admins}</span>{/if}
@@ -49,7 +48,7 @@
       </div>
       {#if g}
         <div class="line">
-          {#if g.addresses[0]}<span class="lab">{t("Address")}</span><button class="val link" onclick={() => (store.panel = "map")}>{g.addresses[0].text}</button>{/if}
+          {#if g.addresses[0]}<span class="lab">{t("Address")}</span><button class="val link" onclick={() => store.addTab(MAP)}>{g.addresses[0].text}</button>{/if}
           {#if g.birthday}<span class="lab">{t("Birthday")}</span><span class="val">{prettyBirthday(g.birthday)}</span>{/if}
           {#if g.org}<span class="lab">{t("Work")}</span><span class="val">{g.org}</span>{/if}
           {#if g.emails[0]}<span class="lab">{t("E-mail")}</span><span class="val selectable">{g.emails[0]}</span>{/if}
@@ -63,6 +62,7 @@
       {/if}
     </div>
     <div class="tools">
+      {#if c.net === "dc"}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞 {t("Call")}</button>{/if}
       <button onclick={() => (store.panel = "shared")} title={t("Photos, videos, files and links of this chat")}>{t("Shared media")}</button>
       {#if c.forum && !topic}<button onclick={() => (store.panel = "topics")}>{t("Topics")}</button>{/if}
       {#if isGroup}<button class:on={store.showMembers} onclick={members}>{t("Members")}</button>{/if}

@@ -1,12 +1,13 @@
 <script lang="ts">
   // The input line: Enter sends, Shift+Enter starts a new line, ↑ edits your last message,
-  // Esc cancels a reply, an edit or a recording, Tab completes names. Half-typed messages
+  // Esc cancels a reply, an edit or a recording, or else empties the line; Tab completes names. Half-typed messages
   // are kept per tab. Buttons: attach files, emoji/stickers/GIFs, record a voice message.
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { store, HOME } from "../lib/store.svelte";
-  import { api } from "../lib/api";
+  import { api, type SpellError } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
   import { command } from "../lib/commands";
+  import { editItems, menu, type MenuItem } from "../lib/contextmenu.svelte";
 
   let { chat }: { chat: string } = $props();
   let text = $state("");
@@ -17,6 +18,98 @@
   const c = $derived(store.chats[chat.split("~")[0]]);
   const disabled = $derived(chat === HOME ? false : c ? !c.can_send : false);
   const inChat = $derived(chat !== HOME);
+
+  // ---- spelling with Windows' own spell checker, as in the Python version: red wavy lines
+  // drawn by a copy of the text behind the (transparent) field, suggestions in the
+  // right-click menu. Without it (other systems) the WebView checks spelling itself.
+  const ownSpell = $derived(store.config.spell_check !== false && store.spellAvailable.length > 0);
+  let errors = $state<SpellError[]>([]);
+  let spellLang = "";
+  let mirror = $state<HTMLDivElement>();
+  let checkTimer: ReturnType<typeof setTimeout> | undefined;
+  const SKIP = /(?:https?:\/\/|www\.)\S+|[@#/][\w.-]+|\S+@\S+\.\S+/g;
+
+  async function check(value: string) {
+    if (!ownSpell || !value.trim()) {
+      errors = [];
+      return;
+    }
+    try {
+      const r = await api.spellCheck(value, store.spellLangs());
+      if (text !== value) return;
+      // links, @names, #tags, /commands and e-mail addresses are not words
+      const skip = [...value.matchAll(SKIP)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+      errors = r.errors.filter((e) => !skip.some(([a, b]) => e.start >= a && e.start < b));
+      spellLang = r.lang;
+    } catch {
+      errors = [];
+    }
+  }
+  $effect(() => {
+    const value = text;
+    void ownSpell;
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => check(value), 250);
+  });
+  // an error is only drawn while the word is still where it was
+  const pieces = $derived.by(() => {
+    const out: { text: string; err: boolean }[] = [];
+    let at = 0;
+    for (const e of errors) {
+      if (e.start < at || text.slice(e.start, e.start + e.len) !== e.word) continue;
+      out.push({ text: text.slice(at, e.start), err: false }, { text: e.word, err: true });
+      at = e.start + e.len;
+    }
+    out.push({ text: text.slice(at) + "\n", err: false });
+    return out;
+  });
+  // the copy behind the field: same font, padding and line breaks
+  $effect(() => {
+    if (!ownSpell || !field || !mirror) return;
+    const cs = getComputedStyle(field);
+    for (const p of ["font", "lineHeight", "letterSpacing", "wordSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+      "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "textIndent", "tabSize"] as const)
+      mirror.style[p] = cs[p];
+  });
+
+  async function context(e: MouseEvent) {
+    if (!field) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const at = field.selectionStart ?? 0;
+    const err = ownSpell ? errors.find((x) => at >= x.start && at <= x.start + x.len && text.slice(x.start, x.start + x.len) === x.word) : undefined;
+    const spelling: MenuItem[] = [];
+    if (err) {
+      const lang = spellLang;
+      const sugg = await api.spellSuggest(err.word, lang).catch(() => [] as string[]);
+      for (const w of sugg) spelling.push({ text: w, bold: true, run: () => fix(err, w) });
+      if (!sugg.length) spelling.push({ text: t("(no suggestions)"), run: () => {}, disabled: true });
+      spelling.push(
+        "-",
+        { text: t("Add “{word}” to dictionary", { word: err.word }), run: () => learn(err.word, lang, false) },
+        { text: t("Ignore"), run: () => learn(err.word, lang, true) },
+        "-",
+      );
+    }
+    menu(e, [...spelling, ...editItems(field)]);
+  }
+
+  function fix(err: SpellError, word: string) {
+    if (!field) return;
+    field.focus();
+    field.setSelectionRange(err.start, err.start + err.len);
+    // as typing: Ctrl+Z still works
+    if (!document.execCommand("insertText", false, word)) text = text.slice(0, err.start) + word + text.slice(err.start + err.len);
+  }
+
+  async function learn(word: string, lang: string, ignore: boolean) {
+    try {
+      await api.spellLearn(word, lang, ignore);
+      errors = errors.filter((e) => e.word !== word);
+    } catch (e) {
+      store.error(String(e));
+    }
+  }
 
   // a tab keeps its half-typed message
   $effect(() => {
@@ -69,6 +162,45 @@
     }
   }
 
+  // ------------------------------------------------ schedule: the text goes out later (Telegram)
+  let scheduling = $state(false);
+  let when = $state("");
+  const canSchedule = $derived(inChat && chat.startsWith("tg:") && !disabled);
+  function localInput(d: Date): string {
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function startSchedule() {
+    if (!canSchedule) return;
+    // an hour from now, on the full quarter
+    const d = new Date(Date.now() + 3600_000);
+    d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+    when = localInput(d);
+    scheduling = true;
+  }
+  async function schedule() {
+    const value = text.trim();
+    const at = new Date(when);
+    if (!value) { store.flash(t("Type the message first.")); field?.focus(); return; }
+    if (isNaN(at.getTime()) || at.getTime() < Date.now() + 30_000) { store.flash(t("Pick a time in the future."), "error"); return; }
+    const r = await store.run("schedule", chat, { text: value, date: Math.floor(at.getTime() / 1000) });
+    if (r === null) return;
+    store.flash(t("Scheduled for {when}: {text}", { when: at.toLocaleString(), text: value }));
+    text = "";
+    store.drafts[chat] = "";
+    scheduling = false;
+    field?.focus();
+  }
+  $effect(() => {
+    const go = () => startSchedule();
+    window.addEventListener("mz-schedule", go);
+    return () => window.removeEventListener("mz-schedule", go);
+  });
+  $effect(() => {
+    void chat;
+    scheduling = false;
+  });
+
   // ------------------------------------------------ Tab: complete a name
   let completing: { start: number; options: string[]; i: number } | null = null;
   function names(): string[] {
@@ -107,10 +239,18 @@
       e.preventDefault();
       complete();
     } else if (e.key === "Escape") {
+      // first what is going on (recording, editing, a reply, scheduling), then the text itself
       if (recorder) cancelRecord();
-      if (store.editing) text = "";
-      store.editing = null;
-      store.replyTo = null;
+      else if (store.editing) { text = ""; store.editing = null; }
+      else if (store.replyTo) store.replyTo = null;
+      else if (scheduling) scheduling = false;
+      else text = "";
+    } else if ((e.key === "PageUp" || e.key === "PageDown") && !e.ctrlKey) {
+      // the conversation scrolls while you stay in the input line, as in ChatZilla
+      e.preventDefault();
+      const box = document.querySelector<HTMLElement>(".messages");
+      box?.dispatchEvent(new WheelEvent("wheel", { bubbles: true })); // counts as you scrolling
+      box?.scrollBy({ top: (e.key === "PageUp" ? -1 : 1) * box.clientHeight * 0.9 });
     } else if (e.key === "ArrowUp" && !text) {
       const mine = [...(store.messages[chat] ?? [])].reverse().find((m) => m.out && m.kind === "msg");
       if (mine) {
@@ -118,6 +258,7 @@
         store.editing = mine;
       }
     } else if (inChat && Date.now() - lastTyping > 5000) {
+      store.touchTab(chat);
       lastTyping = Date.now();
       api.typing(chat).catch(() => {});
     }
@@ -223,6 +364,15 @@
 </script>
 
 <div class="input">
+  {#if scheduling}
+    <div class="context sched">
+      ⏰ {t("Send at")}
+      <input type="datetime-local" bind:value={when} min={localInput(new Date())} onkeydown={(e) => { if (e.key === "Enter") schedule(); if (e.key === "Escape") scheduling = false; }} />
+      <button class="go" onclick={schedule}>{t("Schedule")}</button>
+      <span class="muted">{t("The text in the input line goes out then.")}</span>
+      <button onclick={() => { scheduling = false; field?.focus(); }}>✕</button>
+    </div>
+  {/if}
   {#if store.replyTo || store.editing}
     <div class="context">
       {#if store.editing}✎ {t("Editing")}{:else}↳ {t("Reply to {name}", { name: store.replyTo?.sender ?? "" })}: {store.replyTo?.text.slice(0, 80)}{/if}
@@ -237,18 +387,28 @@
       <div class="rec">● {t("Recording…")} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         <span class="muted">{t("Click ● again to send, Esc cancels")}</span></div>
     {:else}
-      <textarea
-        bind:this={field}
-        bind:value={text}
-        onkeydown={key}
-        onpaste={paste}
-        rows="1"
-        {disabled}
-        spellcheck={store.config.spell_check !== false}
-        placeholder={disabled ? "" : inChat ? t("Type a message") : t("Type a /command, e.g. /help")}
-      ></textarea>
+      <div class="field" class:own={ownSpell}>
+        {#if ownSpell}
+          <div class="mirror" bind:this={mirror} aria-hidden="true">{#each pieces as p}{#if p.err}<span class="err">{p.text}</span>{:else}{p.text}{/if}{/each}</div>
+        {/if}
+        <textarea
+          bind:this={field}
+          bind:value={text}
+          onkeydown={key}
+          onpaste={paste}
+          oncontextmenu={context}
+          onscroll={() => { if (mirror && field) mirror.scrollTop = field.scrollTop; }}
+          rows="1"
+          {disabled}
+          spellcheck={!ownSpell && store.config.spell_check !== false}
+          placeholder={disabled ? "" : inChat ? t("Type a message") : t("Type a /command, e.g. /help")}
+        ></textarea>
+      </div>
     {/if}
     {#if inChat}
+      {#if canSchedule}
+        <button class="tool" class:sched-on={scheduling} title={t("Send later…")} onclick={() => (scheduling ? (scheduling = false) : startSchedule())}>⏰</button>
+      {/if}
       <button class="tool" title={t("Emoji, stickers and GIFs (Ctrl+E)")} onclick={() => (store.panel = "picker")} {disabled}>☺</button>
       <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>●</button>
     {/if}
@@ -259,8 +419,20 @@
   .input { border-top: 1px solid var(--sep); background: var(--panel); padding: 4px 6px; }
   .context { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--info); padding: 0 2px 3px; }
   .context button { padding: 0 6px; }
+  .sched { justify-content: flex-start; gap: 8px; }
+  .sched .muted { flex: 1; }
+  .sched input { font-size: 12px; padding: 1px 4px; }
+  .sched-on { background: var(--select) !important; }
   .line { display: flex; gap: 4px; align-items: flex-end; }
+  .field { flex: 1; position: relative; display: flex; min-width: 0; }
   textarea { flex: 1; resize: none; min-height: 30px; max-height: 140px; font: var(--font-size) var(--chat-font); field-sizing: content; }
+  .own { background: var(--input-bg); border-radius: 3px; }
+  .own textarea { background: transparent; position: relative; }
+  .mirror {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: transparent; box-sizing: border-box;
+    white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; border-style: solid; border-color: transparent;
+  }
+  .err { text-decoration: underline wavy #e02020; text-decoration-skip-ink: none; text-underline-offset: 2px; }
   .tool { padding: 3px 8px; min-height: 30px; }
   .rec-on { color: #fff; background: #d02020 !important; border-color: #d02020; }
   .rec { flex: 1; min-height: 30px; display: flex; gap: 10px; align-items: center; color: #d02020; padding: 0 8px; background: var(--input-bg); border: 1px solid var(--sep); border-radius: 3px; }

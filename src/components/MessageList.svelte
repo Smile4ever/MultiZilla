@@ -6,13 +6,15 @@
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { openPath, openUrl } from "@tauri-apps/plugin-opener";
   import { save } from "@tauri-apps/plugin-dialog";
-  import type { Media, Message } from "../lib/api";
-  import { api } from "../lib/api";
+  import type { Media, Message, Reaction } from "../lib/api";
+  import { api, netName } from "../lib/api";
+  import { picture, saveOptions } from "../lib/media";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { nickColour, size, stamp } from "../lib/time";
-  import { menu, type MenuItem } from "../lib/contextmenu.svelte";
+  import { copySelection, menu, type MenuItem } from "../lib/contextmenu.svelte";
   import { emesene, onlyEmoji } from "../lib/emoticons";
+  import { infoLine } from "../lib/infolinks";
   const mediaKinds: Record<string, string> = {
     photo: /* i18n */ "photo", video: /* i18n */ "video", gif: /* i18n */ "gif", sticker: /* i18n */ "sticker",
     voice: /* i18n */ "voice message", audio: /* i18n */ "audio", file: /* i18n */ "file", location: /* i18n */ "location",
@@ -20,6 +22,7 @@
 
   let { chat }: { chat: string } = $props();
   let box: HTMLDivElement;
+  let inner: HTMLDivElement;
   let atBottom = true;
   let hover = $state<string | null>(null);
   let pollPick = $state<Record<string, string[]>>({});
@@ -43,25 +46,120 @@
     return list.filter((x) => x.album === m.album).flatMap((x) => x.media);
   }
 
-  // new messages: stay at the bottom if you were there
+  // Stay at the bottom if you were there: also when something makes the list taller
+  // (photos and avatars that load after opening a tab, a reaction) or the box smaller
+  // (the reply bar above the input line).
+  const jumping = () => !!store.highlight && list.some((m) => m.id === store.highlight);
+  function toBottom() {
+    if (box && atBottom && !jumping()) box.scrollTop = box.scrollHeight;
+  }
+  // The hover bar belongs to the message under the pointer. When a reaction comes or goes the
+  // messages shift while the pointer stands still, so no mouseenter/mouseleave follows: look
+  // again at what is under the pointer after every change of height and every scroll.
+  let pointer: { x: number; y: number } | null = null;
+  function rehover() {
+    if (!pointer || !box) return;
+    const row = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>(".row[data-id]");
+    const id = row && box.contains(row) ? (row.dataset.id ?? null) : null;
+    if (id !== hover) hover = id;
+  }
   $effect(() => {
-    void list.length;
-    void chat;
-    tick().then(() => { if (atBottom && box && !store.highlight) box.scrollTop = box.scrollHeight; });
+    if (!box || !inner) return;
+    const ro = new ResizeObserver(() => { toBottom(); rehover(); });
+    ro.observe(box);
+    ro.observe(inner);
+    return () => ro.disconnect();
   });
+  // new messages; one you sent yourself always brings you to the bottom
+  let lastId = "";
+  $effect(() => {
+    void chat;
+    const last = list[list.length - 1];
+    if (last && last.id !== lastId) {
+      if (lastId && last.out) atBottom = true;
+      lastId = last.id;
+    }
+    tick().then(toBottom);
+  });
+  // replying to or reacting on the last message: keep it in view
+  function stickIfLast(m: Message) {
+    if (list[list.length - 1]?.id === m.id) atBottom = true;
+  }
+  $effect(() => {
+    const r = store.replyTo;
+    if (r) stickIfLast(r);
+  });
+  // pointing at a reaction says who gave it: what the message knows at once, the full list
+  // asked once per message and emoji
+  let reactedBy = $state<Record<string, string[]>>({});
+  const asked = new Set<string>();
+  async function reactors(m: Message, r: Reaction) {
+    const k = `${m.id}|${r.emoji}|${r.count}`;
+    if (asked.has(k) || store.demo || (r.who && r.who.length >= r.count)) return;
+    asked.add(k);
+    try {
+      const res = await api.act<{ names: string[] }>("reactors", chat, { id: m.id, emoji: r.emoji });
+      if (res?.names?.length) reactedBy[k] = res.names;
+    } catch {
+      /* not available here (channels): the tooltip keeps what is known */
+    }
+  }
+  function reactionTip(m: Message, r: Reaction): string {
+    let names = reactedBy[`${m.id}|${r.emoji}|${r.count}`] ?? r.who ?? [];
+    if (!names.length && r.mine && r.count === 1) names = [t("you")];
+    if (!names.length) return t("{n} reactions", { n: r.count });
+    const rest = r.count - names.length;
+    return rest > 0 ? t("{names} and {n} more", { names: names.join(", "), n: rest }) : names.join(", ");
+  }
+
+  function react(m: Message, emoji: string) {
+    stickIfLast(m);
+    store.react(m, emoji);
+  }
   $effect(() => {
     void chat;
     atBottom = true;
   });
+  // A tab that just opened (from the list, the friends map, a notification) settles at the
+  // bottom: for a moment, every frame, while photos, avatars and fonts still make it taller.
+  let settled = false;
+  $effect(() => {
+    if (settled || !list.length || !box) return;
+    settled = true;
+    const until = Date.now() + 2000;
+    const frame = () => {
+      if (!box || !atBottom || Date.now() > until) return;
+      toBottom();
+      requestAnimationFrame(frame);
+    };
+    tick().then(() => requestAnimationFrame(frame));
+  });
   // jumped to a message: scroll it into view
   $effect(() => {
     const id = store.highlight;
-    if (!id) return;
+    // only a message of this conversation (a jump elsewhere must not keep this one from the bottom)
+    if (!id || !list.some((m) => m.id === id)) return;
+    atBottom = false; // stay at the message you jumped to
     tick().then(() => box?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }));
   });
 
+  // Only you leave the bottom (wheel, scrollbar, keys): a scroll that comes from the list
+  // being built (a tab opened from the friends map, photos loading) never does.
+  let userScroll = 0;
+  let dragging = false; // the scrollbar, held
+  const byUser = () => (userScroll = Date.now());
+  $effect(() => {
+    const up = () => (dragging = false);
+    window.addEventListener("pointerup", up);
+    return () => window.removeEventListener("pointerup", up);
+  });
+
   async function scrolled() {
-    atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    rehover();
+    const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    if (bottom) atBottom = true;
+    else if (dragging || Date.now() - userScroll < 800) atBottom = false;
+    else toBottom();
     if (box.scrollTop < 60 && store.more[chat] && !store.loading[chat]) {
       const before = box.scrollHeight;
       await store.loadOlder(chat);
@@ -84,17 +182,37 @@
     const a = (e.target as Element).closest("a");
     if (a?.href) {
       e.preventDefault();
-      openUrl(a.href).catch(() => {});
+      openUrl(a.href).catch((e) => store.error(String(e)));
       return;
     }
     const sp = (e.target as Element).closest(".spoiler");
     if (sp) sp.classList.toggle("open");
   }
 
-  function src(md: Media): string | null {
-    const p = md.path ?? md.preview;
-    if (!p) return null;
-    return /^(https?:|data:)/.test(p) ? p : convertFileSrc(p);
+  const src = picture;
+  /** The size a picture takes before it is sharp: from its known width and height, so the
+   *  blurry preview (a few dozen pixels) already fills the right box. */
+  function boxWidth(md: Media, album: boolean): string | undefined {
+    if (!md.width || !md.height || md.kind === "sticker") return undefined;
+    const [maxW, maxH] = album ? [260, 200] : [420, 320];
+    return `${Math.round(Math.min(md.width, maxW, (maxH * md.width) / md.height))}px`;
+  }
+  const gifAuto = $derived(store.config.gif_autoplay !== false);
+  const wrap = $derived(Number(store.config.wrap_chars ?? 80));
+  /** A GIF that is really a video (Telegram's mp4 "animations", Discord's gifv): where it plays from. */
+  function gifSrc(md: Media): string | null {
+    if (!gifAuto || !md.mime?.startsWith("video/")) return null;
+    if (md.path) return /^https?:/.test(md.path) ? md.path : convertFileSrc(md.path);
+    return store.streamUrl(md);
+  }
+
+  // a video plays in the chat itself after a click (one at a time); ⤢ opens the viewer
+  let inline = $state<{ key: string; src: string } | null>(null);
+  const mediaKey = (md: Media) => md.file ?? md.path ?? "";
+  function playInline(md: Media) {
+    const src = md.path && !/^https?:/.test(md.path) ? convertFileSrc(md.path) : store.streamUrl(md);
+    if (!src) return openMedia(md);
+    inline = { key: mediaKey(md), src };
   }
 
   async function localPath(md: Media): Promise<string | null> {
@@ -129,11 +247,11 @@
   async function saveAs(md: Media) {
     const path = await localPath(md);
     if (!path) return;
-    const dst = await save({ defaultPath: md.name || `${md.kind}` });
+    const dst = await save(saveOptions(md, path, t(mediaKinds[md.kind] ?? md.kind)));
     if (!dst) return;
     try {
-      await api.saveFile(path, dst);
-      store.flash(t("Saved: {file}", { file: dst }));
+      const where = await api.saveFile(path, dst);
+      store.flash(t("Saved: {file}", { file: where }));
     } catch (e) {
       store.error(String(e));
     }
@@ -148,7 +266,19 @@
     const path = await localPath(md);
     if (!path) return;
     const url = /^https?:/.test(path) ? path : convertFileSrc(path);
-    store.player = { key, title: md.name || t(mediaKinds[md.kind] ?? md.kind), src: url, playing: true, pos: 0, dur: md.duration };
+    const msg = list.find((m) => m.media.includes(md));
+    let title = md.track || md.name || t(mediaKinds[md.kind] ?? md.kind);
+    let artist = md.artist ?? "";
+    if (md.kind === "voice") artist = msg?.sender ?? "";
+    else if (!md.track && !artist) {
+      // no tags: "Artist - Title.mp3" as many files are named
+      const bare = (md.name || "").replace(/\.[a-z0-9]{2,4}$/i, "");
+      const parts = bare.split(/\s+[-–]\s+/);
+      if (parts.length >= 2) { artist = parts[0]; title = parts.slice(1).join(" – "); }
+      else if (bare) title = bare;
+    }
+    const art = md.preview ? (/^(data:|https?:)/.test(md.preview) ? md.preview : convertFileSrc(md.preview)) : null;
+    store.player = { key, title, artist, album: store.title(chat), art, src: url, playing: true, pos: 0, dur: md.duration };
   }
 
   async function link(m: Message) {
@@ -167,8 +297,7 @@
 
   function items(m: Message): MenuItem[] {
     const out: MenuItem[] = [
-      { text: t("Reply"), run: () => { store.replyTo = m; store.editing = null; } },
-      ...QUICK.map((em) => ({ text: `${t("React")} ${em}`, run: () => store.react(m, em) })),
+      { text: t("Reply"), run: () => store.replyWith(m) },
       "-",
       { text: t("Forward…"), run: () => { store.forwarding = [m]; store.panel = "forward"; } },
       { text: t("Copy text"), run: () => navigator.clipboard.writeText(m.text) },
@@ -191,7 +320,8 @@
 
   function context(e: MouseEvent, m: Message) {
     if (m.kind !== "msg") return;
-    menu(e, items(m));
+    // selected text first: "Copy", then the message's own menu (as in the Python version)
+    menu(e, [...copySelection(), ...items(m)]);
   }
 
   function vote(m: Message, id: string) {
@@ -232,7 +362,10 @@
 <!-- links and spoilers inside the messages are clicked here (delegation); the links
      themselves can be reached with the keyboard -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<div class="messages selectable" style:--time-w={format === "uur" ? "4.2em" : format === "seconden" ? "5.6em" : "7.8em"} bind:this={box} onscroll={scrolled} onclick={click} role="log" aria-live="polite">
+<!-- focusable, so the keyboard can scroll it (F6 brings you here) -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="messages selectable" style:--wrap={wrap > 0 ? `${wrap}ch` : "none"} style:--time-w={format === "uur" ? "4.2em" : format === "seconden" ? "5.6em" : "7.8em"} bind:this={box} onscroll={scrolled} onmousemove={(e) => (pointer = { x: e.clientX, y: e.clientY })} onmouseleave={() => { pointer = null; hover = null; }} onwheel={byUser} onpointerdown={() => { dragging = true; byUser(); }} onkeydown={byUser} onclick={click} role="log" aria-live="polite" tabindex="0">
+  <div bind:this={inner}>
   {#if store.loading[chat] && !list.length}
     <div class="note muted">{t("Loading…")}</div>
   {/if}
@@ -255,7 +388,7 @@
       role="article"
     >
       {#if showTime}
-        <button class="time" title={t("Reply")} onclick={() => { if (m.kind === "msg") { store.replyTo = m; store.editing = null; } }}>
+        <button class="time" title={t("Reply")} onclick={() => { if (m.kind === "msg") store.replyWith(m); }}>
           {sameSender(list[i - 1], m) ? "" : stamp(m.date, format)}
         </button>
       {/if}
@@ -267,8 +400,12 @@
         {#if m.reply}
           <button class="reply" onclick={() => store.jumpTo(chat, m.reply!.id)}>↳ <b>{m.reply.sender || "…"}</b> {m.reply.snippet}</button>
         {/if}
-        {#if m.kind === "info" || m.kind === "error"}
-          <span class:error-text={m.kind === "error"}>{m.text}</span>
+        {#if m.links}
+          <span>{#each m.links as part}{#if part.key}<button class="chan" title={t("Open {chat}", { chat: part.text })} onclick={() => store.addTab(part.key!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
+        {:else if m.kind === "info" || m.kind === "error"}
+          {@const line = infoLine(m.text, netName)}
+          <!-- channels in lines from IRC and Matrix: a click joins (or opens) them -->
+          <span class:error-text={m.kind === "error"}>{#each line.parts as part}{#if part.channel && line.net}<button class="chan" title={t("Join {chat}", { chat: part.channel })} onclick={() => store.joinFromInfo(line.net!, line.server, part.channel!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
         {:else if m.kind === "join" || m.kind === "part"}
           <span>{m.text || m.sender} {m.kind === "join" ? t("joined") : t("left")}</span>
         {:else}
@@ -276,13 +413,44 @@
           {#if media.length}
           <div class="media-row" class:album={media.length > 1}>
           {#each media as md}
-            {#if (md.kind === "photo" || md.kind === "sticker" || md.kind === "gif" || md.kind === "video") && src(md)}
+            {#if md.kind === "video" && inline && inline.key === mediaKey(md)}
+              <div class="media playing">
+                <!-- svelte-ignore a11y_media_has_caption -->
+                <video
+                  src={inline.src}
+                  poster={src(md) ?? undefined}
+                  controls
+                  autoplay
+                  playsinline
+                  style:aspect-ratio={md.width && md.height ? `${md.width} / ${md.height}` : undefined}
+                  style:width={boxWidth(md, media.length > 1)}
+                ></video>
+                <button class="expand" title={t("Open in the viewer")} aria-label={t("Open in the viewer")} onclick={() => { inline = null; openMedia(md); }}>⤢</button>
+              </div>
+            {:else if md.kind === "gif" && gifSrc(md)}
+              <!-- GIFs play by themselves, silent and in a loop, as in Telegram -->
               <button class="media" onclick={() => openMedia(md)} title={md.name}>
+                <video
+                  src={gifSrc(md)}
+                  poster={src(md) ?? undefined}
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  disablepictureinpicture
+                  style:aspect-ratio={md.width && md.height ? `${md.width} / ${md.height}` : undefined}
+                  style:width={boxWidth(md, media.length > 1)}
+                ></video>
+                <span class="dur">GIF</span>
+              </button>
+            {:else if (md.kind === "photo" || md.kind === "sticker" || md.kind === "gif" || md.kind === "video") && src(md)}
+              <button class="media" onclick={() => (md.kind === "video" ? playInline(md) : openMedia(md))} title={md.name}>
                 <img
                   src={src(md)}
                   alt={md.name}
                   class:sticker={md.kind === "sticker"}
                   style:aspect-ratio={md.width && md.height ? `${md.width} / ${md.height}` : undefined}
+                  style:width={boxWidth(md, media.length > 1)}
                 />
                 {#if md.kind === "gif" || md.kind === "video"}<span class="play">▶</span>{/if}
                 {#if md.duration}<span class="dur">{mmss(md.duration)}</span>{/if}
@@ -298,7 +466,7 @@
                 <span class="muted">{mmss(md.duration)}</span>
               </button>
             {:else if md.kind !== "location"}
-              <button class="file" onclick={() => openMedia(md)}>
+              <button class="file" onclick={() => (md.kind === "video" ? playInline(md) : openMedia(md))}>
                 {md.kind === "video" ? "▶" : md.mime === "application/pdf" ? "📄" : "▤"}
                 {md.name || t(mediaKinds[md.kind] ?? md.kind)}{md.size ? ` · ${size(md.size)}` : ""}{md.duration ? ` · ${md.duration}s` : ""}
                 {#if pct(md) !== null}<span class="bar"><i style:width="{pct(md)}%"></i></span>{/if}
@@ -343,7 +511,7 @@
           {#if m.reactions.length}
             <div class="reactions">
               {#each m.reactions as r}
-                <button class:mine={r.mine} onclick={() => store.react(m, r.emoji)}>{r.emoji} {r.count}</button>
+                <button class:mine={r.mine} onclick={() => react(m, r.emoji)} onmouseenter={() => reactors(m, r)} title={reactionTip(m, r)}>{r.emoji} {r.count}</button>
               {/each}
             </div>
           {/if}
@@ -351,8 +519,8 @@
       </div>
       {#if hover === m.id && m.kind === "msg" && !m.deleted}
         <div class="hoverbar">
-          {#each QUICK.slice(0, 4) as em}<button title={t("React")} onclick={() => store.react(m, em)}>{em}</button>{/each}
-          <button title={t("Reply")} onclick={() => { store.replyTo = m; store.editing = null; }}>↳</button>
+          {#each QUICK.slice(0, 4) as em}<button title={t("React")} onclick={() => react(m, em)}>{em}</button>{/each}
+          <button title={t("Reply")} onclick={() => store.replyWith(m)}>↳</button>
           <button title={t("More")} onclick={(e) => menu(e, items(m))}>⋯</button>
         </div>
       {/if}
@@ -362,13 +530,17 @@
   {#if store.typing[chat]}
     <div class="typing muted">{t("{name} is typing…", { name: store.typing[chat].name })}</div>
   {/if}
+  </div>
 </div>
 
 <style>
+  .chan { border: 0; background: none; padding: 0; color: var(--link, var(--accent)); text-decoration: underline; cursor: pointer; font: inherit; }
   .messages {
     flex: 1; min-height: 0; overflow-y: auto; background: var(--bg); color: var(--fg);
     font: var(--font-size) var(--chat-font); padding-bottom: 6px; padding-top: 14px;
   }
+  .messages:focus { outline: none; }
+  .messages:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row { display: grid; grid-template-columns: var(--time-w) 150px 1fr; align-items: start; line-height: 1.45; position: relative; }
   .row:not(:has(.time)) { grid-template-columns: 150px 1fr; }
   .row:hover { background: var(--strip); }
@@ -379,7 +551,8 @@
     text-align: right; padding: 1px 8px; background: var(--nickcol); border-right: 1px solid var(--sep);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; align-self: stretch; font-variant-ligatures: none;
   }
-  .body { padding: 1px 8px; min-width: 0; overflow-wrap: anywhere; }
+  /* lines no longer than ~80 characters (Preferences), so your eyes don't travel too far */
+  .body { padding: 1px 8px; min-width: 0; overflow-wrap: anywhere; max-width: var(--wrap, none); }
   .row.info .nick, .row.service .nick { color: var(--info); }
   .row.error .nick { color: var(--error); }
   .row.join .nick, .row.join .body { color: var(--join); }
@@ -392,10 +565,13 @@
   .reply, .fwd { display: block; color: var(--quote); font-size: 0.92em; border: 0; border-left: 3px solid var(--sep); border-radius: 0; background: none; padding: 0 0 0 6px; margin: 1px 0; text-align: left; }
   .reply:hover { text-decoration: underline; }
   .media-row { display: flex; flex-wrap: wrap; gap: 3px; }
-  .media-row.album .media img { max-height: 200px; max-width: 260px; }
+  .media-row.album .media img, .media-row.album .media video { max-height: 200px; max-width: 260px; }
   .media { display: block; padding: 0; border: 0; background: none; margin: 3px 0; position: relative; }
-  .media img { max-width: min(420px, 100%); max-height: 320px; border-radius: 4px; display: block; background: var(--nickcol); }
+  .media img, .media video { max-width: min(420px, 100%); max-height: 320px; border-radius: 4px; display: block; background: var(--nickcol); object-fit: cover; }
   .media img.sticker { max-width: 160px; max-height: 160px; background: none; }
+  .media.playing video { object-fit: contain; background: #000; }
+  .expand { position: absolute; right: 4px; top: 4px; padding: 0 6px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, 0.55); border: 0; border-radius: 3px; opacity: 0; }
+  .media.playing:hover .expand, .expand:focus-visible { opacity: 1; }
   .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 28px; text-shadow: 0 0 6px #000; }
   .dur { position: absolute; right: 4px; bottom: 4px; color: #fff; background: rgba(0, 0, 0, 0.55); font-size: 11px; padding: 0 4px; border-radius: 3px; }
   .file { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0; font-size: 0.95em; }

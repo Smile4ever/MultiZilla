@@ -17,21 +17,25 @@ crate-type = ["rlib"]
 # Where TDLib comes from (exactly one): "tdlib-download" fetches the prebuilt library for
 # your platform from the tdlib-rs releases; "tdlib-local" uses LOCAL_TDLIB_PATH (an
 # unpacked release, e.g. behind a proxy that blocks the download).
-default = ["tdlib-download"]
+# "tdlib-static" links TDLib into the executable (the installers); tools\quick.bat leaves it
+# out and uses tdjson.dll next to the program: much less to link on every build.
+default = ["tdlib-download", "tdlib-static"]
+tdlib-static = ["tdlib-rs/static"]
 tdlib-download = ["tdlib-rs/download-tdlib"]
 tdlib-local = ["tdlib-rs/local-tdlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
-# TDLib is linked statically: one executable, no tdjson.dll / libssl / zlib next to it.
-tdlib-rs = { version = "1.4", default-features = false, features = ["static"] }
+# TDLib: statically with the feature tdlib-static (one executable, no tdjson.dll / libssl /
+# zlib next to it), otherwise as a DLL.
+tdlib-rs = { version = "1.4", default-features = false }
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs"] }
-tdlib-rs = { version = "1.4", default-features = false, features = ["static"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs", "process"] }
+tdlib-rs = { version = "1.4", default-features = false }
 dirs = "6"
 fancy-regex = "0.14"
 regex = "1"
@@ -43,8 +47,13 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-log = "2"
+tauri-plugin-clipboard-manager = "2"
 # geocoding (OpenStreetMap) and saving Discord attachments
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+# IRC (irc.rs): TLS with rustls and its ring provider, as reqwest already uses
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1"
 # voice messages: the recording (WebM/Opus) becomes Ogg/Opus (media.rs), as Telegram and Discord want
 ogg = "0.9"
 
@@ -55,7 +64,7 @@ lto = "thin"
 opt-level = "s"
 strip = true
 
-# Quick builds of your own copy (tools\quick.bat): libraries optimised once, MultiZilla
+# Quick builds of your own copy (tools\build.bat): libraries optimised once, MultiZilla
 # itself compiled incrementally and without LTO, so a change takes a minute or two.
 [profile.quick]
 inherits = "release"
@@ -68,6 +77,12 @@ strip = false
 [profile.quick.package."*"]
 opt-level = 2
 incremental = false
+
+# Windows: its own spell checker (ISpellChecker), as in the Python version; clearing our
+# notifications from the action centre when you open MultiZilla, and toasts that replace the
+# previous one of a chat (UI_Notifications, Data_Xml_Dom, Foundation; see notify.rs)
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", default-features = false, features = ["Win32_Globalization", "Win32_System_Com", "UI_Notifications", "Data_Xml_Dom", "Foundation"] }
 
 # Linux: the tray icon needs (ayatana-)appindicator; without it MultiZilla runs without one
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -1,30 +1,55 @@
 <script lang="ts">
-  // Friends at the top (you sent them something in the last days), then acquaintances
+  import { netName } from "../lib/api";
+  // Friends at the top (you sent them something in the last days, or they wrote in the
+  // last two), then acquaintances
   // and groups; archived chats behind "► Archived (n)". With two networks every chat
   // says which one it belongs to.
   import type { Chat } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { label, t } from "../lib/i18n.svelte";
   import Avatar from "./Avatar.svelte";
+  import DropList, { type DropGroup } from "./DropList.svelte";
   import { menu, type MenuItem } from "../lib/contextmenu.svelte";
 
-  const both = $derived(store.ready.tg && store.ready.dc);
+  const both = $derived(Object.values(store.ready).filter(Boolean).length > 1);
+  const split = $derived(store.config.sidebar_split !== false);
+  const preview = $derived(store.config.sidebar_preview !== false);
   const query = $derived(store.filter.trim().toLowerCase());
 
+  // Pinned chats on top, in their own order. Then people: the one you last sent something to
+  // first (those you never wrote to after them, by their last message); groups: the last
+  // active first. Or everything A to Z (Preferences).
+  const alpha = $derived(store.config.sidebar_sort === "alpha");
+  const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+  const person = (c: Chat) => c.kind === "private" || c.kind === "bot";
+
+  /** One section's order: people by what you sent last, groups by their last message. */
+  function sorter(people: boolean) {
+    return (a: Chat, b: Chat) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (a.pinned && a.pin_order !== b.pin_order) return a.pin_order - b.pin_order;
+      if (alpha) return collator.compare(a.title, b.title);
+      return (people ? (b.sent ?? 0) - (a.sent ?? 0) : 0) || b.rank - a.rank;
+    };
+  }
+
   const visible = $derived.by(() => {
-    const all = store.sortedChats();
+    const all = Object.values(store.chats);
     const matches = (c: Chat) => !query || c.title.toLowerCase().includes(query) || (c.username ?? "").toLowerCase().includes(query);
     const shown = all.filter((c) => matches(c) && store.folderMatch(c) && (query || store.showArchived || !c.archived));
+    // someone who wrote in the last two days stands with your friends too
+    const recent = Date.now() / 1000 - 2 * 86400;
+    const close = (c: Chat) => c.friend || c.pinned || c.rank >= recent;
     return {
-      friends: shown.filter((c) => (c.kind === "private" || c.kind === "bot") && (c.friend || c.pinned)),
-      others: shown.filter((c) => (c.kind === "private" || c.kind === "bot") && !c.friend && !c.pinned),
-      groups: shown.filter((c) => c.kind === "group" || c.kind === "channel"),
+      friends: shown.filter((c) => person(c) && close(c)).sort(sorter(true)),
+      others: shown.filter((c) => person(c) && !close(c)).sort(sorter(true)),
+      groups: shown.filter((c) => !person(c)).sort(sorter(false)),
       archived: all.filter((c) => c.archived).length,
     };
   });
 
   function tag(c: Chat): string {
-    return [both ? (c.net === "tg" ? "Telegram" : "Discord") : "", c.kind === "channel" ? t("channel") : "",
+    return [both ? netName[c.net] : "", c.kind === "channel" ? t("channel") : "",
       c.kind === "bot" ? "bot" : "", c.muted ? t("muted") : ""].filter(Boolean).join(", ");
   }
 
@@ -34,6 +59,60 @@
     for (const c of Object.values(store.chats)) if (c.guild && c.server) seen.set(c.guild, c.server);
     return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   });
+  const ircServers = $derived(
+    [...new Set(Object.values(store.chats).filter((c) => c.net === "irc" && c.server).map((c) => c.server!))].sort((a, b) => a.localeCompare(b)),
+  );
+
+  // the folder list (DropList: the webview's <select> pop-up does not scroll)
+  const groups = $derived.by(() => {
+    const out: DropGroup[] = [{ label: "", items: [{ value: "all", text: t("All chats") }] }];
+    if (store.folders.length) out.push({ label: "Telegram", items: store.folders.map((f) => ({ value: `tg:${f.id}`, text: f.title })) });
+    if (servers.length) out.push({ label: "Discord", items: [
+      { value: "dc:dm", text: t("Discord: direct messages") },
+      ...servers.map(([id, name]) => ({ value: `dc:g:${id}`, text: t("Discord: {server}", { server: name }) })),
+    ] });
+    if (ircServers.length) out.push({ label: "IRC", items: [
+      ...(ircServers.length > 1 ? [{ value: "irc", text: t("IRC: all servers") }] : []),
+      ...ircServers.map((name) => ({ value: `irc:s:${name}`, text: t("IRC: {server}", { server: name }) })),
+    ] });
+    // every other network (Matrix, plugins) under its own name, as Discord and IRC: all of
+    // its chats, and per server when its chats name one
+    for (const p of store.plugins.filter((x) => x.id !== "irc")) {
+      const chats = Object.values(store.chats).filter((c) => c.net === p.id);
+      if (!chats.length) continue;
+      const names = [...new Set(chats.map((c) => c.server).filter((s): s is string => Boolean(s)))].sort((a, b) => a.localeCompare(b));
+      out.push({ label: p.name, items: [
+        { value: `net:${p.id}`, text: t("{net}: all chats", { net: p.name }) },
+        ...(names.length > 1 ? names.map((s) => ({ value: `net:${p.id}:s:${s}`, text: `${p.name}: ${s}` })) : []),
+      ] });
+    }
+    return out;
+  });
+  const current = $derived(groups.flatMap((g) => g.items).find((c) => c.value === store.folder)?.text ?? t("All chats"));
+
+  // the keyboard: ↓ from the search field into the list, ↑/↓/Home/End through it, Enter in
+  // the search field opens the first match, Esc back to the search field
+  function keys(e: KeyboardEvent) {
+    const aside = e.currentTarget as HTMLElement;
+    const rows = [...aside.querySelectorAll<HTMLButtonElement>(".list .row")];
+    const search = aside.querySelector<HTMLInputElement>(".search");
+    const t = e.target as HTMLElement;
+    if (t === search) {
+      if (e.key === "ArrowDown" && rows.length) { e.preventDefault(); rows[0].focus(); }
+      else if (e.key === "Enter" && rows.length && store.filter.trim()) { e.preventDefault(); rows[0].click(); }
+      return;
+    }
+    const i = rows.indexOf(t as HTMLButtonElement);
+    if (i < 0) return;
+    const go = (j: number) => { e.preventDefault(); rows[Math.max(0, Math.min(rows.length - 1, j))]?.focus(); };
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") { if (i === 0) { e.preventDefault(); search?.focus(); } else go(i - 1); }
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(rows.length - 1);
+    else if (e.key === "PageDown") go(i + 10);
+    else if (e.key === "PageUp") go(i - 10);
+    else if (e.key === "Escape") { e.preventDefault(); search?.focus(); }
+  }
 
   function context(e: MouseEvent, c: Chat) {
     const items: MenuItem[] = [
@@ -60,75 +139,109 @@
       } });
       items.push({ text: t("Block…"), run: () => store.confirm(t("Block {name}? They can no longer send you messages.", { name: c.title }), t("Block"), () => store.run("block", c.key, { on: true }), true) });
     } else {
-      items.push({ text: t("Members"), run: async () => { await store.addTab(c.key); store.showMembers = true; store.loadMembers(c.key); } });
+      const every = store.groupNotify(c.key) === "all";
+      items.push({ text: every ? t("Notify only when mentioned") : t("Notify for every message"), run: () => store.setGroupNotify(c.key, every ? "mentions" : "all") });
+      items.push({ text: t("Members"), run: async () => { await store.addTab(c.key); store.toggleMembers(true); } });
       items.push({ text: t("Manage…"), run: () => { store.managing = c.key; store.panel = "manage"; } });
     }
     items.push({ text: c.kind === "private" || c.kind === "bot" ? t("Delete chat…") : t("Leave…"), run: () =>
       store.confirm(c.kind === "private" || c.kind === "bot" ? t("Delete the whole conversation with {name}? This can't be undone.", { name: c.title }) : t("Leave {name}?", { name: c.title }),
-        t("Yes"), async () => { if ((await store.run(c.kind === "private" || c.kind === "bot" ? "delete_chat" : "leave", c.key)) !== null) store.closeTab(c.key); }, true) });
+        t("Yes"), async () => { if (await store.done(c.kind === "private" || c.kind === "bot" ? "delete_chat" : "leave", c.key)) store.closeTab(c.key); }, true) });
     menu(e, items);
   }
 </script>
 
-<aside class="sidebar">
-  {#if store.folders.length || servers.length}
-    <select class="folder" bind:value={store.folder} title={t("Chat folder")}>
-      <option value="all">{t("All chats")}</option>
-      {#if store.folders.length}<optgroup label="Telegram">{#each store.folders as f}<option value="tg:{f.id}">{f.title}</option>{/each}</optgroup>{/if}
-      {#if servers.length}
-        <optgroup label="Discord">
-          <option value="dc:dm">{t("Discord: direct messages")}</option>
-          {#each servers as [id, name]}<option value="dc:g:{id}">{t("Discord: {server}", { server: name })}</option>{/each}
-        </optgroup>
-      {/if}
-    </select>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<aside class="sidebar" onkeydown={keys}>
+  {#if groups.length > 1}
+    <div class="folder"><DropList {groups} text={current} value={store.folder} title={t("Chat folder")} onpick={(v) => (store.folder = v)} /></div>
   {/if}
-  <input class="search" placeholder={t("Find a friend or group")} bind:value={store.filter} />
-  <div class="list">
-    {#each [[t("Friends"), visible.friends], [t("Acquaintances"), visible.others], [t("Groups"), visible.groups]] as [heading, list]}
-      {#if (list as Chat[]).length}
-        <div class="heading">{heading} <span class="muted">({(list as Chat[]).length})</span></div>
-        {#each list as Chat[] as c (c.key)}
-          <button
-            class="row"
-            class:active={store.active === c.key}
-            class:unread={c.unread > 0 && !c.muted}
-            onclick={() => store.addTab(c.key)}
-            oncontextmenu={(e) => context(e, c)}
-            title={c.title}
-          >
-            <span class="av" class:story={c.stories}><Avatar name={c.title} photo={c.photo} online={c.online} /></span>
-            <span class="name">
-              {#if c.pinned}<span class="pin">📌</span>{/if}{c.title}
-              {#if tag(c)}<span class="tag">{tag(c)}</span>{/if}
-            </span>
-            {#if c.unread > 0}<span class="badge" class:mention={c.mentions > 0} class:quiet={c.muted}>{c.unread}</span>{/if}
-          </button>
-        {/each}
-      {/if}
+  <div class="find">
+    <input class="search" placeholder={t("Find a friend or group")} bind:value={store.filter} />
+    {#if store.filter}<button class="clear" title={t("Clear (Esc)")} onclick={(e) => { store.filter = ""; (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.focus(); }}>✕</button>{/if}
+  </div>
+  {#snippet rows(list: Chat[])}
+    {#each list as c (c.key)}
+      <button
+        class="row"
+        class:active={store.active === c.key}
+        class:unread={c.unread > 0 && !c.muted}
+        onclick={() => store.addTab(c.key)}
+        oncontextmenu={(e) => context(e, c)}
+        title={c.title}
+      >
+        <span class="av" class:story={c.stories}><Avatar name={c.title} photo={c.photo} online={c.online} /></span>
+        <span class="name">
+          <span class="title">
+            {#if c.pinned}<span class="pin">📌</span>{/if}{c.title}
+            {#if tag(c)}<span class="tag">{tag(c)}</span>{/if}
+          </span>
+          {#if preview && c.last_text}<span class="last">{c.last_text}</span>{/if}
+        </span>
+        {#if c.unread > 0}<span class="badge" class:mention={c.mentions > 0} class:quiet={c.muted}>{c.unread}</span>{/if}
+      </button>
     {/each}
+  {/snippet}
+  {#snippet section(heading: string, list: Chat[])}
+    {#if list.length}
+      <div class="heading">{heading} <span class="muted">({list.length})</span></div>
+      {@render rows(list)}
+    {/if}
+  {/snippet}
+  {#snippet archivedRow()}
     {#if visible.archived && !query}
       <button class="row archived" onclick={() => (store.showArchived = !store.showArchived)}>{store.showArchived ? "▼" : "►"} {t("Archived ({n})", { n: visible.archived })}</button>
     {/if}
-  </div>
+  {/snippet}
+  {#if split}
+    <!-- as in the Python version: people on top, groups below, each scrolling by itself;
+         no people (a folder or search shows only groups): the groups move up -->
+    {#if visible.friends.length || visible.others.length || !(visible.groups.length || visible.archived)}
+      <div class="list people" style:flex-grow={visible.groups.length ? 1 : 2}>
+        {@render section(t("Friends"), visible.friends)}
+        {@render section(t("Acquaintances"), visible.others)}
+      </div>
+    {/if}
+    {#if visible.groups.length || visible.archived}
+      <div class="list groups">
+        {@render section(t("Groups"), visible.groups)}
+        {@render archivedRow()}
+      </div>
+    {/if}
+  {:else}
+    <div class="list">
+      {@render section(t("Friends"), visible.friends)}
+      {@render section(t("Acquaintances"), visible.others)}
+      {@render section(t("Groups"), visible.groups)}
+      {@render archivedRow()}
+    </div>
+  {/if}
 </aside>
 
 <style>
   .sidebar { display: flex; flex-direction: column; background: var(--list-bg); color: var(--list-fg); min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
-  .search { margin: 6px; }
-  .folder { margin: 6px 6px 0; padding: 2px 4px; font-size: 12px; }
+  .find { position: relative; margin: 6px; display: flex; }
+  .search { flex: 1; min-width: 0; padding-right: 24px; }
+  .clear { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 0 6px; color: var(--list-off); }
+  .clear:hover { color: var(--fg); }
+  .folder { margin: 6px 6px 0; font-size: 12px; }
   .av { display: inline-flex; border-radius: 50%; }
   .av.story { box-shadow: 0 0 0 2px var(--accent); }
   .list { overflow-y: auto; flex: 1; min-height: 0; }
+  .list.people, .list.groups { flex-basis: 0; }
+  .list.people + .list.groups { border-top: 2px solid var(--sep); }
   .heading { padding: 8px 8px 3px; font-weight: 600; font-size: 12px; color: var(--info); }
   .row {
     display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
     border: 0; border-radius: 0; background: none; padding: 4px 8px; font-size: var(--font-size);
   }
   .row:hover { background: var(--strip); }
+  .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row.active { background: var(--select); }
-  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .unread .name { font-weight: 600; }
+  .name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .title, .last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .last { color: var(--list-off); font-size: 0.85em; line-height: 1.25; }
+  .unread .title { font-weight: 600; }
   .tag { color: var(--list-off); font-size: 11px; margin-left: 5px; }
   .pin { font-size: 10px; margin-right: 3px; }
   .badge { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; }

@@ -11,10 +11,16 @@ macro_rules! tr {
     };
 }
 
+mod actions;
 mod config;
 mod discord;
 mod format;
+mod irc;
+mod matrix;
 mod media;
+mod notify;
+mod plugins;
+mod spell;
 mod model;
 mod telegram;
 
@@ -27,6 +33,9 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager, State};
 use telegram::{parse_chat_id, parse_key_id, Telegram};
+
+/// When this build was made (build.rs; toolsuild.bat passes the local time).
+pub const BUILD_TIME: &str = env!("MZ_BUILD_TIME");
 
 static STREAM: OnceLock<Arc<media::Stream>> = OnceLock::new();
 
@@ -43,6 +52,7 @@ struct App {
     cfg: Arc<Mutex<Config>>,
     tg: Arc<Telegram>,
     dc: Arc<Discord>,
+    plugins: Arc<plugins::Plugins>,
 }
 
 type R<T> = Result<T, String>;
@@ -56,21 +66,31 @@ fn key(chat: &str) -> R<(Net, String)> {
 /// Everything the interface needs at startup.
 #[tauri::command]
 fn get_state(app: State<App>) -> Value {
-    let cfg = app.cfg.lock().unwrap();
+    // the plugins first: they read the settings themselves, and the settings lock is not
+    // re-entrant (holding it here while they ask for it again froze the start)
+    let plugins = app.plugins.describe();
     let mut chats: Vec<Chat> = app.tg.all_chats();
     chats.extend(app.dc.all_chats());
+    chats.extend(app.plugins.all_chats());
+    let mut identity = app.plugins.identities();
+    identity.insert("tg".into(), json!(app.tg.identity()));
+    identity.insert("dc".into(), json!(app.dc.identity()));
+    let cfg = app.cfg.lock().unwrap();
     json!({
         "config": cfg.values,
         "is_new": cfg.is_new,
         "networks": cfg.networks(),
         "has_token": config::read_token().is_some(),
         "has_keys": config::read_keyfile().is_some() || cfg.values.get("api_hash").and_then(|v| v.as_str()).map(|h| h.len() == 32).unwrap_or(false),
-        "identity": {"tg": app.tg.identity(), "dc": app.dc.identity()},
+        "identity": identity,
+        "plugins": plugins,
         "chats": chats,
         "settings_dir": config::app_dir(),
         "demo": demo(),
         "stream_port": stream().map(|s| s.port),
         "language_arg": std::env::args().skip_while(|a| a != "--lang").nth(1),
+        "version": env!("CARGO_PKG_VERSION"),
+        "build_time": BUILD_TIME,
     })
 }
 
@@ -82,6 +102,43 @@ fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
         cfg.values.insert(k, v);
     }
     cfg.save().map_err(|e| e.to_string())
+}
+
+/// (Re)connects the IRC servers in the settings (after changing them in Preferences).
+/// IRC is a built-in plugin, so this is the same as starting a plugin.
+#[tauri::command]
+fn irc_start(app: State<App>) -> R<()> {
+    app.plugins.start(irc::ID)
+}
+
+#[tauri::command]
+fn irc_stop(app: State<App>) {
+    app.plugins.stop(irc::ID);
+}
+
+/// An IRC server out of the settings at once: its channels and kept messages forgotten, the
+/// other servers reconnected (IRC off when none is left).
+#[tauri::command]
+fn irc_remove_server(app: State<App>, id: String) -> R<()> {
+    let left = {
+        let mut cfg = app.cfg.lock().unwrap();
+        if !irc::remove_server(&mut cfg, &id) {
+            return Err(format!("IRC: {}: {id}", tr!("no such server")));
+        }
+        let left = irc::has_servers(&cfg);
+        if !left {
+            cfg.set_network(irc::ID, false);
+        }
+        cfg.save().map_err(|e| e.to_string())?;
+        left
+    };
+    app.plugins.forget(&format!("{}:{id}/", irc::ID));
+    if left {
+        app.plugins.start(irc::ID)
+    } else {
+        app.plugins.stop(irc::ID);
+        Ok(())
+    }
 }
 
 /// Starts the networks you use (or the ones given, e.g. after the wizard).
@@ -97,10 +154,61 @@ async fn start_networks(app: State<'_, App>, networks: Option<Vec<String>>) -> R
     if nets.iter().any(|n| n == "tg") {
         app.tg.start();
     }
+    let irc_servers = irc::has_servers(&app.cfg.lock().unwrap());
+    if nets.iter().any(|n| n == irc::ID) && irc_servers {
+        app.plugins.start(irc::ID)?;
+    }
+    app.plugins.start_all();
     if nets.iter().any(|n| n == "dc") || config::read_token().is_some() {
         app.dc.start()?;
     }
     Ok(())
+}
+
+// ------------------------------------------------------------------ plugins
+
+/// The plugins found, their settings and state (Preferences › Plugins).
+#[tauri::command]
+fn plugins_list(app: State<App>) -> Value {
+    app.plugins.describe()
+}
+
+/// (Re)starts a plugin, e.g. after its settings changed.
+#[tauri::command]
+fn plugin_start(app: State<App>, id: String) -> R<()> {
+    app.plugins.start(&id)
+}
+
+#[tauri::command]
+fn plugin_stop(app: State<App>, id: String) {
+    app.plugins.stop(&id);
+}
+
+/// The answer to "a new plugin was found: activate it?": stored, and started if yes.
+#[tauri::command]
+fn plugin_decide(app: State<App>, id: String, enable: bool) -> R<()> {
+    app.plugins.decide(&id, enable)
+}
+
+/// One more account of a plugin (a second Matrix account): its id.
+#[tauri::command]
+fn plugin_add_account(app: State<App>, of: String) -> R<String> {
+    app.plugins.add_account(&of)
+}
+
+/// An account of a plugin away (logged out, session and chats gone).
+#[tauri::command]
+async fn plugin_remove_account(app: State<'_, App>, id: String) -> R<()> {
+    let plugins = app.plugins.clone();
+    plugins.remove_account(&id).await
+}
+
+/// The plugins folder in the settings folder, made if needed: its path.
+#[tauri::command]
+fn plugins_folder() -> R<String> {
+    let dir = plugins::folders().remove(0);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.to_string_lossy().to_string())
 }
 
 // ------------------------------------------------------------------ Telegram login
@@ -134,14 +242,22 @@ async fn tg_password(app: State<'_, App>, password: String, adding: bool) -> R<(
     app.tg.send_password(password, adding).await
 }
 
+/// Log in with the QR code (`phone` false) or with phone number and code.
+#[tauri::command]
+async fn tg_login_with(app: State<'_, App>, phone: bool, adding: bool) -> R<()> {
+    app.tg.login_with(phone, adding).await
+}
+
 #[tauri::command]
 async fn tg_restart_login(app: State<'_, App>, adding: bool) -> R<()> {
     app.tg.restart_login(adding).await
 }
 
+/// A Telegram account out of MultiZilla (logged out at Telegram, its data here deleted).
+/// The answer: whether the logout at Telegram itself worked.
 #[tauri::command]
-async fn tg_logout(app: State<'_, App>) -> R<()> {
-    app.tg.logout().await
+async fn tg_remove_account(app: State<'_, App>, account: String) -> R<bool> {
+    app.tg.remove_account(account).await
 }
 
 #[tauri::command]
@@ -165,7 +281,8 @@ async fn tg_switch(app: State<'_, App>, account: String) -> R<()> {
 fn identity(app: State<App>, net: String) -> Value {
     match net.as_str() {
         "tg" => json!(app.tg.identity()),
-        _ => json!(app.dc.identity()),
+        "dc" => json!(app.dc.identity()),
+        other => json!(app.plugins.identities().get(other)),
     }
 }
 
@@ -199,6 +316,10 @@ fn dc_event(app: State<App>, webview: tauri::Webview, payload: String) {
 
 #[tauri::command]
 async fn open_chat(app: State<'_, App>, chat: String) -> R<Value> {
+    if app.plugins.owns(&chat).is_some() {
+        let (msgs, more) = app.plugins.open_chat(&chat).await?;
+        return Ok(json!({"messages": msgs, "more": more}));
+    }
     let (net, id) = key(&chat)?;
     let (msgs, more) = match net {
         Net::Tg => {
@@ -212,6 +333,10 @@ async fn open_chat(app: State<'_, App>, chat: String) -> R<Value> {
 
 #[tauri::command]
 async fn load_older(app: State<'_, App>, chat: String, before: String) -> R<Value> {
+    if app.plugins.owns(&chat).is_some() {
+        let (msgs, more) = app.plugins.load_older(&chat, &before).await?;
+        return Ok(json!({"messages": msgs, "more": more}));
+    }
     let (net, id) = key(&chat)?;
     let (msgs, more) = match net {
         Net::Tg => {
@@ -225,6 +350,10 @@ async fn load_older(app: State<'_, App>, chat: String, before: String) -> R<Valu
 
 #[tauri::command]
 async fn close_chat(app: State<'_, App>, chat: String) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        app.plugins.notify(&chat, "close_chat");
+        return Ok(());
+    }
     let (net, id) = key(&chat)?;
     match net {
         Net::Tg => {
@@ -238,6 +367,9 @@ async fn close_chat(app: State<'_, App>, chat: String) -> R<()> {
 
 #[tauri::command]
 async fn send_text(app: State<'_, App>, chat: String, text: String, reply_to: Option<String>, silent: Option<bool>) -> R<Message> {
+    if app.plugins.owns(&chat).is_some() {
+        return app.plugins.send_text(&chat, text, reply_to).await;
+    }
     let (net, id) = key(&chat)?;
     match net {
         Net::Tg => {
@@ -251,6 +383,12 @@ async fn send_text(app: State<'_, App>, chat: String, text: String, reply_to: Op
 
 #[tauri::command]
 async fn edit_text(app: State<'_, App>, chat: String, id: String, text: String) -> R<Message> {
+    if app.plugins.owns(&chat).is_some() {
+        app.plugins.ask(&chat, "edit", json!({"id": id, "text": text})).await?;
+        let mut m = Message { chat: chat.clone(), id, html: format::linkify(&text), text, out: true, edited: true, kind: "msg".into(), ..Default::default() };
+        m.date = chrono::Utc::now().timestamp();
+        return Ok(m);
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => app.tg.edit_text(parse_key_id(&cid)?.0, parse_chat_id(&id)?, text).await,
@@ -260,6 +398,9 @@ async fn edit_text(app: State<'_, App>, chat: String, id: String, text: String) 
 
 #[tauri::command]
 async fn delete_messages(app: State<'_, App>, chat: String, ids: Vec<String>, revoke: bool) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        return app.plugins.ask(&chat, "delete", json!({"ids": ids, "revoke": revoke})).await.map(|_| ());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => {
@@ -272,6 +413,9 @@ async fn delete_messages(app: State<'_, App>, chat: String, ids: Vec<String>, re
 
 #[tauri::command]
 async fn react(app: State<'_, App>, chat: String, id: String, emoji: String, add: bool) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        return app.plugins.ask(&chat, "react", json!({"id": id, "emoji": emoji, "add": add})).await.map(|_| ());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => app.tg.react(parse_key_id(&cid)?.0, parse_chat_id(&id)?, emoji, add).await,
@@ -281,6 +425,10 @@ async fn react(app: State<'_, App>, chat: String, id: String, emoji: String, add
 
 #[tauri::command]
 async fn mark_read(app: State<'_, App>, chat: String, ids: Vec<String>) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        app.plugins.mark_read(&chat, &ids);
+        return Ok(());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => {
@@ -298,6 +446,10 @@ async fn mark_read(app: State<'_, App>, chat: String, ids: Vec<String>) -> R<()>
 
 #[tauri::command]
 async fn typing(app: State<'_, App>, chat: String) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        app.plugins.notify(&chat, "typing");
+        return Ok(());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => app.tg.typing(parse_key_id(&cid)?.0).await,
@@ -308,6 +460,9 @@ async fn typing(app: State<'_, App>, chat: String) -> R<()> {
 
 #[tauri::command]
 async fn set_pinned(app: State<'_, App>, chat: String, pinned: bool) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        return app.plugins.ask(&chat, "set_pinned", json!({"pinned": pinned})).await.map(|_| ());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => app.tg.set_pinned(parse_key_id(&cid)?.0, pinned).await,
@@ -320,6 +475,9 @@ async fn set_pinned(app: State<'_, App>, chat: String, pinned: bool) -> R<()> {
 
 #[tauri::command]
 async fn set_muted(app: State<'_, App>, chat: String, seconds: i32) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        return app.plugins.ask(&chat, "set_muted", json!({"seconds": seconds})).await.map(|_| ());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => app.tg.set_muted(parse_key_id(&cid)?.0, seconds).await,
@@ -329,6 +487,9 @@ async fn set_muted(app: State<'_, App>, chat: String, seconds: i32) -> R<()> {
 
 #[tauri::command]
 async fn pin_message(app: State<'_, App>, chat: String, id: String, pin: bool) -> R<()> {
+    if app.plugins.owns(&chat).is_some() {
+        return app.plugins.ask(&chat, "pin_message", json!({"id": id, "pin": pin})).await.map(|_| ());
+    }
     let (net, cid) = key(&chat)?;
     match net {
         Net::Tg => app.tg.pin_message(parse_key_id(&cid)?.0, parse_chat_id(&id)?, pin).await,
@@ -347,13 +508,23 @@ async fn download(app: State<'_, App>, file: String, wait: Option<bool>) -> R<Op
 /// telegram_more.rs and discord_more.rs). `chat` is the tab's chat, or `net` without one.
 #[tauri::command]
 async fn act(app: State<'_, App>, op: String, chat: Option<String>, net: Option<String>, args: Option<Value>) -> R<Value> {
+    // a plugin's chat, or a plugin's network without a chat ("chat": null)
+    if let Some(target) = chat.as_deref().or(net.as_deref()).filter(|k| app.plugins.owns(k).is_some()) {
+        return app.plugins.ask(target, "act", json!({"op": op, "args": args.unwrap_or(Value::Null), "chat": null})).await;
+    }
     let args = args.unwrap_or(Value::Null);
     let (n, id) = match &chat {
         Some(c) => {
             let (n, id) = key(c)?;
             (n, Some(id))
         }
-        None => (if net.as_deref() == Some("dc") { Net::Dc } else { Net::Tg }, None),
+        None => (
+            match net.as_deref() {
+                Some("dc") => Net::Dc,
+                _ => Net::Tg,
+            },
+            None,
+        ),
     };
     match n {
         Net::Tg => {
@@ -374,14 +545,23 @@ fn save_temp(data: String, name: String) -> R<String> {
     media::save_temp(&bytes, &name).map(|p| p.to_string_lossy().to_string())
 }
 
-/// Save as…: a local file (Telegram) or an https url (Discord) to where you chose.
+/// Save as…: a local file (Telegram) or an https url (Discord) to where you chose. A name
+/// without extension gets the one of the file itself. Returns where it went.
 #[tauri::command]
-async fn save_file(src: String, dst: String) -> R<()> {
-    if src.starts_with("https://") {
-        media::fetch_to(&src, std::path::Path::new(&dst)).await
-    } else {
-        std::fs::copy(&src, &dst).map(|_| ()).map_err(|e| e.to_string())
+async fn save_file(src: String, dst: String) -> R<String> {
+    let mut dst = std::path::PathBuf::from(dst);
+    if dst.extension().is_none() {
+        let bare = src.split(['?', '#']).next().unwrap_or(&src);
+        if let Some(ext) = std::path::Path::new(bare).extension() {
+            dst.set_extension(ext);
+        }
     }
+    if src.starts_with("https://") {
+        media::fetch_to(&src, &dst).await?;
+    } else {
+        std::fs::copy(&src, &dst).map_err(|e| e.to_string())?;
+    }
+    Ok(dst.to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -402,7 +582,7 @@ fn read_text(path: String) -> R<String> {
 /// Small JSON files of MultiZilla's own in the settings folder: contacts, geocache, friends.
 #[tauri::command]
 fn store_get(name: String) -> Value {
-    if !matches!(name.as_str(), "contacts" | "geocache" | "friends") {
+    if !matches!(name.as_str(), "contacts" | "geocache" | "friends" | "sent") {
         return Value::Null;
     }
     std::fs::read_to_string(config::app_dir().join(format!("{name}.json")))
@@ -413,7 +593,7 @@ fn store_get(name: String) -> Value {
 
 #[tauri::command]
 fn store_set(name: String, value: Value) -> R<()> {
-    if !matches!(name.as_str(), "contacts" | "geocache" | "friends") {
+    if !matches!(name.as_str(), "contacts" | "geocache" | "friends" | "sent") {
         return Err("unknown store".into());
     }
     let path = config::app_dir().join(format!("{name}.json"));
@@ -438,6 +618,58 @@ fn is_risky(path: String) -> bool {
 #[tauri::command]
 fn log_path(app: tauri::AppHandle) -> Option<String> {
     app.path().app_log_dir().ok().map(|d| d.join("multizilla.log").to_string_lossy().to_string())
+}
+
+/// Opens MultiZilla's own files with the program Windows (or the desktop) has for them: the
+/// log, the settings file, the settings folder. From Rust, because the log folder is outside
+/// the folders the interface may open (that gave "not allowed").
+#[tauri::command]
+fn open_own(app: tauri::AppHandle, what: String) -> R<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let path = match what.as_str() {
+        "log" => app.path().app_log_dir().map_err(|e| e.to_string())?.join("multizilla.log"),
+        "log_dir" => app.path().app_log_dir().map_err(|e| e.to_string())?,
+        "settings" => config::app_dir().join("config.json"),
+        "settings_dir" => config::app_dir(),
+        _ => return Err(format!("unknown: {what}")),
+    };
+    if !path.exists() {
+        return Err(format!("{} does not exist", path.display()));
+    }
+    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+}
+
+// ------------------------------------------------------------------ notifications
+
+/// A notification (see notify.rs): the system's own, or MultiZilla's own window (`own`).
+/// Async: MultiZilla's own creates a window, which deadlocks a synchronous command on Windows.
+#[tauri::command]
+async fn notify(app: tauri::AppHandle, note: notify::Note, own: bool) -> R<()> {
+    notify::show(&app, note, own).await
+}
+
+/// From MultiZilla's own notification window: clicked (open `chat`) or done (closed, timed out).
+#[tauri::command]
+fn notify_done(app: tauri::AppHandle, webview: tauri::Webview, chat: Option<String>) {
+    if webview.label() != notify::LABEL {
+        return;
+    }
+    if chat.is_some() {
+        open_from_notification(&app, chat.as_deref());
+    } else if let Some(w) = app.get_webview_window(notify::LABEL) {
+        let _ = w.hide();
+    }
+}
+
+/// A notification was clicked: MultiZilla to the front, with that chat open.
+pub(crate) fn open_from_notification(app: &tauri::AppHandle, chat: Option<&str>) {
+    if let Some(w) = app.get_webview_window(notify::LABEL) {
+        let _ = w.hide();
+    }
+    show_main(app);
+    if let Some(chat) = chat {
+        let _ = app.emit_to("main", "open-chat", json!({"chat": chat}));
+    }
 }
 
 // ------------------------------------------------------------------ tray
@@ -471,7 +703,54 @@ fn with_dot(img: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
     tauri::image::Image::new_owned(px, w, h)
 }
 
-/// Unread count on the tray icon (a red dot and the number in the tooltip).
+/// A red badge with the number in white (9+ above nine), for the taskbar button.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn badge(n: i64) -> tauri::image::Image<'static> {
+    // 3×5 digits, each row 3 bits (left = 4); the last one is the plus of "9+"
+    const DIGITS: [[u8; 5]; 11] = [
+        [7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7], [5, 5, 7, 1, 1],
+        [7, 4, 7, 1, 7], [7, 4, 7, 5, 7], [7, 1, 1, 2, 2], [7, 5, 7, 5, 7], [7, 5, 7, 1, 7], [0, 2, 7, 2, 0],
+    ];
+    const S: u32 = 32;
+    let mut px = vec![0u8; (S * S * 4) as usize];
+    let c = (S as f32 - 1.0) / 2.0;
+    for y in 0..S {
+        for x in 0..S {
+            let d = ((x as f32 - c).powi(2) + (y as f32 - c).powi(2)).sqrt();
+            let i = ((y * S + x) * 4) as usize;
+            if d <= c + 0.5 {
+                let (r, g, b) = if d <= c - 1.5 { (0xE0, 0x24, 0x24) } else { (0xFF, 0xFF, 0xFF) };
+                px[i..i + 4].copy_from_slice(&[r, g, b, 0xFF]);
+            }
+        }
+    }
+    let glyphs: Vec<usize> = if n > 9 { vec![9, 10] } else { vec![n.max(0) as usize] };
+    let scale: u32 = if glyphs.len() == 1 { 4 } else { 3 };
+    let (gw, gh) = (3 * scale, 5 * scale);
+    let total = glyphs.len() as u32 * gw + (glyphs.len() as u32 - 1) * scale;
+    let (x0, y0) = ((S - total) / 2, (S - gh) / 2);
+    for (k, g) in glyphs.iter().enumerate() {
+        let gx = x0 + k as u32 * (gw + scale);
+        for (row, bits) in DIGITS[*g].iter().enumerate() {
+            for col in 0..3u32 {
+                if bits & (4 >> col) == 0 {
+                    continue;
+                }
+                for dy in 0..scale {
+                    for dx in 0..scale {
+                        let (x, y) = (gx + col * scale + dx, y0 + row as u32 * scale + dy);
+                        let i = ((y * S + x) * 4) as usize;
+                        px[i..i + 4].copy_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF]);
+                    }
+                }
+            }
+        }
+    }
+    tauri::image::Image::new_owned(px, S, S)
+}
+
+/// Unread count on the tray icon (a red dot and the number in the tooltip) and on the
+/// taskbar button (a badge with the number; Windows: overlay icon, elsewhere the badge count).
 #[tauri::command]
 fn set_tray(app: tauri::AppHandle, unread: i64, notify: bool, tooltip: String) {
     if let Some(t) = app.try_state::<Tray>() {
@@ -479,6 +758,37 @@ fn set_tray(app: tauri::AppHandle, unread: i64, notify: bool, tooltip: String) {
         let _ = t.icon.set_tooltip(Some(tooltip));
         let _ = t.notify.set_checked(notify);
     }
+    if let Some(w) = app.get_webview_window("main") {
+        #[cfg(target_os = "windows")]
+        let _ = w.set_overlay_icon(if unread > 0 { Some(badge(unread)) } else { None });
+        #[cfg(not(target_os = "windows"))]
+        let _ = w.set_badge_count(if unread > 0 { Some(unread) } else { None });
+    }
+}
+
+// ------------------------------------------------------------------ spelling (Windows)
+
+/// The languages Windows can check (BCP 47 tags); an error where there is no spell checker.
+#[tauri::command]
+async fn spell_languages() -> R<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(spell::languages).await.map_err(|e| e.to_string())?
+}
+
+/// The errors in `text`, in whichever of `langs` fits it best.
+#[tauri::command]
+async fn spell_check(text: String, langs: Vec<String>) -> R<spell::Checked> {
+    tauri::async_runtime::spawn_blocking(move || spell::check(text, langs)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn spell_suggest(word: String, lang: String) -> R<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(move || spell::suggest(word, lang)).await.map_err(|e| e.to_string())?
+}
+
+/// Add the word to the dictionary of Windows, or (`ignore`) only accept it until MultiZilla closes.
+#[tauri::command]
+async fn spell_learn(word: String, lang: String, ignore: bool) -> R<()> {
+    tauri::async_runtime::spawn_blocking(move || spell::learn(word, lang, ignore)).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -513,7 +823,15 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&show, &next, &notify, &PredefinedMenuItem::separator(app)?, &quit])?;
     let plain = app.default_window_icon().cloned().map(|i| i.to_owned()).unwrap_or_else(|| tauri::image::Image::new_owned(vec![0; 4], 1, 1));
     let dotted = with_dot(&plain);
-    let icon = TrayIconBuilder::with_id("main")
+    #[allow(unused_mut)]
+    let mut builder = TrayIconBuilder::with_id("main");
+    // In the Flatpak the desktop's panel can't read the sandbox's own runtime folder, where
+    // the icon picture is written by default; $XDG_RUNTIME_DIR/app/<id> is shared with it.
+    #[cfg(target_os = "linux")]
+    if let (Ok(id), Ok(run)) = (std::env::var("FLATPAK_ID"), std::env::var("XDG_RUNTIME_DIR")) {
+        builder = builder.temp_dir_path(std::path::Path::new(&run).join("app").join(id).join("tray-icon"));
+    }
+    let icon = builder
         .icon(plain.clone())
         .tooltip("MultiZilla")
         .menu(&menu)
@@ -528,13 +846,76 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
             let _ = app.emit("tray", json!({"action": id}));
         })
         .on_tray_icon_event(|tray, e| {
+            // a click shows the window, the next one hides it again
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-                show_main(tray.app_handle());
+                let app = tray.app_handle();
+                let shown = app
+                    .get_webview_window("main")
+                    .map(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+                    .unwrap_or(false);
+                if shown {
+                    if let Some(w) = app.get_webview_window("main") {
+                        let _ = w.hide();
+                    }
+                } else {
+                    show_main(app);
+                }
             }
         })
         .build(app)?;
     app.manage(Tray { icon, notify, plain, dotted });
     Ok(())
+}
+
+/// The cursor is on the taskbar (outside the work area of its screen): a minimize that
+/// happens now comes from clicking MultiZilla's taskbar button.
+fn cursor_on_taskbar(app: &tauri::AppHandle) -> bool {
+    let Ok(c) = app.cursor_position() else { return false };
+    let Ok(Some(m)) = app.monitor_from_point(c.x, c.y) else { return false };
+    let wa = m.work_area();
+    let (x, y) = (c.x as i64, c.y as i64);
+    let inside = x >= wa.position.x as i64
+        && y >= wa.position.y as i64
+        && x < wa.position.x as i64 + wa.size.width as i64
+        && y < wa.position.y as i64 + wa.size.height as i64;
+    !inside
+}
+
+/// Minimizing: the taskbar button toggles, as for every Windows program (a click shows
+/// MultiZilla, the next one minimizes it), and that minimize stays on the taskbar: never to
+/// the tray, or the button you just clicked would vanish. The minimize button of the window
+/// goes to the tray when the preference says so.
+fn on_minimized(app: &tauri::AppHandle, w: &tauri::Window) {
+    if cursor_on_taskbar(app) {
+        return;
+    }
+    let to_tray = app.state::<App>().cfg.lock().unwrap().values.get("minimize_to_tray").and_then(|v| v.as_bool()).unwrap_or(false);
+    if to_tray {
+        let _ = w.hide();
+    }
+}
+
+/// You opened MultiZilla: its notifications have done their job, take them away (Windows:
+/// from the action centre; Linux: the ones still on screen).
+fn clear_notifications(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window(notify::LABEL) {
+        let _ = w.hide();
+    }
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+        // SAFETY: joins this (short-lived) thread to the multithreaded COM apartment, as WinRT needs
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let id = windows::core::HSTRING::from(app.config().identifier.as_str());
+        if let Err(e) = windows::UI::Notifications::ToastNotificationManager::History().and_then(|h| h.ClearWithId(&id)) {
+            log::debug!("clearing notifications: {e}");
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        use tauri_plugin_notification::NotificationExt;
+        let _ = app.notification().remove_all_active();
+    }
 }
 
 fn show_main(app: &tauri::AppHandle) {
@@ -561,6 +942,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
@@ -569,10 +951,12 @@ pub fn run() {
             }
         }))
         .setup(|app| {
+            log::info!("MultiZilla {} (built {BUILD_TIME})", env!("CARGO_PKG_VERSION"));
             let cfg = Arc::new(Mutex::new(Config::load()));
             let handle = app.handle().clone();
             let tg = Telegram::new(handle.clone(), cfg.clone());
-            app.manage(App { tg: tg.clone(), dc: Discord::new(handle, cfg.clone()), cfg });
+            let plugins = plugins::Plugins::new(handle.clone(), cfg.clone());
+            app.manage(App { tg: tg.clone(), dc: Discord::new(handle, cfg.clone()), plugins, cfg });
             if let Err(e) = build_tray(app) {
                 log::warn!("no tray icon: {e}");
             }
@@ -588,8 +972,29 @@ pub fn run() {
             });
             Ok(())
         })
+        .on_window_event(|w, e| {
+            if w.label() != "main" {
+                return;
+            }
+            match e {
+                tauri::WindowEvent::Resized(_) if w.is_minimized().unwrap_or(false) => on_minimized(w.app_handle(), w),
+                tauri::WindowEvent::Focused(true) => {
+                    // off the window's own thread: the WinRT call may take a moment
+                    let app = w.app_handle().clone();
+                    std::thread::spawn(move || clear_notifications(&app));
+                }
+                _ => {}
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             get_state,
+            plugins_list,
+            plugin_start,
+            plugin_decide,
+            plugin_stop,
+            plugin_add_account,
+            plugin_remove_account,
+            plugins_folder,
             set_config,
             start_networks,
             tg_start,
@@ -598,7 +1003,8 @@ pub fn run() {
             tg_code,
             tg_password,
             tg_restart_login,
-            tg_logout,
+            tg_login_with,
+            tg_remove_account,
             tg_add_start,
             tg_add_cancel,
             tg_switch,
@@ -631,8 +1037,27 @@ pub fn run() {
             is_risky,
             log_path,
             set_tray,
+            open_own,
+            irc_start,
+            irc_stop,
+            irc_remove_server,
+            notify,
+            notify_done,
+            spell_languages,
+            spell_check,
+            spell_suggest,
+            spell_learn,
             quit,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running MultiZilla");
+        .build(tauri::generate_context!())
+        .expect("error while running MultiZilla")
+        .run(|app, event| {
+            // plugins are programs of their own: on Windows they would outlive MultiZilla
+            if let tauri::RunEvent::Exit = event {
+                if let Some(a) = app.try_state::<App>() {
+                    a.plugins.stop_all();
+                    a.plugins.save_history();
+                }
+            }
+        });
 }

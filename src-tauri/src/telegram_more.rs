@@ -248,7 +248,53 @@ impl Telegram {
                 return Ok(*cid);
             }
         }
-        Err(format!("Nobody found for “{q}”."))
+        Err(crate::actions::nobody_found(q))
+    }
+
+    /// The group or channel `/join` means: @name or a t.me link, otherwise one of your own groups
+    /// or channels with exactly that title, otherwise the first public one Telegram finds by
+    /// name. Never a person, and never a title that merely contains the text.
+    async fn find_group(&self, q: &str) -> R<i64> {
+        let id = self.cl()?;
+        let q = q.trim();
+        let is_group = |c: &t::Chat| matches!(c.r#type, enums::ChatType::BasicGroup(_) | enums::ChatType::Supergroup(_));
+        let name = q.strip_prefix('@').or_else(|| q.strip_prefix("https://t.me/")).or_else(|| q.strip_prefix("t.me/"));
+        let chat = if let Some(name) = name {
+            let enums::Chat::Chat(c) = f::search_public_chat(name.trim_end_matches('/').to_string(), id).await.map_err(err)?;
+            let cid = c.id;
+            self.st.lock().unwrap().chats.insert(cid, c);
+            cid
+        } else {
+            let lower = q.to_lowercase();
+            let own = {
+                let st = self.st.lock().unwrap();
+                let mut found: Vec<&t::Chat> =
+                    st.chats.values().filter(|c| is_group(c) && !c.positions.is_empty() && c.title.to_lowercase() == lower).collect();
+                found.sort_by_key(|c| -(c.last_message.as_ref().map(|m| m.date).unwrap_or(0) as i64));
+                found.first().map(|c| c.id)
+            };
+            match own {
+                Some(cid) => cid,
+                None => {
+                    let enums::Chats::Chats(r) = f::search_public_chats(q.to_string(), id).await.map_err(err)?;
+                    let mut pick = None;
+                    for cid in r.chat_ids {
+                        self.ensure_chat(cid, id).await;
+                        if self.st.lock().unwrap().chats.get(&cid).is_some_and(is_group) {
+                            pick = Some(cid);
+                            break;
+                        }
+                    }
+                    pick.ok_or_else(|| tr!("No group or channel found with that name.").to_string())?
+                }
+            }
+        };
+        let ok = self.st.lock().unwrap().chats.get(&chat).is_some_and(is_group);
+        if !ok {
+            return Err(tr!("That is not a group or channel. /query opens a private conversation.").to_string());
+        }
+        self.st.lock().unwrap().dirty.insert(chat);
+        Ok(chat)
     }
 
     async fn user_of_chat_or_arg(&self, chat: Option<i64>, a: &Value, id: i32) -> R<i64> {
@@ -277,7 +323,7 @@ impl Telegram {
         let id = self.cl()?;
         match f::send_message(chat, topic.map(Topic::td), reply_to(a), send_options(a), content, id).await {
             Ok(enums::Message::Message(m)) => {
-                self.st.lock().unwrap().friends.insert(chat);
+                sent_at(&mut self.st.lock().unwrap().friends, chat, m.date as i64);
                 let mut msg = self.convert(&m);
                 if let Some(tp) = topic {
                     msg.chat = format!("{}{}", self.key_of(chat), tp.suffix());
@@ -351,7 +397,7 @@ impl Telegram {
         let id = self.cl()?;
         let cid = chat.map(|c| c.0);
         let topic = chat.and_then(|c| c.1);
-        let need = || cid.ok_or_else(|| tr!("This needs a chat.").to_string());
+        let need = || cid.ok_or_else(|| crate::actions::needs_chat(op));
         match op {
             // ------------------------------------------------ sending more than text
             "files" => {
@@ -589,12 +635,10 @@ impl Telegram {
                     f::search_chat_messages(chat, None, String::new(), None, from, 0, 60, Some(filter), id)
                         .await
                         .map_err(err)?;
+                // the same file the message shows (photo) or its sharp thumbnail (video): a
+                // smaller size of the photo would never replace the blurry preview
                 for m in &r.messages {
-                    if let MessageContent::MessagePhoto(x) = &m.content {
-                        if let Some(s) = x.photo.sizes.iter().filter(|s| s.width <= 400).max_by_key(|s| s.width) {
-                            self.want_file(id, &s.photo, 4);
-                        }
-                    }
+                    self.download_media(id, m);
                 }
                 let next = (r.next_from_message_id != 0).then(|| r.next_from_message_id.to_string());
                 Ok(json!({"messages": self.msgs(&r.messages), "next": next, "total": r.total_count}))
@@ -651,8 +695,14 @@ impl Telegram {
                 self.ensure_chat(r.chat_id, id).await;
                 Ok(json!(format!("{}~t{}", self.key_of(r.chat_id), r.message_thread_id)))
             }
+            // a group that no longer exists (or that you were removed from) can't be left:
+            // then it only goes out of the list
             "leave" => {
-                f::leave_chat(need()?, id).await.map_err(err)?;
+                let chat = need()?;
+                if f::leave_chat(chat, id).await.is_err() {
+                    f::delete_chat_history(chat, true, false, id).await.map_err(err)?;
+                    self.drop_chat(chat).await;
+                }
                 Ok(Value::Null)
             }
             "delete_chat" => {
@@ -660,8 +710,9 @@ impl Telegram {
                 let private = self.private_user(chat).is_some();
                 if private {
                     f::delete_chat_history(chat, true, true, id).await.map_err(err)?;
-                } else if f::delete_chat(chat, id).await.is_err() {
-                    f::leave_chat(chat, id).await.map_err(err)?;
+                } else if f::delete_chat(chat, id).await.is_err() && f::leave_chat(chat, id).await.is_err() {
+                    f::delete_chat_history(chat, true, false, id).await.map_err(err)?;
+                    self.drop_chat(chat).await;
                 }
                 Ok(Value::Null)
             }
@@ -761,15 +812,50 @@ impl Telegram {
                 self.st.lock().unwrap().dirty.insert(cid);
                 Ok(json!(self.key_of(cid)))
             }
+            // public groups and channels by name, for Join a group or channel (same answer as
+            // IRC's and Matrix's "directory"); Telegram wants a few letters before it searches
+            "directory" => {
+                let q = arg_str(a, "query");
+                let q = q.trim().trim_start_matches('@');
+                if q.chars().count() < 2 {
+                    return Ok(json!({"rooms": [], "total": null}));
+                }
+                let enums::Chats::Chats(r) = f::search_public_chats(q.to_string(), id).await.map_err(err)?;
+                for cid in &r.chat_ids {
+                    self.ensure_chat(*cid, id).await;
+                }
+                let st = self.st.lock().unwrap();
+                let rooms: Vec<Value> = r
+                    .chat_ids
+                    .iter()
+                    .filter_map(|cid| {
+                        let c = st.chats.get(cid)?;
+                        // only supergroups and channels are public; people and bots are not for joining
+                        let enums::ChatType::Supergroup(x) = &c.r#type else { return None };
+                        let sg = st.supergroups.get(&x.supergroup_id);
+                        let name = sg.and_then(|s| s.usernames.as_ref()).and_then(|u| u.active_usernames.first().cloned())?;
+                        Some(json!({
+                            "id": format!("@{name}"),
+                            "name": c.title,
+                            "topic": "",
+                            "members": sg.map(|s| s.member_count).filter(|n| *n > 0),
+                            "joined": !c.positions.is_empty(),
+                            "key": self.key_of(*cid),
+                        }))
+                    })
+                    .collect();
+                let total = rooms.len();
+                Ok(json!({"rooms": rooms, "total": total}))
+            }
             "join_check" => {
                 let target = arg_str(a, "target");
                 if target.contains("/+") || target.contains("joinchat/") {
                     let enums::ChatInviteLinkInfo::ChatInviteLinkInfo(i) = f::check_chat_invite_link(target, id).await.map_err(err)?;
                     return Ok(json!({"title": i.title, "members": i.member_count, "description": i.description,
-                        "member": i.chat_id != 0 && self.st.lock().unwrap().chats.contains_key(&i.chat_id),
+                        "member": i.chat_id != 0 && self.st.lock().unwrap().chats.get(&i.chat_id).is_some_and(|c| !c.positions.is_empty()),
                         "key": (i.chat_id != 0).then(|| self.key_of(i.chat_id))}));
                 }
-                let chat = self.find(&target).await?;
+                let chat = self.find_group(&target).await?;
                 let (title, member) = {
                     let st = self.st.lock().unwrap();
                     let c = st.chats.get(&chat);
@@ -785,7 +871,7 @@ impl Telegram {
                     let enums::Chat::Chat(c) = f::join_chat_by_invite_link(target, id).await.map_err(err)?;
                     c.id
                 } else {
-                    let c = self.find(&target).await?;
+                    let c = self.find_group(&target).await?;
                     f::join_chat(c, id).await.map_err(err)?;
                     c
                 };
@@ -806,6 +892,16 @@ impl Telegram {
                 self.st.lock().unwrap().chats.insert(cid, c);
                 self.st.lock().unwrap().dirty.insert(cid);
                 Ok(json!(self.key_of(cid)))
+            }
+            // who reacted with this emoji (names), for the tooltip on a reaction
+            "reactors" => {
+                let emoji = arg_str(a, "emoji").replace('\u{FE0F}', "");
+                let kind = enums::ReactionType::Emoji(t::ReactionTypeEmoji { emoji });
+                let enums::AddedReactions::AddedReactions(r) =
+                    f::get_message_added_reactions(need()?, arg_i64(a, "id")?, Some(kind), String::new(), 50, id).await.map_err(err)?;
+                let st = self.st.lock().unwrap();
+                let names: Vec<String> = r.reactions.iter().map(|x| sender_title(&st, &x.sender_id)).collect();
+                Ok(json!({"names": names, "total": r.total_count}))
             }
             "whois" => {
                 let uid = self.user_of_chat_or_arg(cid, a, id).await?;
@@ -1032,7 +1128,7 @@ impl Telegram {
                 let _ = f::cancel_download_file(arg_i64(a, "file")? as i32, false, id).await;
                 Ok(Value::Null)
             }
-            _ => Err(format!("unknown action {op}")),
+            _ => Err(crate::actions::not_possible("Telegram", op)),
         }
     }
 
@@ -1151,7 +1247,29 @@ impl Telegram {
                 format!("{:02}/{:02}", b.day, b.month)
             }
         });
+        // the groups you share, to open them from here
+        let mut groups = Vec::new();
+        if full.group_in_common_count > 0 {
+            if let Ok(enums::Chats::Chats(r)) = f::get_groups_in_common(uid, 0, 50, id).await {
+                for cid in r.chat_ids {
+                    let known = self.st.lock().unwrap().chats.get(&cid).map(|c| c.title.clone());
+                    let title = match known {
+                        Some(t) => t,
+                        None => match f::get_chat(cid, id).await {
+                            Ok(enums::Chat::Chat(c)) => {
+                                let t = c.title.clone();
+                                self.st.lock().unwrap().chats.insert(cid, c);
+                                t
+                            }
+                            Err(_) => continue,
+                        },
+                    };
+                    groups.push(json!({"key": self.key_of(cid), "title": title}));
+                }
+            }
+        }
         Ok(json!({
+            "groups": groups,
             "name": user_title(&u),
             "username": u.usernames.as_ref().and_then(|x| x.active_usernames.first().cloned()),
             "phone": (!u.phone_number.is_empty()).then(|| format!("+{}", u.phone_number)),

@@ -1,8 +1,11 @@
 // Translations: the .po files in locale/ are read as they are (no build step).
 // English is the source language; t("…") returns the translation or the English text.
-import nlPo from "../../locale/nl.po?raw";
-
-const catalogs: Record<string, string> = { nl: nlPo };
+// Each language is a chunk of its own, loaded when it is chosen: not all of them (about
+// 1 MB) at every start.
+const files = import.meta.glob<string>("../../locale/*.po", { query: "?raw", import: "default" });
+const catalogs: Record<string, () => Promise<string>> = Object.fromEntries(
+  Object.entries(files).map(([path, load]) => [path.replace(/^.*\/(\w+)\.po$/, "$1"), load]),
+);
 
 /** Reads a .po file: msgid -> msgstr (empty and fuzzy translations are skipped). */
 export function parsePo(text: string): Map<string, string> {
@@ -33,14 +36,31 @@ export function language(): string {
   return current.language;
 }
 
-/** "auto" follows the system language; without a translation it stays English. */
-export function setLanguage(code: string) {
+/** "auto" follows the system language; without a translation it stays English. The texts
+ * change once its file is loaded (a moment); store.init waits for that, so the window never
+ * starts in English first. */
+export async function setLanguage(code: string): Promise<void> {
+  const turn = ++asked;
   const sys = (navigator.language || "en").slice(0, 2).toLowerCase();
   const want = code === "auto" ? sys : code;
-  current.language = catalogs[want] ? want : "en";
-  current.table = current.language === "en" ? new Map() : parsePo(catalogs[current.language]);
-  document.documentElement.lang = current.language;
+  const lang = catalogs[want] ? want : "en";
+  let table = new Map<string, string>();
+  if (lang !== "en") {
+    try {
+      table = parsePo(await catalogs[lang]());
+    } catch (e) {
+      console.error(`locale/${lang}.po: ${e}`);
+    }
+  }
+  // chosen twice quickly: the last choice wins, not the last file to arrive
+  if (turn !== asked) return;
+  current.language = lang;
+  current.table = table;
+  document.documentElement.lang = lang;
 }
+
+/** how often setLanguage was called: only the newest call takes effect */
+let asked = 0;
 
 /** The translation of an English text, with {name} placeholders filled in. */
 export function t(text: string, vars?: Record<string, string | number>): string {
@@ -56,6 +76,15 @@ export function label(text: string, vars?: Record<string, string | number>): str
 
 export const languages: [string, string][] = [
   ["auto", /* i18n */ "Automatic"],
+  ["de", "Deutsch"],
   ["en", "English"],
+  ["es", "Español"],
+  ["fr", "Français"],
+  ["it", "Italiano"],
   ["nl", "Nederlands"],
+  ["pl", "Polski"],
+  ["pt", "Português"],
+  ["tr", "Türkçe"],
+  ["ru", "Русский"],
+  ["zh", "中文（简体）"],
 ];

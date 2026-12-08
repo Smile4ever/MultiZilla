@@ -41,10 +41,18 @@
   color-scheme: light;
 }
 
-:root { --font-size: 13px; --ui-font: "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; --chat-font: var(--ui-font); }
-[data-font="serif"] { --chat-font: Georgia, "Times New Roman", serif; }
-[data-font="sans"] { --chat-font: Arial, Helvetica, sans-serif; }
-[data-font="mono"] { --chat-font: Consolas, "DejaVu Sans Mono", monospace; }
+/* Emoji in colour, also the ones that text fonts have as a black sign (❤ ♥ ☺ ✌ ☀ …):
+   the colour emoji font first, but only for emoji (letters, arrows and ✓ ✕ ❚ keep the text font). */
+@font-face {
+  font-family: "MZ Emoji";
+  src: local("Segoe UI Emoji"), local("Apple Color Emoji"), local("Noto Color Emoji");
+  unicode-range: U+2600-26FF, U+2708-270D, U+2728, U+2744, U+2747, U+274C, U+274E, U+2753-2755, U+2757,
+    U+2763-2767, U+2795-2797, U+27A1, U+27B0, U+27BF, U+2B50, U+2B55, U+1F000-1FAFF;
+}
+:root { --font-size: 13px; --ui-font: "MZ Emoji", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; --chat-font: var(--ui-font); }
+[data-font="serif"] { --chat-font: "MZ Emoji", Georgia, "Times New Roman", serif; }
+[data-font="sans"] { --chat-font: "MZ Emoji", Arial, Helvetica, sans-serif; }
+[data-font="mono"] { --chat-font: "MZ Emoji", Consolas, "DejaVu Sans Mono", monospace; }
 
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; overflow: hidden; }

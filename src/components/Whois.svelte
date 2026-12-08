@@ -9,6 +9,18 @@
   const net = store.active.startsWith("dc:") ? "dc" : "tg";
   const photo = w.photo ? (/^https?:/.test(w.photo) ? w.photo : convertFileSrc(w.photo)) : null;
 
+  async function openGroup(key: string) {
+    store.panel = null;
+    await store.addTab(key);
+  }
+  /** Discord: a server in common shows in the list (its folder). */
+  function server(name: string) {
+    const c = Object.values(store.chats).find((x) => x.server === name && x.guild);
+    if (!c) return;
+    store.folder = `dc:g:${c.guild}`;
+    store.panel = null;
+  }
+
   async function chat() {
     store.panel = null;
     await store.openKey(await store.run<string>("open_user", null, { user: w.user }, net));
@@ -25,7 +37,17 @@
       {#if w.bio}<dt>{t("Bio")}</dt><dd class="bio">{w.bio}</dd>{/if}
       {#if w.online || w.seen}<dt>{t("Status")}</dt><dd>{w.online ? t("online") : w.seen}</dd>{/if}
       {#if w.birthdate}<dt>{t("Birthday")}</dt><dd>{w.birthdate}</dd>{/if}
-      {#if w.common}<dt>{t("In common")}</dt><dd>{w.servers?.length ? w.servers.join(", ") : t("{n} groups", { n: w.common })}</dd>{/if}
+      {#if w.common}
+        <dt>{t("In common")}</dt>
+        <dd>
+          {#if w.groups?.length}
+            <!-- click one to open it -->
+            {#each w.groups as g, i}{#if i}, {/if}<button class="link" onclick={() => openGroup(g.key)}>{g.title}</button>{/each}
+          {:else if w.servers?.length}
+            {#each w.servers as s, i}{#if i}, {/if}<button class="link" onclick={() => server(s)}>{s}</button>{/each}
+          {:else}{t("{n} groups", { n: w.common })}{/if}
+        </dd>
+      {/if}
       {#if w.contact}<dt>{t("Contact")}</dt><dd>✓</dd>{/if}
       {#if w.blocked}<dt>{t("Blocked")}</dt><dd>✓</dd>{/if}
       <dt>ID</dt><dd>{w.user}</dd>
@@ -41,4 +63,5 @@
   dt { color: var(--list-off); }
   dd { margin: 0; }
   .bio { white-space: pre-wrap; }
+  .link { border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; }
 </style>

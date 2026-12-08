@@ -1,0 +1,959 @@
+//! Matrix, as a built-in plugin: the same JSON protocol as a plugin program
+//! (docs/plugins.md), over channels inside MultiZilla. It speaks Matrix's client-server
+//! API directly with reqwest (already in MultiZilla), not with matrix-sdk and its database.
+//!
+//! Logging in: your Matrix ID and password in Preferences › Networks & accounts › Matrix. MultiZilla
+//! logs in once and keeps the session (an access token, not the password) in
+//! plugin-data/matrix/session.json; the homeserver comes from your Matrix ID
+//! (.well-known) unless you fill one in.
+//!
+//! Rooms are chats ("matrix:!room:server"); direct chats (m.direct) are private chats. Not
+//! (yet): end-to-end encryption, so an encrypted room shows that a message came, not what
+//! it says; files and images arrive as their name.
+
+use crate::config::Config;
+use crate::plugins::Manifest;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::mpsc;
+
+type R<T> = Result<T, String>;
+
+pub const ID: &str = "matrix";
+
+/// How plugins.rs knows Matrix: a built-in plugin with a login on the Plugins page.
+pub fn manifest() -> Manifest {
+    let mut m = Manifest::builtin(ID, "Matrix", tr!("Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption."), spawn);
+    m.settings = vec![
+        json!({"key": "user", "label": tr!("Matrix ID"), "type": "text", "default": "", "help": "@name:matrix.org"}),
+        json!({"key": "password", "label": tr!("Password (only to log in)"), "type": "password", "default": ""}),
+        json!({"key": "homeserver", "label": tr!("Homeserver (optional)"), "type": "text", "default": "", "help": tr!("For example matrix.org; empty: found from your Matrix ID")}),
+        json!({"key": "sso", "label": tr!("Log in via the browser (GitHub, Google, Apple, …)"), "type": "checkbox", "default": false}),
+    ];
+    m
+}
+
+#[derive(Default, Clone)]
+struct Room {
+    name: Option<String>,
+    alias: Option<String>,
+    topic: Option<String>,
+    heroes: Vec<String>,
+    /// user id -> display name
+    members: HashMap<String, String>,
+    joined: Option<i64>,
+    encrypted: bool,
+    /// where "load older" goes on
+    older: Option<String>,
+}
+
+#[derive(Default)]
+struct State {
+    hs: String,
+    token: String,
+    me: String,
+    my_name: String,
+    rooms: HashMap<String, Room>,
+    direct: HashSet<String>,
+    invites: HashSet<String>,
+    generation: u64,
+    txn: u64,
+    data: PathBuf,
+}
+
+pub struct Matrix {
+    out: mpsc::UnboundedSender<String>,
+    http: reqwest::Client,
+    st: Mutex<State>,
+}
+
+pub fn spawn(_cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
+    let (tx, mut rx) = mpsc::unbounded_channel::<String>();
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(90))
+        .user_agent(concat!("MultiZilla/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .unwrap_or_default();
+    let mx = Arc::new(Matrix { out, http, st: Mutex::new(State::default()) });
+    tauri::async_runtime::spawn(async move {
+        while let Some(line) = rx.recv().await {
+            let Ok(q) = serde_json::from_str::<Value>(&line) else { continue };
+            let method = q.get("method").and_then(Value::as_str).unwrap_or("").to_string();
+            if method == "stop" {
+                break;
+            }
+            let params = q.get("params").cloned().unwrap_or(Value::Null);
+            // answers may take a moment (the network): one task each, so sync events keep flowing
+            let mx = mx.clone();
+            tauri::async_runtime::spawn(async move {
+                let r = mx.handle(&method, &params).await;
+                if let Some(n) = q.get("id") {
+                    let answer = match r {
+                        Ok(v) => json!({"id": n, "result": v}),
+                        Err(e) => json!({"id": n, "error": e}),
+                    };
+                    let _ = mx.out.send(answer.to_string());
+                }
+            });
+        }
+        mx.st.lock().unwrap().generation += 1;
+    });
+    tx
+}
+
+fn now_ms() -> i64 {
+    chrono::Utc::now().timestamp_millis()
+}
+
+/// "@ann:matrix.org" -> "ann"
+fn localpart(user: &str) -> String {
+    user.trim_start_matches('@').split(':').next().unwrap_or(user).to_string()
+}
+
+/// The text of a reply without the quoted message Matrix puts in front ("> <@a:b> …").
+fn strip_reply_fallback(body: &str) -> String {
+    if !body.starts_with("> ") {
+        return body.to_string();
+    }
+    let mut lines = body.lines().skip_while(|l| l.starts_with('>'));
+    match lines.next() {
+        Some("") | None => lines.collect::<Vec<_>>().join("\n"),
+        Some(first) => std::iter::once(first).chain(lines).collect::<Vec<_>>().join("\n"),
+    }
+}
+
+impl Room {
+    fn title(&self, id: &str) -> String {
+        if let Some(n) = self.name.as_ref().filter(|n| !n.is_empty()) {
+            return n.clone();
+        }
+        if let Some(a) = self.alias.as_ref().filter(|a| !a.is_empty()) {
+            return a.clone();
+        }
+        if !self.heroes.is_empty() {
+            return self.heroes.iter().map(|h| self.name_of(h)).collect::<Vec<_>>().join(", ");
+        }
+        id.to_string()
+    }
+
+    fn name_of(&self, user: &str) -> String {
+        self.members.get(user).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| localpart(user))
+    }
+
+    /// A state event (from the state block or the timeline).
+    fn apply(&mut self, ev: &Value) {
+        let c = &ev["content"];
+        match ev["type"].as_str().unwrap_or("") {
+            "m.room.name" => self.name = c["name"].as_str().map(String::from),
+            "m.room.canonical_alias" => self.alias = c["alias"].as_str().map(String::from),
+            "m.room.topic" => self.topic = c["topic"].as_str().map(String::from),
+            "m.room.encryption" => self.encrypted = true,
+            "m.room.member" => {
+                if let Some(user) = ev["state_key"].as_str() {
+                    match c["membership"].as_str() {
+                        Some("join") | Some("invite") => {
+                            self.members.insert(user.to_string(), c["displayname"].as_str().unwrap_or("").to_string());
+                        }
+                        _ => {
+                            self.members.remove(user);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Matrix {
+    fn event(&self, kind: &str, mut fields: Value) {
+        fields["event"] = json!(kind);
+        let _ = self.out.send(fields.to_string());
+    }
+
+    fn status(&self, text: &str, connected: bool) {
+        self.event("status", json!({"text": text, "connected": connected}));
+    }
+
+    fn info(&self, text: &str) {
+        self.event("info", json!({"text": text}));
+    }
+
+    fn current(&self, generation: u64) -> bool {
+        self.st.lock().unwrap().generation == generation
+    }
+
+    /// The homeserver's address with these path segments (each one escaped).
+    fn url(&self, segments: &[&str]) -> R<reqwest::Url> {
+        let hs = self.st.lock().unwrap().hs.clone();
+        let mut u = reqwest::Url::parse(&hs).map_err(|e| format!("{hs}: {e}"))?;
+        u.path_segments_mut().map_err(|_| format!("{hs}: not a web address"))?.pop_if_empty().extend(segments);
+        Ok(u)
+    }
+
+    fn token(&self) -> String {
+        self.st.lock().unwrap().token.clone()
+    }
+
+    /// A call to the API: its JSON, or the server's error text.
+    async fn api(&self, method: reqwest::Method, segments: &[&str], query: &[(&str, String)], body: Option<Value>) -> R<Value> {
+        let mut req = self.http.request(method, self.url(segments)?).query(query);
+        let token = self.token();
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        if let Some(b) = body {
+            req = req.json(&b);
+        }
+        let resp = req.send().await.map_err(|e| e.to_string())?;
+        let code = resp.status();
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        if code.is_success() {
+            Ok(v)
+        } else {
+            let err = v["errcode"].as_str().unwrap_or("");
+            let text = v["error"].as_str().map(String::from).unwrap_or_else(|| code.to_string());
+            Err(if err.is_empty() { text } else { format!("{text} ({err})") })
+        }
+    }
+
+    fn next_txn(&self) -> String {
+        let mut st = self.st.lock().unwrap();
+        st.txn += 1;
+        format!("mz{}-{}", now_ms(), st.txn)
+    }
+
+    // ------------------------------------------------------------ what MultiZilla asks
+
+    async fn handle(self: &Arc<Self>, method: &str, p: &Value) -> R<Value> {
+        let chat = p["chat"].as_str().unwrap_or("").to_string();
+        let s = |k: &str| p[k].as_str().unwrap_or("").to_string();
+        match method {
+            "start" => {
+                let generation = {
+                    let mut st = self.st.lock().unwrap();
+                    st.generation += 1;
+                    st.data = p["data_dir"].as_str().map(PathBuf::from).unwrap_or_default();
+                    st.generation
+                };
+                let settings = p["settings"].clone();
+                let me = self.clone();
+                tauri::async_runtime::spawn(async move { me.run(settings, generation).await });
+                Ok(Value::Null)
+            }
+            "send" => self.send(&chat, &s("text"), p["reply_to"].as_str()).await,
+            "open_chat" => self.history(&chat, None).await,
+            "load_older" => self.history(&chat, Some(s("before"))).await,
+            "mark_read" => {
+                if let Some(last) = p["ids"].as_array().and_then(|a| a.last()).and_then(Value::as_str) {
+                    let _ = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "rooms", &chat, "receipt", "m.read", last], &[], Some(json!({}))).await;
+                }
+                Ok(Value::Null)
+            }
+            "typing" => {
+                let me = self.st.lock().unwrap().me.clone();
+                let _ = self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "rooms", &chat, "typing", &me], &[], Some(json!({"typing": true, "timeout": 5000}))).await;
+                Ok(Value::Null)
+            }
+            "close_chat" => Ok(Value::Null),
+            "edit" => {
+                let text = s("text");
+                let content = json!({
+                    "msgtype": "m.text", "body": format!("* {text}"),
+                    "m.new_content": {"msgtype": "m.text", "body": text},
+                    "m.relates_to": {"rel_type": "m.replace", "event_id": s("id")},
+                });
+                self.put_event(&chat, "m.room.message", content).await.map(|_| Value::Null)
+            }
+            "delete" => {
+                for id in p["ids"].as_array().cloned().unwrap_or_default().iter().filter_map(Value::as_str) {
+                    let txn = self.next_txn();
+                    self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "rooms", &chat, "redact", id, &txn], &[], Some(json!({}))).await?;
+                }
+                Ok(Value::Null)
+            }
+            "react" if p["add"].as_bool() == Some(true) => {
+                let content = json!({"m.relates_to": {"rel_type": "m.annotation", "event_id": s("id"), "key": s("emoji")}});
+                self.put_event(&chat, "m.reaction", content).await.map(|_| Value::Null)
+            }
+            "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
+            "react" => Err(crate::actions::not_possible("Matrix", "unreact")),
+            _ => Err(crate::actions::not_possible("Matrix", method)),
+        }
+    }
+
+    async fn put_event(&self, room: &str, kind: &str, content: Value) -> R<String> {
+        let txn = self.next_txn();
+        let r = self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "rooms", room, "send", kind, &txn], &[], Some(content)).await?;
+        Ok(r["event_id"].as_str().unwrap_or(&txn).to_string())
+    }
+
+    async fn send(&self, room: &str, text: &str, reply_to: Option<&str>) -> R<Value> {
+        let (msgtype, body) = match text.strip_prefix("/me ") {
+            Some(a) => ("m.emote", a.to_string()),
+            None => ("m.text", text.to_string()),
+        };
+        let mut content = json!({"msgtype": msgtype, "body": body});
+        if let Some(r) = reply_to {
+            content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
+        }
+        let id = self.put_event(room, "m.room.message", content).await?;
+        let (me, name) = {
+            let st = self.st.lock().unwrap();
+            (st.me.clone(), st.my_name.clone())
+        };
+        let shown = if msgtype == "m.emote" { format!("* {name} {body}") } else { body };
+        Ok(json!({"id": id, "sender": name, "sender_id": me, "text": shown, "out": true, "reply_to": reply_to}))
+    }
+
+    /// The last 50 messages of a room (or the 50 before the last ones fetched).
+    async fn history(&self, room: &str, before: Option<String>) -> R<Value> {
+        let from = if before.is_some() { self.st.lock().unwrap().rooms.get(room).and_then(|r| r.older.clone()) } else { None };
+        if before.is_some() && from.is_none() {
+            return Ok(json!({"messages": [], "more": false}));
+        }
+        let mut q = vec![("dir", "b".to_string()), ("limit", "50".to_string())];
+        if let Some(f) = from {
+            q.push(("from", f));
+        }
+        let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "messages"], &q, None).await?;
+        let chunk = r["chunk"].as_array().cloned().unwrap_or_default();
+        // members of these messages (lazy loading sends them along)
+        {
+            let mut st = self.st.lock().unwrap();
+            let rm = st.rooms.entry(room.to_string()).or_default();
+            for ev in r["state"].as_array().into_iter().flatten().chain(chunk.iter().filter(|e| e.get("state_key").is_some())) {
+                rm.apply(ev);
+            }
+            rm.older = r["end"].as_str().map(String::from);
+        }
+        let mut msgs: Vec<Value> = chunk.iter().rev().filter_map(|ev| self.message(room, ev)).collect();
+        for m in &mut msgs {
+            m.as_object_mut().map(|o| o.remove("chat"));
+        }
+        let more = r["end"].is_string() && !chunk.is_empty();
+        Ok(json!({"messages": msgs, "more": more}))
+    }
+
+    async fn act(&self, op: &str, room: Option<&str>, a: &Value) -> R<Value> {
+        let s = |k: &str| a[k].as_str().unwrap_or("").trim().to_string();
+        let need = || room.map(String::from).ok_or_else(|| crate::actions::needs_chat(op));
+        match op {
+            "members" => {
+                let room = need()?;
+                let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", &room, "joined_members"], &[], None).await?;
+                let q = s("query").to_lowercase();
+                let list: Vec<Value> = r["joined"]
+                    .as_object()
+                    .map(|m| {
+                        m.iter()
+                            .map(|(user, v)| {
+                                let name = v["display_name"].as_str().filter(|n| !n.is_empty()).map(String::from).unwrap_or_else(|| localpart(user));
+                                json!({"user": user, "name": name, "role": "member", "online": false, "username": user})
+                            })
+                            .filter(|m| q.is_empty() || m["name"].as_str().unwrap_or("").to_lowercase().contains(&q) || m["user"].as_str().unwrap_or("").contains(&q))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                Ok(json!(list))
+            }
+            "info" => {
+                let room = need()?;
+                let st = self.st.lock().unwrap();
+                let r = st.rooms.get(&room).cloned().unwrap_or_default();
+                let link = r.alias.as_ref().map(|a| format!("https://matrix.to/#/{a}"));
+                Ok(json!({"description": r.topic, "members": r.joined, "link": link, "can_members": true}))
+            }
+            // "#addons" without a server: on which servers such a room exists (the room you are
+            // in, your own server, the servers MultiZilla suggests), one entry per room
+            "resolve" => {
+                let name = s("name").trim().trim_start_matches('#').to_string();
+                if name.is_empty() || name.contains(':') {
+                    return Ok(json!([]));
+                }
+                let me = self.st.lock().unwrap().me.clone();
+                let mut servers: Vec<String> = Vec::new();
+                let extra: Vec<String> = a["servers"].as_array().map(|v| v.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
+                for srv in [room.unwrap_or(""), me.as_str()].iter().filter_map(|id| id.split_once(':').map(|(_, srv)| srv.to_string())).chain(extra) {
+                    if !srv.is_empty() && !servers.contains(&srv) {
+                        servers.push(srv);
+                    }
+                }
+                let mut found: Vec<Value> = Vec::new();
+                for srv in servers {
+                    let alias = format!("#{name}:{srv}");
+                    let path = ["_matrix", "client", "v3", "directory", "room", alias.as_str()];
+                    let ask = self.api(reqwest::Method::GET, &path, &[], None);
+                    if let Ok(Ok(r)) = tokio::time::timeout(Duration::from_secs(6), ask).await {
+                        let id = r["room_id"].as_str().unwrap_or("").to_string();
+                        if !id.is_empty() && !found.iter().any(|f| f["room_id"] == id) {
+                            found.push(json!({"alias": alias, "room_id": id, "server": srv}));
+                        }
+                    }
+                }
+                Ok(json!(found))
+            }
+            // "/join #room:server" or a room id
+            "join" => {
+                let target = if s("channel").is_empty() { s("target") } else { s("channel") };
+                if target.is_empty() {
+                    return Err(tr!("Which room? For example #matrix:matrix.org").into());
+                }
+                // "#addons" without a server: on the server of the room you typed it in, then
+                // on your own (Matrix names are always #name:server)
+                let target = target.trim().to_string();
+                let tries: Vec<String> = if target.starts_with('#') && !target.contains(':') {
+                    let me = self.st.lock().unwrap().me.clone();
+                    let mut servers: Vec<String> = Vec::new();
+                    for id in [room.unwrap_or(""), me.as_str()] {
+                        if let Some((_, srv)) = id.split_once(':').filter(|(_, srv)| !srv.is_empty()) {
+                            if !servers.iter().any(|x| x == srv) {
+                                servers.push(srv.to_string());
+                            }
+                        }
+                    }
+                    servers.iter().map(|srv| format!("{target}:{srv}")).collect()
+                } else {
+                    vec![target.clone()]
+                };
+                let mut last = String::new();
+                for room in &tries {
+                    match self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "join", room], &[], Some(json!({}))).await {
+                        Ok(r) => return Ok(json!(r["room_id"].as_str().unwrap_or(room))),
+                        Err(e) => last = e,
+                    }
+                }
+                if tries.len() != 1 || tries[0] != target {
+                    return Err(tr!("No room by that name. Give the whole name, for example #addons:mozilla.org").into());
+                }
+                Err(last)
+            }
+            // the public rooms of the homeserver (or of `server`), in pages of 50
+            "directory" => {
+                let mut body = json!({"limit": 50});
+                let q = s("query");
+                if !q.is_empty() {
+                    body["filter"] = json!({"generic_search_term": q});
+                }
+                if !s("since").is_empty() {
+                    body["since"] = json!(s("since"));
+                }
+                let server = s("server");
+                let query: Vec<(&str, String)> = if server.is_empty() { vec![] } else { vec![("server", server.clone())] };
+                // another server's list goes through your own homeserver; when that refuses
+                // (not every server hands its list to others), ask that server itself
+                let r = match self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "publicRooms"], &query, Some(body.clone())).await {
+                    Ok(r) => r,
+                    Err(e) if !server.is_empty() => self.directory_direct(&server, &body).await.map_err(|_| e)?,
+                    Err(e) => return Err(e),
+                };
+                let joined: HashSet<String> = self.st.lock().unwrap().rooms.keys().cloned().collect();
+                let rooms: Vec<Value> = r["chunk"]
+                    .as_array()
+                    .map(|c| {
+                        c.iter()
+                            .map(|room| {
+                                let id = room["room_id"].as_str().unwrap_or("");
+                                let alias = room["canonical_alias"].as_str();
+                                json!({
+                                    "id": alias.unwrap_or(id),
+                                    "name": room["name"].as_str().or(alias).unwrap_or(id),
+                                    "alias": alias,
+                                    "topic": room["topic"].as_str().unwrap_or(""),
+                                    "members": room["num_joined_members"],
+                                    "joined": joined.contains(id),
+                                    "chat": id,
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                Ok(json!({"rooms": rooms, "next": r["next_batch"], "total": r["total_room_count_estimate"]}))
+            }
+            // the account away: the session ends on the server too
+            "logout" => {
+                let _ = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "logout"], &[], Some(json!({}))).await;
+                let _ = std::fs::remove_file(self.session_file());
+                self.st.lock().unwrap().token.clear();
+                Ok(Value::Null)
+            }
+            "leave" | "delete_chat" => {
+                let room = need()?;
+                self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "rooms", &room, "leave"], &[], Some(json!({}))).await?;
+                Ok(Value::Null)
+            }
+            "whois" => {
+                let user = s("user");
+                let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "profile", &user], &[], None).await.unwrap_or(Value::Null);
+                Ok(json!({"name": r["displayname"].as_str().unwrap_or(&localpart(&user)), "username": user, "user": user}))
+            }
+            _ => Err(crate::actions::not_possible("Matrix", op)),
+        }
+    }
+
+    // ------------------------------------------------------------ logging in and syncing
+
+    fn session_file(&self) -> PathBuf {
+        self.st.lock().unwrap().data.join("session.json")
+    }
+
+    /// A server's public rooms asked of that server itself, without logging in: a search
+    /// where it allows that, otherwise its list (pages of 50) filtered here.
+    async fn directory_direct(&self, server: &str, body: &Value) -> R<Value> {
+        let base = self.discover(server.trim_end_matches('/')).await;
+        let url = format!("{base}/_matrix/client/v3/publicRooms");
+        let ok = |r: reqwest::Response| async move { if r.status().is_success() { r.json::<Value>().await.ok() } else { None } };
+        if let Ok(r) = self.http.post(&url).json(body).timeout(Duration::from_secs(20)).send().await {
+            if let Some(v) = ok(r).await {
+                return Ok(v);
+            }
+        }
+        let term = body["filter"]["generic_search_term"].as_str().unwrap_or("").to_lowercase();
+        let hit = |room: &Value| ["name", "canonical_alias", "topic"].iter().any(|k| room[*k].as_str().is_some_and(|x| x.to_lowercase().contains(&term)));
+        // a search looks through up to 10 pages (500 rooms, the busiest first); a list is one page
+        let mut since = body["since"].as_str().map(String::from);
+        let mut found: Vec<Value> = Vec::new();
+        let mut total = Value::Null;
+        for page in 0..if term.is_empty() { 1 } else { 10 } {
+            let mut q = vec![("limit", "50".to_string())];
+            if let Some(s) = &since {
+                q.push(("since", s.clone()));
+            }
+            let r = self.http.get(&url).query(&q).timeout(Duration::from_secs(20)).send().await.map_err(|e| e.to_string())?;
+            let Some(v) = ok(r).await else {
+                if page == 0 {
+                    return Err(tr!("This server doesn't share its list of rooms.").to_string());
+                }
+                break;
+            };
+            total = v["total_room_count_estimate"].clone();
+            found.extend(v["chunk"].as_array().into_iter().flatten().filter(|r| term.is_empty() || hit(r)).cloned());
+            since = v["next_batch"].as_str().map(String::from);
+            if since.is_none() {
+                break;
+            }
+        }
+        if !term.is_empty() {
+            total = json!(found.len());
+        }
+        Ok(json!({"chunk": found, "next_batch": since, "total_room_count_estimate": total}))
+    }
+
+    /// The homeserver of a Matrix ID: its .well-known, or https://<server>.
+    /// The homeserver's address for a server name (matrix.org), through .well-known.
+    async fn discover(&self, server: &str) -> String {
+        let wk = format!("https://{server}/.well-known/matrix/client");
+        if let Ok(r) = self.http.get(&wk).timeout(Duration::from_secs(10)).send().await {
+            if let Ok(v) = r.json::<Value>().await {
+                if let Some(base) = v["m.homeserver"]["base_url"].as_str() {
+                    return base.trim_end_matches('/').to_string();
+                }
+            }
+        }
+        format!("https://{server}")
+    }
+
+    /// The homeserver from the setting (an address, or a server name to look up), else
+    /// from the Matrix ID, else matrix.org.
+    async fn homeserver(&self, settings: &Value, user: &str) -> String {
+        match settings["homeserver"].as_str().map(str::trim).filter(|h| !h.is_empty()) {
+            Some(h) if h.starts_with("http") => h.trim_end_matches('/').to_string(),
+            Some(h) => self.discover(h.trim_end_matches('/')).await,
+            None => self.discover(user.split_once(':').map(|(_, s)| s).unwrap_or("matrix.org")).await,
+        }
+    }
+
+    /// A kept session (for this Matrix ID, or any when logging in via the browser), or a
+    /// new login: via the browser, or with the password.
+    async fn login(&self, settings: &Value, generation: u64) -> R<()> {
+        let user = settings["user"].as_str().unwrap_or("").trim().to_string();
+        let password = settings["password"].as_str().unwrap_or("");
+        let sso = settings["sso"].as_bool().unwrap_or(false) && password.is_empty();
+        if !sso {
+            if user.is_empty() {
+                return Err(tr!("Fill in your Matrix ID and password in Preferences › Networks & accounts › Matrix.").into());
+            }
+            if !user.starts_with('@') || !user.contains(':') {
+                return Err(tr!("Fill in your whole Matrix ID, for example @name:matrix.org").into());
+            }
+        }
+        if let Ok(text) = std::fs::read_to_string(self.session_file()) {
+            if let Ok(s) = serde_json::from_str::<Value>(&text) {
+                let id = s["user_id"].as_str().unwrap_or("");
+                if !id.is_empty() && (id == user || (sso && user.is_empty())) {
+                    let mut st = self.st.lock().unwrap();
+                    st.hs = s["homeserver"].as_str().unwrap_or("").to_string();
+                    st.token = s["access_token"].as_str().unwrap_or("").to_string();
+                    st.me = id.to_string();
+                    if !st.hs.is_empty() && !st.token.is_empty() {
+                        return Ok(());
+                    }
+                }
+            }
+        }
+        if !sso && password.is_empty() {
+            return Err(tr!("Fill in your Matrix password in Preferences › Networks & accounts › Matrix to log in.").into());
+        }
+        let hs = self.homeserver(settings, &user).await;
+        {
+            let mut st = self.st.lock().unwrap();
+            st.hs = hs.clone();
+            st.token.clear();
+        }
+        let body = if sso {
+            let token = self.sso_token(generation).await?;
+            json!({"type": "m.login.token", "token": token, "initial_device_display_name": "MultiZilla"})
+        } else {
+            json!({
+                "type": "m.login.password",
+                "identifier": {"type": "m.id.user", "user": user},
+                "password": password,
+                "initial_device_display_name": "MultiZilla",
+            })
+        };
+        let r = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "login"], &[], Some(body)).await?;
+        let token = r["access_token"].as_str().ok_or("no access token")?.to_string();
+        let me = r["user_id"].as_str().unwrap_or(&user).to_string();
+        let session = json!({"homeserver": hs, "user_id": me, "access_token": token, "device_id": r["device_id"]});
+        let _ = std::fs::write(self.session_file(), serde_json::to_string_pretty(&session).unwrap_or_default());
+        let mut st = self.st.lock().unwrap();
+        st.token = token;
+        st.me = me;
+        Ok(())
+    }
+
+    /// Single sign-on: the browser opens the homeserver's login page (where GitHub, Google
+    /// and so on are offered); afterwards it is sent back to a one-off address on this PC,
+    /// with a login token in the query.
+    async fn sso_token(&self, generation: u64) -> R<String> {
+        let flows = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "login"], &[], None).await?;
+        let offered = flows["flows"].as_array().is_some_and(|f| f.iter().any(|f| f["type"] == "m.login.sso"));
+        if !offered {
+            return Err(tr!("This homeserver has no login via the browser: fill in your Matrix ID and password.").into());
+        }
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.map_err(|e| e.to_string())?;
+        let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+        let back = format!("http://127.0.0.1:{port}/sso");
+        let mut url = self.url(&["_matrix", "client", "v3", "login", "sso", "redirect"])?;
+        url.query_pairs_mut().append_pair("redirectUrl", &back);
+        self.event("open_url", json!({"url": url.as_str()}));
+        self.info(tr!("Log in in your browser; MultiZilla waits for it (5 minutes)."));
+        self.status(tr!("waiting for the browser…"), false);
+
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(300);
+        loop {
+            if !self.current(generation) {
+                return Err(tr!("Login via the browser stopped.").into());
+            }
+            let accepted = tokio::time::timeout_at(
+                deadline.min(tokio::time::Instant::now() + Duration::from_secs(1)),
+                listener.accept(),
+            )
+            .await;
+            let (mut sock, _) = match accepted {
+                Ok(Ok(c)) => c,
+                Ok(Err(e)) => return Err(e.to_string()),
+                Err(_) if tokio::time::Instant::now() >= deadline => {
+                    return Err(tr!("No login came back from the browser within 5 minutes.").into())
+                }
+                Err(_) => continue,
+            };
+            if let Some(token) = answer_sso(&mut sock).await {
+                return Ok(token);
+            }
+        }
+    }
+
+    async fn run(self: Arc<Self>, settings: Value, generation: u64) {
+        self.status(tr!("connecting…"), false);
+        if let Err(e) = self.login(&settings, generation).await {
+            self.info(&e);
+            self.status(tr!("not connected"), false);
+            return;
+        }
+        let me = self.st.lock().unwrap().me.clone();
+        let name = self
+            .api(reqwest::Method::GET, &["_matrix", "client", "v3", "profile", &me, "displayname"], &[], None)
+            .await
+            .ok()
+            .and_then(|v| v["displayname"].as_str().map(String::from))
+            .unwrap_or_else(|| localpart(&me));
+        self.st.lock().unwrap().my_name = name.clone();
+        self.event("identity", json!({"name": name, "username": me, "id": me}));
+
+        let mut since: Option<String> = None;
+        let mut delay = 2u64;
+        while self.current(generation) {
+            // the first sync: every room with its last message; after that, waiting for news
+            let filter = json!({
+                "room": {"state": {"lazy_load_members": true}, "timeline": {"limit": if since.is_some() { 50 } else { 1 }, "lazy_load_members": true}},
+                "presence": {"types": []},
+                "account_data": {"types": ["m.direct"]},
+            });
+            let mut q = vec![("filter", filter.to_string()), ("timeout", if since.is_some() { "30000" } else { "0" }.to_string())];
+            if let Some(s) = &since {
+                q.push(("since", s.clone()));
+            }
+            match self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "sync"], &q, None).await {
+                Ok(r) => {
+                    if !self.current(generation) {
+                        break;
+                    }
+                    let first = since.is_none();
+                    self.on_sync(&r, first);
+                    if first {
+                        self.status(tr!("connected"), true);
+                    }
+                    if delay > 2 && !first {
+                        self.status(tr!("connected"), true); // back after an error
+                    }
+                    since = r["next_batch"].as_str().map(String::from);
+                    delay = 2;
+                }
+                Err(e) if e.contains("M_UNKNOWN_TOKEN") => {
+                    // logged out elsewhere: the kept session is no good any more
+                    let _ = std::fs::remove_file(self.session_file());
+                    self.info(tr!("The Matrix session ended. Log in again in Preferences › Networks & accounts › Matrix."));
+                    self.status(tr!("not connected"), false);
+                    return;
+                }
+                Err(e) => {
+                    log::warn!("matrix sync: {e}");
+                    self.status(tr!("connecting…"), false);
+                    tokio::time::sleep(Duration::from_secs(delay)).await;
+                    delay = (delay * 2).min(120);
+                }
+            }
+        }
+    }
+
+    fn on_sync(&self, r: &Value, first: bool) {
+        // which rooms are direct chats
+        for ev in r["account_data"]["events"].as_array().into_iter().flatten() {
+            if ev["type"] == "m.direct" {
+                let rooms: HashSet<String> = ev["content"].as_object().into_iter().flat_map(|m| m.values()).filter_map(Value::as_array).flatten().filter_map(Value::as_str).map(String::from).collect();
+                self.st.lock().unwrap().direct = rooms;
+            }
+        }
+        if let Some(joined) = r["rooms"]["join"].as_object() {
+            for (id, room) in joined {
+                self.on_room(id, room, first);
+            }
+        }
+        for id in r["rooms"]["leave"].as_object().into_iter().flat_map(|m| m.keys()) {
+            self.st.lock().unwrap().rooms.remove(id);
+            self.event("chat_gone", json!({"chat": id}));
+        }
+        for (id, inv) in r["rooms"]["invite"].as_object().into_iter().flatten() {
+            if self.st.lock().unwrap().invites.insert(id.clone()) {
+                let name = inv["invite_state"]["events"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|e| e["type"] == "m.room.name")
+                    .and_then(|e| e["content"]["name"].as_str())
+                    .unwrap_or(id);
+                self.info(&format!("invited to {name}: /join {id}"));
+            }
+        }
+    }
+
+    fn on_room(&self, id: &str, room: &Value, first: bool) {
+        let timeline: Vec<Value> = room["timeline"]["events"].as_array().cloned().unwrap_or_default();
+        let chat = {
+            let mut st = self.st.lock().unwrap();
+            let direct = st.direct.contains(id);
+            let rm = st.rooms.entry(id.to_string()).or_default();
+            for ev in room["state"]["events"].as_array().into_iter().flatten() {
+                rm.apply(ev);
+            }
+            for ev in timeline.iter().filter(|e| e.get("state_key").is_some()) {
+                rm.apply(ev);
+            }
+            if let Some(h) = room["summary"]["m.heroes"].as_array() {
+                rm.heroes = h.iter().filter_map(Value::as_str).map(String::from).collect();
+            }
+            if let Some(n) = room["summary"]["m.joined_member_count"].as_i64() {
+                rm.joined = Some(n);
+            }
+            if first {
+                rm.older = room["timeline"]["prev_batch"].as_str().map(String::from);
+            }
+            let mut chat = json!({"id": id, "title": rm.title(id), "kind": if direct { "private" } else { "group" }});
+            if let Some(a) = &rm.alias {
+                chat["username"] = json!(a);
+            }
+            chat
+        };
+        let mut chat = chat;
+        if first {
+            // the counts as the server knows them; later messages are counted by plugins.rs
+            chat["unread"] = json!(room["unread_notifications"]["notification_count"].as_i64().unwrap_or(0));
+            chat["mentions"] = json!(room["unread_notifications"]["highlight_count"].as_i64().unwrap_or(0));
+            if let Some(m) = timeline.iter().rev().find_map(|e| self.message(id, e)) {
+                chat["last_text"] = m["text"].clone();
+                chat["rank"] = m["date"].clone();
+            }
+            self.event("chat", json!({"chat": chat}));
+            return;
+        }
+        self.event("chat", json!({"chat": chat.clone()}));
+        for ev in &timeline {
+            let rel = &ev["content"]["m.relates_to"];
+            match ev["type"].as_str().unwrap_or("") {
+                "m.room.redaction" => {
+                    let target = ev["redacts"].as_str().or(ev["content"]["redacts"].as_str()).unwrap_or("");
+                    self.event("message_delete", json!({"chat": id, "ids": [target]}));
+                }
+                "m.room.message" if rel["rel_type"] == "m.replace" => {
+                    let mut edit = ev.clone();
+                    edit["content"] = ev["content"]["m.new_content"].clone();
+                    edit["event_id"] = rel["event_id"].clone();
+                    if let Some(mut m) = self.message(id, &edit) {
+                        m["edited"] = json!(true);
+                        self.event("message_edit", json!({"message": m}));
+                    }
+                }
+                _ => {
+                    if let Some(m) = self.message(id, ev) {
+                        self.event("message", json!({"message": m}));
+                    }
+                }
+            }
+        }
+        // the server's counts win over what plugins.rs counted for the messages above: so a
+        // room read here (our receipt comes back in the next sync) or on another device
+        // loses its unread count
+        let counts = &room["unread_notifications"];
+        if let Some(n) = counts["notification_count"].as_i64() {
+            let mut chat = chat;
+            chat["unread"] = json!(n);
+            chat["mentions"] = json!(counts["highlight_count"].as_i64().unwrap_or(0));
+            self.event("chat", json!({"chat": chat}));
+        }
+    }
+
+    /// A timeline event as a message in the protocol's shape (None: not something to show).
+    fn message(&self, room: &str, ev: &Value) -> Option<Value> {
+        let (me, my_name, rm) = {
+            let st = self.st.lock().unwrap();
+            (st.me.clone(), st.my_name.clone(), st.rooms.get(room).cloned().unwrap_or_default())
+        };
+        let sender = ev["sender"].as_str().unwrap_or("").to_string();
+        let name = rm.name_of(&sender);
+        let c = &ev["content"];
+        let (text, kind) = match ev["type"].as_str()? {
+            "m.room.message" => {
+                // an edit is not a message of its own (on_room passes on its new text)
+                if c["m.relates_to"]["rel_type"] == "m.replace" {
+                    return None;
+                }
+                let body = strip_reply_fallback(c["body"].as_str()?);
+                let text = match c["msgtype"].as_str().unwrap_or("m.text") {
+                    "m.emote" => format!("* {name} {body}"),
+                    "m.image" => format!("[{}] {body}", tr!("image")),
+                    "m.video" => format!("[{}] {body}", tr!("video")),
+                    "m.audio" => format!("[{}] {body}", tr!("audio")),
+                    "m.file" => format!("[{}] {body}", tr!("file")),
+                    _ => body,
+                };
+                (text, "msg")
+            }
+            "m.sticker" => (format!("[sticker] {}", c["body"].as_str().unwrap_or("")), "msg"),
+            "m.room.encrypted" => (tr!("🔒 An encrypted message: MultiZilla can't read end-to-end encrypted Matrix rooms yet.").to_string(), "service"),
+            _ => return None,
+        };
+        let lower = text.to_lowercase();
+        let mentioned = sender != me
+            && ((!my_name.is_empty() && lower.contains(&my_name.to_lowercase())) || lower.contains(&localpart(&me).to_lowercase()));
+        Some(json!({
+            "chat": room,
+            "id": ev["event_id"],
+            "date": ev["origin_server_ts"].as_i64().unwrap_or_else(now_ms) / 1000,
+            "sender": name,
+            "sender_id": sender,
+            "out": sender == me,
+            "text": text,
+            "kind": kind,
+            "mentioned": mentioned,
+            "reply_to": c["m.relates_to"]["m.in_reply_to"]["event_id"],
+        }))
+    }
+}
+
+
+/// Reads the browser's request to the one-off address and answers it with a short page.
+/// Gives the login token when the request carries one.
+async fn answer_sso(sock: &mut tokio::net::TcpStream) -> Option<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut buf = vec![0u8; 8192];
+    let mut len = 0;
+    while len < buf.len() {
+        let n = tokio::time::timeout(Duration::from_secs(5), sock.read(&mut buf[len..])).await.ok()?.ok()?;
+        if n == 0 {
+            break;
+        }
+        len += n;
+        if buf[..len].windows(4).any(|w| w == b"\r\n\r\n") {
+            break;
+        }
+    }
+    let token = sso_token_of(&String::from_utf8_lossy(&buf[..len]));
+    let (title, text) = if token.is_some() {
+        (tr!("Logged in"), tr!("You are logged in to Matrix. You can close this tab and go back to MultiZilla."))
+    } else {
+        (tr!("Not logged in"), tr!("No login token came back. Try again in MultiZilla."))
+    };
+    let page = format!(
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>MultiZilla</title></head>\
+         <body style=\"font-family:sans-serif;margin:3em\"><h1>{title}</h1><p>{text}</p></body></html>"
+    );
+    let reply = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
+        page.len()
+    );
+    let _ = sock.write_all(reply.as_bytes()).await;
+    let _ = sock.shutdown().await;
+    token
+}
+
+/// The loginToken in the first line of a request such as `GET /sso?loginToken=abc HTTP/1.1`.
+fn sso_token_of(request: &str) -> Option<String> {
+    let path = request.lines().next()?.split(' ').nth(1)?;
+    let url = reqwest::Url::parse(&format!("http://127.0.0.1{path}")).ok()?;
+    if url.path() != "/sso" {
+        return None;
+    }
+    url.query_pairs().find(|(k, _)| k == "loginToken").map(|(_, v)| v.into_owned()).filter(|t| !t.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_sso_token() {
+        assert_eq!(sso_token_of("GET /sso?loginToken=ab%2Bc HTTP/1.1\r\nHost: x").as_deref(), Some("ab+c"));
+        assert_eq!(sso_token_of("GET /favicon.ico HTTP/1.1"), None);
+        assert_eq!(sso_token_of("GET /sso HTTP/1.1"), None);
+    }
+
+    #[test]
+    fn names_and_replies() {
+        assert_eq!(localpart("@ann:matrix.org"), "ann");
+        assert_eq!(strip_reply_fallback("> <@a:b> hello\n> there\n\nmy answer"), "my answer");
+        assert_eq!(strip_reply_fallback("plain"), "plain");
+
+        let mut r = Room::default();
+        r.apply(&json!({"type": "m.room.member", "state_key": "@ann:x", "content": {"membership": "join", "displayname": "Ann"}}));
+        r.heroes = vec!["@ann:x".into(), "@bob:x".into()];
+        assert_eq!(r.title("!id:x"), "Ann, bob");
+        r.apply(&json!({"type": "m.room.canonical_alias", "content": {"alias": "#room:x"}}));
+        assert_eq!(r.title("!id:x"), "#room:x");
+        r.apply(&json!({"type": "m.room.name", "content": {"name": "Room"}}));
+        assert_eq!(r.title("!id:x"), "Room");
+    }
+}

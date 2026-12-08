@@ -1,20 +1,18 @@
 # MultiZilla
 
-Telegram and Discord side by side, in the style of the classic chat client ChatZilla: tabs at the bottom, a sidebar with friends and groups, and a message window with time and name in columns.
+Telegram, Discord, Matrix and IRC side by side, in the style of the classic chat client ChatZilla: tabs at the bottom, a sidebar with friends and groups, and a message window with time and name in columns.
 Runs on Windows, macOS and Linux.
 
 ![A group chat in MultiZilla](docs/screenshots/chat.png)
 
-> **Version 0.4 is a rewrite** in Rust and Svelte (Tauri), replacing the Python version.
-> What changed, and the few things that work a little differently, are in [docs/migration.md](docs/migration.md).
-> The screenshots are still from 0.3.
-
+Everything MultiZilla can do is listed in [docs/features.md](docs/features.md); what changed per version is in the [changelog](CHANGELOG.md).
 Want to work on MultiZilla itself? See [docs/development.md](docs/development.md).
 
 ## Installing
 
-There are no ready-made packages yet: you build MultiZilla yourself, see [Building](docs/development.md#building).
-The result is an ordinary installer (Windows), app (macOS) or package (Linux). Telegram's library (TDLib) is built in, so nothing else needs installing.
+Download the newest version from [Releases](https://github.com/Smile4ever/MultiZilla/releases): an installer for Windows (`.exe`), an app for macOS (`.dmg`) and a package for Linux (`.deb`, `.rpm` or `.AppImage`). Telegram's library (TDLib) is built in, so nothing else needs installing.
+The packages aren't signed: on Windows, SmartScreen may ask once (*More info › Run anyway*); on macOS, open MultiZilla the first time with right-click › *Open*.
+Building it yourself works too, see [Building](docs/development.md#building).
 
 - **Windows 10 and 11** already have the WebView2 runtime that MultiZilla uses for its window.
 - **macOS** uses its own WebKit.
@@ -22,13 +20,19 @@ The result is an ordinary installer (Windows), app (macOS) or package (Linux). T
 
 ## The first time
 
-A settings wizard asks for your language, which networks you use (Telegram, Discord or both), the look and how friends are chosen.
-You can open it again with *MultiZilla › Settings wizard…*. Everything else is in *MultiZilla › Preferences…* (Ctrl+,).
+A settings wizard asks for your language, which networks you use (Telegram, Discord, Matrix, IRC, or more than one), the look and how friends are chosen. After it, you log in to Telegram, Discord or Matrix; with IRC you add a server (see [IRC](#irc)).
+You can open it again with *MultiZilla › Settings wizard…*.
+
+Add an account later, of any kind, with *MultiZilla › Add an account…*: Telegram (the first account, or one more next to it), Discord, Matrix, an IRC network from the list or any IRC server, and plugins. Each asks only what it needs and connects at once; the dialog shows how that goes and closes once it works.
+
+Everything else is in *MultiZilla › Preferences…* (Ctrl+,).
+
+![Preferences](docs/screenshots/prefs.png)
 
 ### Telegram
 
 1. Create an app at <https://my.telegram.org/apps>. Platform: Desktop; you choose the name and short name.
-2. In *Preferences › Accounts › Telegram*, enter the `api_id` and `api_hash`.
+2. In *Preferences › Networks & accounts › Telegram*, enter the `api_id` and `api_hash`.
 3. Enter your phone number (e.g. `+32470…`), then the code you get in the Telegram app, and your two-step verification password if you have one.
 
 You can also put the key in a file `telegram.config` in the settings folder:
@@ -44,11 +48,11 @@ More accounts: *Add account* on the Telegram page. The account you use now stays
 
 ### Discord
 
-MultiZilla can show your own Discord account next to Telegram: your DMs, group DMs and the text channels of your servers.
+MultiZilla can show your own Discord account next to your other chats: your DMs, group DMs and the text channels of your servers.
 
 > **Risk:** Discord doesn't allow other programs to use your account. Discord can block your account for it, without warning. Only use this if you accept that risk.
 
-On the Discord page in *Preferences › Accounts*, choose *Log in*. A window with discord.com opens; log in there as usual (captcha, two-step verification and the QR code all work).
+On the Discord page in *Preferences › Networks & accounts*, choose *Log in*. A window with discord.com opens; log in there as usual (captcha, two-step verification and the QR code all work).
 The window then hides itself and your Discord chats appear next to your Telegram chats. *Show the Discord window* brings it back, for a captcha or a warning from Discord.
 
 MultiZilla runs the **real Discord web app** in that hidden window and reads it out. That is harder for Discord to tell apart from a browser, but still against its rules, and a Discord update can break it. When that happens, the status bar says so.
@@ -61,6 +65,40 @@ The discord.com page can only report to MultiZilla; it can't call anything else 
 - Sending files (up to 10 MB) and voice messages, polls, forwarding, search, muting, kicking and banning work too.
 - Not possible in Discord chats: scheduled messages, stickers and GIFs from the picker, stories, topics, archiving, and bot buttons other than links. Discord doesn't give apps the member list of a server.
 
+### IRC
+
+The quickest way in: *MultiZilla › Add an account…*. Pick a network from the list (or *Another IRC server…*), fill in a nickname and choose *Connect*. The dialog shows how connecting goes and closes once it works. The settings wizard opens it too when you choose IRC.
+
+The network ChatZilla was made for, and no account or risk involved. In *Preferences › Networks & accounts › IRC*, *Add a server…* offers 42 well-known networks (from the [IRC network directory at irc.dbase.in.rs](https://irc.dbase.in.rs/irc/networks), which the page links to for discovering more), or *Another server* to fill in yourself: a name for it, the host (e.g. `irc.libera.chat`), the port, secure connection (TLS, on by default, port 6697), your nickname and the channels to join. A password logs in with SASL (Libera.Chat, OFTC, …). *Save and connect* saves the list, turns IRC on and connects; *Disconnect* ends all IRC connections. You can add several servers. Removing every server turns IRC off, as does unticking it in the settings wizard.
+MultiZilla connects to every saved server when it starts and reconnects by itself when a connection drops. Channels are among the groups, private conversations among your friends; above the list you can choose one IRC server as a folder.
+
+- In an IRC chat: `/join #channel`, `/part`, `/nick name`, `/msg nick text` (opens a private chat), `/me does something`, `/whois nick`, `/names`, and `/quote` sends a raw line to the server.
+- *Chat › Join a group or channel…* (or `/channels`) lists a server's channels, the busiest first, with a search box on name and topic. A click joins. The list is asked once and kept for 10 minutes; on big networks it takes a few seconds.
+- *Members* shows who is in a channel, with the operators (`@`) as admins; the channel topic is the description in the header.
+- Who joins and leaves a channel is hidden; turn on *Show who joins and leaves a channel* on the IRC page to see it. Messages from the server itself appear in the *MultiZilla* tab.
+- Colours and bold from other IRC clients are left out; the text stays.
+- IRC keeps no history on the server: you see what was said since you connected, the last 500 messages per chat. Editing, deleting, reactions, files, polls and search don't exist on IRC.
+
+### Matrix
+
+The easiest way is *MultiZilla › Add an account… › Matrix*. There are two ways to log in:
+
+- **Via the browser**, for an account you made with GitHub, Google, Apple or another service (single sign-on). Check the homeserver (`matrix.org` unless your account is elsewhere) and choose *Log in via the browser*. Your browser opens the homeserver's login page; after you log in there, it sends you back to MultiZilla and the tab can be closed. MultiZilla waits five minutes for this.
+- **With a password**: fill in your Matrix ID (`@name:matrix.org`) and password. MultiZilla finds your homeserver from the Matrix ID.
+
+If you already have a Matrix account, the dialog asks what you want: one more account (both stay logged in, their rooms side by side), or remove the old one and start over. Removing logs out and forgets the session and its rooms in MultiZilla; the account itself stays on the server. *Remove…* in *Preferences › Networks & accounts* does the same for every account.
+
+The same settings are in *Preferences › Networks & accounts › Matrix*. MultiZilla logs in once and keeps the session (not the password) in `plugin-data\matrix` in the settings folder.
+
+- Rooms are among the groups, direct chats among your friends. History, sending (`/me` too), replies, editing, deleting, read receipts and typing work.
+- *Chat › Join a group or channel…* searches the public rooms of your homeserver, or of another server you fill in.
+- `/join #room:server` joins a room; members and the topic show as for other chats. Invitations appear in the *MultiZilla* tab with the `/join` line to accept them.
+- Not yet: end-to-end encrypted rooms (a message there shows only that something arrived), sending files, and images in the chat (they arrive as their name).
+
+### Plugins
+
+Other networks can be added as plugins: programs of their own, in any language, that talk to MultiZilla in JSON lines. IRC and Matrix are built-in plugins written in Rust. See [docs/plugins.md](docs/plugins.md) and the example in `plugins/echo`.
+
 ### Where MultiZilla keeps its files
 
 | System | Settings and logins |
@@ -69,33 +107,39 @@ The discord.com page can only report to MultiZilla; it can't call anything else 
 | macOS | `~/Library/Application Support/MultiZilla` |
 | Linux | `~/.config/MultiZilla` |
 
-- `config.json`: your settings.
+- `config.json`: your settings, including your IRC servers and their passwords.
 - `contacts.json`, `geocache.json`: imported Google contacts and the addresses found on the map.
 - `telegram.config`: the Telegram API key.
 - `tdlib/` (and `tdlib-<account>/` for more accounts): the Telegram session, messages cache and downloaded files.
 - `discord.token`, `discord_pins.json`: the Discord session and your pinned Discord chats.
+- `plugin-data\matrix`: the Matrix sessions (not your password).
 
-**`tdlib/` and `discord.token` give full access to your accounts. Never share them and don't put them in Dropbox.**
-*Log out* on an account page ends the session on Telegram's or Discord's side as well, and removes the files.
+**`tdlib/`, `discord.token` and `plugin-data\matrix` give full access to your accounts, and `config.json` holds your IRC passwords. Never share them and don't put them in Dropbox.**
+*Remove account…* (in *Preferences › Networks & accounts*, on a network's page, or `/logout` in a chat) ends the session on the service's side as well, also for a Telegram account that is not in use, and removes its files. *Disconnect* only stops for a while and keeps everything.
 
 Coming from 0.3: settings, API key and Discord login carry over. You log in to Telegram once more, because TDLib can't read the old `telegram.session`.
 
 ## Using it
 
-Try everything without an account first: `multizilla --demo` starts with made-up chats.
+Try everything without an account first: `multizilla --demo` starts with made-up chats. Everything works there, except logging in and out; nothing is sent anywhere and nothing is kept. The pictures here are from it.
 
 ### The window
 
-- **Sidebar.** Real friends are at the top: people you sent something to in the last 14 days (adjustable). The others are under *Acquaintances*, then the groups. With both networks on, each chat says which network it is.
-  Above the list you choose a folder: Telegram's own chat folders, your Discord DMs or one Discord server. Archived chats sit behind *► Archived (n)* (Ctrl+Shift+A).
+- **Sidebar.** Real friends are at the top: people you sent something to in the last 14 days (adjustable). The others are under *Acquaintances*, then the groups. With more than one network on, each chat says which network it is.
+  Above the list you choose a folder: Telegram's own chat folders, your Discord DMs, one Discord server, your Matrix rooms (or those of one Matrix server) or one IRC server. Archived chats sit behind *► Archived (n)* (Ctrl+Shift+A).
   Right-click a chat to pin, mute, archive, block, get notified when someone comes online, or leave.
 - **Header.** Photo, name and kind of chat; members, online, admins and the link; the pinned message (click to jump to it) and the description (click to read it all). Buttons for *Shared media*, *Topics* (forum groups), *Members* and *Manage*.
 - **Message window.** Time and name in columns, the markers `===`, `-->|` and `|<--` as in ChatZilla, and a *new messages* line where you left off. Scroll up for older messages.
-- **Tabs at the bottom.** They change colour on activity and mentions. Middle-click closes; right-click to pin a tab or close the other tabs. Half-typed messages are kept per tab, and for Telegram also in your other apps.
+- **Tabs at the bottom** (or at the top: *View › Tabs at the top*). They change colour on activity and mentions. Middle-click closes; right-click to pin, hide the *MultiZilla* tab, or close the other tabs. Drag a tab to move it, Ctrl+click to select several (then close, pin or mark them read together), and turn the mouse wheel over the tabs to switch. Tabs you haven't looked at for a while can close by themselves (set in *Preferences*). Half-typed messages are kept per tab, and for Telegram also in your other apps.
 - **Look.** Colour schemes Default, Dark and Light, text size (Ctrl++ and Ctrl+-), font and timestamp format in *Preferences*; emesene emoticons in *View*.
-- **System tray.** A red dot when there are unread messages. In *Preferences › Notifications* you choose whether minimising or closing sends MultiZilla there.
+- **System tray.** A red dot when there are unread messages, and the taskbar button shows how many chats are unread. Clicking the tray icon shows or hides MultiZilla. In *Preferences › Notifications* you choose whether minimising or closing sends MultiZilla there. The taskbar button works as for any program: a click shows MultiZilla, the next one minimises it to the taskbar (never to the tray).
+- **About.** *Help › About MultiZilla* shows the version and when it was built.
+
+![The dark colour scheme](docs/screenshots/dark.png)
 
 ### Messages
+
+![A private chat, with the bar that appears when you point at a message](docs/screenshots/private.png)
 
 Point at a message and a bar appears with quick reactions, *Reply* and a menu with everything else: forward, copy text or link, save attachments, pin, edit, delete. Clicking the time replies too.
 
@@ -105,27 +149,33 @@ Point at a message and a bar appears with quick reactions, *Reply* and a menu wi
 - Polls: click an option to vote; `/poll Question? | option 1 | option 2` makes one (`-m` multiple answers, `-o` public, `*option` a quiz).
 - Bot buttons work by clicking them; a link only opens after you confirm.
 - `/location 51.05, 3.72` or `/location address` (the address goes to OpenStreetMap after you confirm), `/contact name`.
-- Notifications for private messages and mentions, bundled per chat. Keywords (`/stalk word`) are highlighted like a mention; `/notify name` tells you when someone comes online.
+- Long lines wrap at 80 characters (adjustable in *Preferences*, 0 for the full width).
+- Notifications for private messages and mentions, with the sender's photo. Several messages from one chat come as one notification that shows them all; clicking it opens the chat, and opening MultiZilla clears them. Choose Windows' own notifications or MultiZilla's own small window in *Preferences › Notifications*. Keywords (`/stalk word`) are highlighted like a mention; `/notify name` tells you when someone comes online.
 
 ### Photos, videos and files
 
 - Photos, stickers and video previews show in the conversation; an album is shown together.
-- Click a photo, video or PDF to open the viewer; ← and → browse all of them. A Telegram video plays while it downloads. *External* opens it in your own program, *Save…* saves it.
+- A click on a video plays it in the chat; ⤢ (top right while pointing at it) opens it in the viewer. Click a photo or PDF to open the viewer; ← and → browse all of them. A Telegram video plays while it downloads. *External* opens it in your own program, *Save…* saves it. Escape or a click beside the photo or video closes it.
+- GIFs play by themselves (can be turned off). Music shows its title and artist in the system's media controls.
 - Voice messages show their waveform and play in a mini player. Record one with ● (Ctrl+R): click again to send, Esc cancels.
 - Send files with 📎, by dragging them onto the window or by pasting with Ctrl+V. Emoji, stickers and GIFs are behind ☺ (Ctrl+E).
 - Before opening a received program or script, MultiZilla asks.
 
+![The viewer](docs/screenshots/viewer.png)
+
 ### Finding and organising
 
-- Ctrl+O opens a chat; `/join @name` or an invite link joins one (after asking).
+- Ctrl+J opens a chat (Ctrl+O puts you in the input line); `/join @name` or an invite link joins one (after asking).
+- Everything works from the keyboard: Alt+letter or F10 opens the menus (arrows, Enter, Esc), F6 goes from the friends list to the conversation to the input line, ↑/↓ walk the friends list, Alt+1…9 picks a tab, PgUp/PgDn scroll the conversation from the input line, and Esc empties a search field or the input line.
 - Ctrl+F searches the whole history of a chat, Ctrl+Shift+F all your chats. A result jumps to the message.
 - *Shared media* shows all photos and videos, files, links, music and voice messages of a chat.
 - Forum groups: *Topics* in the header; each topic opens in a tab. Under channel posts, *💬 comments* opens the comments.
 - Ctrl+S saves a conversation as a text file, the loaded messages or the whole history.
+- Calls: 📞 in the header (or `/call`) shows a Discord conversation in Discord's own window, where you start the call. Calls on Telegram aren't possible yet.
 
 ### Groups, contacts and your account
 
-- *Chat › New group…* or *New channel…*; *Manage* in the header (or `/invite`, `/kick`, `/ban`, `/op`, `/title`, `/topic`, `/link`).
+- *Chat › New group…* or *New channel…*. In a group everyone can write; in a channel only you and the admins you choose post, and subscribers read along. *Manage* in the header (or `/invite`, `/kick`, `/ban`, `/op`, `/title`, `/topic`, `/link`).
 - `/add +32470… Name` adds a phone number as a contact, `/whois name` shows who someone is.
 - *Chat › Stories* shows the stories of your contacts and channels.
 - On the account pages of *Preferences*: your profile, privacy (who may see what), active sessions and blocked people.
@@ -135,7 +185,7 @@ Type `/help` for all commands and keys. *Help › Open log file* shows what went
 
 ## Language
 
-The interface is in English or Dutch. With *Automatic*, MultiZilla follows the system language; without a translation for it, it stays English.
+The interface is in English, Dutch, German, French, Spanish, Italian, Portuguese, Polish, Russian, Turkish or Chinese (simplified). With *Automatic*, MultiZilla follows the system language; without a translation for it, it stays English.
 The language changes right away. Want to translate MultiZilla? See [Translations](docs/development.md#translations).
 
 ## Licence

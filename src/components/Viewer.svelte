@@ -9,6 +9,7 @@
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { size, stamp } from "../lib/time";
+  import { saveOptions } from "../lib/media";
 
   const v = $derived(store.viewer!);
   const item = $derived(v.items[v.index]);
@@ -36,7 +37,7 @@
   }
 
   function key(e: KeyboardEvent) {
-    if (e.key === "Escape") { e.stopPropagation(); store.viewer = null; }
+    if (e.key === "Escape") { e.stopPropagation(); store.closeViewer(); }
     else if (e.key === "ArrowLeft") go(-1);
     else if (e.key === "ArrowRight") go(1);
   }
@@ -51,11 +52,11 @@
   async function saveAs() {
     const p = md.path ?? (md.file && !/^https?:/.test(md.file) ? await api.download(md.file, true) : md.file);
     if (!p) return;
-    const dst = await save({ defaultPath: md.name || `${md.kind}-${item.msg?.id ?? ""}` });
+    const dst = await save(saveOptions(md, p, `${md.kind}-${item.msg?.id ?? ""}`));
     if (!dst) return;
     try {
-      await api.saveFile(p, dst);
-      store.flash(t("Saved: {file}", { file: dst }));
+      const where = await api.saveFile(p, dst);
+      store.flash(t("Saved: {file}", { file: where }));
     } catch (e) {
       store.error(String(e));
     }
@@ -73,9 +74,11 @@
     <span class="grow"></span>
     <button onclick={external}>{t("External")}</button>
     <button onclick={saveAs}>{t("Save…")}</button>
-    <button onclick={() => (store.viewer = null)} aria-label="close">✕</button>
+    <button onclick={() => store.closeViewer()} aria-label="close">✕</button>
   </div>
-  <div class="stage">
+  <!-- a click beside the photo or video closes the viewer (Escape does the same) -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="stage" onclick={(e) => { if (e.target === e.currentTarget) store.closeViewer(); }}>
     {#if v.items.length > 1}<button class="nav left" onclick={() => go(-1)}>◀</button>{/if}
     {#key md}
       {#if md.mime === "application/pdf" && md.path}

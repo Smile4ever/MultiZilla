@@ -1,17 +1,25 @@
 <script lang="ts">
-  // Ctrl+O: type part of a name, ↑/↓ to choose, Enter opens the chat in a tab.
+  import { netName } from "../lib/api";
+  // Ctrl+J: type part of a name, ↑/↓ to choose, Enter opens the chat in a tab.
   import { store } from "../lib/store.svelte";
-  import { t } from "../lib/i18n.svelte";
+  import { label, t } from "../lib/i18n.svelte";
   import Avatar from "./Avatar.svelte";
 
   let q = $state("");
   let sel = $state(0);
   let archived = $state(false);
-  const hits = $derived(
-    store.sortedChats()
-      .filter((c) => (archived || !c.archived) && (!q || c.title.toLowerCase().includes(q.toLowerCase()) || (c.username ?? "").toLowerCase().includes(q.toLowerCase())))
-      .slice(0, 50),
-  );
+  // at most a number per network, not in total: Telegram's pinned and busy chats would
+  // otherwise fill the whole list and push Discord and IRC out of it
+  const hits = $derived.by(() => {
+    const cap = q ? 50 : 25;
+    const per: Record<string, number> = {};
+    return store.sortedChats().filter((c) => {
+      if (!(archived || !c.archived)) return false;
+      if (q && !c.title.toLowerCase().includes(q.toLowerCase()) && !(c.username ?? "").toLowerCase().includes(q.toLowerCase())) return false;
+      per[c.net] = (per[c.net] ?? 0) + 1;
+      return per[c.net] <= cap;
+    });
+  });
 
   function open(key: string) {
     store.panel = null;
@@ -34,10 +42,11 @@
       <button class:sel={i === sel} onclick={() => open(c.key)} onmouseenter={() => (sel = i)}>
         <Avatar name={c.title} photo={c.photo} size={22} />
         <span class="name">{c.title}</span>
-        <span class="muted">{c.net === "tg" ? "Telegram" : "Discord"}</span>
+        <span class="muted">{netName[c.net]}</span>
       </button>
     {/each}
   </div>
+  <button class="find" onclick={() => store.openRooms({ query: q.trim() })}>{label("&Join a group or channel…")}</button>
 </div>
 
 <style>
@@ -46,5 +55,6 @@
   .hits { max-height: 50vh; overflow-y: auto; }
   .hits button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 4px 6px; }
   .hits button.sel { background: var(--select); }
+  .find { align-self: flex-start; }
   .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

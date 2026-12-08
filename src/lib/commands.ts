@@ -1,17 +1,20 @@
 // /commands, as in ChatZilla and the Python version. Output goes to the MultiZilla tab
 // (store.info); errors also to the status line.
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { api, type Message } from "./api";
+import { api, netOfKey, type Message, type NetId } from "./api";
 import { store, HOME } from "./store.svelte";
 import { t } from "./i18n.svelte";
 import { parseCoords, parseDuration, parsePoll, parseWhen } from "./cmdparse";
 import { saveConversation } from "./save";
+import { MATRIX_SERVERS } from "./matrixservers";
+import { accountOf, removeAccount, removeQuestion } from "./accounts";
 
 export const HELP: string[] = [
   /* i18n */ "Commands:",
   /* i18n */ "/query <name|@user> [text] — open a private conversation (alias /msg)",
-  /* i18n */ "/join <name|@channel|t.me or discord.gg link> — open or join a chat; without an argument: chat picker (Ctrl+O)",
+  /* i18n */ "/join <name|@channel|t.me or discord.gg link> — open or join a chat; without an argument: find a group or channel to join",
   /* i18n */ "/list [filter] — show all chats",
+  /* i18n */ "/channels [search] — find a group or channel to join, on every network",
   /* i18n */ "/reply <text> — reply to the last message from someone else",
   /* i18n */ "/edit <text> — edit your last message (or: ↑ in an empty line)",
   /* i18n */ "/me <action> — italic message",
@@ -32,6 +35,7 @@ export const HELP: string[] = [
   /* i18n */ "/block · /unblock [name] — block or unblock someone · /blocked — blocked people",
   /* i18n */ "/bio <text> · /username <name> · /photo — change your profile",
   /* i18n */ "/search <text> — search in all your chats (Ctrl+Shift+F)",
+  /* i18n */ "/call — voice or video call (Discord: in Discord's own window)",
   /* i18n */ "/newgroup [name] · /newchannel [name] — new group or new channel",
   /* i18n */ "/invite <name, @user, …> — add members",
   /* i18n */ "/kick · /ban · /unban · /op · /deop <name> — remove, ban, make admin or not",
@@ -47,6 +51,7 @@ export const HELP: string[] = [
   /* i18n */ "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, [text](https://link) · // at the start sends a literal /",
   /* i18n */ "Bot commands (/start, …) that MultiZilla doesn't know go to the chat in bot conversations and groups",
   /* i18n */ "Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels reply/edit",
+  /* i18n */ "More keys: Alt+1…9 go to a tab · F6 between the list, the conversation and the input line · Ctrl+O the input line · PgUp/PgDn scroll from the input line · Alt+letter or F10 open the menus · ↑/↓ in the friends list · Esc empties a field",
 ];
 
 const out = (text: string) => store.info(text);
@@ -60,8 +65,8 @@ function lastOwn(chat: string): Message | undefined {
   return [...(store.messages[chat] ?? [])].reverse().find((m) => m.kind === "msg" && m.out);
 }
 
-function netOf(chat: string): "tg" | "dc" {
-  return chat.startsWith("dc:") ? "dc" : "tg";
+function netOf(chat: string): NetId {
+  return netOfKey(chat);
 }
 
 function listOf(arg: string): string[] {
@@ -86,7 +91,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
       for (const l of HELP) out(t(l));
       return true;
     case "me":
-      if (arg && needChat()) await store.send(chat, `__${arg}__`);
+      // IRC has real actions ("* nick waves"); elsewhere it is italics
+      if (arg && needChat()) await store.send(chat, net === "irc" ? `/me ${arg}` : `__${arg}__`);
       return true;
     case "clear":
       store.messages[chat] = [];
@@ -96,7 +102,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "msg": {
       const [target, ...rest] = arg.split(" ");
       if (!target) return false;
-      const key = (await store.run<string>("find", null, { query: target }, net)) ?? null;
+      const key = net === "irc"
+        ? await store.run<string>("query", chat, { nick: target }, "irc")
+        : (await store.run<string>("find", null, { query: target }, net)) ?? null;
       if (key) {
         await store.addTab(key);
         if (rest.length) await store.send(key, rest.join(" "));
@@ -106,15 +114,55 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "join":
     case "open": {
       if (!arg) {
-        store.panel = "open";
+        if (cmd === "join") store.openRooms(inChat ? { net, server: store.chats[chat]?.server ?? undefined } : null);
+        else store.panel = "open";
         return true;
       }
+      // in a chat of IRC, Matrix or another plugin: a room on that network. Elsewhere
+      // "#room:server" is Matrix, and "#channel" IRC or else Matrix: never Telegram, which
+      // has no # names
+      const hash = /^[#&]/.test(arg);
+      const pluginNet = store.plugins.some((p) => p.id === net) ? net
+        : /^[#!][^:\s]+:\S+$/.test(arg) && store.ready.matrix ? "matrix"
+        : hash && store.ready.irc ? "irc"
+        : hash && store.ready.matrix ? "matrix" : null;
+      if (hash && !pluginNet) {
+        err(t("{room} is an IRC or Matrix name: connect IRC or Matrix first.", { room: arg }));
+        return true;
+      }
+      if (pluginNet) {
+        const inNet = pluginNet === net ? chat : null;
+        const joinRoom = async (target: string) => {
+          const key = await store.run<string>("join", inNet, { channel: target, target }, pluginNet);
+          if (key) setTimeout(() => store.addTab(key), 1500);
+        };
+        // Matrix, "#addons" without a server: the same name can be a different room on every
+        // server. One found: join it; more: ask which one
+        const matrix = pluginNet === "matrix" || store.plugins.some((p) => p.id === pluginNet && p.account_of === "matrix");
+        if (matrix && /^#[^:\s]+$/.test(arg)) {
+          const found = await store.run<{ alias: string; server: string }[]>("resolve", inNet, { name: arg, servers: MATRIX_SERVERS.map((m) => m.name) }, pluginNet);
+          if (!found) return true;
+          if (!found.length) {
+            err(t("No room {room} found. Give the whole name, for example #addons:mozilla.org", { room: arg }));
+            return true;
+          }
+          if (found.length === 1) {
+            await joinRoom(found[0].alias);
+            return true;
+          }
+          store.choose(t("Which room?"), t("There is a room {room} on more than one server. Which one do you mean?", { room: arg }),
+            found.map((f) => {
+              const about = MATRIX_SERVERS.find((m) => m.name === f.server)?.about;
+              return { text: f.alias, sub: about ? t(about) : undefined, run: () => void joinRoom(f.alias) };
+            }));
+          return true;
+        }
+        await joinRoom(arg);
+        return true;
+      }
+      // only a group or channel you are in opens straight away; anything else asks first
+      // (the backend refuses people and titles that merely contain the text)
       const which = /discord\.(gg|com\/invite)/.test(arg) ? "dc" : "tg";
-      const local = Object.values(store.chats).find((x) => x.title.toLowerCase() === arg.toLowerCase());
-      if (local) {
-        await store.addTab(local.key);
-        return true;
-      }
       const info = await store.run<{ title: string; members?: number; description?: string; member: boolean; key?: string }>(
         "join_check", null, { target: arg }, which);
       if (!info) return true;
@@ -132,7 +180,13 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "part":
     case "close":
     case "leave":
+      // IRC: leave the channel itself (/part); elsewhere the tab closes
+      if (net === "irc" && cmd !== "close") await store.run("leave", chat, {}, "irc");
       store.closeTab(chat);
+      return true;
+    case "quote":
+    case "raw":
+      if (arg) await store.run("raw", inChat && net === "irc" ? chat : null, { line: arg }, "irc");
       return true;
     case "closeall":
     case "partall":
@@ -148,6 +202,10 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "nick":
       if (!arg) return false;
+      if (net === "irc") {
+        await store.run("nick", chat, { nick: arg }, "irc");
+        return true;
+      }
       store.confirm(t("Change your {net} name to “{name}”? Everyone sees the new name.", { net: net === "tg" ? "Telegram" : "Discord", name: arg }), t("Change"), async () => {
         const [first, ...last] = arg.split(" ");
         if (net === "tg") await store.run("set_name", null, { first, last: last.join(" ") }, "tg");
@@ -167,7 +225,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
       return true;
     }
     case "whois": {
-      const r = await store.run<Record<string, unknown>>("whois", arg ? null : chat, arg ? { query: arg } : {}, net);
+      const r = await store.run<Record<string, unknown>>("whois", arg && net !== "dc" ? null : chat, arg ? { query: arg } : {}, net);
       if (r) {
         store.whois = r;
         store.panel = "whois";
@@ -182,17 +240,34 @@ export async function command(chat: string, line: string): Promise<boolean> {
         : t("No member list available for {name}.", { name: store.title(chat) }));
       return true;
     }
+    case "channels":
+    case "rooms": {
+      const c0 = chat ? store.chats[chat] : undefined;
+      const n = c0 ? netOfKey(c0.key) : null;
+      store.openRooms({ net: n ?? undefined, server: c0?.server ?? undefined, query: arg });
+      return true;
+    }
     case "list": {
       const q = arg.toLowerCase();
       const chats = store.sortedChats().filter((x) => x.title.toLowerCase().includes(q));
-      out(t("{n} chats: {list}", { n: chats.length, list: chats.slice(0, 150).map((x) => x.title + (x.unread ? ` (${x.unread})` : "")).join(", ") }));
+      // every chat name clickable: the translated line is split around {list}
+      const shown = chats.slice(0, 150);
+      const [before, after = ""] = t("{n} chats: {list}", { n: chats.length, list: "\u0000" }).split("\u0000");
+      const links: NonNullable<Message["links"]> = [{ text: before }];
+      shown.forEach((x, i) => {
+        if (i) links.push({ text: ", " });
+        links.push({ text: x.title, key: x.key });
+        if (x.unread) links.push({ text: ` (${x.unread})` });
+      });
+      links.push({ text: after });
+      store.info(links.map((p) => p.text).join(""), "info", links);
       return true;
     }
     case "delete":
       if (!needChat() || !c) return true;
       store.confirm(c.kind === "private" || c.kind === "bot" ? t("Delete the whole conversation with {name}? This can't be undone.", { name: c.title })
         : t("Leave {name}?", { name: c.title }), c.kind === "private" || c.kind === "bot" ? t("Delete") : t("Leave"), async () => {
-        if ((await store.run("delete_chat", chat)) !== null) store.closeTab(chat);
+        if (await store.done("delete_chat", chat)) store.closeTab(chat);
       }, true);
       return true;
     case "pin":
@@ -231,10 +306,17 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "log":
       if (needChat()) await saveConversation(chat);
       return true;
-    case "logout":
-      store.prefsPage = net;
-      store.panel = "prefs";
+    case "logout": {
+      // in a chat: its account, with the same question as in Preferences; elsewhere the list
+      const row = inChat ? accountOf(chat) : undefined;
+      if (!row?.removable) {
+        store.openPrefs("accounts");
+        return true;
+      }
+      const q = removeQuestion(row);
+      store.confirm(`${q.title} ${q.text}`, t("Remove"), () => void removeAccount(row), true);
       return true;
+    }
     case "mute": {
       if (!needChat()) return true;
       try {
@@ -266,6 +348,15 @@ export async function command(chat: string, line: string): Promise<boolean> {
       }
       return true;
     }
+    case "call":
+    case "bel":
+      if (!needChat()) return true;
+      if (chat.startsWith("dc:")) {
+        if (await store.done("call", chat)) out(t("Discord's window shows this conversation: start the call with its phone or camera button."));
+      } else {
+        err(t("Calls on Telegram aren't possible in MultiZilla yet: Telegram's library doesn't do the sound and video itself."));
+      }
+      return true;
     case "scheduled":
       if (needChat()) store.panel = "scheduled";
       return true;
@@ -276,25 +367,24 @@ export async function command(chat: string, line: string): Promise<boolean> {
       if (!target) return true;
       store.confirm(on ? t("Block {name}? They can no longer send you messages.", { name: store.title(target) }) : t("Unblock {name}?", { name: store.title(target) }),
         on ? t("Block") : t("Unblock"), async () => {
-          if ((await store.run("block", target, { on })) !== null) out(on ? t("{name} is blocked.", { name: store.title(target) }) : t("{name} is unblocked.", { name: store.title(target) }));
+          if (await store.done("block", target, { on })) out(on ? t("{name} is blocked.", { name: store.title(target) }) : t("{name} is unblocked.", { name: store.title(target) }));
         }, on);
       return true;
     }
     case "blocked":
-      store.prefsPage = net;
-      store.panel = "prefs";
+      store.openPrefs(net);
       return true;
     case "bio":
-      if ((await store.run("set_bio", null, { bio: arg }, net)) !== null) out(t("Your bio is changed."));
+      if (await store.done("set_bio", null, { bio: arg }, net)) out(t("Your bio is changed."));
       return true;
     case "username":
       if (!arg) return false;
-      if ((await store.run("set_username", null, { username: arg }, "tg")) !== null) out(t("Your username is now @{name}.", { name: arg.replace(/^@/, "") }));
+      if (await store.done("set_username", null, { username: arg }, "tg")) out(t("Your username is now @{name}.", { name: arg.replace(/^@/, "") }));
       return true;
     case "photo":
     case "avatar": {
       const picked = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }] });
-      if (picked && (await store.run("set_photo", null, { path: String(picked) }, "tg")) !== null) out(t("Your profile photo is changed."));
+      if (picked && (await store.done("set_photo", null, { path: String(picked) }, "tg"))) out(t("Your profile photo is changed."));
       return true;
     }
     case "search":
@@ -337,7 +427,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
         store.panel = "manage";
         return true;
       }
-      if ((await store.run("invite", chat, { names: listOf(arg) })) !== null) out(t("Invited: {list}", { list: arg }));
+      if (await store.done("invite", chat, { names: listOf(arg) })) out(t("Invited: {list}", { list: arg }));
       return true;
     case "kick":
     case "ban":
@@ -346,16 +436,16 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "deop":
       if (!arg || !needChat()) return false;
       store.confirm(t("/{cmd} {name} in {chat}?", { cmd, name: arg, chat: store.title(chat) }), t("Yes"), async () => {
-        if ((await store.run(cmd, chat, { query: arg })) !== null) out(t("Done: /{cmd} {name}", { cmd, name: arg }));
+        if (await store.done(cmd, chat, { query: arg })) out(t("Done: /{cmd} {name}", { cmd, name: arg }));
       }, cmd === "kick" || cmd === "ban");
       return true;
     case "title":
       if (!arg || !needChat()) return false;
-      if ((await store.run("title", chat, { text: arg })) !== null) out(t("New name: {name}", { name: arg }));
+      if (await store.done("title", chat, { text: arg })) out(t("New name: {name}", { name: arg }));
       return true;
     case "topic":
       if (!needChat()) return true;
-      if ((await store.run("topic", chat, { text: arg })) !== null) out(t("The description is changed."));
+      if (await store.done("topic", chat, { text: arg })) out(t("The description is changed."));
       return true;
     case "link": {
       if (!needChat()) return true;
@@ -420,8 +510,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "sessions":
     case "privacy":
-      store.prefsPage = "tg";
-      store.panel = "prefs";
+      store.openPrefs("tg");
       queueMicrotask(() => document.getElementById(cmd)?.scrollIntoView());
       return true;
     case "sticker":

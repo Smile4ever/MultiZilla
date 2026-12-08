@@ -35,25 +35,28 @@
   $effect(() => { if (store.netState[net].connected) load(); });
 
   async function save(op: string, args: Record<string, unknown>) {
-    if ((await store.run(op, null, args, net)) !== null) {
+    if (await store.done(op, null, args, net)) {
       saved = op;
       setTimeout(() => (saved = ""), 2500);
     }
   }
   async function photo() {
     const p = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }] });
-    if (p && (await store.run("set_photo", null, { path: String(p) }, "tg")) !== null) load();
+    if (p && (await store.done("set_photo", null, { path: String(p) }, "tg"))) load();
   }
   async function setPrivacy(setting: string, level: string) {
-    if ((await store.run("privacy_set", null, { setting, level }, "tg")) !== null && privacy) privacy[setting] = { ...privacy[setting], level };
+    if ((await store.done("privacy_set", null, { setting, level }, "tg")) && privacy) privacy[setting] = { ...privacy[setting], level };
   }
   function end(s: Session) {
     store.confirm(t("End the session on {device}? That device is logged out.", { device: s.device }), t("End session"), async () => {
-      if ((await store.run("terminate", null, { id: s.id }, "tg")) !== null) sessions = (sessions ?? []).filter((x) => x.id !== s.id);
+      if (await store.done("terminate", null, { id: s.id }, "tg")) sessions = (sessions ?? []).filter((x) => x.id !== s.id);
     }, true);
   }
   async function unblock(b: { user: string; name: string }) {
-    if ((await store.run("block", null, { user: b.user, on: false }, net)) !== null) blocked = (blocked ?? []).filter((x) => x.user !== b.user);
+    if (await store.done("block", null, { user: b.user, on: false }, net)) {
+      blocked = (blocked ?? []).filter((x) => x.user !== b.user);
+      store.flash(t("{name} is unblocked.", { name: b.name }));
+    }
   }
 </script>
 

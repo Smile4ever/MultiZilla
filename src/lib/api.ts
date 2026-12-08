@@ -3,7 +3,26 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-export type NetId = "tg" | "dc";
+/** "tg", "dc", "irc", or the id of a plugin (see docs/plugins.md) */
+export type NetId = "tg" | "dc" | "irc" | (string & {});
+
+/** A plugin as Preferences › Plugins shows it. */
+export interface PluginInfo {
+  /** builtin: compiled into MultiZilla (IRC), with a Preferences page of its own */
+  id: string; name: string; version: string; description: string; dir: string; builtin: boolean;
+  /** one more account of another plugin ("matrix-2" of "matrix") */
+  account_of?: string | null;
+  settings: { key: string; label?: string; type?: "text" | "password" | "number" | "checkbox"; default?: unknown; help?: string }[];
+  values: Record<string, unknown>; enabled: boolean; running: boolean; connected: boolean; text: string;
+  /** where it was found: compiled in, placed by the installer (next to the program), or put
+   * in the settings folder by the user; only the last kind is asked about before it runs */
+  origin: "builtin" | "installed" | "user";
+  /** someone said on or off for it (the question, Preferences, the wizard) */
+  decided: boolean;
+  /** from the settings folder, and nobody decided yet: MultiZilla asks whether to activate it */
+  new: boolean;
+}
+export interface PluginList { plugins: PluginInfo[]; problems: string[]; folder: string }
 
 export interface Chat {
   key: string;
@@ -20,6 +39,8 @@ export interface Chat {
   pin_order: number;
   archived: boolean;
   rank: number;
+  /** when you last sent something here (unix time; 0: not known) */
+  sent: number;
   last_text: string;
   photo: string | null;
   contact: boolean;
@@ -46,6 +67,11 @@ export interface Media {
   file: string | null;
   mime: string | null;
   waveform: number[] | null;
+  /** Telegram: file id of the sharp thumbnail of a video, GIF or file, downloaded by itself */
+  thumb?: string | null;
+  /** songs: artist and title from the file's tags */
+  artist?: string;
+  track?: string;
 }
 
 export interface PollOption { id: string; text: string; votes: number; percent: number; chosen: boolean; correct: boolean }
@@ -56,6 +82,8 @@ export interface Reaction {
   emoji: string;
   count: number;
   mine: boolean;
+  /** who reacted, as far as known (Telegram: the last few) */
+  who?: string[];
 }
 
 export interface Message {
@@ -66,6 +94,8 @@ export interface Message {
   sender: string;
   out: boolean;
   kind: "msg" | "join" | "part" | "service" | "info" | "error";
+  /** Only in MultiZilla's own lines (/list): the text in pieces, those with a chat key clickable. */
+  links?: { text: string; key?: string }[];
   html: string;
   text: string;
   media: Media[];
@@ -124,18 +154,31 @@ export interface StartState {
   networks: NetId[];
   has_token: boolean;
   has_keys: boolean;
-  identity: { tg: Identity | null; dc: Identity | null };
+  identity: Record<string, Identity | null>;
+  plugins: PluginList;
   chats: Chat[];
   settings_dir: string;
   demo: boolean;
   stream_port: number | null;
   language_arg: string | null;
+  version: string;
+  build_time: string;
 }
 
 export const api = {
   getState: () => invoke<StartState>("get_state"),
   setConfig: (values: Config) => invoke<void>("set_config", { values }),
   startNetworks: (networks?: NetId[]) => invoke<void>("start_networks", { networks: networks ?? null }),
+  pluginsList: () => invoke<PluginList>("plugins_list"),
+  pluginStart: (id: string) => invoke<void>("plugin_start", { id }),
+  pluginStop: (id: string) => invoke<void>("plugin_stop", { id }),
+  /** the answer to "activate this new plugin?": stored, and started if yes */
+  pluginDecide: (id: string, enable: boolean) => invoke<void>("plugin_decide", { id, enable }),
+  /** one more account of a plugin: its id */
+  pluginAddAccount: (of: string) => invoke<string>("plugin_add_account", { of }),
+  /** an account away: logged out, session and chats gone */
+  pluginRemoveAccount: (id: string) => invoke<void>("plugin_remove_account", { id }),
+  pluginsFolder: () => invoke<string>("plugins_folder"),
 
   tgStart: () => invoke<void>("tg_start"),
   tgSetKeys: (apiId: number, apiHash: string) => invoke<void>("tg_set_keys", { apiId, apiHash }),
@@ -143,7 +186,10 @@ export const api = {
   tgCode: (code: string, adding = false) => invoke<void>("tg_code", { code, adding }),
   tgPassword: (password: string, adding = false) => invoke<void>("tg_password", { password, adding }),
   tgRestartLogin: (adding = false) => invoke<void>("tg_restart_login", { adding }),
-  tgLogout: () => invoke<void>("tg_logout"),
+  /** log in with the QR code (phone false) or with phone number and code */
+  tgLoginWith: (phone: boolean, adding = false) => invoke<void>("tg_login_with", { phone, adding }),
+  /** a Telegram account out of MultiZilla: whether the logout at Telegram itself worked */
+  tgRemoveAccount: (account: string) => invoke<boolean>("tg_remove_account", { account }),
   tgAddStart: () => invoke<void>("tg_add_start"),
   tgAddCancel: () => invoke<void>("tg_add_cancel"),
   tgSwitch: (account: string) => invoke<void>("tg_switch", { account }),
@@ -152,6 +198,11 @@ export const api = {
   dcStart: () => invoke<void>("dc_start"),
   dcLogout: () => invoke<void>("dc_logout"),
   dcShow: () => invoke<void>("dc_show"),
+  /** (re)connect the IRC servers of the settings, or disconnect them */
+  ircStart: () => invoke<void>("irc_start"),
+  ircStop: () => invoke<void>("irc_stop"),
+  /** an IRC server out of the settings at once, by its id ("libera"): the others reconnect */
+  ircRemoveServer: (id: string) => invoke<void>("irc_remove_server", { id }),
 
   openChat: (chat: string) => invoke<{ messages: Message[]; more: boolean }>("open_chat", { chat }),
   loadOlder: (chat: string, before: string) =>
@@ -175,7 +226,8 @@ export const api = {
   act: <T = unknown>(op: string, chat: string | null, args: Record<string, unknown> = {}, net?: NetId) =>
     invoke<T>("act", { op, chat, net: net ?? null, args }),
   saveTemp: (data: string, name: string) => invoke<string>("save_temp", { data, name }),
-  saveFile: (src: string, dst: string) => invoke<void>("save_file", { src, dst }),
+  /** returns where the file went (with its extension) */
+  saveFile: (src: string, dst: string) => invoke<string>("save_file", { src, dst }),
   writeText: (path: string, text: string) => invoke<void>("write_text", { path, text }),
   readText: (path: string) => invoke<string>("read_text", { path }),
   storeGet: <T = unknown>(name: string) => invoke<T | null>("store_get", { name }),
@@ -183,12 +235,28 @@ export const api = {
   geocode: (address: string) => invoke<[number, number] | null>("geocode", { address }),
   isRisky: (path: string) => invoke<boolean>("is_risky", { path }),
   logPath: () => invoke<string | null>("log_path"),
+  /** opens the log, the settings file or the settings folder with the system's program */
+  openOwn: (what: "log" | "log_dir" | "settings" | "settings_dir") => invoke<void>("open_own", { what }),
+  /** Windows' own spell checker (fails elsewhere: the WebView then checks) */
+  spellLanguages: () => invoke<string[]>("spell_languages"),
+  spellCheck: (text: string, langs: string[]) => invoke<{ lang: string; errors: SpellError[] }>("spell_check", { text, langs }),
+  spellSuggest: (word: string, lang: string) => invoke<string[]>("spell_suggest", { word, lang }),
+  spellLearn: (word: string, lang: string, ignore: boolean) => invoke<void>("spell_learn", { word, lang, ignore }),
+  /** a notification: the system's own, or MultiZilla's own window (`own`) */
+  notify: (note: { chat: string; title: string; body: string; icon: string | null }, own: boolean) => invoke<void>("notify", { note, own }),
   setTray: (unread: number, notify: boolean, tooltip: string) => invoke<void>("set_tray", { unread, notify, tooltip }),
   quit: () => invoke<void>("quit"),
 };
+
+/** A spelling error: position and length in UTF-16 units, as JavaScript counts. */
+export interface SpellError { start: number; len: number; word: string }
 
 export function on<T>(event: string, handler: (payload: T) => void): Promise<UnlistenFn> {
   return listen<T>(event, (e) => handler(e.payload));
 }
 
-export const netName: Record<NetId, string> = { tg: "Telegram", dc: "Discord" };
+/** Names of the networks; plugins add theirs at the start (store.init). */
+export const netName: Record<NetId, string> = { tg: "Telegram", dc: "Discord", irc: "IRC" };
+
+/** The network of a chat key ("tg:…", "dc:…", "irc:…"). */
+export const netOfKey = (key: string): NetId => (key.includes(":") ? key.slice(0, key.indexOf(":")) : "tg");

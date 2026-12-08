@@ -11,7 +11,7 @@
   load();
 
   async function now(m: Message) {
-    if ((await store.run("send_now", chat, { id: m.id })) !== null) load();
+    if (await store.done("send_now", chat, { id: m.id })) load();
   }
   async function remove(m: Message) {
     await store.remove(m, true);
@@ -29,7 +29,7 @@
       <button onclick={() => remove(m)}>{t("Delete")}</button>
     </div>
   {/each}
-  {#if list && !list.length}<p class="muted">{t("No scheduled messages. /schedule 18:30 text plans one.")}</p>{/if}
+  {#if list && !list.length}<p class="muted">{t("No scheduled messages. Plan one with ⏰ next to the input line, or /schedule 18:30 text.")}</p>{/if}
 </div>
 
 <style>

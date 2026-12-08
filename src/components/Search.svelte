@@ -5,11 +5,11 @@
   import { t } from "../lib/i18n.svelte";
   import { stamp } from "../lib/time";
   import type { Found, Message, NetId } from "../lib/api";
-  import { api } from "../lib/api";
+  import { api, netOfKey } from "../lib/api";
 
   let q = $state("");
   let results = $state<Message[]>([]);
-  let next = $state<Record<NetId, string | null>>({ tg: null, dc: null });
+  let next = $state<Record<NetId, string | null>>({ tg: null, dc: null, irc: null });
   let busy = $state(false);
   let searched = $state(false);
   let field: HTMLInputElement;
@@ -27,7 +27,7 @@
     busy = true;
     searched = true;
     if (!more) results = [];
-    const nets: NetId[] = scope ? [scope.startsWith("dc:") ? "dc" : "tg"] : (["tg", "dc"] as NetId[]).filter((n) => store.ready[n]);
+    const nets: NetId[] = scope ? [netOfKey(scope)] : (["tg", "dc"] as NetId[]).filter((n) => store.ready[n]);
     for (const n of nets) {
       if (more && !next[n]) continue;
       try {

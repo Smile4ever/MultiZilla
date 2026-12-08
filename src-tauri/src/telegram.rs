@@ -12,8 +12,9 @@ use crate::media;
 use crate::model::{Button, Chat, Identity, Media, Message, Net, Poll, PollOption, Reaction, ReplyTo};
 use base64::Engine;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 use tdlib_rs::enums::{self, AuthorizationState, ChatList, MessageContent, MessageSender, Update};
@@ -67,6 +68,12 @@ pub fn parse_key_id(id: &str) -> Result<(i64, Option<Topic>), String> {
 }
 
 /// client id -> where its updates go
+/// You sent something in `chat` at `date`: the latest one counts.
+pub(crate) fn sent_at(friends: &mut HashMap<i64, i64>, chat: i64, date: i64) {
+    let at = friends.entry(chat).or_insert(0);
+    *at = (*at).max(date);
+}
+
 fn routes() -> &'static Mutex<HashMap<i32, Tx>> {
     static R: OnceLock<Mutex<HashMap<i32, Tx>>> = OnceLock::new();
     R.get_or_init(|| Mutex::new(HashMap::new()))
@@ -118,7 +125,8 @@ struct State {
     chats: HashMap<i64, t::Chat>,
     /// chats changed since the last batch to the interface
     dirty: HashSet<i64>,
-    friends: HashSet<i64>,
+    /// friends: private chats where you sent something lately, with the time of the last one
+    friends: HashMap<i64, i64>,
     open: HashSet<i64>,
     /// file id -> wanted (downloads started by the interface or for avatars)
     files: HashSet<i32>,
@@ -126,6 +134,9 @@ struct State {
     ready: bool,
     supergroups: HashMap<i64, t::Supergroup>,
     basic_groups: HashMap<i64, t::BasicGroup>,
+    /// groups and channels that are in one of your chat lists: when one drops out of all of
+    /// them and you are no longer in it (deleted, left, removed), its tab closes
+    listed: HashSet<i64>,
     /// chat -> (last story you saw, the active stories)
     stories: HashMap<i64, (i32, Vec<t::StoryInfo>)>,
     /// thread tabs that are open: chat -> topics
@@ -138,6 +149,13 @@ pub struct Telegram {
     st: Mutex<State>,
     /// the client of "add account", while it logs in
     adding: Mutex<Option<(i32, String)>>,
+    /// per login ([0] the account in use, [1] "add account"): log in with phone number and
+    /// code instead of the QR code (the default)
+    phone_mode: [AtomicBool; 2],
+    /// per login: the client is being closed to start the login again
+    restarting: [AtomicBool; 2],
+    /// "add account": why the login starts over (shown with its first step)
+    adding_note: Mutex<Option<String>>,
 }
 
 fn now() -> i64 {
@@ -146,7 +164,15 @@ fn now() -> i64 {
 
 impl Telegram {
     pub fn new(app: AppHandle, cfg: Arc<Mutex<Config>>) -> Arc<Telegram> {
-        Arc::new(Telegram { app, cfg, st: Mutex::new(State::default()), adding: Mutex::new(None) })
+        Arc::new(Telegram {
+            app,
+            cfg,
+            st: Mutex::new(State::default()),
+            adding: Mutex::new(None),
+            phone_mode: [AtomicBool::new(false), AtomicBool::new(false)],
+            restarting: [AtomicBool::new(false), AtomicBool::new(false)],
+            adding_note: Mutex::new(None),
+        })
     }
 
     fn emit<S: Serialize + Clone>(&self, ev: &str, payload: S) {
@@ -158,6 +184,8 @@ impl Telegram {
     }
 
     fn auth(&self, step: &str, info: &str, error: &str, adding: bool) {
+        let note = if adding && error.is_empty() { self.adding_note.lock().unwrap().take() } else { None };
+        let error = note.as_deref().unwrap_or(error);
         let phone = self.st.lock().unwrap().phone.clone();
         self.emit(
             "tg-auth",
@@ -223,6 +251,16 @@ impl Telegram {
                 self.on_auth(id, &a.authorization_state, &account, adding).await;
                 if matches!(a.authorization_state, AuthorizationState::Closed) {
                     routes().lock().unwrap().remove(&id);
+                    if self.restarting[adding as usize].swap(false, Ordering::SeqCst) {
+                        if adding {
+                            let _ = std::fs::remove_dir_all(config::tdlib_dir(&account));
+                            if let Err(e) = self.start_adding() {
+                                self.auth("error", "", &e, true);
+                            }
+                        } else {
+                            self.start();
+                        }
+                    }
                     break;
                 }
                 continue;
@@ -240,30 +278,19 @@ impl Telegram {
                     self.auth("keys", "", "", adding);
                     return;
                 };
-                let dir = config::tdlib_dir(account);
-                let res = f::set_tdlib_parameters(
-                    false,
-                    dir.join("db").to_string_lossy().into(),
-                    dir.join("files").to_string_lossy().into(),
-                    String::new(),
-                    true,
-                    true,
-                    true,
-                    false,
-                    api_id,
-                    api_hash,
-                    "en".into(),
-                    "MultiZilla".into(),
-                    std::env::consts::OS.into(),
-                    env!("CARGO_PKG_VERSION").into(),
-                    id,
-                )
-                .await;
-                if let Err(e) = res {
-                    self.auth("error", "", &e.message, adding);
+                if let Err(e) = tdlib_parameters(id, account, api_id, api_hash).await {
+                    self.auth("error", "", &e, adding);
                 }
             }
-            AuthorizationState::WaitPhoneNumber => self.auth("phone", "", "", adding),
+            AuthorizationState::WaitPhoneNumber => {
+                if self.phone_mode[adding as usize].load(Ordering::SeqCst) {
+                    self.auth("phone", "", "", adding);
+                } else if let Err(e) = self.request_qr(id, adding).await {
+                    // no QR code (TDLib refused): fall back to the phone number
+                    self.phone_mode[adding as usize].store(true, Ordering::SeqCst);
+                    self.auth("phone", "", &e, adding);
+                }
+            }
             AuthorizationState::WaitCode(c) => {
                 let kind = match &c.code_info.r#type {
                     enums::AuthenticationCodeType::TelegramMessage(_) => "app",
@@ -279,6 +306,8 @@ impl Telegram {
             }
             AuthorizationState::WaitOtherDeviceConfirmation(x) => self.auth("qr", &x.link, "", adding),
             AuthorizationState::Ready => {
+                // the next login (e.g. "add account") starts with the QR code again
+                self.phone_mode[adding as usize].store(false, Ordering::SeqCst);
                 if adding {
                     self.added(id).await;
                 } else {
@@ -286,6 +315,17 @@ impl Telegram {
                 }
             }
             AuthorizationState::Closed => {
+                if self.restarting[adding as usize].load(Ordering::SeqCst) {
+                    // the login starts again (other way of logging in): no "closed" for the interface
+                    if !adding {
+                        let mut st = self.st.lock().unwrap();
+                        if st.client == Some(id) {
+                            st.client = None;
+                            st.ready = false;
+                        }
+                    }
+                    return;
+                }
                 if !adding {
                     let mut st = self.st.lock().unwrap();
                     if st.client == Some(id) {
@@ -324,10 +364,31 @@ impl Telegram {
         f::check_authentication_password(password, id).await.map_err(|e| e.message)
     }
 
-    /// Back to the phone number (another number).
-    pub async fn restart_login(&self, adding: bool) -> Result<(), String> {
+    /// QR login: Telegram shows the link as a QR code; the phone scans it ("qr" step, again
+    /// with a new link whenever the old one expires). With "add account" the account in use
+    /// is passed along, so Telegram doesn't offer to log in to that one.
+    async fn request_qr(&self, id: i32, adding: bool) -> Result<(), String> {
+        let others: Vec<i64> = if adding { self.st.lock().unwrap().me.as_ref().map(|m| m.id).into_iter().collect() } else { vec![] };
+        f::request_qr_code_authentication(others, id).await.map_err(|e| e.message)
+    }
+
+    /// Switches the login between QR code (`phone` false) and phone number + code. To the QR
+    /// code works from the phone, code and password steps; back to the phone number needs a
+    /// fresh start of the login (TDLib allows no other way out of the QR step), which is also
+    /// how "use another phone number" works.
+    pub async fn login_with(self: &Arc<Self>, phone: bool, adding: bool) -> Result<(), String> {
         let id = self.auth_client(adding).ok_or("no client")?;
-        f::log_out(id).await.map_err(|e| e.message)
+        self.phone_mode[adding as usize].store(phone, Ordering::SeqCst);
+        if !phone && self.request_qr(id, adding).await.is_ok() {
+            return Ok(());
+        }
+        self.restarting[adding as usize].store(true, Ordering::SeqCst);
+        f::close(id).await.map_err(|e| e.message)
+    }
+
+    /// Back to the phone number (another number).
+    pub async fn restart_login(self: &Arc<Self>, adding: bool) -> Result<(), String> {
+        self.login_with(true, adding).await
     }
 
     pub fn set_keys(self: &Arc<Self>, api_id: i64, api_hash: String) {
@@ -368,6 +429,14 @@ impl Telegram {
         let label = [Some(who.name.clone()), who.phone.clone()].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
         let mut cfg = self.cfg.lock().unwrap();
         let account = cfg.get_str("account");
+        remember_user(&mut cfg, &account, me.id);
+        // logged in again after every account was removed: back in the list
+        let mut accounts: Vec<Value> = cfg.values.get("accounts").and_then(Value::as_array).cloned().unwrap_or_else(|| vec![json!("")]);
+        if !accounts.iter().any(|a| a.as_str() == Some(account.as_str())) {
+            accounts.push(json!(account.clone()));
+            cfg.values.insert("accounts".into(), json!(accounts));
+            let _ = cfg.save();
+        }
         let labels = cfg.values.entry("account_labels").or_insert_with(|| json!({}));
         if let Some(map) = labels.as_object_mut() {
             if map.get(&account).and_then(|v| v.as_str()) != Some(label.as_str()) {
@@ -381,11 +450,84 @@ impl Telegram {
         self.st.lock().unwrap().me.as_ref().map(identity)
     }
 
-    pub async fn logout(&self) -> Result<(), String> {
-        let id = self.client().ok_or("not connected")?;
-        f::log_out(id).await.map_err(|e| e.message)?;
-        self.cfg.lock().unwrap().set_network("tg", false);
-        Ok(())
+    /// Takes an account out of MultiZilla: logged out at Telegram (so it leaves the list of
+    /// devices there), its data on this computer deleted, and gone from the account list. The
+    /// account in use makes way for the next one, if there is one. The answer: whether the
+    /// logout at Telegram worked (offline, say, it didn't; the account is gone here anyway).
+    pub async fn remove_account(self: &Arc<Self>, account: String) -> Result<bool, String> {
+        let active = self.cfg.lock().unwrap().get_str("account") == account;
+        let running = if active { self.client().filter(|_| self.st.lock().unwrap().ready) } else { None };
+        let logged_out = match running {
+            Some(id) => {
+                let ok = f::log_out(id).await.is_ok();
+                // its Closed ends the client (on_auth clears st.client)
+                for _ in 0..40 {
+                    if self.client() != Some(id) {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                }
+                if self.client() == Some(id) {
+                    self.stop().await;
+                }
+                ok
+            }
+            None => {
+                if active && self.client().is_some() {
+                    self.stop().await;
+                    // the closed client lets go of the database a moment later
+                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                }
+                log_out_session(&account, self.keys()).await
+            }
+        };
+        if active {
+            self.st.lock().unwrap().me = None;
+            self.state(tr!("not connected"), false);
+            self.emit("chats-reset", json!({"net": "tg"}));
+            self.emit("me", json!({"net": "tg", "identity": null}));
+        }
+        // TDLib lets go of its database a moment after closing
+        let dir = config::tdlib_dir(&account);
+        for _ in 0..20 {
+            if !dir.exists() || std::fs::remove_dir_all(&dir).is_ok() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        }
+        if dir.exists() {
+            log::warn!("telegram: {} not deleted", dir.display());
+        }
+        let next = {
+            let mut cfg = self.cfg.lock().unwrap();
+            let mut accounts: Vec<String> = cfg
+                .values
+                .get("accounts")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+                .unwrap_or_else(|| vec![String::new()]);
+            accounts.retain(|a| *a != account);
+            cfg.values.insert("accounts".into(), json!(accounts));
+            for k in ["account_labels", "account_users"] {
+                if let Some(map) = cfg.values.get_mut(k).and_then(Value::as_object_mut) {
+                    map.remove(&account);
+                }
+            }
+            let next = if active { accounts.first().cloned() } else { None };
+            if active {
+                cfg.values.insert("account".into(), json!(next.clone().unwrap_or_default()));
+                if next.is_none() {
+                    cfg.set_network("tg", false);
+                }
+            }
+            cfg.save().map_err(|e| e.to_string())?;
+            next
+        };
+        if next.is_some() {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            self.start();
+        }
+        Ok(logged_out)
     }
 
     // ------------------------------------------------------------ adding an account
@@ -417,6 +559,17 @@ impl Telegram {
     /// Logged in: give the account a name of its own, put it in the list.
     async fn added(self: &Arc<Self>, id: i32) {
         let Ok(enums::User::User(me)) = f::get_me(id).await else { return };
+        // the same account a second time is no use: log this session out again (so it doesn't
+        // linger in Telegram's list of devices) and start the login over, saying why
+        if self.known_account(&me) {
+            *self.adding_note.lock().unwrap() =
+                Some(tr!("That Telegram account is already in MultiZilla. Log in with another one.").to_string());
+            self.restarting[1].store(true, Ordering::SeqCst);
+            if f::log_out(id).await.is_err() {
+                let _ = f::close(id).await;
+            }
+            return;
+        }
         let taken = self.adding.lock().unwrap().take();
         let Some((_, tmp)) = taken else { return };
         let _ = f::close(id).await;
@@ -445,6 +598,7 @@ impl Telegram {
             n += 1;
         }
         let _ = std::fs::rename(config::tdlib_dir(&tmp), config::tdlib_dir(&slug));
+        remember_user(&mut cfg, &slug, me.id);
         accounts.push(slug.clone());
         cfg.values.insert("accounts".into(), json!(accounts));
         let who = identity(&me);
@@ -455,6 +609,25 @@ impl Telegram {
         let _ = cfg.save();
         drop(cfg);
         self.emit("tg-added", json!({"account": slug, "label": label}));
+    }
+
+    /// Is this Telegram user already one of MultiZilla's accounts? By user id; for accounts
+    /// added before the ids were kept, by the phone number in their label.
+    fn known_account(&self, me: &t::User) -> bool {
+        if self.st.lock().unwrap().me.as_ref().is_some_and(|u| u.id == me.id) {
+            return true;
+        }
+        let cfg = self.cfg.lock().unwrap();
+        let accounts: Vec<String> = cfg.values.get("accounts").and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+        let users = cfg.values.get("account_users");
+        let phone = (!me.phone_number.is_empty()).then(|| format!("+{}", me.phone_number));
+        accounts.iter().any(|a| {
+            users.and_then(|u| u.get(a)).and_then(Value::as_i64) == Some(me.id)
+                || phone.as_ref().is_some_and(|p| {
+                    cfg.values.get("account_labels").and_then(|l| l.get(a)).and_then(Value::as_str).is_some_and(|l| l.ends_with(p.as_str()))
+                })
+        })
     }
 
     pub async fn switch_account(self: &Arc<Self>, account: String) {
@@ -545,12 +718,14 @@ impl Telegram {
                 }
                 let msg = self.convert(&u.message);
                 if u.message.is_outgoing {
-                    self.st.lock().unwrap().friends.insert(u.message.chat_id);
+                    sent_at(&mut self.st.lock().unwrap().friends, u.message.chat_id, u.message.date as i64);
                 }
                 self.auto_download(id, &u.message);
                 self.emit("message", json!({"msg": msg}));
             }
             Update::MessageSendSucceeded(u) => {
+                // the sent photo now has server files: fetch the size the conversation shows
+                self.auto_download(id, &u.message);
                 let msg = self.convert(&u.message);
                 self.emit(
                     "message-id",
@@ -616,7 +791,16 @@ impl Telegram {
                 st.dirty.extend(ids);
             }
             Update::BasicGroup(u) => {
-                self.st.lock().unwrap().basic_groups.insert(u.basic_group.id, u.basic_group);
+                let mut st = self.st.lock().unwrap();
+                let bid = u.basic_group.id;
+                st.basic_groups.insert(bid, u.basic_group);
+                let ids: Vec<i64> = st
+                    .chats
+                    .values()
+                    .filter(|c| matches!(&c.r#type, enums::ChatType::BasicGroup(x) if x.basic_group_id == bid))
+                    .map(|c| c.id)
+                    .collect();
+                st.dirty.extend(ids);
             }
             Update::ChatFolders(u) => {
                 let list: Vec<serde_json::Value> = u
@@ -695,23 +879,63 @@ impl Telegram {
             if self.client() != Some(id) {
                 break;
             }
-            let chats: Vec<Chat> = {
+            let (chats, gone, purge): (Vec<Chat>, Vec<String>, Vec<i64>) = {
                 let mut st = self.st.lock().unwrap();
                 if st.dirty.is_empty() {
                     continue;
                 }
                 let ids: Vec<i64> = st.dirty.drain().collect();
-                ids.iter().filter_map(|i| st.chats.get(i).map(|c| self.chat_model(&st, c))).collect()
+                let mut gone = Vec::new();
+                let mut skip = HashSet::new();
+                let mut purge = Vec::new();
+                for i in &ids {
+                    let Some(c) = st.chats.get(i) else { continue };
+                    if matches!(c.r#type, enums::ChatType::Private(_) | enums::ChatType::Secret(_)) {
+                        continue;
+                    }
+                    // deleted, left, removed from, or upgraded to a supergroup: not shown,
+                    // and out of TDLib's own chat list too (as the Telegram apps do)
+                    if not_member(&st, c) {
+                        skip.insert(*i);
+                        if !c.positions.is_empty() {
+                            purge.push(*i);
+                        }
+                        if st.listed.remove(i) {
+                            gone.push(Net::Tg.key(*i));
+                        }
+                    } else {
+                        st.listed.insert(*i);
+                    }
+                }
+                let chats = ids.iter().filter(|i| !skip.contains(*i)).filter_map(|i| st.chats.get(i).map(|c| self.chat_model(&st, c))).collect();
+                (chats, gone, purge)
             };
             if !chats.is_empty() {
                 self.emit("chats", json!({"net": "tg", "chats": chats}));
+            }
+            for key in gone {
+                self.emit("chat-gone", json!({"chat": key}));
+            }
+            for chat in purge {
+                let _ = f::delete_chat_history(chat, true, false, id).await;
             }
         }
     }
 
     pub fn all_chats(&self) -> Vec<Chat> {
-        let st = self.st.lock().unwrap();
-        st.chats.values().map(|c| self.chat_model(&st, c)).collect()
+        let mut st = self.st.lock().unwrap();
+        let shown: Vec<i64> = st.chats.values().filter(|c| !not_member(&st, c)).map(|c| c.id).collect();
+        st.listed.extend(shown.iter().copied());
+        shown.iter().filter_map(|i| st.chats.get(i)).map(|c| self.chat_model(&st, c)).collect()
+    }
+
+    /// A chat Telegram no longer gives access to: out of the list here and in TDLib.
+    pub async fn drop_chat(&self, chat_id: i64) {
+        self.st.lock().unwrap().listed.remove(&chat_id);
+        self.emit("chat-gone", json!({"chat": Net::Tg.key(chat_id)}));
+        if let Some(id) = self.client() {
+            let _ = f::delete_chat_history(chat_id, true, false, id).await;
+        }
     }
 
     fn chat_model(&self, st: &State, c: &t::Chat) -> Chat {
@@ -738,7 +962,9 @@ impl Telegram {
             .and_then(|p| p.small.local.is_downloading_completed.then(|| p.small.local.path.clone()))
             .or_else(|| c.photo.as_ref().and_then(|p| p.minithumbnail.as_ref()).map(mini_url));
         let days = self.cfg.lock().unwrap().values.get("friend_days").and_then(|v| v.as_i64()).unwrap_or(14);
-        let friend = st.friends.contains(&c.id)
+        let mine = last.filter(|m| m.is_outgoing).map(|m| m.date as i64).unwrap_or(0);
+        let sent = st.friends.get(&c.id).copied().unwrap_or(0).max(mine);
+        let friend = st.friends.contains_key(&c.id)
             || (kind == "private" && last.map(|m| m.is_outgoing && now() - m.date as i64 <= days * 86400).unwrap_or(false));
         Chat {
             key: Net::Tg.key(c.id),
@@ -755,6 +981,7 @@ impl Telegram {
             pin_order: main.map(|p| -(p.order % 1_000_000_000)).unwrap_or(0),
             archived,
             rank: last.map(|m| m.date as i64).unwrap_or(0),
+            sent,
             last_text: last.map(|m| self.convert_in(st, m).snippet(80)).unwrap_or_default(),
             photo,
             contact,
@@ -810,9 +1037,9 @@ impl Telegram {
             if let Ok(enums::FoundChatMessages::FoundChatMessages(found)) =
                 f::search_chat_messages(chat, None, String::new(), sender, 0, 0, 1, None, id).await
             {
-                if found.messages.first().map(|m| now() - m.date as i64 <= days * 86400).unwrap_or(false) {
+                if let Some(date) = found.messages.first().map(|m| m.date as i64).filter(|d| now() - d <= days * 86400) {
                     let mut st = self.st.lock().unwrap();
-                    st.friends.insert(chat);
+                    sent_at(&mut st.friends, chat, date);
                     st.dirty.insert(chat);
                 }
             }
@@ -868,7 +1095,9 @@ impl Telegram {
                     width: best.map(|s| s.width).unwrap_or(0),
                     height: best.map(|s| s.height).unwrap_or(0),
                     preview: x.photo.minithumbnail.as_ref().map(mini_url),
-                    path: best.and_then(|s| done_path(&s.photo)),
+                    // that size once downloaded; until then any size that is here already (the
+                    // photo you just sent), so it never shows as the tiny blurry preview
+                    path: best.and_then(|s| done_path(&s.photo)).or_else(|| x.photo.sizes.iter().rev().find_map(|s| done_path(&s.photo))),
                     file: best.map(|s| s.photo.id.to_string()),
                     size: best.map(|s| s.photo.size).unwrap_or(0),
                     ..Default::default()
@@ -877,23 +1106,26 @@ impl Telegram {
             MessageContent::MessageVideo(x) => {
                 caption(&x.caption, &mut msg);
                 let v = &x.video;
-                msg.media.push(file_media("video", &v.file_name, &v.video, v.minithumbnail.as_ref(), v.width, v.height, v.duration, &v.mime_type));
+                msg.media.push(with_thumb(file_media("video", &v.file_name, &v.video, v.minithumbnail.as_ref(), v.width, v.height, v.duration, &v.mime_type), v.thumbnail.as_ref()));
             }
             MessageContent::MessageAnimation(x) => {
                 caption(&x.caption, &mut msg);
                 let a = &x.animation;
-                msg.media.push(file_media("gif", &a.file_name, &a.animation, a.minithumbnail.as_ref(), a.width, a.height, a.duration, &a.mime_type));
+                msg.media.push(with_thumb(file_media("gif", &a.file_name, &a.animation, a.minithumbnail.as_ref(), a.width, a.height, a.duration, &a.mime_type), a.thumbnail.as_ref()));
             }
             MessageContent::MessageDocument(x) => {
                 caption(&x.caption, &mut msg);
                 let d = &x.document;
-                msg.media.push(file_media("file", &d.file_name, &d.document, d.minithumbnail.as_ref(), 0, 0, 0, &d.mime_type));
+                msg.media.push(with_thumb(file_media("file", &d.file_name, &d.document, d.minithumbnail.as_ref(), 0, 0, 0, &d.mime_type), d.thumbnail.as_ref()));
             }
             MessageContent::MessageAudio(x) => {
                 caption(&x.caption, &mut msg);
                 let a = &x.audio;
                 let name = if a.title.is_empty() { a.file_name.clone() } else { format!("{} – {}", a.performer, a.title) };
-                msg.media.push(file_media("audio", &name, &a.audio, None, 0, 0, a.duration, &a.mime_type));
+                let mut md = with_thumb(file_media("audio", &name, &a.audio, a.album_cover_minithumbnail.as_ref(), 0, 0, a.duration, &a.mime_type), a.album_cover_thumbnail.as_ref());
+                md.artist = (!a.performer.is_empty()).then(|| a.performer.clone());
+                md.track = (!a.title.is_empty()).then(|| a.title.clone());
+                msg.media.push(md);
             }
             MessageContent::MessageVoiceNote(x) => {
                 caption(&x.caption, &mut msg);
@@ -904,7 +1136,7 @@ impl Telegram {
             }
             MessageContent::MessageVideoNote(x) => {
                 let v = &x.video_note;
-                msg.media.push(file_media("video", "", &v.video, v.minithumbnail.as_ref(), v.length, v.length, v.duration, "video/mp4"));
+                msg.media.push(with_thumb(file_media("video", "", &v.video, v.minithumbnail.as_ref(), v.length, v.length, v.duration, "video/mp4"), v.thumbnail.as_ref()));
             }
             MessageContent::MessageSticker(x) => {
                 let s = &x.sticker;
@@ -967,14 +1199,33 @@ impl Telegram {
                 msg.text = st.users.get(&x.user_id).map(user_title).unwrap_or_default();
                 msg.html = format::escape(&msg.text);
             }
+            // service messages read as in Telegram's own clients: "Geoffrey created the group «Test»"
             MessageContent::MessagePinMessage(_) => {
                 msg.kind = "service".into();
-                msg.text = "pinned a message".into();
-                msg.html = msg.text.clone();
+                msg.text = format!("{} pinned a message", msg.sender);
+                msg.html = format::escape(&msg.text);
             }
             MessageContent::MessageChatChangeTitle(x) => {
                 msg.kind = "service".into();
-                msg.text = format!("→ {}", x.title);
+                msg.text = format!("{} changed the group name to «{}»", msg.sender, x.title);
+                msg.html = format::escape(&msg.text);
+            }
+            MessageContent::MessageBasicGroupChatCreate(x) => {
+                msg.kind = "service".into();
+                msg.text = format!("{} created the group «{}»", msg.sender, x.title);
+                msg.html = format::escape(&msg.text);
+            }
+            MessageContent::MessageSupergroupChatCreate(x) => {
+                msg.kind = "service".into();
+                let channel = st
+                    .chats
+                    .get(&m.chat_id)
+                    .is_some_and(|c| matches!(&c.r#type, enums::ChatType::Supergroup(s) if s.is_channel));
+                msg.text = if channel {
+                    format!("Channel «{}» created", x.title)
+                } else {
+                    format!("{} created the group «{}»", msg.sender, x.title)
+                };
                 msg.html = format::escape(&msg.text);
             }
             other => {
@@ -1003,6 +1254,7 @@ impl Telegram {
                     },
                     count: r.total_count as i64,
                     mine: r.is_chosen,
+                    who: r.recent_sender_ids.iter().map(|s| sender_title(st, s)).collect(),
                 })
                 .collect();
         }
@@ -1065,16 +1317,31 @@ impl Telegram {
 
     /// Photos, stickers and small media of messages you see download by themselves.
     fn auto_download(&self, id: i32, m: &t::Message) {
-        if !self.st.lock().unwrap().open.contains(&m.chat_id) {
-            return;
+        if self.st.lock().unwrap().open.contains(&m.chat_id) {
+            self.download_media(id, m);
         }
+    }
+
+    /// What a message shows by itself: the photo (the size `convert` uses), the sticker, and
+    /// the sharp thumbnail of a video, GIF or file. Videos themselves only when you open them.
+    pub(crate) fn download_media(&self, id: i32, m: &t::Message) {
+        let thumb = |th: Option<&t::Thumbnail>| {
+            if let Some(th) = th.filter(|th| is_picture(th)) {
+                self.want_file(id, &th.file, 6);
+            }
+        };
         match &m.content {
             MessageContent::MessagePhoto(x) => {
-                if let Some(s) = x.photo.sizes.iter().filter(|s| s.width <= 1280).max_by_key(|s| s.width) {
+                let best = x.photo.sizes.iter().filter(|s| s.width <= 1280).max_by_key(|s| s.width).or(x.photo.sizes.last());
+                if let Some(s) = best {
                     self.want_file(id, &s.photo, 8);
                 }
             }
             MessageContent::MessageSticker(x) => self.want_file(id, &x.sticker.sticker, 8),
+            MessageContent::MessageVideo(x) => thumb(x.video.thumbnail.as_ref()),
+            MessageContent::MessageAnimation(x) => thumb(x.animation.thumbnail.as_ref()),
+            MessageContent::MessageDocument(x) => thumb(x.document.thumbnail.as_ref()),
+            MessageContent::MessageVideoNote(x) => thumb(x.video_note.thumbnail.as_ref()),
             _ => {}
         }
     }
@@ -1111,7 +1378,13 @@ impl Telegram {
             }
         }
         let _ = f::open_chat(chat_id, id).await;
-        self.history(chat_id, topic, 0, limit).await
+        let r = self.history(chat_id, topic, 0, limit).await;
+        if let Err(e) = &r {
+            if no_access(e) {
+                self.drop_chat(chat_id).await;
+            }
+        }
+        r
     }
 
     pub async fn close_chat(&self, chat_id: i64, topic: Option<Topic>) {
@@ -1185,7 +1458,7 @@ impl Telegram {
         let options = silent.then(|| t::MessageSendOptions { disable_notification: true, ..Default::default() });
         match f::send_message(chat_id, topic.map(Topic::td), reply, options, content, id).await {
             Ok(enums::Message::Message(m)) => {
-                self.st.lock().unwrap().friends.insert(chat_id);
+                sent_at(&mut self.st.lock().unwrap().friends, chat_id, m.date as i64);
                 let mut msg = self.convert(&m);
                 if let Some(tp) = topic {
                     msg.chat = format!("{}{}", Net::Tg.key(chat_id), tp.suffix());
@@ -1217,6 +1490,9 @@ impl Telegram {
     /// Your reaction on or off (as Telegram: tapping the same emoji again removes it).
     pub async fn react(&self, chat_id: i64, message_id: i64, emoji: String, add: bool) -> Result<(), String> {
         let id = self.client().ok_or("not connected")?;
+        // Telegram's reactions have no variation selector: "❤", not "❤️" (that one gave
+        // "the reaction isn't available for the message")
+        let emoji = emoji.replace('\u{FE0F}', "");
         let r = enums::ReactionType::Emoji(t::ReactionTypeEmoji { emoji });
         if add {
             f::add_message_reaction(chat_id, message_id, r, false, true, id).await
@@ -1265,6 +1541,23 @@ impl Telegram {
 // ------------------------------------------------------------------ helpers
 
 
+/// Telegram's answer for a chat that is gone or closed to you.
+fn no_access(error: &str) -> bool {
+    ["Chat not found", "CHANNEL_PRIVATE", "CHANNEL_INVALID", "CHAT_INVALID", "PEER_ID_INVALID", "Can't access the chat", "Have no access"]
+        .iter()
+        .any(|m| error.contains(m))
+}
+
+/// A group or channel you are no longer in: deleted, left, or removed from.
+fn not_member(st: &State, c: &t::Chat) -> bool {
+    let gone = |s: &enums::ChatMemberStatus| matches!(s, enums::ChatMemberStatus::Left | enums::ChatMemberStatus::Banned(_));
+    match &c.r#type {
+        enums::ChatType::Supergroup(x) => st.supergroups.get(&x.supergroup_id).map(|g| gone(&g.status)).unwrap_or(false),
+        enums::ChatType::BasicGroup(x) => st.basic_groups.get(&x.basic_group_id).map(|g| gone(&g.status) || !g.is_active).unwrap_or(false),
+        _ => false,
+    }
+}
+
 fn set_position(c: &mut t::Chat, p: t::ChatPosition) {
     let same = |a: &ChatList, b: &ChatList| match (a, b) {
         (ChatList::Main, ChatList::Main) | (ChatList::Archive, ChatList::Archive) => true,
@@ -1277,12 +1570,101 @@ fn set_position(c: &mut t::Chat, p: t::ChatPosition) {
     }
 }
 
+/// The name of whoever sent or reacted: a person or a chat (channel, group).
+fn sender_title(st: &State, s: &MessageSender) -> String {
+    match s {
+        MessageSender::User(u) => st.users.get(&u.user_id).map(user_title).unwrap_or_else(|| u.user_id.to_string()),
+        MessageSender::Chat(c) => st.chats.get(&c.chat_id).map(|c| c.title.clone()).unwrap_or_default(),
+    }
+}
+
 fn user_title(u: &t::User) -> String {
     let n = format!("{} {}", u.first_name, u.last_name).trim().to_string();
     if n.is_empty() {
         u.usernames.as_ref().and_then(|x| x.active_usernames.first().cloned()).unwrap_or_else(|| u.id.to_string())
     } else {
         n
+    }
+}
+
+/// Which Telegram user an account (its slug) is, kept in config.json ("account_users").
+/// Where an account keeps its data, and the app's key: the first thing every client is told.
+async fn tdlib_parameters(id: i32, account: &str, api_id: i32, api_hash: String) -> Result<(), String> {
+    let dir = config::tdlib_dir(account);
+    f::set_tdlib_parameters(
+        false,
+        dir.join("db").to_string_lossy().into(),
+        dir.join("files").to_string_lossy().into(),
+        String::new(),
+        true,
+        true,
+        true,
+        false,
+        api_id,
+        api_hash,
+        "en".into(),
+        "MultiZilla".into(),
+        std::env::consts::OS.into(),
+        env!("CARGO_PKG_VERSION").into(),
+        id,
+    )
+    .await
+    .map_err(|e| e.message)
+}
+
+/// Logs out an account that is not in use, with a client of its own that only does that, so
+/// the session doesn't stay behind in Telegram's list of devices. True when it is logged out
+/// (or wasn't logged in); false without an API key, offline, or after 20 seconds.
+async fn log_out_session(account: &str, keys: Option<(i32, String)>) -> bool {
+    let Some((api_id, api_hash)) = keys else { return false };
+    if !config::tdlib_dir(account).join("db").exists() {
+        return true;
+    }
+    let (id, mut rx) = new_client();
+    let _ = f::set_log_verbosity_level(1, id).await;
+    let work = async {
+        let mut done = false;
+        while let Some(update) = rx.recv().await {
+            let Update::AuthorizationState(a) = update else { continue };
+            match a.authorization_state {
+                AuthorizationState::WaitTdlibParameters => {
+                    if tdlib_parameters(id, account, api_id, api_hash.clone()).await.is_err() {
+                        let _ = f::close(id).await;
+                    }
+                }
+                AuthorizationState::Ready => done = f::log_out(id).await.is_ok(),
+                AuthorizationState::LoggingOut | AuthorizationState::Closing => {}
+                AuthorizationState::Closed => break,
+                // asks for a login: not logged in (anymore), nothing to log out
+                _ => {
+                    done = true;
+                    let _ = f::close(id).await;
+                }
+            }
+        }
+        done
+    };
+    let r = tokio::time::timeout(std::time::Duration::from_secs(20), work).await;
+    routes().lock().unwrap().remove(&id);
+    match r {
+        Ok(done) => done,
+        Err(_) => {
+            let _ = f::close(id).await;
+            false
+        }
+    }
+}
+
+fn remember_user(cfg: &mut Config, account: &str, user: i64) {
+    let changed = match cfg.values.entry("account_users").or_insert_with(|| json!({})).as_object_mut() {
+        Some(map) if map.get(account).and_then(Value::as_i64) != Some(user) => {
+            map.insert(account.to_string(), json!(user));
+            true
+        }
+        _ => false,
+    };
+    if changed {
+        let _ = cfg.save();
     }
 }
 
@@ -1324,7 +1706,26 @@ fn file_media(kind: &str, name: &str, file: &t::File, mini: Option<&t::Minithumb
         file: Some(file.id.to_string()),
         mime: (!mime.is_empty()).then(|| mime.to_string()),
         waveform: None,
+        thumb: None,
+        artist: None,
+        track: None,
     }
+}
+
+/// A sharp thumbnail (JPEG/PNG/WebP picture) instead of the blurry minithumbnail: its path
+/// if TDLib has it, otherwise its file id to download.
+fn with_thumb(mut md: Media, thumb: Option<&t::Thumbnail>) -> Media {
+    if let Some(th) = thumb.filter(|th| is_picture(th)) {
+        match done_path(&th.file) {
+            Some(path) => md.preview = Some(path),
+            None => md.thumb = Some(th.file.id.to_string()),
+        }
+    }
+    md
+}
+
+fn is_picture(th: &t::Thumbnail) -> bool {
+    matches!(th.format, enums::ThumbnailFormat::Jpeg | enums::ThumbnailFormat::Png | enums::ThumbnailFormat::Webp)
 }
 
 fn entities(ft: &t::FormattedText) -> Vec<Entity> {

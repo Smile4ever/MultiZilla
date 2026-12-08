@@ -5,10 +5,12 @@
   import { onMount } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { store, HOME } from "./lib/store.svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { store, HOME, MAP, PREFS, isChat } from "./lib/store.svelte";
   import { label, t } from "./lib/i18n.svelte";
-  import { api } from "./lib/api";
+  import { api, netName } from "./lib/api";
   import { saveConversation } from "./lib/save";
+  import appIcon from "../src-tauri/icons/128x128.png";
   import Menubar from "./components/Menubar.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import ChatHeader from "./components/ChatHeader.svelte";
@@ -20,7 +22,9 @@
   import Prefs from "./components/Prefs.svelte";
   import Wizard from "./components/Wizard.svelte";
   import OpenChat from "./components/OpenChat.svelte";
+  import Rooms from "./components/Rooms.svelte";
   import ContextMenu from "./components/ContextMenu.svelte";
+  import { fallbackMenu } from "./lib/contextmenu.svelte";
   import Members from "./components/Members.svelte";
   import Viewer from "./components/Viewer.svelte";
   import Player from "./components/Player.svelte";
@@ -35,10 +39,16 @@
   import Whois from "./components/Whois.svelte";
   import NewGroup from "./components/NewGroup.svelte";
   import Manage from "./components/Manage.svelte";
+  import AddAccount from "./components/AddAccount.svelte";
   import Contacts from "./components/Contacts.svelte";
   import FriendsMap from "./components/FriendsMap.svelte";
+  import Choose from "./components/Choose.svelte";
 
+  const GITHUB = "https://github.com/Smile4ever/MultiZilla";
   let started = $state(false);
+  // the core doesn't answer the very first question: say so instead of an empty window
+  let slowStart = $state(false);
+  setTimeout(() => { if (!started) slowStart = true; }, 4000);
   let width = $state(260);
   let dropping = $state(false);
 
@@ -58,17 +68,15 @@
       if (store.config.close_to_tray) await win.hide();
       else await api.quit();
     });
-    win.onResized(async () => {
-      if (store.config.minimize_to_tray && (await win.isMinimized())) await win.hide();
-    });
+    // minimizing (to the tray, or not at all from the taskbar button) is handled in Rust
     // files dragged onto the window: send them to the open chat
     getCurrentWebview().onDragDropEvent((e) => {
       const p = e.payload;
-      if (p.type === "enter" || p.type === "over") dropping = store.active !== HOME;
+      if (p.type === "enter" || p.type === "over") dropping = isChat(store.active);
       else if (p.type === "leave") dropping = false;
       else if (p.type === "drop") {
         dropping = false;
-        if (store.active !== HOME && p.paths.length) store.sendFiles(store.active, p.paths);
+        if (isChat(store.active) && p.paths.length) store.sendFiles(store.active, p.paths);
       }
     });
   });
@@ -82,15 +90,52 @@
     getCurrentWindow().setTitle(n ? `(${n}) MultiZilla` : "MultiZilla").catch(() => {});
   });
 
+  // Esc in a search or text field with something in it empties it first (a second Esc
+  // closes the panel). Captured before the panels' own Esc.
+  function escapeClears(e: KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || !["text", "search", ""].includes(el.type) || !el.value) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.value = "";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  $effect(() => {
+    window.addEventListener("keydown", escapeClears, true);
+    return () => window.removeEventListener("keydown", escapeClears, true);
+  });
+
   // keyboard shortcuts of the menus
   function keys(e: KeyboardEvent) {
     const ctrl = e.ctrlKey || e.metaKey;
+    // F6 / Shift+F6: from the list of friends to the conversation to the input line
+    if (e.key === "F6") {
+      e.preventDefault();
+      const zones = [".sidebar .search", ".messages", ".input textarea"].map((s) => document.querySelector<HTMLElement>(s)).filter((x): x is HTMLElement => !!x);
+      const now = zones.findIndex((z) => z.contains(document.activeElement));
+      zones[(now + (e.shiftKey ? -1 : 1) + zones.length) % zones.length]?.focus();
+      return;
+    }
+    // Alt+← / Alt+→: back and forward through the tabs you looked at
+    if (e.altKey && !ctrl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      if (e.key === "ArrowLeft") store.goBack();
+      else store.goForward();
+      return;
+    }
+    // Alt+1 … Alt+9: that tab (9: the last one)
+    if (e.altKey && !ctrl && /^[1-9]$/.test(e.key)) {
+      e.preventDefault();
+      store.goToTab(Number(e.key));
+      return;
+    }
     if (!ctrl) return;
     const k = e.key.toLowerCase();
-    const prefs = (page: string) => { store.prefsPage = page; store.panel = "prefs"; };
-    const inChat = store.active !== HOME;
+    const prefs = (page: string) => store.openPrefs(page);
+    const inChat = isChat(store.active);
     const actions: Record<string, () => void> = {
-      o: () => (store.panel = "open"),
+      o: () => { store.panel = null; store.focusInput(); },
       j: () => (store.panel = "open"),
       ",": () => prefs("general"),
       w: () => (e.shiftKey ? store.closeTabs("all") : store.closeTab(store.active)),
@@ -109,7 +154,7 @@
     if (e.shiftKey && k === "y") return run(() => prefs("accounts"));
     if (e.shiftKey && k === "u") return run(() => store.nextUnread());
     if (e.shiftKey && k === "a") return run(() => (store.showArchived = !store.showArchived));
-    if (e.shiftKey && k === "k") return run(() => { if (store.contacts.length) store.panel = "map"; });
+    if (e.shiftKey && k === "k") return run(() => { if (store.contacts.length) store.addTab(MAP); });
     if (k === "k") return run(() => document.querySelector<HTMLInputElement>(".search")?.focus());
     if (k === "tab") return run(() => store.step(e.shiftKey ? -1 : 1));
     if (actions[k]) run(actions[k]);
@@ -134,6 +179,14 @@
     window.addEventListener("pointerup", up);
   }
 
+  // the member list: groups, and channels whose members you may see (not private chats)
+  const membersFit = $derived.by(() => {
+    const base = store.active.split("~")[0];
+    const c = store.chats[base];
+    if (!c || store.active === HOME) return false;
+    return c.kind === "group" || (c.kind === "channel" && !!store.facts[base]?.can_members);
+  });
+
   const close = () => (store.panel = null);
   const titles = $derived<Record<string, string>>({
     search: store.searchIn ? t("Search in {chat}", { chat: store.title(store.searchIn) }) : t("Search in all chats"),
@@ -148,57 +201,77 @@
     manage: t("Manage {chat}", { chat: store.title(store.managing ?? "") }),
     contacts: t("Google Contacts"),
     map: t("Friends map"),
+    addaccount: t("Add an account"),
+    rooms: label("&Join a group or channel…").replace("…", ""),
   });
 </script>
 
-<svelte:window onkeydown={keys} />
+<svelte:window onkeydown={keys} oncontextmenu={fallbackMenu} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
 
 <div class="app">
   <Menubar />
+  {#if store.config.tabs_top}<Tabs top />{/if}
   <div class="main" class:right={store.config.sidebar_right} style:grid-template-columns={store.config.sidebar_right ? `1fr 4px ${width}px` : `${width}px 4px 1fr`}>
     <Sidebar />
     <div class="sash" role="separator" onpointerdown={drag}></div>
     <section class="chat" class:dropping>
-      {#if store.active !== HOME}
+      {#if store.active === MAP || store.active === PREFS}
+        <header class="home"><b>{store.title(store.active)}</b></header>
+      {:else if isChat(store.active)}
         <ChatHeader chat={store.active} />
       {:else}
         <header class="home">
           <b>MultiZilla</b>
-          {#each ["tg", "dc"] as const as n}
-            {#if store.identity[n]}<span class="muted">· {n === "tg" ? "Telegram" : "Discord"}: {store.identity[n]?.name}</span>{/if}
+          {#each ["tg", "dc", "irc"] as const as n}
+            {#if store.identity[n]}<span class="muted">· {netName[n]}: {store.identity[n]?.name}</span>{/if}
           {/each}
           {#if store.demo}<span class="demo">{t("demo mode: made-up chats")}</span>{/if}
         </header>
       {/if}
       <div class="body">
-        {#key store.active}
-          <MessageList chat={store.active} />
-        {/key}
-        {#if store.showMembers && store.active !== HOME && store.chats[store.active.split("~")[0]]?.kind !== "private"}
+        {#if store.active === MAP}
+          <FriendsMap />
+        {:else if store.active === PREFS}
+          {#if started}<Prefs />{/if}
+        {:else}
+          {#key store.active}
+            <MessageList chat={store.active} />
+          {/key}
+        {/if}
+        {#if store.showMembers && membersFit && isChat(store.active)}
           <Members chat={store.active} />
         {/if}
       </div>
       {#if store.ask}<AskBar />{/if}
-      <InputLine chat={store.active} />
+      {#if store.active !== PREFS}<InputLine chat={isChat(store.active) ? store.active : HOME} />{/if}
       {#if dropping}<div class="drop">{t("Drop to send to {chat}", { chat: store.title(store.active) })}</div>{/if}
     </section>
   </div>
   {#if store.player}<Player />{/if}
-  <Tabs />
+  {#if !store.config.tabs_top}<Tabs />{/if}
   <StatusBar />
 </div>
 
-{#if started && store.panel === "prefs"}
-  <Overlay title={label("&Preferences…").replace("…", "")} onclose={close}><Prefs /></Overlay>
-{:else if started && store.panel === "wizard"}
+{#if !started && slowStart}
+  <div class="slow" role="alert">
+    <b>{t("MultiZilla is not answering while starting.")}</b>
+    <p>{t("The interface is waiting for MultiZilla's core. Its log says where it stopped: multizilla.log in {folder}.", { folder: "%LOCALAPPDATA%\\org.itsafeature.MultiZilla\\logs" })}</p>
+  </div>
+{/if}
+{#if started && store.panel === "wizard"}
   <Overlay title={t("{app} – settings wizard", { app: "MultiZilla" })} onclose={store.isNew ? undefined : close}><Wizard /></Overlay>
+{:else if started && store.panel === "choose" && store.choice}
+  <Overlay title={store.choice.title} onclose={() => { store.choice = null; close(); }}><Choose /></Overlay>
 {:else if started && store.panel === "open"}
   <Overlay title={label("&Open chat…").replace("…", "")} onclose={close}><OpenChat /></Overlay>
 {:else if started && store.panel === "about"}
   <Overlay title={label("&About {app}", { app: "MultiZilla" })} onclose={close}>
     <div class="about">
-      <h2>MultiZilla 0.4</h2>
+      <h2><img class="logo" src={appIcon} alt="" width="48" height="48" />MultiZilla {store.version}</h2>
       <p>{t("Telegram and Discord side by side, in the style of ChatZilla.")}</p>
+      <p>{t("Made by {author}", { author: "Geoffrey De Belie" })}</p>
+      <p><a href={GITHUB} onclick={(e) => { e.preventDefault(); openUrl(GITHUB).catch((err) => store.error(String(err))); }}>{GITHUB}</a></p>
+      <p class="muted selectable">{t("Built on {time}", { time: store.buildTime })}</p>
       <p class="muted">Tauri · Svelte · Rust · TDLib</p>
       <p class="muted selectable">{t("Settings and session: {folder}", { folder: store.settingsDir })}</p>
     </div>
@@ -215,8 +288,9 @@
     {:else if store.panel === "whois"}<Whois />
     {:else if store.panel === "newgroup"}<NewGroup />
     {:else if store.panel === "manage"}<Manage />
+    {:else if store.panel === "addaccount"}<AddAccount />
+    {:else if store.panel === "rooms"}<Rooms />
     {:else if store.panel === "contacts"}<Contacts />
-    {:else if store.panel === "map"}<FriendsMap />
     {/if}
   </Overlay>
 {/if}
@@ -224,9 +298,9 @@
 <ContextMenu />
 
 <style>
-  .app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; height: 100vh; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   /* the window never scrolls as a whole: only the friends list and the messages do */
-  .main { display: grid; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .main { display: grid; flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .main.right :global(.sidebar) { order: 3; }
   .main.right .sash { order: 2; }
   .main.right .chat { order: 1; }
@@ -237,5 +311,7 @@
   .home { padding: 8px 12px; background: var(--header-bg); border-bottom: 1px solid var(--sep); display: flex; gap: 8px; flex-wrap: wrap; }
   .demo { background: var(--attention); padding: 0 6px; border-radius: 3px; }
   .about { padding: 6px 24px 18px; max-width: 460px; }
+  .slow { position: fixed; z-index: 200; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 460px; padding: 14px 18px; background: #c62828; color: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+  .about h2 { display: flex; align-items: center; gap: 12px; }
   .drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(58, 106, 208, 0.18); border: 3px dashed var(--accent); font-size: 18px; pointer-events: none; }
 </style>

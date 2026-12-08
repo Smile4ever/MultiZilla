@@ -3,7 +3,7 @@
   // network the text goes as a copy.
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
-  import { api } from "../lib/api";
+  import { api, netName } from "../lib/api";
 
   let q = $state("");
   let picked = $state<string[]>([]);
@@ -30,7 +30,7 @@
   <div class="list">
     {#each list as c (c.key)}
       <label class="row"><input type="checkbox" checked={picked.includes(c.key)} onchange={(e) => (picked = e.currentTarget.checked ? [...picked, c.key] : picked.filter((k) => k !== c.key))} />
-        {c.title} <span class="muted">{c.net === "tg" ? "Telegram" : "Discord"}</span></label>
+        {c.title} <span class="muted">{netName[c.net]}</span></label>
     {/each}
   </div>
   <div class="buttons"><button onclick={() => (store.panel = null)}>{t("Cancel")}</button><button class="primary" disabled={!picked.length} onclick={go}>{t("Forward")}</button></div>

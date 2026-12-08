@@ -19,9 +19,43 @@
     "core:window:allow-set-badge-count",
     "core:window:allow-destroy",
     "opener:allow-open-url",
-    "opener:allow-open-path",
+    "opener:allow-default-urls",
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        {
+          "path": "$CONFIG/MultiZilla/**"
+        },
+        {
+          "path": "$CACHE/MultiZilla/**"
+        },
+        {
+          "path": "$LOCALDATA/MultiZilla/**"
+        },
+        {
+          "path": "$TEMP/MultiZilla/**"
+        },
+        {
+          "path": "$DOWNLOAD/**"
+        },
+        {
+          "path": "$DOCUMENT/**"
+        },
+        {
+          "path": "$PICTURE/**"
+        },
+        {
+          "path": "$VIDEO/**"
+        },
+        {
+          "path": "$AUDIO/**"
+        }
+      ]
+    },
     "opener:allow-reveal-item-in-dir",
     "notification:default",
+    "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-write-text",
     "dialog:allow-open",
     "dialog:allow-save",
     "allow-app-commands"

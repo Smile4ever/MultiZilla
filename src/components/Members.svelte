@@ -17,6 +17,11 @@
   const roles: Record<string, string> = { owner: /* i18n */ "owner", admin: /* i18n */ "admin", restricted: /* i18n */ "restricted", banned: /* i18n */ "banned" };
   const admin = $derived(["owner", "admin"].includes(store.facts[base]?.role ?? ""));
 
+  // shown by itself when you open a group: load the list once, without an error if it can't
+  $effect(() => {
+    if (!store.members[base]) store.loadMembers(base, "", true);
+  });
+
   function rank(m: Member) {
     return m.role === "owner" ? 0 : m.role === "admin" ? 1 : m.bot ? 3 : 2;
   }
@@ -36,7 +41,7 @@
     if (admin) {
       for (const [op, label] of [["op", t("Make admin")], ["deop", t("Remove as admin")], ["kick", t("Remove from group")], ["ban", t("Ban")]] as const)
         items.push({ text: label, run: () => store.confirm(t("{action}: {name}?", { action: label, name: m.name }), t("Yes"), async () => {
-          if ((await store.run(op, base, { user: m.user })) !== null) store.loadMembers(base);
+          if (await store.done(op, base, { user: m.user })) store.loadMembers(base);
         }, op === "kick" || op === "ban") });
     }
     menu(e, items);

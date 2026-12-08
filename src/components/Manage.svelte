@@ -15,10 +15,10 @@
   const members = $derived((store.members[chat] ?? []).filter((m) => !q || m.name.toLowerCase().includes(q.toLowerCase())));
 
   async function saveTitle() {
-    if ((await store.run("title", chat, { text: title })) !== null) store.flash(t("New name: {name}", { name: title }));
+    if (await store.done("title", chat, { text: title })) store.flash(t("New name: {name}", { name: title }));
   }
   async function saveDesc() {
-    if ((await store.run("topic", chat, { text: description })) !== null) { store.flash(t("The description is changed.")); store.loadInfo(chat); }
+    if (await store.done("topic", chat, { text: description })) { store.flash(t("The description is changed.")); store.loadInfo(chat); }
   }
   async function newLink() {
     const l = await store.run<string>("invite_link", chat);
@@ -26,14 +26,14 @@
   }
   async function add() {
     const names = invite.split(",").map((s) => s.trim()).filter(Boolean);
-    if (names.length && (await store.run("invite", chat, { names })) !== null) {
+    if (names.length && (await store.done("invite", chat, { names }))) {
       invite = "";
       store.loadMembers(chat);
     }
   }
   function act(op: string, user: string, name: string, label: string) {
     store.confirm(t("{action}: {name}?", { action: label, name }), t("Yes"), async () => {
-      if ((await store.run(op, chat, { user })) !== null) store.loadMembers(chat);
+      if (await store.done(op, chat, { user })) store.loadMembers(chat);
     }, op === "kick" || op === "ban");
   }
 </script>

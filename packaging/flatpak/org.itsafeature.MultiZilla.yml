@@ -1,0 +1,59 @@
+# Flatpak for MultiZilla (Linux). Made from the .deb that Tauri builds, so Rust, Node and
+# TDLib are not compiled again inside Flatpak. tools/flatpak.sh does all of it:
+#
+#   flatpak install flathub org.gnome.Platform//50 org.gnome.Sdk//50
+#   tools/flatpak.sh              # builds and installs: flatpak run org.itsafeature.MultiZilla
+#   tools/flatpak.sh bundle       # MultiZilla.flatpak, a single file to pass on
+#
+# The script puts the .deb and the C++ library TDLib needs (libc++, not in the GNOME runtime)
+# in build/flatpak/; this manifest takes them from there. The tray icon comes with it
+# (libayatana-appindicator, built here the first time). Flathub itself wants a build from
+# source without network; that is not done yet.
+app-id: org.itsafeature.MultiZilla
+runtime: org.gnome.Platform            # has WebKitGTK 4.1, which Tauri uses
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: multizilla
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio                # voice messages: playing and recording
+  - --device=dri
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-download          # saving and sending attachments
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-music
+
+modules:
+  # the tray icon: Tauri uses libayatana-appindicator, which the GNOME runtime doesn't have
+  # (recipe from flathub/shared-modules, see shared-modules/README.md)
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+  - name: multizilla
+    buildsystem: simple
+    build-commands:
+      - ar x multizilla.deb
+      - tar xf data.tar.*
+      - install -Dm755 usr/bin/multizilla /app/bin/multizilla
+      - for f in lib/*; do install -Dm644 "$f" "/app/lib/$(basename "$f")"; done
+      - install -Dm644 org.itsafeature.MultiZilla.desktop /app/share/applications/org.itsafeature.MultiZilla.desktop
+      - install -Dm644 org.itsafeature.MultiZilla.metainfo.xml /app/share/metainfo/org.itsafeature.MultiZilla.metainfo.xml
+      - install -Dm644 icons/128x128.png /app/share/icons/hicolor/128x128/apps/org.itsafeature.MultiZilla.png
+      - install -Dm644 icons/128x128@2x.png /app/share/icons/hicolor/256x256/apps/org.itsafeature.MultiZilla.png
+      - install -Dm644 icons/icon.png /app/share/icons/hicolor/512x512/apps/org.itsafeature.MultiZilla.png
+    sources:
+      - type: dir
+        path: ../../build/flatpak
+      - type: file
+        path: org.itsafeature.MultiZilla.desktop
+      - type: file
+        path: org.itsafeature.MultiZilla.metainfo.xml
+      - type: dir
+        path: ../../src-tauri/icons
+        dest: icons

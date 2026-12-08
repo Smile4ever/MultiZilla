@@ -3,7 +3,7 @@
 //! Ids are strings everywhere: Discord ids have 17 to 19 digits, more than a JavaScript
 //! number holds exactly. A chat is known by its key: "tg:<id>" or "dc:<id>".
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -24,7 +24,7 @@ impl Net {
     }
 }
 
-/// "tg:123" -> (Tg, "123")
+/// "tg:123" -> (Tg, "123"); IRC and plugins ("irc:…", "<plugin>:…") go through plugins.rs
 pub fn split_key(key: &str) -> Option<(Net, &str)> {
     let (p, id) = key.split_once(':')?;
     match p {
@@ -53,6 +53,8 @@ pub struct Chat {
     pub archived: bool,
     /// unix time of the last activity, for sorting
     pub rank: i64,
+    /// unix time of the last message you sent here (0: not known), for sorting friends
+    pub sent: i64,
     pub last_text: String,
     /// local file or https url of the photo
     pub photo: Option<String>,
@@ -75,7 +77,8 @@ pub struct Chat {
     pub guild: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Media {
     /// "photo", "video", "gif", "sticker", "voice", "audio", "file", "location", "poll", "contact"
     pub kind: String,
@@ -93,9 +96,18 @@ pub struct Media {
     pub mime: Option<String>,
     /// voice messages: 0–31 per bar
     pub waveform: Option<Vec<u8>>,
+    /// Telegram videos, GIFs and files: TDLib file id of the sharp thumbnail, downloaded by
+    /// itself; once there, its path replaces the blurry `preview`
+    pub thumb: Option<String>,
+    /// songs: artist and title from the file's tags (Windows' media controls show them)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artist: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub track: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct PollOption {
     /// Telegram: the index; Discord: the answer id
     pub id: String,
@@ -106,7 +118,8 @@ pub struct PollOption {
     pub correct: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Poll {
     pub question: String,
     pub options: Vec<PollOption>,
@@ -117,7 +130,8 @@ pub struct Poll {
     pub closed: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Button {
     pub text: String,
     /// "callback" (asks the bot), "url" (a link), "other" (only shown)
@@ -126,21 +140,27 @@ pub struct Button {
     pub data: String,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Reaction {
     pub emoji: String,
     pub count: i64,
     pub mine: bool,
+    /// who reacted, as far as known without asking (Telegram: the last few)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub who: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct ReplyTo {
     pub id: String,
     pub sender: String,
     pub snippet: String,
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Message {
     pub chat: String,
     pub id: String,

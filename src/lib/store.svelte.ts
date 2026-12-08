@@ -1,40 +1,66 @@
 // Everything the windows show, in one place: chats, tabs, messages, connections.
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
-import { api, on, type AuthEvent, type Chat, type ChatInfo, type Config, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { fileArrived } from "./media";
+import { api, netName, on, type PluginInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
+import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
-import { loadSmileys } from "./emoticons";
+import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
 import * as demo from "./demo";
+import { needsAccount, pending, pluginsConfig } from "./newplugins";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 export const HOME = "home"; // the first tab: MultiZilla itself (both accounts, info lines)
+/** A tab with a view of its own instead of a conversation: the friends map. */
+export const MAP = "view:map";
+/** Preferences: a tab of its own, so a question (AskBar) and the chats stay in reach. */
+export const PREFS = "view:prefs";
+/** A real conversation (not MultiZilla's own tab, not a view such as the map). */
+export const isChat = (key: string) => key !== HOME && !key.startsWith("view:");
 
-type Panel = null | "prefs" | "wizard" | "open" | "about" | "addaccount" | "search" | "shared" | "picker" | "topics"
-  | "stories" | "manage" | "contacts" | "map" | "scheduled" | "whois" | "newgroup" | "forward";
+type Panel = null | "wizard" | "open" | "about" | "addaccount" | "search" | "shared" | "picker" | "topics"
+  | "stories" | "manage" | "contacts" | "scheduled" | "whois" | "newgroup" | "forward" | "addaccount" | "rooms" | "choose";
 
 /** A question in the window itself (never a window on top): text, and what "yes" does. */
+/** A question with several answers, in a small window ("which room do you mean?"). */
+export interface Choice { title: string; text: string; options: { text: string; sub?: string; run: () => void }[] }
+
 export interface Ask { text: string; ok: string; run: () => void; danger?: boolean; alt?: { text: string; run: () => void } }
 
 /** What the viewer shows: the photos and videos of a chat, and which one. */
 export interface Viewing { items: { media: Media; msg: Message }[]; index: number }
 
 /** The mini player: the voice message or song that plays. */
-export interface Playing { key: string; title: string; src: string; playing: boolean; pos: number; dur: number }
+export interface Playing {
+  key: string; title: string; src: string; playing: boolean; pos: number; dur: number;
+  /** for Windows' media controls (and the media keys): artist, album (the chat), cover */
+  artist?: string; album?: string; art?: string | null;
+}
 
 class Store {
   config = $state<Config>({});
   isNew = $state(false);
   settingsDir = $state("");
+  version = $state("");
+  buildTime = $state("");
   networks = $state<NetId[]>([]);
-  identity = $state<Record<NetId, Identity | null>>({ tg: null, dc: null });
+  identity = $state<Record<NetId, Identity | null>>({ tg: null, dc: null, irc: null });
   netState = $state<Record<NetId, { text: string; vars?: Record<string, string | number>; connected: boolean }>>({
     tg: { text: "", connected: false },
     dc: { text: "", connected: false },
+    irc: { text: "", connected: false },
   });
-  ready = $state<Record<NetId, boolean>>({ tg: false, dc: false });
+  ready = $state<Record<NetId, boolean>>({ tg: false, dc: false, irc: false });
+  /** the plugins found at the start (each one a network of its own), IRC included */
+  plugins = $state<PluginInfo[]>([]);
+  /** the plugins for Preferences › Plugins and the status bar: programs of their own and
+   *  built-in ones with a login there (Matrix); not IRC, which has its own places */
+  get extraPlugins(): PluginInfo[] {
+    return this.plugins.filter((p) => !p.builtin || p.settings.length > 0);
+  }
   auth = $state<AuthEvent | null>(null);
   authAdding = $state<AuthEvent | null>(null);
 
@@ -50,6 +76,8 @@ class Store {
   newFrom = $state<Record<string, string>>({});
 
   panel = $state<Panel>(null);
+  /** the Add a network dialog opened for one kind (from the wizard): "irc" or "matrix" */
+  addAccount = $state<"irc" | "matrix" | "tg" | "dc" | null>(null);
   prefsPage = $state<string>("general");
   replyTo = $state<Message | null>(null);
   editing = $state<Message | null>(null);
@@ -61,15 +89,20 @@ class Store {
   demo = $state(false);
   streamPort = $state<number | null>(null);
   folders = $state<{ id: number; title: string }[]>([]);
-  /** sidebar filter: "all", "tg:<folder>", "dc:dm" or "dc:g:<server>" */
+  /** sidebar filter: "all", "tg:<folder>", "dc:dm", "dc:g:<server>", "irc", "irc:s:<server name>" or "net:<plugin>" */
   folder = $state("all");
   facts = $state<Record<string, ChatInfo>>({});
   members = $state<Record<string, Member[]>>({});
-  showMembers = $state(false);
+  /** the member list beside a group's conversation (shown unless you turned it off) */
+  showMembers = $state(true);
   progress = $state<Record<string, { done: number; size: number }>>({});
   viewer = $state<Viewing | null>(null);
   player = $state<Playing | null>(null);
   ask = $state<Ask | null>(null);
+  choice = $state<Choice | null>(null);
+  /** the tabs you looked at before this one (last = the one before), and after it when you went back */
+  backStack = $state<string[]>([]);
+  forwardStack = $state<string[]>([]);
   /** search panel: in one chat (key) or everywhere (null) */
   searchIn = $state<string | null>(null);
   /** the message panel extras: forward these, manage that chat, whois data */
@@ -78,6 +111,8 @@ class Store {
   whois = $state<Record<string, unknown> | null>(null);
   /** a message to jump to once the list shows it */
   highlight = $state<string | null>(null);
+  /** languages Windows' spell checker has; empty: none (then the WebView checks spelling) */
+  spellAvailable = $state<string[]>([]);
   /** recording a voice message (InputLine) */
   recording = $state(false);
   contacts = $state<Contact[]>([]);
@@ -85,7 +120,10 @@ class Store {
   threadTitles = $state<Record<string, string>>({});
   /** chat key → Google contact (address, birthday, work, e-mail in the header) */
   links = $state<Record<string, Contact>>({});
-  private notified: Record<string, { n: number; at: number }> = {};
+  /** per tab: when you last looked at it, and whether you did anything in it */
+  private tabUse: Record<string, { seen: number; touched: boolean }> = {};
+  /** per chat: the lines of the notification that shows now (a burst within a minute) */
+  private notified: Record<string, { lines: string[]; at: number }> = {};
   private wasOnline: Record<string, boolean> = {};
 
   // ------------------------------------------------------------ start
@@ -95,32 +133,46 @@ class Store {
     this.config = s.config;
     this.isNew = s.is_new;
     this.networks = s.networks;
-    this.identity = s.identity;
+    this.identity = { tg: null, dc: null, irc: null, ...s.identity };
+    this.setPlugins(s.plugins?.plugins ?? []);
+    for (const problem of s.plugins?.problems ?? []) this.info(t("Plugin not loaded: {problem}", { problem }), "error");
     this.settingsDir = s.settings_dir;
+    this.version = s.version;
+    this.buildTime = s.build_time;
     this.demo = s.demo;
     this.streamPort = s.stream_port;
-    setLanguage(s.language_arg ?? s.config.language ?? "en");
+    this.showMembers = s.config.show_members !== false;
+    // waited for: the panels only show once started, so never in English first
+    await setLanguage(s.language_arg ?? s.config.language ?? "en");
     if (s.config.emoticons === "emesene") loadSmileys();
+    api.spellLanguages().then((l) => (this.spellAvailable = l ?? [])).catch(() => {});
     api.storeGet<Contact[]>("contacts").then((c) => { if (Array.isArray(c)) this.contacts = c; }).catch(() => {});
-    for (const c of s.chats) this.chats[c.key] = c;
+    api.storeGet<Record<string, number>>("sent").then((m) => {
+      if (!m || typeof m !== "object") return;
+      this.sentKept = { ...m, ...this.sentKept };
+      for (const c of Object.values(this.chats)) c.sent = Math.max(c.sent ?? 0, this.sentKept[c.key] ?? 0);
+    }).catch(() => {});
+    for (const c of s.chats) this.chats[c.key] = this.named(c);
     // listen first, so no login step or status from the networks gets lost
     await this.listen().catch((e) => console.error(e));
     this.applyLook();
     for (const key of (this.config.pinned_tabs as string[]) ?? []) if (typeof key === "string") this.tabs.push(key);
     if (this.demo) {
       for (const c of demo.CHATS) this.chats[c.key] = c;
-      this.identity = { tg: { name: "Me", username: "me", phone: null, email: null, id: "0" }, dc: { name: "Me", username: "me", phone: null, email: null, id: "0" } };
-      this.ready = { tg: true, dc: true };
-      this.netState = { tg: { text: "connected", connected: true }, dc: { text: "connected", connected: true } };
+      this.identity = { tg: { name: "Me", username: "me", phone: null, email: null, id: "0" }, dc: { name: "Me", username: "me", phone: null, email: null, id: "0" }, irc: null };
+      this.ready = { tg: true, dc: true, irc: false };
+      this.netState = { tg: { text: "connected", connected: true }, dc: { text: "connected", connected: true }, irc: { text: "", connected: false } };
       this.info(t("Demo mode: made-up chats, nothing is sent anywhere."));
     } else if (this.isNew) {
       this.panel = "wizard";
     } else {
       // not awaited: a network that hangs or fails must never block the window
       api.startNetworks().catch((e) => this.error(String(e)));
-      if (!s.has_keys && this.networks.includes("tg")) this.info(t("Telegram needs an API key: see Preferences › Accounts › Telegram."));
+      if (!s.has_keys && this.networks.includes("tg")) this.info(t("Telegram needs an API key: see Preferences › Networks & accounts › Telegram."));
+      this.askNewPlugins();
     }
     setInterval(() => this.expireTyping(), 1000);
+    setInterval(() => this.closeIdleTabs(), 60_000);
   }
 
   private async listen() {
@@ -129,7 +181,7 @@ class Store {
         const before = this.wasOnline[c.key];
         this.wasOnline[c.key] = c.online;
         if (before === false && c.online) this.cameOnline(c);
-        this.chats[c.key] = c;
+        this.chats[c.key] = this.named(c);
       }
     });
     await on<{ net: NetId; folders: { id: number; title: string }[] }>("folders", ({ folders }) => {
@@ -138,26 +190,53 @@ class Store {
     await on<{ id: string; done: number; size: number }>("file-progress", (p) => {
       this.progress[p.id] = { done: p.done, size: p.size };
     });
+    // back in MultiZilla: what came in meanwhile in the open chat has now been seen
+    window.addEventListener("focus", () => {
+      if (isChat(this.active)) this.markRead(this.active);
+    });
+    // a notification was clicked: that chat
+    await on<{ chat: string }>("open-chat", ({ chat }) => {
+      if (chat) this.addTab(chat);
+    });
     await on<{ action: string }>("tray", ({ action }) => {
       if (action === "next") this.nextUnread();
       if (action === "notify") this.setConfig({ notify: !this.notifyOn() });
     });
-    await on<{ net: NetId }>("chats-reset", ({ net }) => {
+    // a group or channel that was deleted, or that you left or were removed from
+    await on<{ chat: string }>("chat-gone", ({ chat }) => {
+      const title = this.chats[chat]?.title;
+      for (const key of this.tabs.filter((k) => k === chat || k.startsWith(chat + "~"))) {
+        if (this.pinnedTabs().includes(key)) this.setConfig({ pinned_tabs: this.pinnedTabs().filter((k) => k !== key) });
+        this.closeTab(key);
+      }
+      delete this.chats[chat];
+      if (title) this.info(t("{chat} is gone: deleted, or you are no longer in it.", { chat: title }));
+    });
+    // a network starts over (another account, logged out); with a prefix only part of it
+    // (an IRC server that was removed)
+    await on<{ net: NetId; prefix?: string | null }>("chats-reset", ({ net, prefix }) => {
+      if (prefix) {
+        this.dropChats(prefix);
+        return;
+      }
       for (const k of Object.keys(this.chats)) if (this.chats[k].net === net) delete this.chats[k];
       this.ready[net] = false;
     });
     await on<{ net: NetId; text: string; vars?: Record<string, string | number>; connected: boolean }>("net-state", (s) => {
-      const before = this.netState[s.net];
+      const before = this.netState[s.net] ?? { text: "", connected: false };
       this.netState[s.net] = { text: s.text, vars: s.vars ?? undefined, connected: s.connected };
+      const plugin = this.plugins.find((p) => p.id === s.net);
+      if (plugin) Object.assign(plugin, { text: s.text, connected: s.connected, running: s.text !== "not connected" || s.connected });
       if (s.connected && !this.ready[s.net]) {
         this.ready[s.net] = true;
         if (s.net === "tg" && this.contacts.length) setTimeout(() => this.linkContacts(), 3000);
       }
       if (!s.connected && s.text === "not connected") this.ready[s.net] = false;
-      if (before.text !== s.text && s.text) this.info(`${s.net === "tg" ? "Telegram" : "Discord"}: ${t(s.text, s.vars ?? undefined)}`);
+      if (before.text !== s.text && s.text) this.info(`${netName[s.net]}: ${t(s.text, s.vars ?? undefined)}`);
     });
     await on<{ net: NetId; identity: Identity }>("me", ({ net, identity }) => {
       this.identity[net] = identity;
+      for (const c of Object.values(this.chats)) if (c.net === net) this.named(c);
     });
     await on<AuthEvent>("tg-auth", (a) => {
       if (a.adding) this.authAdding = a;
@@ -165,8 +244,7 @@ class Store {
         this.auth = a;
         if (a.step !== "ready" && a.step !== "closed") {
           // logging in happens on the Telegram page of Preferences
-          this.prefsPage = "tg";
-          this.panel = "prefs";
+          this.openPrefs("tg");
         }
       }
     });
@@ -176,6 +254,8 @@ class Store {
       this.config.accounts = accounts;
       this.config.account_labels = { ...(this.config.account_labels ?? {}), [account]: label };
     });
+    // IRC: what the server says (message of the day aside), errors
+    await on<{ name: string; text: string; vars?: Record<string, string | number> | null }>("irc-info", ({ name, text, vars }) => this.info(`${name}: ${t(text, vars ?? undefined)}`));
     await on<Record<string, never>>("dc-unauthorized", () => {
       this.info(t("Discord ended the session. Log in again via MultiZilla › Accounts…."), "error");
     });
@@ -222,9 +302,30 @@ class Store {
       for (const m of this.messages[chat] ?? []) if (m.out && BigInt(m.id) <= BigInt(upto)) m.read = true;
     });
     await on<{ id: string; path: string }>("file", ({ id, path }) => {
-      for (const list of Object.values(this.messages))
-        for (const m of list) for (const md of m.media) if (md.file === id) md.path = path;
+      for (const list of Object.values(this.messages)) for (const m of list) fileArrived(m.media, id, path);
     });
+  }
+
+  /** The chat with yourself is "Saved Messages", as in Telegram, not your own name. */
+  private named(c: Chat): Chat {
+    const me = this.identity[c.net]?.id;
+    if (me && c.kind === "private" && c.user_id === me) c.title = t("Saved Messages");
+    c.sent = Math.max(c.sent ?? 0, this.sentKept[c.key] ?? 0);
+    return c;
+  }
+
+  // When you last sent something in each chat, kept between sessions (sent.json): the
+  // networks don't all know it after a restart (Discord, IRC), and friends are sorted on it.
+  private sentKept: Record<string, number> = {};
+  private sentTimer: ReturnType<typeof setTimeout> | null = null;
+  private keepSent(key: string, date: number) {
+    if ((this.sentKept[key] ?? 0) >= date) return;
+    this.sentKept[key] = date;
+    if (this.sentTimer || this.demo) return;
+    this.sentTimer = setTimeout(() => {
+      this.sentTimer = null;
+      api.storeSet("sent", this.sentKept).catch((e) => console.warn("sent", e));
+    }, 5000);
   }
 
   // ------------------------------------------------------------ messages
@@ -247,6 +348,10 @@ class Store {
     const chat = this.chats[msg.chat];
     if (chat) {
       chat.rank = msg.date;
+      if (msg.out) {
+        chat.sent = Math.max(chat.sent ?? 0, msg.date);
+        this.keepSent(msg.chat, msg.date);
+      }
       chat.last_text = msg.text || msg.media[0]?.kind || "";
     }
     // the open chat: read right away while the window has focus
@@ -270,6 +375,22 @@ class Store {
     return this.config.notify !== false;
   }
 
+  /** Group or channel: a notification for every message ("all") or only when you are
+   * mentioned. Preferences set it for all of them; a chat can differ (right-click). */
+  groupNotify(key: string): "all" | "mentions" {
+    const own = (this.config.notify_chat as Record<string, string> | undefined)?.[key];
+    if (own === "all" || own === "mentions") return own;
+    return this.config.notify_groups === "all" ? "all" : "mentions";
+  }
+
+  /** One chat's choice; the same as the general one means: no exception. */
+  setGroupNotify(key: string, value: "all" | "mentions") {
+    const map = { ...((this.config.notify_chat as Record<string, string> | undefined) ?? {}) };
+    if (value === (this.config.notify_groups === "all" ? "all" : "mentions")) delete map[key];
+    else map[key] = value;
+    this.setConfig({ notify_chat: map });
+  }
+
   stalkHit(text: string): boolean {
     const r = stalkRegex((this.config.stalk_words as string[]) ?? []);
     return !!r && r.test(text ?? "");
@@ -281,17 +402,29 @@ class Store {
     const chat = this.chats[msg.chat];
     if (!chat || chat.archived) return;
     const private_ = chat.kind === "private" || chat.kind === "bot";
-    if (!(msg.mentioned || (private_ && !chat.muted))) return;
+    const every = private_ || this.groupNotify(chat.key) === "all";
+    if (!(msg.mentioned || (every && !chat.muted))) return;
     if (document.hasFocus() && this.active === msg.chat) return;
+    // A burst from one chat is one notification with the messages in it, which replaces the
+    // one before (Windows and MultiZilla's own; elsewhere a new one with all of them).
     const now = Date.now();
     const prev = this.notified[msg.chat];
-    const n = prev && now - prev.at < 60_000 ? prev.n + 1 : 1;
-    this.notified[msg.chat] = { n, at: now };
-    const body = n > 1 ? t("{n} new messages in {chat}", { n, chat: chat.title }) : `${msg.sender}: ${msg.text || msg.media[0]?.kind || ""}`;
-    await this.notify(chat.title, body);
+    const text = (msg.text || t(msg.media[0]?.kind ?? "")).replace(/\s+/g, " ").slice(0, 160);
+    const line = private_ ? text : `${msg.sender}: ${text}`;
+    const lines = [...(prev && now - prev.at < 60_000 ? prev.lines : []), line].slice(-4);
+    this.notified[msg.chat] = { lines, at: now };
+    // the photo: in a private chat the person's own, in a group the group's
+    await this.notify(chat.title, lines.join("\n"), msg.chat, chat.photo);
   }
 
-  async notify(title: string, body: string) {
+  async notify(title: string, body: string, chat = "", icon: string | null = null) {
+    const own = this.config.notify_style === "own";
+    try {
+      await api.notify({ chat, title, body: body.slice(0, 400), icon }, own);
+      return;
+    } catch (e) {
+      console.warn("notify", e);
+    }
     try {
       let ok = await isPermissionGranted();
       if (!ok) ok = (await requestPermission()) === "granted";
@@ -305,7 +438,7 @@ class Store {
     const list = (this.config.notify_online as string[]) ?? [];
     if (!list.includes(c.key)) return;
     this.info(t("{name} is online now.", { name: c.title }));
-    this.notify("MultiZilla", t("{name} is online now.", { name: c.title }));
+    this.notify(c.title, t("{name} is online now.", { name: c.title }), c.key, c.photo);
   }
 
   /** Unread chats for the tray icon (muted and archived ones don't count). */
@@ -313,14 +446,18 @@ class Store {
     return Object.values(this.chats).filter((c) => c.unread > 0 && !c.muted && !c.archived).length;
   }
 
-  info(text: string, kind: "info" | "error" = "info") {
+  info(text: string, kind: "info" | "error" = "info", links?: Message["links"]) {
     this.messages[HOME].push({
       chat: HOME, id: `i${Date.now()}${Math.random()}`, date: Math.floor(Date.now() / 1000), sender_id: null,
-      sender: "===", out: false, kind, html: "", text, media: [], reply: null, reactions: [], edited: false,
+      sender: "===", out: false, kind, links, html: "", text, media: [], reply: null, reactions: [], edited: false,
       pinned: false, mentioned: false, forwarded: null, read: false, album: null, poll: null, buttons: [],
       comments: null, scheduled: null, thread: null,
     });
-    if (kind === "error") this.flash(text, "error");
+    if (kind === "error") {
+      this.flash(text, "error");
+      // the error is in MultiZilla's own tab: go there, so it can be read (Back returns)
+      if (this.active !== HOME) this.activate(HOME);
+    }
   }
 
   flash(text: string, kind: "info" | "error" = "info") {
@@ -335,24 +472,113 @@ class Store {
 
   // ------------------------------------------------------------ tabs
 
-  async addTab(key: string, activate = true) {
-    if (!this.tabs.includes(key)) this.tabs.push(key);
-    if (activate) this.activate(key);
-    if (!this.messages[key]) await this.load(key);
+  /** You did something in this tab (sent, typed, reacted, scrolled back): it is not "just opened". */
+  touchTab(key: string) {
+    const u = this.tabUse[key];
+    if (u) { u.touched = true; u.seen = Date.now(); }
   }
 
-  activate(key: string) {
+  /** Closes tabs you left alone (Preferences): one you opened and did nothing in after
+   *  `tab_untouched_minutes` (10), any tab after `tab_idle_minutes` (60) without looking at it.
+   *  Never MultiZilla's own, a pinned one, the one you look at, one with a half-typed message
+   *  or one with unread messages. */
+  closeIdleTabs(now = Date.now()) {
+    const untouched = Number(this.config.tab_untouched_minutes ?? 10);
+    const idle = Number(this.config.tab_idle_minutes ?? 60);
+    const pinned = this.pinnedTabs();
+    for (const key of [...this.tabs]) {
+      if (key === HOME || key === this.active || pinned.includes(key) || (this.drafts[key] ?? "").trim()) continue;
+      if ((this.chats[key]?.unread ?? 0) > 0) continue; // something new waits in it
+      const u = this.tabUse[key];
+      if (!u) continue;
+      const away = (now - u.seen) / 60_000;
+      if ((untouched > 0 && !u.touched && away >= untouched) || (idle > 0 && away >= idle)) this.closeTab(key);
+    }
+  }
+
+  /** Preferences on one of its pages, in its tab; a panel in the way closes. */
+  openPrefs(page = "general") {
+    this.prefsPage = page;
+    this.panel = null;
+    this.addTab(PREFS);
+  }
+
+  /** Done in Preferences: back to where you came from, the tab closes. */
+  closePrefs() {
+    if (this.active === PREFS) this.goBack();
+    this.closeTab(PREFS);
+    this.focusInput();
+  }
+
+  async addTab(key: string, activate = true) {
+    if (!this.tabs.includes(key)) {
+      this.tabs.push(key);
+      this.tabUse[key] = { seen: Date.now(), touched: false };
+    }
+    if (activate) this.activate(key);
+    if (!this.messages[key] && isChat(key)) await this.load(key);
+  }
+
+  /** Back: the tab you looked at before (also: a click on the tab you are in). */
+  goBack() {
+    const k = this.takeFrom(this.backStack);
+    if (!k) return;
+    this.forwardStack = [...this.forwardStack, this.active];
+    this.activate(k, "history");
+  }
+
+  goForward() {
+    const k = this.takeFrom(this.forwardStack);
+    if (!k) return;
+    this.backStack = [...this.backStack, this.active];
+    this.activate(k, "history");
+  }
+
+  /** The last entry of a history stack that is still an open tab (others drop out). */
+  private takeFrom(stack: string[]): string | null {
+    while (stack.length) {
+      const k = stack.pop()!;
+      if (k !== this.active && this.tabs.includes(k)) return k;
+    }
+    return null;
+  }
+
+  /** The tabs you looked at lately, newest first (for the Tabs menu). */
+  recentTabs(n = 8): string[] {
+    const out: string[] = [];
+    for (const k of [...this.backStack].reverse()) {
+      if (k !== this.active && this.tabs.includes(k) && !out.includes(k)) out.push(k);
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+
+  /** A choice of several things in a small window. */
+  choose(title: string, text: string, options: Choice["options"]) {
+    this.choice = { title, text, options };
+    this.panel = "choose";
+  }
+
+  activate(key: string, how: "go" | "history" = "go") {
     const prev = this.active;
+    // the history of what you looked at: going somewhere new forgets "forward"
+    if (how === "go" && prev !== key) {
+      this.backStack = [...this.backStack.filter((k) => k !== prev), prev].slice(-50);
+      this.forwardStack = [];
+    }
     if (prev !== key && prev !== HOME && prev.startsWith("tg:")) {
       // a half-typed message also shows in your other Telegram apps
       const text = this.drafts[prev] ?? "";
       if (text !== (this.chats[prev]?.draft ?? "")) api.act("draft", prev, { text }).catch(() => {});
     }
     if (key !== HOME && this.drafts[key] === undefined && this.chats[key]?.draft) this.drafts[key] = this.chats[key].draft;
+    // the tab you leave counts as seen until now
+    if (this.tabUse[prev]) this.tabUse[prev].seen = Date.now();
+    if (this.tabUse[key]) this.tabUse[key].seen = Date.now();
     this.active = key;
     this.replyTo = null;
     this.editing = null;
-    if (key !== HOME) this.markRead(key);
+    if (isChat(key)) this.markRead(key);
   }
 
   async load(key: string) {
@@ -380,6 +606,7 @@ class Store {
   }
 
   async loadOlder(key: string) {
+    this.touchTab(key);
     const list = this.messages[key];
     if (!list?.length || !this.more[key] || this.loading[key]) return;
     this.loading[key] = true;
@@ -395,14 +622,27 @@ class Store {
     }
   }
 
+  /** An account is gone: its chats leave the list and their tabs close, pinned ones too. */
+  dropChats(prefix: string) {
+    for (const key of this.tabs.filter((k) => k.startsWith(prefix))) {
+      if (this.pinnedTabs().includes(key)) this.setConfig({ pinned_tabs: this.pinnedTabs().filter((k) => k !== key) });
+      this.closeTab(key);
+    }
+    for (const k of Object.keys(this.chats)) if (k.startsWith(prefix)) delete this.chats[k];
+  }
+
   closeTab(key: string) {
     if (key === HOME || this.pinnedTabs().includes(key)) return;
     const i = this.tabs.indexOf(key);
     if (i < 0) return;
     this.tabs.splice(i, 1);
     delete this.messages[key];
+    delete this.tabUse[key];
     api.closeChat(key).catch(() => {});
     if (this.active === key) this.activate(this.tabs[Math.min(i, this.tabs.length - 1)] ?? HOME);
+    // a closed tab is no place to go back to
+    this.backStack = this.backStack.filter((k) => k !== key);
+    this.forwardStack = this.forwardStack.filter((k) => k !== key);
   }
 
   closeTabs(which: "all" | "others" | "right", from?: string) {
@@ -415,9 +655,23 @@ class Store {
     }
   }
 
+  /** The tabs you can step through: without MultiZilla's own when it is hidden. */
+  private visibleTabs(): string[] {
+    const hide = this.config.hide_home_tab && this.tabs.length > 1;
+    return hide ? this.tabs.filter((k) => k !== HOME) : this.tabs;
+  }
+
+  /** Alt+1…9: the n-th tab you see; 9 is always the last. */
+  goToTab(n: number) {
+    const tabs = this.visibleTabs();
+    const key = n === 9 ? tabs[tabs.length - 1] : tabs[n - 1];
+    if (key) this.activate(key);
+  }
+
   step(delta: number) {
-    const i = this.tabs.indexOf(this.active);
-    this.activate(this.tabs[(i + delta + this.tabs.length) % this.tabs.length]);
+    const tabs = this.visibleTabs();
+    const i = tabs.indexOf(this.active);
+    this.activate(tabs[(Math.max(i, 0) + (i < 0 ? 0 : delta) + tabs.length) % tabs.length]);
   }
 
   nextUnread() {
@@ -430,6 +684,22 @@ class Store {
     const j = i + delta;
     if (i <= 0 || j <= 0 || j >= this.tabs.length) return;
     [this.tabs[i], this.tabs[j]] = [this.tabs[j], this.tabs[i]];
+  }
+
+  /** Drag and drop: `key` before or after `target`. MultiZilla's own tab stays first, pinned
+   *  tabs stay in front of the others (their order is saved). */
+  moveTabTo(key: string, target: string, after: boolean) {
+    if (key === HOME || key === target) return;
+    const pinned = this.pinnedTabs();
+    const rest = this.tabs.filter((k) => k !== key);
+    let at = rest.indexOf(target);
+    if (at < 0) return;
+    if (after) at += 1;
+    const front = 1 + rest.filter((k) => pinned.includes(k)).length; // HOME and the pinned ones
+    at = pinned.includes(key) ? Math.max(1, Math.min(at, front)) : Math.max(front, at);
+    rest.splice(at, 0, key);
+    this.tabs = rest;
+    if (pinned.includes(key)) this.setConfig({ pinned_tabs: rest.filter((k) => pinned.includes(k)) });
   }
 
   pinnedTabs(): string[] {
@@ -447,6 +717,7 @@ class Store {
   // ------------------------------------------------------------ actions
 
   async send(key: string, text: string) {
+    this.touchTab(key);
     const reply = this.replyTo?.id ?? null;
     this.replyTo = null;
     let silent = false;
@@ -456,10 +727,11 @@ class Store {
     } else if (text.startsWith("//")) {
       text = text.slice(1);
     }
+    text = textHearts(text);
     if (this.demo) {
       const m = demo.msg(key, "Me", text, 0, { reply: this.replyTo ? { id: reply ?? "", sender: "", snippet: "" } : null });
       this.messages[key]?.push(m);
-      setTimeout(() => this.onMessage(demo.reply(key)), 1500 + Math.random() * 2000);
+      setTimeout(() => this.onMessage(demo.msg(key, this.chats[key]?.title ?? "Bert", "👍", 0)), 1500 + Math.random() * 2000);
       return;
     }
     try {
@@ -489,6 +761,7 @@ class Store {
   }
 
   async react(msg: Message, emoji: string) {
+    this.touchTab(msg.chat);
     const mine = msg.reactions.find((r) => r.emoji.replace(/️/g, "") === emoji.replace(/️/g, "") && r.mine);
     try {
       await api.react(msg.chat, msg.id, emoji, !mine);
@@ -535,9 +808,34 @@ class Store {
     }
   }
 
+  /** The languages to check: chosen in Preferences, otherwise those of the system that Windows
+   *  can check (as the Python version did), otherwise all it has. */
+  spellLangs(): string[] {
+    const have = this.spellAvailable;
+    const chosen = (this.config.spell_langs as string[] | null) ?? [];
+    const picked = chosen.filter((l) => have.includes(l));
+    if (picked.length) return picked;
+    const base = (tag: string) => tag.toLowerCase().split("-")[0];
+    const mine = new Set(navigator.languages.map(base));
+    const system = have.filter((l) => mine.has(base(l)));
+    return system.length ? system : have;
+  }
+
   error(text: string) {
     // errors from Rust are English; known ones have a translation
-    this.info(t(text.replace(/^Error: /, "")), "error");
+    this.info(errText(text), "error");
+  }
+
+  /** The input line, ready to type (Ctrl+O, "Reply", after closing a picture). */
+  focusInput() {
+    setTimeout(() => document.querySelector<HTMLTextAreaElement>(".input textarea")?.focus(), 0);
+  }
+
+  /** Reply to this message: the bar above the input line, and the cursor in it. */
+  replyWith(m: Message) {
+    this.replyTo = m;
+    this.editing = null;
+    this.focusInput();
   }
 
   /** In-window question; the action runs on "yes". */
@@ -557,19 +855,126 @@ class Store {
     }
   }
 
-  async loadMembers(key: string, query = "") {
+  /** quiet: the list opened by itself (a group you open), so no error line if it can't load */
+  async loadMembers(key: string, query = "", quiet = false) {
+    if (this.demo) return;
     try {
       this.members[key] = await api.act<Member[]>("members", key, { query });
     } catch (e) {
       this.members[key] = [];
-      this.error(String(e));
+      if (!quiet) this.error(String(e));
     }
+  }
+
+  /** A channel named in a line of MultiZilla's tab: its tab if you are in it, otherwise
+   *  join it on that network (and IRC server). */
+  async joinFromInfo(net: string, server: string | null, channel: string) {
+    const known = Object.values(this.chats).find((c) => c.net === net && (!server || c.server === server)
+      && (c.title.toLowerCase() === channel.toLowerCase() || c.username === channel || c.id.endsWith(channel)));
+    if (known) return this.addTab(known.key);
+    const key = await this.run<string>("join", null, { channel, target: channel, server: server ?? "" }, net);
+    if (key) setTimeout(() => this.addTab(key), 1500);
+  }
+
+  /** Every plugin is a network: its name, and a state before it reports one. */
+  private setPlugins(list: PluginInfo[]) {
+    this.plugins = list;
+    for (const p of list) {
+      netName[p.id] = p.name;
+      this.netState[p.id] ??= { text: p.text, connected: p.connected };
+      this.ready[p.id] ??= p.connected;
+      this.identity[p.id] ??= null;
+    }
+  }
+
+  /** The plugins again, after an account was added or removed (their settings too). */
+  async reloadPlugins() {
+    const list = (await api.pluginsList()).plugins;
+    this.setPlugins(list);
+    this.config.plugins = pluginsConfig((this.config.plugins as Record<string, unknown>) ?? {}, list);
+  }
+
+  /** new plugins shown in this session already ("Not now", Esc): asked again at the next start */
+  private skippedPlugins = new Set<string>();
+  private askingPlugins = false;
+
+  /** A plugin in the settings folder that nobody decided about yet: activate it? One at a
+   * time, whenever no other panel is open, never during the first-start wizard. */
+  askNewPlugins() {
+    if (this.demo || this.isNew || this.askingPlugins) return;
+    const next = pending(this.plugins, this.skippedPlugins)[0];
+    if (!next) return;
+    if (this.panel) {
+      this.askingPlugins = true;
+      setTimeout(() => { this.askingPlugins = false; this.askNewPlugins(); }, 1000);
+      return;
+    }
+    this.skippedPlugins.add(next.id);
+    const lines = [
+      next.description ? t(next.description) : "",
+      t("Folder: {path}", { path: next.dir }),
+      t("Only activate plugins that you trust. A plugin is a program that can do on this computer whatever you can."),
+    ].filter(Boolean);
+    const options: { text: string; sub?: string; run: () => void }[] = needsAccount(next)
+      ? [{ text: t("Activate and add an account"), sub: t("then log in on its page"), run: () => this.decidePlugin(next, true) }]
+      : [{ text: t("Activate"), run: () => this.decidePlugin(next, true) }];
+    options.push(
+      { text: t("Not now"), sub: t("asked again next time"), run: () => this.askNewPlugins() },
+      { text: t("Don't activate"), sub: t("can be switched on later in Preferences"), run: () => this.decidePlugin(next, false) },
+    );
+    this.choose(t("New plugin found: {name}", { name: `${next.name}${next.version ? ` ${next.version}` : ""}` }), lines.join("\n\n"), options);
+    // Esc or ✕ answer nothing: the next one comes once the window is closed
+    this.askingPlugins = true;
+    setTimeout(() => { this.askingPlugins = false; this.askNewPlugins(); }, 1000);
+  }
+
+  /** On or off for a plugin, from the question or its page: stored, started or stopped. */
+  async decidePlugin(p: PluginInfo, enable: boolean) {
+    try {
+      await api.pluginDecide(p.id, enable);
+    } catch (e) {
+      this.error(String(e));
+      return;
+    }
+    Object.assign(p, { decided: true, new: false, enabled: enable });
+    const all = { ...((this.config.plugins as Record<string, Record<string, unknown>>) ?? {}) };
+    all[p.id] = { ...(all[p.id] ?? {}), enabled: enable };
+    this.config.plugins = all;
+    if (!enable) {
+      this.info(t("{name} stays off. You can switch it on in Preferences › Networks & accounts.", { name: p.name }));
+    } else if (needsAccount(p)) {
+      this.openPrefs(`plugin:${p.id}`);
+    } else {
+      this.info(t("{name} is on.", { name: p.name }));
+    }
+    this.askNewPlugins();
+  }
+
+  /** Finding channels on IRC or Matrix: which network and server to start with, and a search. */
+  rooms = $state<{ net?: string; server?: string; query?: string } | null>(null);
+  openRooms(want: { net?: string; server?: string; query?: string } | null = null) {
+    this.rooms = want;
+    this.panel = "rooms";
+  }
+
+  /** The Add an account dialog: every kind to choose from, or straight to one. */
+  openAddAccount(kind: "irc" | "matrix" | "tg" | "dc" | null = null) {
+    this.addAccount = kind;
+    this.panel = "addaccount";
+  }
+
+  /** The member list on or off; remembered. */
+  toggleMembers(on = !this.showMembers) {
+    this.showMembers = on;
+    this.setConfig({ show_members: on });
+    const base = this.active.split("~")[0];
+    if (on && base !== HOME && !this.members[base]) this.loadMembers(base);
   }
 
   /** Runs an action and reports errors; the result, or null. */
   async run<T = unknown>(op: string, chat: string | null, args: Record<string, unknown> = {}, net?: NetId): Promise<T | null> {
     if (this.demo) {
-      this.flash(t("Not in demo mode."));
+      this.flash(errText(notInDemo(op)));
       return null;
     }
     try {
@@ -577,6 +982,22 @@ class Store {
     } catch (e) {
       this.error(String(e));
       return null;
+    }
+  }
+
+  /** As run, for an action that answers nothing (block, rename, kick…): whether it worked.
+   * Not `run(…) !== null`: an action that worked answers null too. Errors are shown. */
+  async done(op: string, chat: string | null, args: Record<string, unknown> = {}, net?: NetId): Promise<boolean> {
+    if (this.demo) {
+      this.flash(errText(notInDemo(op)));
+      return false;
+    }
+    try {
+      await api.act(op, chat, args, net);
+      return true;
+    } catch (e) {
+      this.error(String(e));
+      return false;
     }
   }
 
@@ -589,6 +1010,7 @@ class Store {
 
   async sendFiles(key: string, paths: string[], caption = "", asFile = false) {
     if (!paths.length) return;
+    this.touchTab(key);
     const reply = this.replyTo?.id ?? null;
     this.replyTo = null;
     this.flash(t("Sending {n} file(s)…", { n: paths.length }));
@@ -613,7 +1035,7 @@ class Store {
   }
 
   async vote(msg: Message, options: string[]) {
-    if ((await this.run("vote", msg.chat, { id: msg.id, options })) !== null || options.length === 0) {
+    if ((await this.done("vote", msg.chat, { id: msg.id, options })) || options.length === 0) {
       if (msg.poll) for (const o of msg.poll.options) o.chosen = options.includes(o.id);
     }
   }
@@ -626,7 +1048,10 @@ class Store {
 
   /** Jumps to a message: loads the messages around it and briefly highlights it. */
   async jumpTo(key: string, id: string) {
-    if (!this.tabs.includes(key)) this.tabs.push(key);
+    if (!this.tabs.includes(key)) {
+      this.tabs.push(key);
+      this.tabUse[key] = { seen: Date.now(), touched: true };
+    }
     this.activate(key);
     const list = this.messages[key];
     if (!list?.some((m) => m.id === id)) {
@@ -647,7 +1072,7 @@ class Store {
   }
 
   async archive(key: string, on: boolean) {
-    if ((await this.run("archive", key, { on })) !== null && this.chats[key]) this.chats[key].archived = on;
+    if ((await this.done("archive", key, { on })) && this.chats[key]) this.chats[key].archived = on;
   }
 
   /** Opens the chat that an action returned (find, join, new group, comments…). */
@@ -665,6 +1090,12 @@ class Store {
       index = items.length - 1;
     }
     this.viewer = { items, index };
+  }
+
+  /** Closes the viewer; you go on typing where you were. */
+  closeViewer() {
+    this.viewer = null;
+    this.focusInput();
   }
 
   /** The address a video plays from: Telegram files through the local stream. */
@@ -694,6 +1125,12 @@ class Store {
     if (f.startsWith("tg:")) return c.net === "tg" && c.folders.includes(Number(f.slice(3)));
     if (f === "dc:dm") return c.net === "dc" && !c.guild;
     if (f.startsWith("dc:g:")) return c.guild === f.slice(5);
+    if (f === "irc") return c.net === "irc";
+    if (f.startsWith("irc:s:")) return c.net === "irc" && c.server === f.slice(6);
+    if (f.startsWith("net:")) {
+      const [net, server] = f.slice(4).split(":s:");
+      return c.net === net && (server === undefined || c.server === server);
+    }
     return true;
   }
 
@@ -718,12 +1155,15 @@ class Store {
 
   sortedChats(): Chat[] {
     return Object.values(this.chats).sort(
-      (a, b) => Number(b.pinned) - Number(a.pinned) || a.pin_order - b.pin_order || b.rank - a.rank,
+      // pin_order only counts among pinned chats (Telegram fills it in for the others too)
+      (a, b) => Number(b.pinned) - Number(a.pinned) || (a.pinned ? a.pin_order - b.pin_order : 0) || b.rank - a.rank,
     );
   }
 
   title(key: string): string {
     if (key === HOME) return "MultiZilla";
+    if (key === MAP) return t("Friends map");
+    if (key === PREFS) return t("Preferences");
     return this.chats[key]?.title ?? this.threadTitles[key] ?? this.chats[key.split("~")[0]]?.title ?? key;
   }
 }

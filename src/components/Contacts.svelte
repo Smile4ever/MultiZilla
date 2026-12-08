@@ -3,7 +3,7 @@
   // Contacts are linked to your Telegram friends: the header then shows the address,
   // birthday, work and e-mail address.
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
-  import { store } from "../lib/store.svelte";
+  import { store, MAP } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { api } from "../lib/api";
   import { parseContacts } from "../lib/contacts";
@@ -44,7 +44,7 @@
   <p>{t("{n} contacts, {m} linked to a Telegram friend, {a} with an address.", { n: store.contacts.length, m: linked, a: withAddress })}</p>
   <div class="buttons">
     <button class="primary" onclick={importFile}>{t("Import Google Contacts…")}</button>
-    <button onclick={() => (store.panel = "map")} disabled={!withAddress}>{t("Friends map")}</button>
+    <button onclick={() => { store.panel = null; store.addTab(MAP); }} disabled={!withAddress}>{t("Friends map")}</button>
     <button onclick={remove} disabled={!store.contacts.length}>{t("Remove imported contacts…")}</button>
   </div>
   <p class="muted">{t("Contacts are linked by phone number, or otherwise by name if that name occurs only once. They are kept in contacts.json in the settings folder.")}</p>

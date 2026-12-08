@@ -94,3 +94,8 @@ export function onlyEmoji(text: string): boolean {
   const found = s.match(EMOJI) ?? [];
   return found.length > 0 && found.length <= 3 && s.replace(EMOJI, "").replace(/[\s️‍]/g, "") === "";
 }
+
+/** What you type: <3 becomes a red heart ❤️ and </3 a broken one 💔 (as a word of its own). */
+export function textHearts(text: string): string {
+  return text.replace(/(?<!\S)<\/3(?!\S)/g, "💔").replace(/(?<!\S)<3+(?!\S)/g, "❤️");
+}

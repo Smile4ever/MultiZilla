@@ -71,6 +71,21 @@ impl Discord {
             .or_else(|| st.users.iter().find(|(_, n)| n.to_lowercase() == q).map(|(id, _)| id.clone()))
     }
 
+    /// A person by id, @username, display name or nickname: first among the people MultiZilla
+    /// saw, then among everyone Discord itself knows (friends, members of your servers, people
+    /// who wrote in channels you opened), the members of `channel`'s server weighing in.
+    async fn lookup_user(&self, q: &str, channel: Option<&str>) -> R<String> {
+        if let Some(u) = self.find_user(q) {
+            return Ok(u);
+        }
+        let guild = channel.and_then(|c| self.guild(c));
+        let hits = self.call(json!({"c": "finduser", "query": q, "guildId": guild})).await.unwrap_or(Value::Null);
+        hits.as_array()
+            .and_then(|l| l.first())
+            .and_then(|h| s(h, "id"))
+            .ok_or_else(|| crate::actions::nobody_found(q))
+    }
+
     async fn dm_with(&self, user: &str) -> R<String> {
         let existing = self.st.lock().unwrap().chats.values().find(|c| c.user_id.as_deref() == Some(user)).map(|c| c.key.clone());
         if let Some(k) = existing {
@@ -109,7 +124,7 @@ impl Discord {
     }
 
     pub async fn act(self: &Arc<Self>, op: &str, channel: Option<&str>, a: &Value) -> R<Value> {
-        let need = || channel.map(String::from).ok_or_else(|| tr!("This needs a chat.").to_string());
+        let need = || channel.map(String::from).ok_or_else(|| crate::actions::needs_chat(op));
         match op {
             "files" | "voice" => {
                 let ch = need()?;
@@ -144,6 +159,20 @@ impl Discord {
                         "voice": if voice.is_null() { Value::Null } else { voice }}))
                     .await?;
                 Ok(json!([self.convert(&r)]))
+            }
+            // who reacted with this emoji (names), for the tooltip on a reaction
+            "reactors" => {
+                let ch = need()?;
+                let emoji: String = arg_str(a, "emoji").bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+                let r = self.rest("GET", &format!("/channels/{ch}/messages/{}/reactions/{emoji}?limit=50", arg_str(a, "id")), None).await?;
+                let names: Vec<String> = r
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|u| u.get("global_name").and_then(Value::as_str).or_else(|| u.get("username").and_then(Value::as_str)).unwrap_or("?").to_string())
+                    .collect();
+                let total = names.len();
+                Ok(json!({"names": names, "total": total}))
             }
             "poll" => {
                 let ch = need()?;
@@ -270,7 +299,11 @@ impl Discord {
             "kick" | "ban" | "unban" => {
                 let ch = need()?;
                 let g = self.guild(&ch).ok_or(tr!("Only in a server."))?;
-                let user = a.get("user").and_then(Value::as_str).map(String::from).or_else(|| self.find_user(&arg_str(a, "query"))).ok_or(tr!("Nobody found."))?;
+                let user = a.get("user").and_then(Value::as_str).map(String::from);
+                let user = match user {
+                    Some(u) => u,
+                    None => self.lookup_user(&arg_str(a, "query"), Some(&ch)).await?,
+                };
                 match op {
                     "kick" => self.rest("DELETE", &format!("/guilds/{g}/members/{user}"), None).await?,
                     "ban" => self.rest("PUT", &format!("/guilds/{g}/bans/{user}"), Some(json!({}))).await?,
@@ -296,6 +329,18 @@ impl Discord {
                 let r = self.rest("POST", &format!("/channels/{ch}/invites"), Some(json!({"max_age": 86400, "max_uses": 0}))).await?;
                 Ok(json!(format!("https://discord.gg/{}", s(&r, "code").unwrap_or_default())))
             }
+            // a voice or video call: Discord's own window, at this conversation, where its
+            // call buttons work (MultiZilla has no call engine of its own)
+            "call" => {
+                let ch = need()?;
+                let path = match self.guild(&ch) {
+                    Some(g) => format!("/channels/{g}/{ch}"),
+                    None => format!("/channels/@me/{ch}"),
+                };
+                self.call(json!({"c": "goto", "path": path})).await?;
+                self.show_window();
+                Ok(Value::Null)
+            }
             "leave" | "delete_chat" => {
                 let ch = need()?;
                 match self.guild(&ch) {
@@ -312,7 +357,7 @@ impl Discord {
                 if let Some(k) = hit {
                     return Ok(json!(k));
                 }
-                let user = self.find_user(&q).ok_or_else(|| format!("Nobody found for “{q}”."))?;
+                let user = self.lookup_user(&q, channel).await?;
                 Ok(json!(self.dm_with(&user).await?))
             }
             "open_user" => Ok(json!(self.dm_with(&arg_str(a, "user")).await?)),
@@ -338,7 +383,7 @@ impl Discord {
                             let ch = need()?;
                             self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
                         } else {
-                            self.find_user(&q).ok_or_else(|| format!("Nobody found for “{q}”."))?
+                            self.lookup_user(&q, channel).await?
                         }
                     }
                 };
@@ -408,10 +453,10 @@ impl Discord {
             "scheduled" | "send_now" | "button" | "topics" | "comments" | "archive" | "new_group" | "invite" | "add_contact"
             | "set_username" | "set_photo" | "privacy" | "privacy_set" | "sessions" | "terminate" | "sticker_sets" | "sticker_set"
             | "gifs" | "stories" | "story" | "contacts" | "location" | "contact" | "sticker" | "gif" => {
-                Err(tr!("This isn't possible in Discord chats.").into())
+                Err(crate::actions::not_possible("Discord", op))
             }
             "draft" | "read_mentions" | "stream" | "cancel_download" => Ok(Value::Null),
-            _ => Err(format!("unknown action {op}")),
+            _ => Err(crate::actions::not_possible("Discord", op)),
         }
     }
 

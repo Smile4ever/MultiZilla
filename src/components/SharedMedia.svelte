@@ -1,13 +1,13 @@
 <script lang="ts">
   // Shared media of a chat: photos and videos, files, links, music and voice messages.
   // A photo opens in the viewer; the rest jumps to the message or opens the file.
-  import { convertFileSrc } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { size, stamp } from "../lib/time";
   import type { Found, Media, Message } from "../lib/api";
-  import { api } from "../lib/api";
+  import { api, on } from "../lib/api";
+  import { fileArrived, picture } from "../lib/media";
 
   const chat = store.active;
   const tabs: [string, string][] = [["media", t("Photos and videos")], ["files", t("Files")], ["links", t("Links")], ["music", t("Music")], ["voice", t("Voice messages")]];
@@ -29,12 +29,15 @@
     }
   }
   $effect(() => { void kind; load(); });
+  // photos and sharp thumbnails start downloading when the list comes; show them as they arrive
+  $effect(() => {
+    const stop = on<{ id: string; path: string }>("file", ({ id, path }) => {
+      for (const m of items) fileArrived(m.media, id, path);
+    });
+    return () => { stop.then((f) => f()); };
+  });
 
-  function thumb(md: Media): string | null {
-    const p = md.path ?? md.preview;
-    if (!p) return null;
-    return /^(https?:|data:)/.test(p) ? p : convertFileSrc(p);
-  }
+  const thumb = picture;
 
   function view(m: Message, md: Media) {
     const all = items.flatMap((x) => x.media.filter((y) => ["photo", "video", "gif"].includes(y.kind)).map((y) => ({ media: y, msg: x })));

@@ -2,8 +2,10 @@
   // Logging in to Telegram, step by step in the page itself: API key (only the first
   // time), phone number, code, and with two-step verification the password. The same
   // steps serve "Add account" (adding): that runs next to the account in use.
+  import QRCode from "qrcode";
   import { api, type AuthEvent } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
+  import { errText } from "../lib/actions";
   import { store } from "../lib/store.svelte";
 
   let { auth, adding = false }: { auth: AuthEvent | null; adding?: boolean } = $props();
@@ -43,9 +45,31 @@
         await api.tgPassword(value, adding);
       }
     } catch (e) {
-      error = String(e).replace(/^Error: /, "");
+      error = errText(e);
       busy = false;
     }
+  }
+
+  // The QR code (default way to log in): the link from TDLib as an SVG. A new link comes
+  // every half minute or so; the picture follows.
+  let qrSvg = $state("");
+  $effect(() => {
+    const link = auth?.step === "qr" ? auth.info : "";
+    if (!link) return;
+    QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M" })
+      .then((svg) => (qrSvg = svg))
+      .catch((e) => (error = errText(e)));
+  });
+
+  async function loginWith(phone: boolean) {
+    error = "";
+    busy = true;
+    try {
+      await api.tgLoginWith(phone, adding);
+    } catch (e) {
+      error = errText(e);
+    }
+    busy = false;
   }
 
   const where = $derived(
@@ -63,6 +87,12 @@
     <p>{t("Create an app at my.telegram.org/apps (platform: Desktop) and enter its api_id and api_hash.")}</p>
     <label>api_id <input bind:value={apiId} inputmode="numeric" /></label>
     <label>api_hash <input bind:value={apiHash} /></label>
+  {:else if auth.step === "qr"}
+    <h3>{t("Scan the QR code")}</h3>
+    <p>{t("Open Telegram on your phone, go to Settings › Devices › Link Desktop Device and point the camera at this code.")}</p>
+    <div class="qr" role="img" aria-label={t("QR code")}>{@html qrSvg}</div>
+    {#if adding}<p class="muted">{t("Scan it with the phone of the account you want to add. The account you are using now stays connected while you do this.")}</p>{/if}
+    <p class="muted">{t("The code changes now and then; that's normal.")}</p>
   {:else if auth.step === "phone"}
     <h3>{t("Phone number")}</h3>
     <p>{adding
@@ -92,8 +122,16 @@
 
   {#if error}<p class="error-text">{error}</p>{/if}
 
+  {#if auth?.step === "qr"}
+    <div class="buttons">
+      <button type="button" disabled={busy} onclick={() => loginWith(true)}>{t("Log in with phone number instead")}</button>
+    </div>
+  {/if}
   {#if auth && ["keys", "phone", "code", "password"].includes(auth.step)}
     <div class="buttons">
+      {#if auth.step === "phone"}
+        <button type="button" disabled={busy} onclick={() => loginWith(false)}>{t("Log in with QR code instead")}</button>
+      {/if}
       {#if auth.step === "code" || auth.step === "password"}
         <button type="button" onclick={() => api.tgRestartLogin(adding)}>{t("Use another phone number")}</button>
       {/if}
@@ -107,5 +145,7 @@
   h3 { margin: 4px 0 0; }
   p { margin: 2px 0; }
   label { display: flex; flex-direction: column; gap: 2px; }
+  .qr { align-self: center; width: 220px; height: 220px; background: #fff; padding: 6px; border-radius: 6px; }
+  .qr :global(svg) { width: 100%; height: 100%; display: block; }
   .buttons { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
 </style>

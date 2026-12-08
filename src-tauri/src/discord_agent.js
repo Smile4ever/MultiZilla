@@ -97,6 +97,42 @@
     return hits;
   }
 
+  // Discord's own stores of users and server members (found once, then kept)
+  var userStore = null, memberStore = null;
+  function stores() {
+    if (!userStore) userStore = findAll(function (x) {
+      return typeof x === "object" && typeof x.getUser === "function" && typeof x.getUsers === "function" && typeof x.getCurrentUser === "function";
+    })[0] || null;
+    if (!memberStore) memberStore = findAll(function (x) {
+      return typeof x === "object" && typeof x.getMember === "function" && typeof x.getMembers === "function" && typeof x.getNick === "function";
+    })[0] || null;
+  }
+
+  // Everyone Discord knows whose user name, display name or nickname on a server matches:
+  // exact matches first, then names that start with it, then names that contain it.
+  function findUsers(query, guildId) {
+    stores();
+    var q = query.trim().replace(/^@/, "").toLowerCase();
+    if (!q || !userStore) return [];
+    var all = userStore.getUsers() || {};
+    var list = Array.isArray(all) ? all : Object.keys(all).map(function (k) { return all[k]; });
+    var nicks = {};
+    if (memberStore && guildId) {
+      try { (memberStore.getMembers(guildId) || []).forEach(function (m) { if (m && m.nick) nicks[m.userId] = m.nick; }); } catch (e) {}
+    }
+    var hits = [];
+    list.forEach(function (u) {
+      if (!u || !u.id) return;
+      var names = [u.username, u.globalName || u.global_name, nicks[u.id]].filter(Boolean).map(function (n) { return String(n).toLowerCase(); });
+      var rank = names.indexOf(q) >= 0 ? 0 : names.some(function (n) { return n.indexOf(q) === 0; }) ? 1 : names.some(function (n) { return n.indexOf(q) >= 0; }) ? 2 : -1;
+      if (rank >= 0) hits.push({ rank: rank, id: u.id, username: u.username, name: u.globalName || u.global_name || u.username, nick: nicks[u.id] || null, bot: !!u.bot });
+    });
+    hits.sort(function (a, b) { return a.rank - b.rank || String(a.name).localeCompare(String(b.name)); });
+    // an exact match leaves out the rest
+    var exact = hits.filter(function (h) { return h.rank === 0; });
+    return (exact.length ? exact : hits).slice(0, 12);
+  }
+
   function findDispatcher() {
     var loose = [];
     var h = findAll(function (x) {
@@ -264,6 +300,11 @@
     });
     on("MESSAGE_ACK", function (a) { post({ t: "ack", channelId: a.channelId, messageId: a.messageId }); });
     on("CHANNEL_CREATE", function (a) { if (a.channel) post({ t: "channel", channel: a.channel }); });
+    // a channel or DM deleted, a server left or deleted (not one that is only unavailable)
+    on("CHANNEL_DELETE", function (a) { var c = a.channel || {}; if (c.id) post({ t: "gone", channelId: c.id }); });
+    on("GUILD_DELETE", function (a) {
+      var g = a.guild || {}; if (g.id && !g.unavailable) post({ t: "gone", guildId: g.id });
+    });
   }
 
   function reaction(a, add) {
@@ -334,6 +375,8 @@
       api("DELETE", "/channels/" + o.channelId).then(function () { done(o.rid); }).catch(function (e) { fail(o.rid, e); });
     } else if (c === "opendm") {
       api("POST", "/users/@me/channels", { recipients: [o.userId] }).then(function (ch) { done(o.rid, ch); }).catch(function (e) { fail(o.rid, e); });
+    } else if (c === "finduser") {     // people Discord knows (friends, server members, authors) by name
+      done(o.rid, findUsers(String(o.query || ""), o.guildId));
     } else if (c === "user") {
       api("GET", "/users/" + o.userId + "/profile?with_mutual_guilds=true").catch(function () {
         return api("GET", "/users/" + o.userId).then(function (u) { return { user: u }; });
@@ -345,6 +388,12 @@
       if (o.channelId) payload.channel_overrides[o.channelId] = { muted: o.muted, mute_config: o.until ? { selected_time_window: -1, end_time: o.until } : null };
       else payload.muted = o.muted;
       api("PATCH", "/users/@me/guilds/" + guild + "/settings", payload).then(function () { done(o.rid, o.muted); }).catch(function (e) { fail(o.rid, e); });
+    } else if (c === "goto") {         // the Discord app to a conversation (calls happen there)
+      if (location.pathname !== o.path) {
+        history.pushState(history.state, "", o.path);
+        window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+      }
+      done(o.rid, null);
     } else if (c === "rest") {         // any other Discord API call MultiZilla needs
       api(o.method, o.path, o.body).then(function (r) { done(o.rid, r); }).catch(function (e) { fail(o.rid, e); });
     } else if (c === "upload") {       // files (and voice messages) with an optional text

@@ -13,7 +13,7 @@
     window.addEventListener("mz-newgroup", set);
     return () => window.removeEventListener("mz-newgroup", set);
   });
-  const people = $derived(store.sortedChats().filter((c) => c.net === "tg" && c.kind === "private" && c.user_id && (!q || c.title.toLowerCase().includes(q.toLowerCase()))).slice(0, 150));
+  const people = $derived(store.sortedChats().filter((c) => c.net === "tg" && c.kind === "private" && c.user_id && c.title.trim() && (!q || c.title.toLowerCase().includes(q.toLowerCase()))).slice(0, 150));
 
   async function create() {
     const key = await store.run<string>("new_group", null, { title, channel, description, users }, "tg");
@@ -29,6 +29,9 @@
     <label><input type="radio" checked={!channel} onchange={() => (channel = false)} /> {t("Group")}</label>
     <label><input type="radio" checked={channel} onchange={() => (channel = true)} /> {t("Channel")}</label>
   </div>
+  <p class="hint">{channel
+    ? t("In a channel only you, and the admins you choose, can post. Subscribers only read along. Use it for announcements, like a newsletter.")
+    : t("In a group everyone can write. Use it to chat together.")}</p>
   <input placeholder={t("Name")} bind:value={title} />
   <textarea rows="2" placeholder={t("Description (optional)")} bind:value={description}></textarea>
   <b>{channel ? t("Subscribers to add (optional)") : t("Members")}</b>
@@ -45,6 +48,7 @@
 <style>
   .new { width: 440px; max-width: 90vw; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
   .kind { display: flex; gap: 16px; }
+  .hint { margin: 0; font-size: 12px; opacity: 0.75; }
   .list { max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; }
   .buttons { display: flex; justify-content: flex-end; gap: 6px; }
 </style>

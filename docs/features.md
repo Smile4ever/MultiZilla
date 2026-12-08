@@ -1,0 +1,132 @@
+# Features
+
+What MultiZilla can do, by area. How to use it is in the [README](../README.md); changes per version are in the [changelog](../CHANGELOG.md).
+Not every network can do everything: see [Per network](#per-network) at the end.
+
+## Accounts and setup
+
+- Settings wizard: language, which networks (Telegram, Discord, IRC, or more than one), look, friends
+- Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a bar in the window
+- Telegram login inside Preferences: API key, phone number, code, two-step password
+- Several Telegram accounts: add (the current one stays connected), switch (also `/account`), remove (logged out at Telegram too, also one that is not in use)
+- Discord login through the real discord.com window; token kept in `discord.token`
+- IRC servers in Preferences: host, port, TLS, nickname, channels, SASL password; several servers, reconnecting by itself
+- Account pages show name, @username, phone number or e-mail, and live connection state
+- Edit profile: name, username, bio, photo (also `/nick`, `/bio`, `/username`, `/photo`); Discord: display name and bio
+- Privacy settings (exceptions from the Telegram app are kept), active sessions, blocked people (`/block`, `/unblock`, `/blocked`)
+
+## Window
+
+- Menu bar: MultiZilla, Chat, Edit, Contacts, View, Tabs, Help; everything reachable from the keyboard
+- Sidebar: friends, acquaintances, groups; network tag; sidebar left or right; draggable divider; stories ring
+- Chat folders: Telegram's own folders, Discord DMs, each Discord server and each IRC server
+- Tabs: activity colours, middle-click, double-click action, pin tab, close others / to the right / all, move, select several, next unread, closing tabs you haven't looked at for a while
+- Drafts per tab, synced with your other Telegram apps
+- Colour schemes (Default, Dark, Light), text size, font, timestamp format, chat header on or off
+- Eleven languages (English, Dutch, German, French, Spanish, Italian, Portuguese, Polish, Russian, Turkish, Chinese), switched without restart
+- System tray icon with a red dot for unread messages, unread count on the taskbar button; minimise or close to the tray; menu with next unread, notifications, quit
+- Notifications for private messages and mentions (for groups and channels optionally every message, also per group), bundled per chat, with the sender's photo; clicking one opens the chat. Windows' own notifications or MultiZilla's own small window
+- Keywords (`/stalk`, `/unstalk`, Preferences › Keywords); notify when someone comes online (`/notify`)
+- emesene emoticons (View › Emoticons), large emoji-only messages
+- Tab completion of names in the input line
+- Spell checking: on Windows the Windows spell checker (a language per message, suggestions, add to dictionary), on macOS and Linux the WebView's own
+- Demo mode (`--demo`)
+- Log file (Help › Open log file)
+
+## Messages
+
+- ChatZilla columns, `===`, `-->|`, `|<--`, *new messages* line, collapsing consecutive messages
+- Telegram formatting and Discord markdown; typing `**bold**`, `__italic__`, `` `code` ``, `~~strike~~`, `||spoiler||`, `[text](link)`
+- Send, reply (also by clicking the time), edit, delete, react, copy text
+- Hover bar with quick reactions, Reply and a menu with everything else
+- Forward (to another network as a copy), copy link, save attachment as…
+- Keep messages others delete, in light grey
+- `/silent`, `//text`, `/me` and many more commands (`/help` lists them)
+- Scheduled messages (`/schedule`, `/scheduled`: send now or delete)
+- Polls: voting, multiple answers, quizzes, retracting, stopping; `/poll` (Discord polls too)
+- Bot buttons (Telegram); link buttons (Discord)
+- `/location` (coordinates, or an address via OpenStreetMap after you confirm), `/contact`
+- Read receipts, "… is typing", unread and mention counters, older messages by scrolling up, jumping to a replied message
+- Pin and unpin messages and chats; mute and unmute
+
+## Photos, videos and files
+
+- Photos, stickers and previews in the conversation; albums laid out together
+- Videos play in the chat itself after a click
+- Viewer for photos, videos, GIFs and PDFs with ← → browsing; Telegram videos play while they download
+- Shared media: photos and videos, files, links, music, voice messages
+- Voice messages with waveform and a mini player; recording (Ctrl+R, `/record`), sent as Ogg/Opus with a waveform
+- Sending attachments: button, drag and drop, paste
+- Emoji, sticker and GIF picker (Ctrl+E)
+- Warning before opening a received program or script
+
+## Finding and organising
+
+- Open a chat (Ctrl+J), with archived chats when asked
+- Search in all chats (Ctrl+Shift+F, `/search`) and in one chat's whole history (Ctrl+F); a result jumps to the message
+- Archive and unarchive (`/archive`), the archive behind *► Archived (n)* (Ctrl+Shift+A)
+- Forum topics (`/topics`), each in its own tab; channel comments
+- Save a conversation as a text file (Ctrl+S, `/save`): the loaded messages or the whole history
+
+## Groups and contacts
+
+- Header with members, online, admins, link, pinned message (click to jump), description (click to read all)
+- Member list with roles and online status
+- New group or channel, managing it (panel, or `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic`, `/link`)
+- *Chat › Join a group or channel…*: search Telegram's public groups and channels by name, or paste an invite link (Telegram or Discord); a click joins
+- `/join` (asks first; invite links too), `/add`, `/whois`, `/query`, `/names`, `/list`; unknown commands go to bots and groups
+- Stories of contacts and channels
+- Google Contacts import (CSV and vCard), linked friends show address, birthday, work and e-mail; the friends map
+
+## IRC
+
+- Channels among the groups, private chats among the friends, a folder per server
+- Join a group or channel: the server's channel list with a search on name and topic; a click joins
+- `/join`, `/part`, `/nick`, `/msg`, `/me` (a real action), `/whois`, `/names`, `/quote` (a raw line)
+- Member list with operators as admins, the channel topic in the header
+- Joins and parts hidden unless you want them (Preferences › Networks & accounts › IRC); server messages in the *MultiZilla* tab
+- The last 500 messages per chat of this session (IRC servers keep no history)
+
+## Matrix
+
+- A built-in plugin, without end-to-end encryption (encrypted rooms show only that a message arrived)
+- Log in via the browser (single sign-on: GitHub, Google, Apple, …) or with Matrix ID and password; the session is kept, the password not
+- Rooms among the groups, direct chats among the friends; history, replies, editing, deleting, reactions, read receipts, typing
+- Join a group or channel: the public rooms of the homeserver (or another server), with search
+- `/join #room:server`; invitations in the *MultiZilla* tab
+
+## Plugins
+
+- Other networks as separate programs that speak JSON lines ([plugins.md](plugins.md)); IRC and Matrix use the same protocol
+
+## Packaging
+
+- `npm run tauri build` for Windows (NSIS), macOS (app, DMG) and Linux (AppImage, .deb, .rpm)
+- Quick build for testing on Windows (`tools\build.bat`)
+- CI workflow that tests and builds on every push (`.github/workflows/ci.yml`)
+- Flatpak (`tools/flatpak.sh`, from the .deb; not yet for Flathub)
+- Screenshots for the documentation from demo mode (`tools/screenshots.mjs`)
+
+## Per network
+
+Discord and IRC can do less than Telegram.
+
+| | Telegram | Discord | IRC |
+|---|---|---|---|
+| History | whole history, searchable | whole history, searchable | this session only |
+| Edit, delete, react | yes | yes | no |
+| Files, voice messages | yes | yes (up to 10 MB) | no |
+| Polls | yes | yes | no |
+| Stickers, GIFs from the picker | yes | no | no |
+| Scheduled messages | yes | no | no |
+| Stories, forum topics, archive | yes | no | no |
+| Bot buttons | yes | links only | — |
+| Member list | yes | not for servers | yes |
+| Calls | not yet | in Discord's own window | — |
+
+## Not yet
+
+- Calls on Telegram
+- IRC in demo mode
+- Signed packages (Windows, macOS)
+- Flathub (a build from source without network)
