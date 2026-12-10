@@ -1,0 +1,13 @@
+{
+  "id": "matrix",
+  "name": "Matrix",
+  "version": "0.5.0",
+  "description": "Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption.",
+  "command": ["multizilla-matrix"],
+  "settings": [
+    { "key": "user", "label": "Matrix ID", "type": "text", "default": "", "help": "@name:matrix.org" },
+    { "key": "password", "label": "Password (only to log in)", "type": "password", "default": "" },
+    { "key": "homeserver", "label": "Homeserver (optional)", "type": "text", "default": "", "help": "For example matrix.org; empty: found from your Matrix ID" },
+    { "key": "sso", "label": "Log in via the browser (GitHub, Google, Apple, …)", "type": "checkbox", "default": false }
+  ]
+}

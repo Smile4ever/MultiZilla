@@ -2,7 +2,7 @@
   // Join a group or channel, on every network: Telegram's public groups and channels, an IRC
   // server's channel list (LIST, kept for 10 minutes), a Matrix homeserver's public rooms, or
   // a Discord invite. Type to search; Enter or a click joins.
-  import { api, netName, netOfKey } from "../lib/api";
+  import { api, isTg, netName, netOfKey } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { errText } from "../lib/actions";
@@ -17,7 +17,11 @@
   // where to look: Telegram, Discord, every IRC server and every Matrix account, when connected
   const sources = $derived.by(() => {
     const out: Source[] = [];
-    if (store.ready.tg) out.push({ value: "tg", net: "tg", server: "", label: netName.tg });
+    // every Telegram account ("tg", "tg-2", …)
+    for (const n of store.tgNets().filter((x) => store.ready[x])) {
+      const me = store.identity[n]?.username;
+      out.push({ value: n, net: n, server: "", label: me && n !== "tg" ? `${netName[n]} (@${me})` : netName[n] });
+    }
     if (store.ready.dc) out.push({ value: "dc", net: "dc", server: "", label: netName.dc });
     if (store.ready.irc) {
       for (const s of (store.config.irc_servers as Record<string, unknown>[]) ?? []) {
@@ -38,11 +42,11 @@
     const want = store.rooms;
     if (want?.net && isMatrix(want.net)) return want.net;
     if (want?.net === "irc" && want.server) return `irc:${want.server}`;
-    if (want?.net === "tg" || want?.net === "dc") return want.net;
+    if (isTg(want?.net) || want?.net === "dc") return want!.net!;
     const c = store.chats[store.active];
     const n = c ? netOfKey(c.key) : "";
     if (n === "irc" && c?.server) return `irc:${c.server}`;
-    if (n === "tg" || n === "dc" || isMatrix(n)) return n;
+    if (isTg(n) || n === "dc" || isMatrix(n)) return n;
     return "";
   }
 
@@ -120,7 +124,7 @@
     if (!q || !src || rooms.some((r) => r.id.toLowerCase() === q.toLowerCase())) return "";
     if (src.net === "irc") return /^[#&]/.test(q) ? q : /^[^\s,]+$/.test(q) ? `#${q}` : "";
     if (src.net === "dc") return /^(https?:\/\/)?(discord\.gg|(www\.)?discord(app)?\.com\/invite)\/\S+$/.test(q) || /^[\w-]{2,}$/.test(q) ? q : "";
-    if (src.net === "tg") return /^(https?:\/\/)?t\.me\/\S+$/.test(q) || /^@\w{4,}$/.test(q) ? q : "";
+    if (isTg(src.net)) return /^(https?:\/\/)?t\.me\/\S+$/.test(q) || /^@\w{4,}$/.test(q) ? q : "";
     return /^[#!][^:\s]+:\S+$/.test(q) ? q : "";
   });
 
@@ -144,7 +148,7 @@
         {#each sources as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
       </select>
       <!-- svelte-ignore a11y_autofocus -->
-      <input class="q" type="search" bind:value={query} oninput={typed} onkeydown={key} placeholder={src?.net === "dc" ? t("Invite link (discord.gg/…)") : src?.net === "tg" ? t("Name, @name or t.me link") : t("Search by name or topic")} autofocus />
+      <input class="q" type="search" bind:value={query} oninput={typed} onkeydown={key} placeholder={src?.net === "dc" ? t("Invite link (discord.gg/…)") : isTg(src?.net) ? t("Name, @name or t.me link") : t("Search by name or topic")} autofocus />
     </div>
     {#if src && isMatrix(src.net)}
       <label class="row muted small">{t("Rooms of another server (optional)")}
@@ -159,7 +163,7 @@
 
     <p class="muted small status">
       {#if src?.net === "dc"}{t("Discord servers can only be joined with an invite.")}
-      {:else if src?.net === "tg" && !busy && query.trim().length < 2}{t("Type at least two letters to search Telegram's public groups and channels.")}
+      {:else if isTg(src?.net) && !busy && query.trim().length < 2}{t("Type at least two letters to search Telegram's public groups and channels.")}
       {:else if busy && !rooms.length}{src?.net === "irc" ? t("Asking the server for its channel list…") : t("Searching…")}
       {:else if partial}{t("Still receiving the list: {n} channels so far…", { n: total ?? rooms.length })}
       {:else if total != null}{t("{n} found", { n: total.toLocaleString() })}{#if rooms.length < total}{t(", the busiest {n} shown", { n: rooms.length })}{/if}
@@ -180,7 +184,7 @@
           {#if r.topic}<span class="topic muted">{r.topic}</span>{/if}
         </button>
       {:else}
-        {#if !busy && !error && !typedName && !(src?.net === "dc" || (src?.net === "tg" && query.trim().length < 2))}<p class="muted small empty">{t("No channels found.")}</p>{/if}
+        {#if !busy && !error && !typedName && !(src?.net === "dc" || (isTg(src?.net) && query.trim().length < 2))}<p class="muted small empty">{t("No channels found.")}</p>{/if}
       {/each}
       {#if next && !partial}
         <button class="more" onclick={() => load(true)} disabled={busy}>{t("More…")}</button>

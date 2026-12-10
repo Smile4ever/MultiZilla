@@ -17,11 +17,12 @@ MultiZilla is a [Tauri 2](https://tauri.app) app: a Rust backend (`src-tauri/`) 
   sudo apt install build-essential curl file libssl-dev libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev libc++-dev libc++abi-dev
   ```
 
-TDLib, Telegram's library, is downloaded as a prebuilt static library while building (`tdlib-rs`, feature `download-tdlib`) and linked into the program.
-Without internet access during the build, download the matching TDLib build from the [tdlib-rs releases](https://github.com/FedericoBruzzone/tdlib-rs/releases) yourself, unpack it and build with:
+TDLib, Telegram's library, belongs to the Telegram plugin (`plugins/telegram`, the program `multizilla-telegram`), not to MultiZilla itself.
+It is downloaded as a prebuilt static library while building (`tdlib-rs`, feature `tdlib-download`) and linked into the plugin.
+Without internet access during the build, download the matching TDLib build from the [tdlib-rs releases](https://github.com/FedericoBruzzone/tdlib-rs/releases) yourself, unpack it and build the plugins with:
 
 ```
-LOCAL_TDLIB_PATH=/path/to/tdlib cargo build --no-default-features --features tdlib-local,tdlib-static
+LOCAL_TDLIB_PATH=/path/to/tdlib MZ_TDLIB=local npm run plugins
 ```
 
 ## Running from source
@@ -32,10 +33,10 @@ npm run tauri dev        # starts Vite and the app; changes in src/ reload at on
 ```
 
 `--legacy-peer-deps` works around a peer-dependency bug in npm; the `.npmrc` in this folder sets it for good.
-On Windows, `tools\build.bat dev` does the same; see below for the other two ways of `tools\build.bat`.
-The first build takes a while (TDLib and the Tauri crates); after that a change in Rust rebuilds in seconds.
+On Windows, use the quick build of `tools\build.bat` instead (see *Building*): `tauri dev` compiles a debug profile of its own (about 30 GB in the build folder, 15 minutes the first time), and a quick build takes only half a minute.
+The first build takes a while (TDLib's bindings, the plugins and the Tauri crates); after that a change in Rust rebuilds in seconds.
 
-Working in a Dropbox folder? Then Dropbox should skip `node_modules`, `dist` and `src-tauri\target` (gigabytes, and it locks files while the build writes them). `tools\build.bat` marks them as ignored; by hand: `Set-Content -Path src-tauri\target -Stream com.dropbox.ignored -Value 1` in PowerShell. Vite keeps its cache in the temp folder for the same reason, and on Windows `tools\build.bat` puts the Rust build folder in `%LOCALAPPDATA%\MultiZilla-build` (the installers end up in its `release\bundle`): even ignored, files in Dropbox got locked mid-build. Vite overwrites `dist` instead of emptying it, for the same reason, and removes the files of earlier builds from `dist/assets` afterwards: Tauri puts all of `dist` into the program.
+Working in a Dropbox folder? Then Dropbox should skip `node_modules`, `dist` and `src-tauri\target` (gigabytes, and it locks files while the build writes them). `tools\build.bat` creates them (and `plugins\target`) and marks them as ignored, so a cargo run without `CARGO_TARGET_DIR` is never synced; by hand: `Set-Content -Path src-tauri\target -Stream com.dropbox.ignored -Value 1` in PowerShell. Vite keeps its cache in the temp folder for the same reason, and on Windows `tools\build.bat` puts the Rust build folder in `%LOCALAPPDATA%\MultiZilla-build` (the installers end up in its `release\bundle`): even ignored, files in Dropbox got locked mid-build. Vite overwrites `dist` instead of emptying it, for the same reason, and removes the files of earlier builds from `dist/assets` afterwards: Tauri puts all of `dist` into the program.
 
 The app uses the real settings folder (see the README). To try things without touching your own accounts, use another user or point `HOME`/`APPDATA` elsewhere.
 
@@ -45,11 +46,10 @@ The app uses the real settings folder (see the README). To try things without to
 npm run tauri build
 ```
 
-On Windows, `tools\build.bat` has three ways:
+On Windows, `tools\build.bat` has two ways:
 
-- `tools\build.bat` (nothing after it): a quick build of your own copy, to test a change. No installer; profile `quick` (libraries optimised once, MultiZilla itself incremental, no LTO), TDLib as `tdjson.dll` next to the program instead of linked in, and Rust's own linker `rust-lld` (Microsoft's `link.exe` only when `rust-lld` is missing or itself fails to link; switching linkers rebuilds every build script and its libraries, so a compile error never triggers it). It replaces `%LOCALAPPDATA%\MultiZilla\multizilla.exe`, closes the running MultiZilla and starts the new one. The first run compiles the libraries (about 12 minutes); after that a change takes a minute or two. Log: `tools\build.log`.
-- `tools\build.bat release`: runs the checks, tests and translation check, then makes the installers (static TDLib, thin LTO).
-- `tools\build.bat dev`: Vite and the app from source; changes in `src\` show at once.
+- `tools\build.bat` (nothing after it): a quick build of your own copy, to test a change. No installer; profile `quick` (libraries optimised once, MultiZilla and the plugin programs unoptimised and incremental, no LTO), TDLib as `tdjson.dll` next to the Telegram plugin instead of linked in (`MZ_PLUGIN_PROFILE=quick`, `MZ_TDLIB=dll` for `tools/build-plugins.mjs`), and Rust's own linker `rust-lld`, set for every cargo run in the repository in `.cargo/config.toml` (Microsoft's `link.exe` only when `rust-lld` is missing or itself fails to link; switching linkers rebuilds every library, so a compile error never triggers it, and a `cargo test` in the same build folder uses the same linker and reuses the libraries). It replaces `%LOCALAPPDATA%\MultiZilla\multizilla.exe` and the `plugins` folder next to it, closes the running MultiZilla and starts the new one. The first run compiles the libraries (about 15 minutes); after that a change takes about half a minute. Log: `tools\build.log`.
+- `tools\build.bat release`: runs the checks, tests and translation check, then makes the installers (TDLib linked into the Telegram plugin, thin LTO).
 
 The packages end up in `src-tauri/target/release/bundle/` (with `tools\build.bat release` on Windows: `%LOCALAPPDATA%\MultiZilla-build\release\bundle\`):
 
@@ -77,8 +77,12 @@ The icons in `src-tauri/icons/` are made from one picture with `npx tauri icon p
 ```
 npm test                                 # frontend tests (Vitest)
 npm run check                            # Svelte and TypeScript (svelte-check)
-cd src-tauri && cargo test               # backend tests
-cd src-tauri && cargo clippy             # Rust lints
+# Windows: build in the quick build's folder (not in src-tauri\target, which is in Dropbox here)
+# and with its profile, so the libraries are reused: PowerShell
+#   $env:CARGO_TARGET_DIR="$env:LOCALAPPDATA\MultiZilla-build"
+cd src-tauri && cargo test --profile quick     # backend tests
+cd src-tauri && cargo clippy --profile quick   # Rust lints
+cd plugins && cargo test --profile quick && cargo clippy --profile quick # the plugin programs (Telegram, Discord, IRC, Matrix)
 npm run i18n -- --check                  # every text translated
 ```
 
@@ -92,7 +96,7 @@ CI makes a GitHub release by itself. To release:
 2. In `CHANGELOG.md`, change the heading `## 0.5.0 (not released yet)` into `## 0.5.0 (2027-01-15)`.
 3. Get it onto `main` and push.
 
-When the version is higher than the newest `v*` tag and the changelog no longer says *not released yet*, a push to `main` builds on all three systems and creates the release `v0.5.0` with every package and that version's changelog section as its text. Any other push only builds; the packages are under *Artifacts* with the run.
+When the version is higher than the newest release tag (such as `0.4.0`, without a `v`) and the changelog no longer says *not released yet*, a push to `main` builds on all three systems and creates the release `0.5.0` with every package and that version's changelog section as its text. Any other push only builds; the packages are under *Artifacts* with the run.
 
 ## Translations
 
@@ -120,20 +124,24 @@ A new language: copy `locale/multizilla.pot` to `locale/<code>.po`, fill it in, 
 
 | File | Contents |
 |---|---|
-| `src-tauri/src/lib.rs` | the app: state, the commands the interface calls (`act` for everything beyond text; `irc_start`, `irc_stop`), tray icon, plugins |
-| `src-tauri/src/telegram_more.rs`, `discord_more.rs` | everything beyond text: files, voice, polls, search, groups, profile, privacy, stickers, stories, … |
-| `src-tauri/src/media.rs` | voice recordings (WebM → Ogg/Opus, waveforms), the local video stream, geocoding, file helpers |
-| `src-tauri/src/telegram.rs` | Telegram through TDLib: login, accounts, chat list, messages, files; turns TDLib updates into events for the interface |
-| `src-tauri/src/discord.rs` | Discord through the real web app in a hidden window: talks to `discord_agent.js` and turns its reports into chats and messages |
-| `src-tauri/src/discord_agent.js` | runs inside discord.com: finds Discord's own modules (token, REST, dispatcher), reports events and carries out commands |
-| `src-tauri/src/irc.rs` | IRC as a built-in plugin (same JSON protocol as plugin programs, over channels): one connection per server (TLS with rustls, SASL PLAIN), reconnects, channels and queries as chats, member lists and topics |
-| `src-tauri/src/matrix.rs` | Matrix as a built-in plugin: the client-server API with reqwest (login once, session in plugin-data/matrix), /sync long-polling, rooms and direct chats, history, send/edit/redact/react, read receipts; no end-to-end encryption |
-| `src-tauri/src/plugins.rs` | Plugins: more networks as separate programs that talk JSON lines over stdin/stdout (protocol: [plugins.md](plugins.md), example: `plugins/echo`), and built-in ones (IRC) over channels; keeps their chats, session history and unread counts |
+| `src-tauri/src/lib.rs` | the app: state, the commands the interface calls (`act` for everything beyond text; `tg_*` for Telegram's login and accounts, `irc_start`, `irc_stop`), tray icon; every chat goes to its plugin |
+| `src-tauri/src/media.rs` | the local video stream, geocoding, file helpers |
+| `plugins/telegram/src/telegram.rs` | Telegram through TDLib, a plugin program (`multizilla-telegram`) for every account at once: login, accounts, chat list, messages, files; turns TDLib updates into events for the interface |
+| `plugins/telegram/src/more.rs` | Telegram beyond text: files, voice, polls, search, groups, profile, privacy, stickers, stories, … |
+| `plugins/telegram/src/main.rs`, `host.rs` | the plugin's side of the protocol: MultiZilla's questions to the right account, its events and settings back (`ui`, `config`) |
+| `plugins/irc/src/irc.rs` | IRC, a plugin program (`multizilla-irc`); its servers come with `start` from `irc_servers` in config.json: one connection per server (TLS with rustls, SASL PLAIN), reconnects, channels and queries as chats, member lists and topics |
+| `plugins/matrix/src/matrix.rs` | Matrix, a plugin program (`multizilla-matrix`): the client-server API with reqwest (login once, session in plugin-data/matrix), /sync long-polling, rooms and direct chats, history, send/edit/redact/react, read receipts; no end-to-end encryption |
+| `src-tauri/src/plugins.rs` | Plugins: more networks as separate programs that talk JSON lines over stdin/stdout (protocol: [plugins.md](plugins.md), example: `plugins/echo`); keeps their chats, session history and unread counts; opens a plugin's web window (`webview`) |
+| `plugins/discord/src/discord.rs` | Discord, a program of its own (`multizilla-discord`): through the real web app in a hidden window that MultiZilla opens for it; talks to `agent.js` and turns its reports into chats and messages (`full_model`) |
+| `plugins/discord/src/more.rs` | Discord beyond text: files, voice, polls, search, servers, profile, … |
+| `plugins/discord/agent.js` | runs inside discord.com: finds Discord's own modules (token, REST, dispatcher), reports events and carries out commands |
+| `crates/mz-core/` | shared by MultiZilla and the plugin programs: `model.rs` (chats, messages, media as the interface sees them), `format.rs` (Telegram entities and Discord markdown → safe HTML), `actions.rs`, `voice.rs` (WebM → Ogg/Opus), `tr!`; with feature `plugin`, `plugin.rs`: stdin/stdout and the stderr log of a plugin program |
+| `plugins/Cargo.toml` | one cargo workspace for the plugin programs (one Cargo.lock) |
+| `tools/build-plugins.mjs` | builds the plugin programs into `build/plugins` (`npm run plugins`; Tauri runs it before every build), which the installer and `tools\build.bat` put in `plugins` next to `multizilla.exe` |
+| `src-tauri/src/crash.rs` | the crash guard: `multizilla.exe` runs itself once more as the app (`--supervised`), starts it again after a crash (at most three times in ten minutes), keeps its stderr in `crash-stderr.log` and the crash in `crash.json`, which the next start shows; panics go to the log |
 | `src-tauri/src/notify.rs` | notifications: Windows toasts with the sender's photo, or MultiZilla's own popup window (`src/Notify.svelte`) |
-| `src-tauri/src/format.rs` | Telegram entities and Discord markdown → safe HTML |
-| `src-tauri/src/model.rs` | chats, messages, media as the interface sees them |
-| `src-tauri/src/config.rs` | settings folder, `config.json` (with `networks` and `irc_servers`), `telegram.config`, `discord.token`, pinned Discord chats |
-| `src-tauri/capabilities/` | what each window may call: the main window the app commands, discord.com only `dc_event`, the notification popup only `notify_done` |
+| `src-tauri/src/config.rs` | settings folder, `config.json` (with `networks`, `irc_servers` and the Telegram API key, which only MultiZilla writes; the Telegram plugin gets its part with `start`) |
+| `src-tauri/capabilities/` | what each window may call: the main window the app commands, the notification popup only `notify_done`; a plugin window gets only `plugin_webview_event`, added at runtime in `plugins.rs` |
 | `src/App.svelte` | the window: layout, keyboard shortcuts, divider |
 | `src/lib/store.svelte.ts` | all interface state, and the handlers for the backend's events |
 | `src/lib/api.ts` | types and one function per backend command |
@@ -148,12 +156,13 @@ A few things you won't immediately see from the code:
 
 - **Chat keys.** Every chat is `tg:<id>`, `dc:<id>` or `irc:<server>/<target>`, and ids are strings: Discord ids have 19 digits, more than a JavaScript number holds. For IRC, `<server>` is the server's name made lowercase with dashes (`libera-chat`) and `<target>` a `#channel` or a nick.
 - **Events.** The backend pushes changes with Tauri events (`chats`, `message`, `message-edit`, `net-state`, `irc-info`, …); the interface only asks for things with commands. Chat list changes are sent in batches every 250 ms.
+- **Telegram.** A plugin program with the full model and a network per account (`"multi_net": true`): `tg`, `tg-2`, … all belong to the one program, which gets chat keys whole. It sends the interface's own events (`chats`, `tg-auth`, …) as `ui` lines that MultiZilla passes on, and its settings (`api_id`, `accounts`, `tg_nets`, …) as `config` lines that MultiZilla writes into `config.json`. TDLib's databases stay in the settings folder (`tdlib/`, `tdlib-<account>/`). When the plugin crashes, MultiZilla starts it again (three times in ten minutes at most); the rest of MultiZilla keeps running. See [telegram-plugin.md](telegram-plugin.md).
 - **TDLib.** One thread reads all TDLib updates and passes them to the client they belong to. While you add an account, a second client logs in next to the first; afterwards its folder is renamed after the account.
-- **Discord window.** The window gets the saved token and the agent before discord.com's own code runs. Closing it only hides it. Of everything in the app, the discord.com page may only call `dc_event` (see `capabilities/discord.json`), and that command checks it really comes from that window.
+- **Discord window.** The window belongs to the Discord plugin (`plugin-dc`): it gets the saved token and the agent before discord.com's own code runs, and closing it only hides it. Of everything in the app, the discord.com page may only call `plugin_webview_event`, which MultiZilla passes to the plugin that owns the window. The token and pinned chats live in `plugin-data\dc` in the settings folder.
 - **Files.** Downloaded files are shown through Tauri's asset protocol, limited to MultiZilla's own folders.
-- **IRC.** A small client of our own on tokio and rustls (already there for the other networks), not a crate with its own TLS stack. The servers are `irc_servers` in `config.json`:
+- **IRC.** A small client of our own on tokio and rustls (the plugin program `plugins/irc`), not a crate with its own TLS stack. The servers are `irc_servers` in `config.json`:
   `[{"name": "Libera", "host": "irc.libera.chat", "port": 6697, "tls": true, "nick": "me", "password": "", "channels": ["#multizilla"]}]`.
   IRC starts at launch when `networks` lists `irc` (ticked in the wizard, or added by *Save and connect* in Preferences) and there are servers. A quiet connection gets a `PING`; no answer and it reconnects. Outgoing lines are cut at 400 bytes to stay under IRC's 512. Each start has a generation number, so a connection of an older start stops by itself. CTCP `VERSION` gets an answer, other CTCP is ignored.
-- **Video stream.** A small HTTP server on 127.0.0.1 serves Telegram videos with Range support and asks TDLib for each part just before the player needs it.
-- **Voice messages.** The WebView records WebM/Opus; `media.rs` rewraps the Opus packets as Ogg (no re-encoding), which Telegram and Discord need for voice messages.
-- **Demo mode.** `--demo` (or `npm run tauri dev -- -- --demo`) skips the networks; the interface fills itself from `src/lib/demo.ts`. It has Telegram and Discord chats, no IRC.
+- **Video stream.** A small HTTP server on 127.0.0.1 in MultiZilla serves Telegram videos with Range support and asks the Telegram plugin (`act` `ensure_range`) for each part just before the player needs it.
+- **Voice messages.** The WebView records WebM/Opus; `voice.rs` in `crates/mz-core` rewraps the Opus packets as Ogg (no re-encoding), which Telegram and Discord need for voice messages.
+- **Demo mode.** `--demo` (or `npm run tauri dev -- -- --demo`) skips the networks; the interface fills itself from `src/lib/demo.ts`. It has Telegram, Discord, IRC and Matrix chats.

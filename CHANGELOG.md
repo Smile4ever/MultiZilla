@@ -3,6 +3,38 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
+## 0.5.0 (2026-12-11)
+
+### Added
+
+- Formatting in Matrix and IRC: bold, italics, links, code, quotes, lists and spoilers in Matrix messages, and bold, italics, underline, strike and monospace from other IRC clients, show as such. What you type as `**bold**`, `__italic__`, `` `code` `` and the like is sent formatted on both.
+- Demo mode (`multizilla --demo`) shows IRC and Matrix too: channels on Libera.Chat and OFTC with joins, parts, a topic and `/me` actions, a private IRC chat, a Matrix room and a Matrix direct chat.
+- Matrix photos and stickers show in the conversation instead of as *[image] name.png*; videos, voice messages, audio and files open, play or save with a click. They download with your login, as homeservers require since Matrix 1.11. Plugins can send pictures and files too (`media` in a message, see `docs/plugins.md`).
+- Plugins can send formatted messages (see `docs/plugins.md`, *Formatting*), and get what you typed both as text and with its formatting.
+- Several Telegram accounts connected at the same time, instead of one at a time: their chats share the list, folders show per account, and each account has its own page in *Preferences* (profile, privacy, sessions, blocked people). The account switcher is gone; `/account` lists your accounts and opens the page of one. Commands for your own account (`/nick`, `/username`, `/photo`, `/add`, `/contact`) work on the account of the open chat.
+
+### Changed
+
+- The menu of a message (right-click, or ⋯ in the bar that shows when you point at it) starts with *Reply*, *Edit* and *Forward…*; *Delete* stays apart at the bottom.
+- Groups with unread messages stand at the top of the groups in the chat list, right under the pinned ones, newest first, on every network: first those where you were mentioned, then the other unread groups that aren't muted. Muted groups only move up for a mention.
+
+- The Telegram API key is read only from *Preferences › Networks & accounts › Telegram* (`config.json`); the separate file `telegram.config` is no longer used. If your key was only in that file, enter it once in Preferences.
+
+- Discord is now a plugin program of its own (`multizilla-discord`), installed in the `plugins` folder next to MultiZilla. Nothing changes in how it works; your Discord login and pinned chats move to its own data folder (`plugin-data\dc`) at the first start.
+- No more silent crashes: when MultiZilla crashes (a stack overflow, an error in TDLib, …) it starts again by itself, and says in its own tab what happened and when. After three crashes within ten minutes it stops trying. The details are in the log and in `crash-stderr.log` in the settings folder.
+- IRC and Matrix are plugin programs of their own as well (`multizilla-irc`, `multizilla-matrix`), in the same `plugins` folder. Settings, servers and the Matrix login stay as they are. A crash in one of them no longer takes MultiZilla down.
+- Telegram too: TDLib now runs in a plugin program of its own (`multizilla-telegram`, in `plugins\telegram`), one for all your Telegram accounts. Logins, API key, accounts and downloaded files stay where they were: nobody logs in again. An error in TDLib no longer takes MultiZilla down; Telegram starts again by itself.
+- A plugin program of MultiZilla's own that stops unexpectedly (Telegram, Discord, IRC, Matrix) starts again by itself, at most three times in ten minutes; MultiZilla's tab says so each time.
+- Plugins installed next to MultiZilla can open a web page in a window of their own, limited to the addresses in their `plugin.json`.
+- On Windows, a hidden plugin window (such as Discord's) asks WebView2 to use less memory while it stays hidden; it keeps running and receiving messages.
+
+### Fixed
+
+- A Matrix group could open empty: its last 50 events were often all joins, leaves and reactions, and only messages are shown. MultiZilla now asks the server for messages only (with their senders' names), and reads further back when a page holds too few.
+- A Matrix room whose last event was not a message (a reaction, an edit, someone joining) sank to the bottom of the chat list once read; it now keeps its place by when it was last active, and opening a chat also updates that from its newest message.
+- Ending a Telegram session in a session that is less than a day old said only `FRESH_RESET_AUTHORISATION_FORBIDDEN`; it now explains that Telegram allows this only after 24 hours. Telegram's request to wait (`FLOOD_WAIT`) now says how many seconds.
+- A Telegram message of a single emoji (such as 🥰) showed as *animated emoji*; it now shows the emoji itself, large. A dice throw (🎲, 🎯, 🏀 …) shows its emoji and the value thrown instead of *dice*.
+
 ## 0.4.0 (2026-12-08)
 
 A rewrite: the Python program is replaced by a Tauri app, with a Rust backend and a Svelte interface.

@@ -6,7 +6,7 @@
   import { onDestroy } from "svelte";
   import { api, netName, type NetId, type PluginInfo } from "../lib/api";
   import { store, HOME } from "../lib/store.svelte";
-  import { label, t } from "../lib/i18n.svelte";
+  import { t } from "../lib/i18n.svelte";
   import { errText } from "../lib/actions";
   import { IRC_DIRECTORY, IRC_NETWORKS, type IrcNetwork } from "../lib/ircnetworks";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -19,7 +19,7 @@
   let find = $state("");
   const matrix = store.plugins.find((p) => p.id === "matrix");
   // plugins from the plugins folder: their settings are in Preferences
-  const others = store.plugins.filter((p) => !p.builtin);
+  const others = store.plugins.filter((p) => !p.builtin && p.id !== "dc");
   const found = (name: string) => !find.trim() || name.toLowerCase().includes(find.trim().toLowerCase());
 
   const servers = () => (store.config.irc_servers as Record<string, unknown>[]) ?? [];
@@ -132,11 +132,7 @@
     tgAdding = false;
     store.authAdding = null;
   }
-  async function switchTo(a: string) {
-    if (a && a !== (store.config.account ?? "")) {
-      store.config.account = a;
-      await api.tgSwitch(a).catch((e) => store.error(String(e)));
-    }
+  async function done() {
     await stopTgAdding();
     close();
   }
@@ -274,10 +270,10 @@
   {:else if choice.kind === "tg"}
     <h3>Telegram</h3>
     {#if tgAdding}
-      <p class="muted small">{t("One more Telegram account, next to the one you use now. Switch between them in Preferences › Networks & accounts › Telegram.")}</p>
+      <p class="muted small">{t("One more Telegram account, connected at the same time as the one you use now. Its chats join the others in the list.")}</p>
       <TgLogin auth={store.authAdding} adding />
       {#if store.authAdding?.step === "ready"}
-        <div class="buttons"><button class="primary" onclick={() => switchTo(store.authAdding?.info ?? "")}>{label("&Switch now")}</button></div>
+        <div class="buttons"><button class="primary" onclick={done}>{t("Done")}</button></div>
       {/if}
     {:else if tgSteps}
       <TgLogin auth={store.auth} />
@@ -294,7 +290,7 @@
   {:else if choice.kind === "plugin"}
     {@const p = others.find((x) => x.id === (choice as { id: string }).id)}
     <h3>{p?.name}</h3>
-    {#if p?.description}<p>{p.description}</p>{/if}
+    {#if p?.description}<p>{t(p.description)}</p>{/if}
     <p class="muted small">{t("This plugin is set up in Preferences, on its own page.")}</p>
     <div class="buttons"><button class="primary" onclick={() => pluginPrefs(p?.id ?? "")}>{t("Open its settings…")}</button></div>
   {:else if choice.kind === "irc"}

@@ -15,6 +15,8 @@ describe("errors that say what could not be done", () => {
   it("leaves plain errors alone", () => {
     expect(errText("Error: Not logged in.")).toBe("Not logged in.");
     expect(errText("{not json")).toBe("{not json");
+    expect(errText("FRESH_RESET_AUTHORISATION_FORBIDDEN")).toMatch(/24 hours/);
+    expect(errText("Too Many Requests: retry after 42")).toBe("Telegram asks to wait 42 seconds before trying again.");
   });
 
   it("says what demo mode can't do", () => {

@@ -297,9 +297,11 @@
 
   function items(m: Message): MenuItem[] {
     const out: MenuItem[] = [
+      // the usual three first, as in other chat apps: reply, edit (your own), forward
       { text: t("Reply"), run: () => store.replyWith(m) },
-      "-",
+      ...(m.out ? [{ text: t("Edit"), run: () => { store.editing = m; store.replyTo = null; } }] : []),
       { text: t("Forward…"), run: () => { store.forwarding = [m]; store.panel = "forward"; } },
+      "-",
       { text: t("Copy text"), run: () => navigator.clipboard.writeText(m.text) },
       { text: t("Copy link"), run: () => link(m) },
       { text: m.pinned ? t("Unpin") : t("Pin"), run: () => store.pinMessage(m, !m.pinned) },
@@ -311,10 +313,8 @@
       const r = await store.run<Record<string, unknown>>("whois", m.chat, { user: m.sender_id });
       if (r) { store.whois = r; store.panel = "whois"; }
     } });
-    out.push("-");
-    if (m.out) out.push({ text: t("Edit"), run: () => { store.editing = m; store.replyTo = null; } });
     if (m.out || store.facts[chat]?.role === "admin" || store.facts[chat]?.role === "owner")
-      out.push({ text: t("Delete"), run: () => store.confirm(t("Delete this message for everyone?"), t("Delete"), () => store.remove(m, true), true) });
+      out.push("-", { text: t("Delete"), run: () => store.confirm(t("Delete this message for everyone?"), t("Delete"), () => store.remove(m, true), true) });
     return out;
   }
 

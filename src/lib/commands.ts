@@ -1,13 +1,13 @@
 // /commands, as in ChatZilla and the Python version. Output goes to the MultiZilla tab
 // (store.info); errors also to the status line.
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { api, netOfKey, type Message, type NetId } from "./api";
+import { api, isTg, netName, netOfKey, type Message, type NetId } from "./api";
 import { store, HOME } from "./store.svelte";
 import { t } from "./i18n.svelte";
 import { parseCoords, parseDuration, parsePoll, parseWhen } from "./cmdparse";
 import { saveConversation } from "./save";
 import { MATRIX_SERVERS } from "./matrixservers";
-import { accountOf, removeAccount, removeQuestion } from "./accounts";
+import { accountOf, removeAccount, removeQuestion, tgNet } from "./accounts";
 
 export const HELP: string[] = [
   /* i18n */ "Commands:",
@@ -45,7 +45,7 @@ export const HELP: string[] = [
   /* i18n */ "/sessions — active sessions (devices) · /privacy — who may see what of you",
   /* i18n */ "/sticker · /gif — choose an emoji, sticker or GIF (Ctrl+E) · /record — record a voice message (Ctrl+R)",
   /* i18n */ "/topics — topics of a forum group · click “💬 comments” under a channel post to comment",
-  /* i18n */ "/stories — stories of your contacts · /account [name] — switch Telegram account",
+  /* i18n */ "/stories — stories of your contacts · /account [name] — your Telegram accounts (and the page of one)",
   /* i18n */ "/stalk [word] · /unstalk <word> — keywords: messages with that word are highlighted and notify you",
   /* i18n */ "/notify [name] · /unnotify <name> — notify when someone comes online (without a name: the list)",
   /* i18n */ "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, [text](https://link) · // at the start sends a literal /",
@@ -85,6 +85,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
     return inChat;
   };
   const net = inChat ? netOf(chat) : "tg";
+  // the Telegram account for account-wide commands: that of the chat, otherwise the first
+  const tg = isTg(net) ? net : "tg";
 
   switch (cmd) {
     case "help":
@@ -122,7 +124,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
       // "#room:server" is Matrix, and "#channel" IRC or else Matrix: never Telegram, which
       // has no # names
       const hash = /^[#&]/.test(arg);
-      const pluginNet = store.plugins.some((p) => p.id === net) ? net
+      // (Telegram and Discord are built-in plugins too, but join by name or invite link below)
+      const pluginNet = net !== "dc" && !isTg(net) && store.plugins.some((p) => p.id === net) ? net
         : /^[#!][^:\s]+:\S+$/.test(arg) && store.ready.matrix ? "matrix"
         : hash && store.ready.irc ? "irc"
         : hash && store.ready.matrix ? "matrix" : null;
@@ -162,7 +165,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
       }
       // only a group or channel you are in opens straight away; anything else asks first
       // (the backend refuses people and titles that merely contain the text)
-      const which = /discord\.(gg|com\/invite)/.test(arg) ? "dc" : "tg";
+      const which = /discord\.(gg|com\/invite)/.test(arg) ? "dc" : tg;
       const info = await store.run<{ title: string; members?: number; description?: string; member: boolean; key?: string }>(
         "join_check", null, { target: arg }, which);
       if (!info) return true;
@@ -206,9 +209,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
         await store.run("nick", chat, { nick: arg }, "irc");
         return true;
       }
-      store.confirm(t("Change your {net} name to “{name}”? Everyone sees the new name.", { net: net === "tg" ? "Telegram" : "Discord", name: arg }), t("Change"), async () => {
+      store.confirm(t("Change your {net} name to “{name}”? Everyone sees the new name.", { net: isTg(net) ? netName[net] : "Discord", name: arg }), t("Change"), async () => {
         const [first, ...last] = arg.split(" ");
-        if (net === "tg") await store.run("set_name", null, { first, last: last.join(" ") }, "tg");
+        if (isTg(net)) await store.run("set_name", null, { first, last: last.join(" ") }, net);
         else await store.run("set_name", null, { name: arg }, "dc");
         out(t("Your name is now {name}", { name: arg }));
       });
@@ -379,12 +382,12 @@ export async function command(chat: string, line: string): Promise<boolean> {
       return true;
     case "username":
       if (!arg) return false;
-      if (await store.done("set_username", null, { username: arg }, "tg")) out(t("Your username is now @{name}.", { name: arg.replace(/^@/, "") }));
+      if (await store.done("set_username", null, { username: arg }, tg)) out(t("Your username is now @{name}.", { name: arg.replace(/^@/, "") }));
       return true;
     case "photo":
     case "avatar": {
       const picked = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }] });
-      if (picked && (await store.done("set_photo", null, { path: String(picked) }, "tg"))) out(t("Your profile photo is changed."));
+      if (picked && (await store.done("set_photo", null, { path: String(picked) }, tg))) out(t("Your profile photo is changed."));
       return true;
     }
     case "search":
@@ -462,7 +465,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
         err(t("Usage: /add +32470… First name [Last name]"));
         return true;
       }
-      const key = await store.run<string>("add_contact", null, { phone: m[1].replace(/[\s()-]/g, ""), first: m[2], last: m[3] ?? "" }, "tg");
+      const key = await store.run<string>("add_contact", null, { phone: m[1].replace(/[\s()-]/g, ""), first: m[2], last: m[3] ?? "" }, tg);
       await store.openKey(key);
       return true;
     }
@@ -489,14 +492,14 @@ export async function command(chat: string, line: string): Promise<boolean> {
       if (!arg || !needChat()) return false;
       const q = arg.toLowerCase();
       const g = store.contacts.find((x) => x.name.toLowerCase().includes(q) && x.phones.length);
-      if (g && net === "tg") {
+      if (g && isTg(net)) {
         const [first, ...last] = g.name.split(" ");
         const r = await store.run("contact", chat, { phone: g.phones[0], first, last: last.join(" ") });
         if (r) store.messages[chat]?.push(r as Message);
         return true;
       }
-      const tg = await store.run<{ user: string; name: string; first: string; last: string; phone: string | null }[]>("contacts", null, {}, "tg");
-      const hit = tg?.find((x) => x.name.toLowerCase().includes(q));
+      const found = await store.run<{ user: string; name: string; first: string; last: string; phone: string | null }[]>("contacts", null, {}, tg);
+      const hit = found?.find((x) => x.name.toLowerCase().includes(q));
       if (!hit) {
         err(t("Nobody found for “{text}”.", { text: arg }));
         return true;
@@ -510,7 +513,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "sessions":
     case "privacy":
-      store.openPrefs("tg");
+      store.openPrefs(tg);
       queueMicrotask(() => document.getElementById(cmd)?.scrollIntoView());
       return true;
     case "sticker":
@@ -530,12 +533,13 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "account": {
       const accounts = (store.config.accounts as string[]) ?? [""];
       if (!arg) {
-        out(t("Accounts: {list}", { list: accounts.map((a) => a || t("first account")).join(", ") }));
+        out(t("Accounts: {list}", { list: accounts.map((a) => `${netName[tgNet(a) ?? "tg"]}: ${store.config.account_labels?.[a] || a || t("first account")}`).join(", ") }));
         return true;
       }
       const a = accounts.find((x) => x === arg || (store.config.account_labels?.[x] ?? "").toLowerCase().includes(arg.toLowerCase()));
       if (a === undefined) err(t("No account “{name}”.", { name: arg }));
-      else await api.tgSwitch(a);
+      // all are connected: this opens its page (profile, privacy, sessions)
+      else store.openPrefs(tgNet(a) ?? "tg");
       return true;
     }
     case "stalk": {

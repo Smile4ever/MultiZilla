@@ -5,7 +5,7 @@
   import { t } from "../lib/i18n.svelte";
   import type { NetId } from "../lib/api";
 
-  const nets = $derived((["tg", "dc", "irc", ...store.extraPlugins.filter((p) => p.enabled).map((p) => p.id)] as NetId[]).filter((n) => store.networks.includes(n) || store.netState[n]?.text));
+  const nets = $derived(([...store.tgNets(), "dc", "irc", ...store.extraPlugins.filter((p) => p.enabled).map((p) => p.id)] as NetId[]).filter((n) => store.networks.includes(n) || store.netState[n]?.text));
 </script>
 
 <footer class="status">

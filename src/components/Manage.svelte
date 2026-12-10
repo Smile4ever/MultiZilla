@@ -1,6 +1,7 @@
 <script lang="ts">
   // Managing a group or channel: name, description, invite link, adding people, and the
   // members (make admin, remove, ban).
+  import { isTg } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
 
@@ -49,7 +50,7 @@
       <div class="m">
         <span class="name">{m.name} <span class="muted">{m.role !== "member" ? m.role : ""}</span></span>
         {#if m.role !== "owner"}
-          {#if c?.net === "tg"}{#if m.role === "admin"}<button onclick={() => act("deop", m.user, m.name, t("Remove as admin"))}>{t("No admin")}</button>{:else}<button onclick={() => act("op", m.user, m.name, t("Make admin"))}>{t("Admin")}</button>{/if}{/if}
+          {#if isTg(c?.net)}{#if m.role === "admin"}<button onclick={() => act("deop", m.user, m.name, t("Remove as admin"))}>{t("No admin")}</button>{:else}<button onclick={() => act("op", m.user, m.name, t("Make admin"))}>{t("Admin")}</button>{/if}{/if}
           <button onclick={() => act("kick", m.user, m.name, t("Remove from group"))}>{t("Remove")}</button>
           <button onclick={() => act("ban", m.user, m.name, t("Ban"))}>{t("Ban")}</button>
         {/if}

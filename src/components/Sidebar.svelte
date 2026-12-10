@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { netName } from "../lib/api";
+  import { isTg, netName } from "../lib/api";
   // Friends at the top (you sent them something in the last days, or they wrote in the
   // last two), then acquaintances
   // and groups; archived chats behind "► Archived (n)". With two networks every chat
@@ -18,16 +18,32 @@
 
   // Pinned chats on top, in their own order. Then people: the one you last sent something to
   // first (those you never wrote to after them, by their last message); groups: the last
-  // active first. Or everything A to Z (Preferences).
+  // active first. Or everything A to Z (Preferences). Groups with unread messages come
+  // right after the pinned ones (see waiting()).
   const alpha = $derived(store.config.sidebar_sort === "alpha");
   const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
   const person = (c: Chat) => c.kind === "private" || c.kind === "bot";
+
+  /** Groups with something waiting go on top: a mention always (also in a muted group),
+   * unread messages when the group is not muted, whatever it notifies for.
+   * 0 = mentioned, 1 = unread, 2 = nothing waiting. */
+  function waiting(c: Chat): number {
+    if (c.mentions > 0) return 0;
+    if (c.unread > 0 && !c.muted) return 1;
+    return 2;
+  }
 
   /** One section's order: people by what you sent last, groups by their last message. */
   function sorter(people: boolean) {
     return (a: Chat, b: Chat) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       if (a.pinned && a.pin_order !== b.pin_order) return a.pin_order - b.pin_order;
+      if (!people && !a.pinned) {
+        const wa = waiting(a), wb = waiting(b);
+        if (wa !== wb) return wa - wb;
+        // waiting groups: the newest message first, also in A-Z mode
+        if (wa < 2) return b.rank - a.rank;
+      }
       if (alpha) return collator.compare(a.title, b.title);
       return (people ? (b.sent ?? 0) - (a.sent ?? 0) : 0) || b.rank - a.rank;
     };
@@ -66,7 +82,9 @@
   // the folder list (DropList: the webview's <select> pop-up does not scroll)
   const groups = $derived.by(() => {
     const out: DropGroup[] = [{ label: "", items: [{ value: "all", text: t("All chats") }] }];
-    if (store.folders.length) out.push({ label: "Telegram", items: store.folders.map((f) => ({ value: `tg:${f.id}`, text: f.title })) });
+    for (const [net, list] of Object.entries(store.folders).sort(([a], [b]) => a.localeCompare(b))) {
+      if (list?.length) out.push({ label: netName[net], items: list.map((f) => ({ value: `${net}:${f.id}`, text: f.title })) });
+    }
     if (servers.length) out.push({ label: "Discord", items: [
       { value: "dc:dm", text: t("Discord: direct messages") },
       ...servers.map(([id, name]) => ({ value: `dc:g:${id}`, text: t("Discord: {server}", { server: name }) })),
@@ -77,7 +95,8 @@
     ] });
     // every other network (Matrix, plugins) under its own name, as Discord and IRC: all of
     // its chats, and per server when its chats name one
-    for (const p of store.plugins.filter((x) => x.id !== "irc")) {
+    // (not Telegram, IRC and Discord, built-in plugins with folders of their own above)
+    for (const p of store.plugins.filter((x) => !["tg", "irc", "dc"].includes(x.id))) {
       const chats = Object.values(store.chats).filter((c) => c.net === p.id);
       if (!chats.length) continue;
       const names = [...new Set(chats.map((c) => c.server).filter((s): s is string => Boolean(s)))].sort((a, b) => a.localeCompare(b));
@@ -126,7 +145,7 @@
       items.push({ text: t("Mute for 2 days"), run: () => store.setMuted(c.key, 2 * 86400) });
       items.push({ text: t("Mute forever"), run: () => store.setMuted(c.key, 366 * 86400) });
     }
-    if (c.net === "tg") items.push({ text: c.archived ? t("Unarchive") : t("Archive"), run: () => store.archive(c.key, !c.archived) });
+    if (isTg(c.net)) items.push({ text: c.archived ? t("Unarchive") : t("Archive"), run: () => store.archive(c.key, !c.archived) });
     if (c.unread || c.mentions) items.push({ text: t("Mark as read"), run: async () => { await store.addTab(c.key, false); store.markRead(c.key); } });
     items.push("-");
     if (c.kind === "private" || c.kind === "bot") {

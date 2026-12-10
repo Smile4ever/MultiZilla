@@ -1,29 +1,27 @@
 //! Discord through the real Discord web app, in a hidden window.
 //!
-//! The window loads discord.com with discord_agent.js; the agent finds the login and
-//! Discord's live events and talks to us through the command `dc_event` (allowed only for
-//! discord.com, see capabilities/discord.json). We send commands back with
-//! `window.__mzcmd({...})`. Chats are keyed by their channel id: "dc:<channel id>".
+//! The window loads discord.com with agent.js; the agent finds the login and Discord's live
+//! events. MultiZilla opens the window for us (`webview_open`, only for discord.com, see
+//! plugin.json) and passes on what the agent reports (`webview_message`); we send commands
+//! back with `window.__mzcmd({...})` (`webview_eval`). Chats are keyed by their channel id:
+//! "dc:<channel id>".
 //!
 //! Discord doesn't allow other programs to use your account and can block it for that;
 //! the interface says so before you log in.
 
-use crate::config::{self, Config};
 use crate::format::{self, Names};
 use crate::model::{Button, Chat, Identity, Media, Message, Net, Poll, PollOption, Reaction, ReplyTo};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 
-#[path = "discord_more.rs"]
+#[path = "more.rs"]
 mod more;
 
-const AGENT: &str = include_str!("discord_agent.js");
 const CDN: &str = "https://cdn.discordapp.com";
-pub const LABEL: &str = "discord";
 const PAGE: i64 = 50;
 /// Discord's text channels (0) and announcement channels (5)
 const TEXT_CHANNELS: [i64; 2] = [0, 5];
@@ -46,11 +44,17 @@ struct State {
     /// people you blocked: (id, name)
     blocked: Vec<(String, String)>,
     guild_names: HashMap<String, String>,
+    /// MultiZilla opened the window for us (and didn't say it closed)
+    window: bool,
+    /// where the login (discord.token) and the pinned chats (discord_pins.json) are kept
+    data: PathBuf,
+    /// a private chat is a friend when you wrote there in the last … days (MultiZilla's setting)
+    friend_days: i64,
 }
 
 pub struct Discord {
-    app: AppHandle,
-    cfg: Arc<Mutex<Config>>,
+    /// events and answers for MultiZilla, one JSON object per line
+    out: mpsc::UnboundedSender<String>,
     st: Mutex<State>,
     pending: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
     next: AtomicU64,
@@ -68,19 +72,190 @@ fn s(v: &Value, k: &str) -> Option<String> {
     v.get(k).and_then(|x| x.as_str().map(String::from).or_else(|| x.as_i64().map(|n| n.to_string())))
 }
 
+/// Writes a file whole or not at all.
+fn write_atomic(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, data)?;
+    #[cfg(unix)]
+    {
+        // the login: only you
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))?;
+    }
+    std::fs::rename(&tmp, path)
+}
+
 impl Discord {
-    pub fn new(app: AppHandle, cfg: Arc<Mutex<Config>>) -> Arc<Discord> {
+    pub fn new(out: mpsc::UnboundedSender<String>) -> Arc<Discord> {
         Arc::new(Discord {
-            app,
-            cfg,
-            st: Mutex::new(State { pins: config::read_pins(), ..Default::default() }),
+            out,
+            st: Mutex::new(State { friend_days: 14, ..Default::default() }),
             pending: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
         })
     }
 
-    fn emit(&self, ev: &str, payload: Value) {
-        let _ = self.app.emit(ev, payload);
+    /// An event or answer for MultiZilla.
+    fn send(&self, v: Value) {
+        let _ = self.out.send(v.to_string());
+    }
+
+    /// The answer to a question of MultiZilla.
+    pub fn answer(&self, v: Value) {
+        self.send(v);
+    }
+
+    /// What the interface needs to hear, as an event of the plugin protocol (MultiZilla
+    /// passes it on under the interface's own name).
+    fn emit(&self, ev: &str, mut payload: Value) {
+        let event = match ev {
+            "net-state" => "status",
+            "chats" | "typing" | "read" | "reaction" => ev,
+            "chats-reset" => "chats_reset",
+            "chat-gone" => "chat_gone",
+            "message-delete" => "message_delete",
+            "me" => "identity",
+            "message" | "message-edit" => {
+                payload = json!({"message": payload["msg"]});
+                if ev == "message" { "message" } else { "message_edit" }
+            }
+            "dc-unauthorized" => {
+                payload = json!({"text": "Discord ended the session. Log in again via MultiZilla › Accounts…."});
+                "info"
+            }
+            other => {
+                log::warn!("no plugin event for \"{other}\"");
+                return;
+            }
+        };
+        payload["event"] = json!(event);
+        self.send(payload);
+    }
+
+    // ------------------------------------------------------------ files of its own
+
+    fn token_path(&self) -> PathBuf {
+        self.st.lock().unwrap().data.join("discord.token")
+    }
+
+    fn read_token(&self) -> Option<String> {
+        std::fs::read_to_string(self.token_path()).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+    }
+
+    fn save_token(&self, token: &str) {
+        let path = self.token_path();
+        if let Err(e) = write_atomic(&path, token.trim().as_bytes()) {
+            log::warn!("{}: {e}", path.display());
+        }
+    }
+
+    fn forget_token(&self) {
+        let _ = std::fs::remove_file(self.token_path());
+    }
+
+    fn save_pins(&self, pins: &[String]) {
+        let path = self.st.lock().unwrap().data.join("discord_pins.json");
+        if let Ok(text) = serde_json::to_string(pins) {
+            let _ = write_atomic(&path, text.as_bytes());
+        }
+    }
+
+    /// The start: where its files are, and MultiZilla's settings it needs. The login and pins
+    /// of MultiZilla 0.4 (in the settings folder) move into the plugin's own folder once.
+    fn setup(&self, p: &Value) {
+        let data = p["data_dir"].as_str().map(PathBuf::from).unwrap_or_default();
+        let _ = std::fs::create_dir_all(&data);
+        // data_dir is <settings>/plugin-data/dc
+        if let Some(settings) = data.parent().and_then(|d| d.parent()) {
+            for f in ["discord.token", "discord_pins.json"] {
+                let (old, new) = (settings.join(f), data.join(f));
+                if old.is_file() && !new.exists() {
+                    if let Err(e) = std::fs::rename(&old, &new) {
+                        log::warn!("{f}: {e}");
+                    }
+                }
+            }
+        }
+        // ids as text; older versions also wrote numbers
+        let pins: Vec<String> = std::fs::read(data.join("discord_pins.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Vec<Value>>(&b).ok())
+            .map(|v| {
+                v.into_iter()
+                    .filter_map(|x| match x {
+                        Value::String(s) => Some(s),
+                        Value::Number(n) => Some(n.to_string()),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut st = self.st.lock().unwrap();
+        st.data = data;
+        st.pins = pins;
+        st.friend_days = p["config"]["friend_days"].as_i64().unwrap_or(14);
+    }
+
+    /// What MultiZilla asks (docs/plugins.md), with Discord's own operations through `act`.
+    pub async fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Result<Value, String> {
+        let chat = p["chat"].as_str().unwrap_or("").to_string();
+        let st = |k: &str| p[k].as_str().unwrap_or("").to_string();
+        match method {
+            "start" => {
+                if p.get("data_dir").is_some() {
+                    self.setup(p);
+                }
+                self.start();
+                Ok(Value::Null)
+            }
+            "open_chat" | "load_older" => {
+                let before = Some(st("before")).filter(|b| !b.is_empty() && method == "load_older");
+                let (msgs, more) = self.open_chat(&chat, before).await?;
+                Ok(json!({"messages": msgs, "more": more}))
+            }
+            "close_chat" => {
+                self.close_chat(&chat);
+                Ok(Value::Null)
+            }
+            "send" => Ok(json!(self.send_text(&chat, st("text"), p["reply_to"].as_str().map(String::from)).await?)),
+            "edit" => Ok(json!(self.edit_text(&chat, &st("id"), st("text")).await?)),
+            "delete" => {
+                let ids = p["ids"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                self.delete(&chat, ids).await.map(|_| Value::Null)
+            }
+            "react" => self.react(&chat, &st("id"), &st("emoji"), p["add"].as_bool().unwrap_or(true)).await.map(|_| Value::Null),
+            "mark_read" => {
+                if let Some(last) = p["ids"].as_array().and_then(|a| a.last()).and_then(Value::as_str) {
+                    self.mark_read(&chat, last);
+                }
+                Ok(Value::Null)
+            }
+            "typing" => {
+                self.typing(&chat);
+                Ok(Value::Null)
+            }
+            "set_pinned" => {
+                self.set_pinned(&chat, p["pinned"].as_bool().unwrap_or(false));
+                Ok(Value::Null)
+            }
+            "set_muted" => self.act("mute", Some(&chat), &json!({"seconds": p["seconds"]})).await.map(|_| Value::Null),
+            "pin_message" => self.pin_message(&chat, &st("id"), p["pin"].as_bool().unwrap_or(true)).await.map(|_| Value::Null),
+            "act" => {
+                let op = st("op");
+                match op.as_str() {
+                    "show_window" => {
+                        self.show_window();
+                        Ok(Value::Null)
+                    }
+                    "logout" => {
+                        self.logout();
+                        Ok(Value::Null)
+                    }
+                    _ => self.act(&op, Some(chat.as_str()).filter(|c| !c.is_empty()), &p["args"]).await,
+                }
+            }
+            other => Err(crate::actions::not_possible("Discord", other)),
+        }
     }
 
     fn state(&self, text: &str, connected: bool) {
@@ -92,62 +267,45 @@ impl Discord {
         self.emit("net-state", json!({"net": "dc", "text": text, "vars": vars, "connected": connected}));
     }
 
-    fn window(&self) -> Option<WebviewWindow> {
-        self.app.get_webview_window(LABEL)
-    }
-
     pub fn running(&self) -> bool {
-        self.window().is_some()
+        self.st.lock().unwrap().window
     }
 
     // ------------------------------------------------------------ the window
 
-    /// Starts the hidden Discord window. Without a saved login it shows itself, so you
-    /// can log in there (captcha and two-step verification work as on the website).
-    pub fn start(self: &Arc<Self>) -> Result<(), String> {
-        if let Some(w) = self.window() {
-            if config::read_token().is_none() {
-                let _ = w.show();
-                let _ = w.set_focus();
+    /// Asks MultiZilla for the hidden Discord window. Without a saved login it shows itself,
+    /// so you can log in there (captcha and two-step verification work as on the website).
+    pub fn start(&self) {
+        let token = self.read_token();
+        if self.running() {
+            if token.is_none() {
+                self.send(json!({"event": "webview_show"}));
             }
-            return Ok(());
+            return;
         }
-        let token = config::read_token();
-        let mut script = String::new();
-        if let Some(t) = &token {
-            script.push_str(&format!("window.__mztoken = {};\n", json!(t)));
-        }
-        script.push_str(AGENT);
+        let init = token.as_ref().map(|t| format!("window.__mztoken = {};\n", json!(t))).unwrap_or_default();
         let url = if token.is_some() { "https://discord.com/app" } else { "https://discord.com/login" };
-        let w = WebviewWindowBuilder::new(&self.app, LABEL, WebviewUrl::External(url.parse().unwrap()))
-            .title("Discord – MultiZilla")
-            .inner_size(1000.0, 760.0)
-            .visible(token.is_none())
-            .initialization_script(&script)
-            .build()
-            .map_err(|e| e.to_string())?;
-        // closing it only hides it: the connection stays
-        let hide = w.clone();
-        w.on_window_event(move |e| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = e {
-                api.prevent_close();
-                let _ = hide.hide();
-            }
-        });
+        self.st.lock().unwrap().window = true;
+        self.send(json!({"event": "webview_open", "url": url, "init": init, "script": "agent.js",
+            "title": "Discord – MultiZilla", "width": 1000, "height": 760, "visible": token.is_none()}));
         self.state(tr!("connecting…"), false);
-        Ok(())
     }
 
     pub fn show_window(&self) {
-        if let Some(w) = self.window() {
-            let _ = w.show();
-            let _ = w.set_focus();
+        self.send(json!({"event": "webview_show"}));
+    }
+
+    /// MultiZilla closed the window (or it crashed): we are not connected any more.
+    pub fn window_closed(&self) {
+        let was = std::mem::replace(&mut self.st.lock().unwrap().window, false);
+        if was {
+            self.stop();
         }
     }
 
     pub fn stop(&self) {
-        if let Some(w) = self.window() {
-            let _ = w.destroy();
+        if std::mem::replace(&mut self.st.lock().unwrap().window, false) {
+            self.send(json!({"event": "webview_close"}));
         }
         let mut st = self.st.lock().unwrap();
         st.ready = false;
@@ -159,8 +317,7 @@ impl Discord {
 
     pub fn logout(&self) {
         self.cmd(json!({"c": "logout"}));
-        config::forget_token();
-        self.cfg.lock().unwrap().set_network("dc", false);
+        self.forget_token();
         self.stop();
     }
 
@@ -176,8 +333,8 @@ impl Discord {
     }
 
     fn cmd(&self, obj: Value) {
-        if let Some(w) = self.window() {
-            let _ = w.eval(format!("window.__mzcmd && window.__mzcmd({obj})"));
+        if self.running() {
+            self.send(json!({"event": "webview_eval", "js": format!("window.__mzcmd && window.__mzcmd({obj})")}));
         }
     }
 
@@ -221,24 +378,21 @@ impl Discord {
             ),
             "fatal" => self.state(tr!("Discord changed: live updates don't work"), false),
             "unauthorized" => {
-                config::forget_token();
+                self.forget_token();
                 self.state(tr!("Discord ended the session: log in again"), false);
                 self.emit("dc-unauthorized", json!({}));
             }
             "token" => {
                 if let Some(tok) = m.get("token").and_then(Value::as_str) {
-                    if config::read_token().as_deref() != Some(tok) {
-                        config::save_token(tok);
+                    if self.read_token().as_deref() != Some(tok) {
+                        self.save_token(tok);
                     }
-                    self.cfg.lock().unwrap().set_network("dc", true);
                 }
             }
             "me" => {
                 let user = m.get("user").cloned().unwrap_or(Value::Null);
                 self.st.lock().unwrap().me = Some(user);
-                if let Some(w) = self.window() {
-                    let _ = w.hide(); // logged in: the window goes out of sight
-                }
+                self.send(json!({"event": "webview_hide"})); // logged in: the window goes out of sight
             }
             "relationships" => {
                 let list = m.get("list").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -386,7 +540,7 @@ impl Discord {
     }
 
     fn on_ready(&self) {
-        let days = self.cfg.lock().unwrap().values.get("friend_days").and_then(|v| v.as_i64()).unwrap_or(14);
+        let days = self.st.lock().unwrap().friend_days;
         let chats: Vec<Chat> = {
             let mut st = self.st.lock().unwrap();
             let loading: Vec<Chat> = st.loading.drain().map(|(_, c)| c).collect();
@@ -522,10 +676,6 @@ impl Discord {
         }
     }
 
-    pub fn all_chats(&self) -> Vec<Chat> {
-        self.st.lock().unwrap().chats.values().cloned().collect()
-    }
-
     /// Discord has no pinned chats: MultiZilla keeps them (discord_pins.json).
     pub fn set_pinned(&self, channel: &str, pinned: bool) {
         let chat = {
@@ -534,8 +684,10 @@ impl Discord {
             if pinned {
                 st.pins.insert(0, channel.to_string());
             }
-            config::save_pins(&st.pins);
             let pins = st.pins.clone();
+            drop(st);
+            self.save_pins(&pins);
+            let mut st = self.st.lock().unwrap();
             st.chats.get_mut(&Net::Dc.key(channel)).map(|c| {
                 c.pinned = pinned;
                 c.pin_order = pins.iter().position(|p| p == channel).unwrap_or(0) as i64;

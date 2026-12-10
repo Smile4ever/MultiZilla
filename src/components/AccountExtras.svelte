@@ -6,7 +6,7 @@
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { stamp } from "../lib/time";
-  import type { NetId } from "../lib/api";
+  import { isTg, type NetId } from "../lib/api";
 
   let { net }: { net: NetId } = $props();
   type Me = { first?: string; last?: string; name?: string; username?: string; bio?: string; photo?: string | null };
@@ -27,12 +27,12 @@
   async function load() {
     me = await store.run<Me>("me_full", null, {}, net);
     blocked = await store.run("blocked", null, {}, net);
-    if (net === "tg") {
-      privacy = await store.run("privacy", null, {}, "tg");
-      sessions = await store.run("sessions", null, {}, "tg");
+    if (isTg(net)) {
+      privacy = await store.run("privacy", null, {}, net);
+      sessions = await store.run("sessions", null, {}, net);
     }
   }
-  $effect(() => { if (store.netState[net].connected) load(); });
+  $effect(() => { if (store.netState[net]?.connected) load(); });
 
   async function save(op: string, args: Record<string, unknown>) {
     if (await store.done(op, null, args, net)) {
@@ -42,14 +42,14 @@
   }
   async function photo() {
     const p = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }] });
-    if (p && (await store.done("set_photo", null, { path: String(p) }, "tg"))) load();
+    if (p && (await store.done("set_photo", null, { path: String(p) }, net))) load();
   }
   async function setPrivacy(setting: string, level: string) {
-    if ((await store.done("privacy_set", null, { setting, level }, "tg")) && privacy) privacy[setting] = { ...privacy[setting], level };
+    if ((await store.done("privacy_set", null, { setting, level }, net)) && privacy) privacy[setting] = { ...privacy[setting], level };
   }
   function end(s: Session) {
     store.confirm(t("End the session on {device}? That device is logged out.", { device: s.device }), t("End session"), async () => {
-      if (await store.done("terminate", null, { id: s.id }, "tg")) sessions = (sessions ?? []).filter((x) => x.id !== s.id);
+      if (await store.done("terminate", null, { id: s.id }, net)) sessions = (sessions ?? []).filter((x) => x.id !== s.id);
     }, true);
   }
   async function unblock(b: { user: string; name: string }) {
@@ -60,9 +60,9 @@
   }
 </script>
 
-{#if store.netState[net].connected && me}
+{#if store.netState[net]?.connected && me}
   <h3>{t("Profile")}</h3>
-  {#if net === "tg"}
+  {#if isTg(net)}
     <div class="profile">
       {#if me.photo}<img src={convertFileSrc(me.photo)} alt="" />{/if}
       <button onclick={photo}>{t("Change photo…")}</button>
@@ -79,7 +79,7 @@
   <label class="row">{t("Bio")}<textarea rows="2" bind:value={me.bio}></textarea></label>
   <div class="save"><button onclick={() => save("set_bio", { bio: me!.bio })}>{saved === "set_bio" ? "✓" : t("Save bio")}</button></div>
 
-  {#if net === "tg" && privacy}
+  {#if isTg(net) && privacy}
     <h3 id="privacy">{t("Privacy")}</h3>
     {#each PRIVACY as [k, name]}
       {#if privacy[k]}
@@ -93,7 +93,7 @@
     <p class="muted">{t("Exceptions you set in the Telegram app stay as they are.")}</p>
   {/if}
 
-  {#if net === "tg" && sessions}
+  {#if isTg(net) && sessions}
     <h3 id="sessions">{t("Active sessions")}</h3>
     {#each sessions as s (s.id)}
       <div class="session">

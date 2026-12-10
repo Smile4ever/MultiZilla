@@ -6,7 +6,7 @@
 //   Disconnect / Connect  for a while; everything stays
 //   Remove account…       for good: logged out at the service, and its session, chats,
 //                         messages and settings forgotten on this computer
-import { api, type NetId, type PluginInfo } from "./api";
+import { api, isTg, netName, type NetId, type PluginInfo } from "./api";
 import { store } from "./store.svelte";
 import { t } from "./i18n.svelte";
 import { ircId } from "./ircnetworks";
@@ -21,7 +21,7 @@ export interface AccountRow {
   kind: AccountKind;
   /** the Telegram account, the IRC server id or the plugin id */
   id: string;
-  /** whose state (dot, text) it shows: "tg", "dc", "irc" or the plugin id */
+  /** whose state (dot, text) it shows: "tg", "tg-2", "dc", "irc" or the plugin id */
   net: NetId;
   /** "Telegram", "Matrix 2", … */
   network: string;
@@ -34,8 +34,7 @@ export interface AccountRow {
   page: string;
   /** false: a plugin without a login, which is only switched on or off */
   removable: boolean;
-  /** what its chat keys start with, to close them once it is gone; null: none open (a
-   * Telegram account not in use) */
+  /** what its chat keys start with, to close them once it is gone */
   prefix: string | null;
 }
 
@@ -47,26 +46,37 @@ export function pluginHasAccount(p: PluginInfo): boolean {
   return p.settings.some((f) => f.type !== "checkbox" && p.values[f.key] !== undefined && p.values[f.key] !== "") || Boolean(p.values.sso);
 }
 
+/** The network of a Telegram account: "tg" for the first, "tg-2", … for the others
+ * (config.tg_nets); undefined for one the backend has not given a network yet. */
+export function tgNet(account: string): NetId | undefined {
+  if (account === String(store.config.account ?? "")) return "tg";
+  return (store.config.tg_nets as Record<string, string> | undefined)?.[account];
+}
+
+/** The Telegram account of a network: the opposite of tgNet. */
+export function tgAccount(net: NetId): string | undefined {
+  return ((store.config.accounts as string[] | undefined) ?? [""]).find((a) => tgNet(a) === net);
+}
+
 /** Every account MultiZilla has, in the order of the networks. */
 export function accountRows(): AccountRow[] {
   const rows: AccountRow[] = [];
   const cfg = store.config;
 
-  // Telegram: every account on this computer; only the one in use is connected
+  // Telegram: every account on this computer, each connected as its own network
   const accounts = (cfg.accounts as string[] | undefined) ?? [""];
-  const active = String(cfg.account ?? "");
   const labels = (cfg.account_labels as Record<string, string> | undefined) ?? {};
   const usesTg = store.networks.includes("tg") || Boolean(store.identity.tg) || accounts.some((a) => labels[a]);
   if (usesTg) {
     for (const a of accounts) {
-      const inUse = a === active;
-      const me = inUse ? store.identity.tg : null;
+      const net = tgNet(a);
+      if (!net) continue;
+      const me = store.identity[net];
       rows.push({
-        key: `tg:${a}`, kind: "tg", id: a, net: "tg", network: "Telegram",
+        key: `tg:${a}`, kind: "tg", id: a, net, network: netName[net],
         who: me ? (me.username ? `@${me.username}` : me.name) : labels[a] || a || t("not logged in yet"),
-        connected: inUse && Boolean(store.netState.tg?.connected),
-        state: inUse ? state("tg") : t("not in use"),
-        page: "tg", removable: true, prefix: inUse ? "tg:" : null,
+        connected: Boolean(store.netState[net]?.connected), state: state(net),
+        page: net, removable: true, prefix: `${net}:`,
       });
     }
   }
@@ -109,12 +119,12 @@ export function accountRows(): AccountRow[] {
   return rows;
 }
 
-/** The account a chat belongs to (for /logout): the Telegram account in use, the chat's
- * IRC server, … */
+/** The account a chat belongs to (for /logout): its Telegram account, the chat's IRC
+ * server, … */
 export function accountOf(chat: string): AccountRow | undefined {
   const rows = accountRows();
   const net = chat.split(":")[0];
-  if (net === "tg") return rows.find((r) => r.kind === "tg" && r.prefix === "tg:");
+  if (isTg(net)) return rows.find((r) => r.kind === "tg" && r.net === net);
   if (net === "irc") return rows.find((r) => r.kind === "irc" && r.prefix !== null && chat.startsWith(r.prefix));
   return rows.find((r) => r.net === net);
 }
@@ -140,17 +150,27 @@ export async function removeAccount(row: AccountRow): Promise<boolean> {
   try {
     if (row.kind === "tg") {
       const accounts = ((store.config.accounts as string[] | undefined) ?? [""]).filter((a) => a !== row.id);
-      const wasActive = String(store.config.account ?? "") === row.id;
+      const wasFirst = String(store.config.account ?? "") === row.id;
       const loggedOut = await api.tgRemoveAccount(row.id);
       store.config.accounts = accounts;
       const labels = { ...((store.config.account_labels as Record<string, string> | undefined) ?? {}) };
       delete labels[row.id];
       store.config.account_labels = labels;
-      if (wasActive) {
-        store.config.account = accounts[0] ?? "";
-        store.identity.tg = null;
+      const nets = { ...((store.config.tg_nets as Record<string, string> | undefined) ?? {}) };
+      delete nets[row.id];
+      store.identity[row.net] = null;
+      if (wasFirst) {
+        // the next account becomes the first one ("tg"); its chats come back under "tg:"
+        const next = accounts[0];
+        if (next !== undefined && nets[next]) {
+          store.identity[nets[next]] = null;
+          store.dropChats(`${nets[next]}:`);
+          delete nets[next];
+        }
+        store.config.account = next ?? "";
         if (!accounts.length) store.networks = store.networks.filter((n) => n !== "tg");
       }
+      store.config.tg_nets = nets;
       if (!loggedOut) store.info(t("{account} is removed here, but logging out at Telegram didn't work (offline?). End that session in Telegram › Settings › Devices.", { account: name }), "error");
     } else if (row.kind === "dc") {
       await api.dcLogout();

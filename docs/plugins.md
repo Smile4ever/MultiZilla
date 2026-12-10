@@ -1,7 +1,9 @@
 # Plugins: more chat networks
 
-Telegram, Discord, IRC and Matrix are built into MultiZilla (IRC and Matrix as built-in plugins; Discord is planned to become a plugin in
-0.5, see [discord-plugin.md](discord-plugin.md)). A plugin adds another network. It is a
+Every network of MultiZilla is a plugin program: Telegram, Discord, IRC and Matrix come with
+it, in the `plugins` folder next to `multizilla.exe` (`plugins\telegram`, `plugins\discord`,
+`plugins\irc`, `plugins\matrix`; for Telegram see [telegram-plugin.md](telegram-plugin.md),
+for Discord [discord-plugin.md](discord-plugin.md)). A plugin adds another network. It is a
 program of its own, written in any language, and MultiZilla starts it and talks to it in JSON
 over its stdin and stdout. Language servers in code editors work the same way. This design
 has three consequences:
@@ -18,15 +20,40 @@ has three consequences:
 Plugins that add menus, commands, buttons and views, plugins that are not a network, and
 colour themes are planned: see [plugin-ui-and-themes.md](plugin-ui-and-themes.md).
 
-IRC and Matrix are themselves plugins, but built-in ones. They are written in Rust and
-compiled into MultiZilla ([`src-tauri/src/irc.rs`](../src-tauri/src/irc.rs),
-[`src-tauri/src/matrix.rs`](../src-tauri/src/matrix.rs)), and they speak exactly the
-protocol below. The only difference is that their lines travel over channels inside
-MultiZilla instead of stdin and stdout. Together they are the most complete examples of a
+IRC and Matrix are plugins like any other: programs written in Rust
+([`plugins/irc`](../plugins/irc), [`plugins/matrix`](../plugins/matrix)) that speak exactly
+the protocol below over stdin and stdout. They share a little plumbing with Discord
+(`plugin.rs` in `crates/mz-core`). Together they are the most complete examples of a
 plugin. IRC shows connection state, identity, chats that appear and disappear, member lists,
 and `act` operations such as `join`, `query`, `nick` and `raw`. Matrix shows a plugin with a
 login: its settings on the Plugins page, a session kept in `data_dir`, history with
 `open_chat` and `load_older`, and edits and deletions.
+
+Discord ([`plugins/discord`](../plugins/discord)) has one privilege: `full_model`. It sends
+chats and messages exactly as MultiZilla keeps them (`model.rs` in `crates/mz-core`: HTML,
+media, reactions, polls, buttons) instead of the plain fields below, and keeps its own
+history and unread counts, so MultiZilla stores nothing for it. Only plugins next to
+`multizilla.exe` (put there by the installer) and built-in ones can have this: a plugin from
+the settings folder can never put HTML in the window.
+Its extra events are `chats` (a list), `chats_reset` and `reaction`; every plugin may send
+`typing` and `read`.
+
+Telegram ([`plugins/telegram`](../plugins/telegram)) goes one step further, which only
+MultiZilla's own plugins next to `multizilla.exe` may do:
+
+- **`"multi_net": true`**: one program for every account, each with a network of its own
+  (`tg`, `tg-2`, `tg-3`, …). Its chat keys reach it whole (`"chat": "tg-2:123"`), and `act`
+  without a chat names the network (`"net": "tg-2"`).
+- **`ui` events**: `{"event": "ui", "name": "tg-auth", "payload": {…}}` is passed to the
+  interface as the event `name` with that payload, as when the code was part of MultiZilla.
+  Only a fixed list of names, and only about the plugin's own networks and chats.
+- **`config`**: `{"event": "config", "values": {…}}` writes the plugin's own settings into
+  `config.json` (Telegram: `api_id`, `api_hash`, `accounts`, `tg_nets`, …); MultiZilla sends
+  them with `start`, and again with `config` when they change in Preferences.
+  `{"event": "network", "net": "tg", "on": true}` switches the network on in `networks`.
+- **`stream_mime`**: the type of a file that MultiZilla's video stream serves.
+
+A crashed own plugin is started again by MultiZilla, at most three times in ten minutes.
 
 ## Where plugins live
 
@@ -36,7 +63,10 @@ places when it starts:
 1. `plugins` in the settings folder: `%APPDATA%\MultiZilla\plugins` on Windows and
    `~/.config/MultiZilla/plugins` on Linux. Preferences › Plugins › *Open the plugins
    folder* opens it.
-2. `plugins` next to `multizilla.exe`, for plugins that come with an installation.
+2. `plugins` next to `multizilla.exe`, for plugins that come with an installation (on macOS
+   `Contents/Resources/plugins`, on Linux `lib/MultiZilla/plugins`). Telegram, Discord, IRC
+   and Matrix live here. The ids of these plugins (`tg`, `dc`, `irc`, `matrix`) are refused
+   in the settings folder.
 
 If two plugins use the same id, the first one found is used. MultiZilla only looks for
 plugins when it starts, so restart it after you add one.
@@ -73,7 +103,8 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
 
 - **`id`**: the network's id. Chat keys become `<id>:<chat id>`. It must start with a
   lowercase letter, followed by lowercase letters, digits, `-` or `_`, up to 32 characters.
-  `tg`, `dc`, `irc`, `all`, `net`, `home`, `plugin` and `plugins` are reserved.
+  `tg`, `dc`, `irc`, `all`, `net`, `home`, `plugin` and `plugins` are reserved, and so are
+  Telegram's other accounts (`tg-2`, `tg-3`, …).
 - **`command`**: the program and its arguments, as one string or as a list. The program runs
   with the plugin's folder as its working folder. If the first word names a file in that
   folder (`my-plugin.exe`), MultiZilla runs that file. Otherwise it searches the PATH, as it
@@ -83,6 +114,12 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   MultiZilla stores the values in `config.json` under `plugins.<id>.settings` and passes them
   to the plugin with `start`. If a setting is secret, such as a token, the plugin can keep it
   in its own data folder instead.
+- **`webview`** (optional): the web pages the plugin may open in a window of its own, as
+  `https://` addresses; a trailing `*` matches everything that starts with it. See
+  *A window of its own* below.
+- **`full_model`** (optional): see above; only honoured next to `multizilla.exe`.
+- **`multi_net`** (optional): a network per account, see above; only with `full_model`, next
+  to `multizilla.exe`.
 
 ## The protocol
 
@@ -113,12 +150,13 @@ always the plugin's own chat id, without the `<id>:` prefix.
 | `stop` (notification) | | Disconnect and exit. Stdin closes right after this message. A plugin that is still running 3 seconds later is ended. |
 | `open_chat` | `chat` | `{"messages": [...], "more": bool}` with the plugin's own history, or `null`, in which case MultiZilla shows the messages it kept from this session. |
 | `load_older` | `chat`, `before` (a message id) | `{"messages": [...], "more": bool}` or `null`. |
-| `send` | `chat`, `text`, `reply_to` | The message as it was sent (see *Message*), or `null`, in which case MultiZilla shows the text as it is. |
-| `edit` | `chat`, `id`, `text` | `null`, or an error. |
+| `send` | `chat`, `text`, `plain`, `entities`, `reply_to` | The message as it was sent (see *Message*), or `null`, in which case MultiZilla shows the text as it is, with its formatting. `text` is what the user typed (`**bold**` and the like); `plain` and `entities` are the same text without the markers and with the formatting as ranges (see *Formatting*). Use whichever your network understands. |
+| `edit` | `chat`, `id`, `text`, `plain`, `entities` | `null`, or an error. |
 | `delete` | `chat`, `ids`, `revoke` | `null`, or an error. |
 | `react` | `chat`, `id`, `emoji`, `add` | `null`, or an error. |
 | `pin_message` | `chat`, `id`, `pin` | `null`, or an error. |
 | `set_pinned` / `set_muted` | `chat`, `pinned` / `seconds` | `null`, or an error. |
+| `download` | `file` (the plugin's own id from a message's `media`) | The absolute path of the file once it is on disk, inside the plugin's `data_dir`. MultiZilla waits as long as it takes. |
 | `act` | `op`, `chat` (or `null`), `args` | Depends on `op` (see below). Answer with the error `unsupported` for an `op` the plugin doesn't know. |
 | `mark_read` (notification) | `chat`, `ids` | |
 | `typing` (notification) | `chat` | |
@@ -143,7 +181,7 @@ operations:
 - `logout`: the user removes this account. End the session on the server too; MultiZilla
   stops the plugin afterwards and deletes its `data_dir`.
 - `whois`, `join`, `leave` and the like: the same names as the built-in networks, see
-  `act` in `src-tauri/src/irc.rs`.
+  `act` in `plugins/irc/src/irc.rs`.
 
 ### More than one account
 
@@ -168,6 +206,7 @@ example in the middle of a request.
 {"event": "info", "text": "Server says: maintenance at 22:00"}
 {"event": "log", "text": "only for the log file"}
 {"event": "open_url", "url": "https://matrix.org/_matrix/client/v3/login/sso/redirect?…"}
+{"event": "file", "file": "mxc://matrix.org/AbC", "path": "C:\…\plugin-data\matrix\media\matrix.org_AbC.png"}
 ```
 
 - **`status`**: appears in the status bar and Preferences. `connected: true` marks the
@@ -179,9 +218,35 @@ example in the middle of a request.
   sign-on. Only `https://` and `http://` addresses are opened; anything else is refused and
   logged. The built-in Matrix plugin uses it to log in via GitHub, Google and the like, then
   waits for the homeserver to send the browser back to a one-off address on `127.0.0.1`.
+- **`file`**: a file of a message is downloaded (the plugin did it by itself, for example
+  a picture to show in the chat). Every message with this `file` in its `media` shows it.
+  `path` must be inside the plugin's `data_dir`; anything else is refused.
 - **`message`**: a new message. MultiZilla files it under the chat (a chat it doesn't know
   appears with the chat id as its title), keeps it for this session, and counts it as unread.
   Notifications follow the same rules as for the built-in networks.
+
+### A window of its own
+
+A plugin with `webview` in its `plugin.json` can open one window with a web page, hidden or
+shown. Discord uses it for discord.com.
+
+```json
+{"event": "webview_open", "url": "https://discord.com/app", "visible": false, "title": "Discord", "init": "window.__x = 1;", "script": "agent.js"}
+{"event": "webview_eval", "js": "agent.run(…)"}
+{"event": "webview_show"}
+{"event": "webview_hide"}
+{"event": "webview_close"}
+```
+
+- The address, and every page the window goes to afterwards, must match `webview`;
+  other navigation is stopped. `init` and the file named by `script` (inside the plugin's
+  folder) run before the page's own code, on every page load.
+- The page can only call one thing in MultiZilla:
+  `__TAURI__.core.invoke("plugin_webview_event", {payload})`. It arrives at the plugin as
+  `{"method": "webview_message", "params": {"payload": …}}`, without an `id` (no answer).
+- Closing the window by hand only hides it. When it is gone (`webview_close`, or the plugin
+  stopped), the plugin gets `webview_closed`. MultiZilla closes it when the plugin stops or
+  crashes.
 
 ### Chat
 
@@ -206,10 +271,54 @@ example in the middle of a request.
 | `date` | number | Unix seconds. Defaults to now. |
 | `sender`, `sender_id` | string | |
 | `out` | bool | `true` for the user's own messages. |
-| `text` | string | Plain text. MultiZilla makes links clickable, and HTML in the text is shown literally. |
+| `text` | string | The text. MultiZilla makes links clickable, and HTML in the text is shown literally. |
+| `entities` | list | Formatting of `text`, see *Formatting*. |
+| `format` | `"markdown"` | Without `entities`: `text` uses the markers people type in MultiZilla, see *Formatting*. |
 | `kind` | `msg`, `join`, `part` or `service` | Defaults to `msg`. |
 | `reply_to` | string | The id of the message being answered. |
 | `mentioned`, `edited` | bool | |
+| `media` | list | Pictures and files, see below. `text` is then the caption, or empty. |
+
+A `media` entry:
+
+| Field | Type | |
+|---|---|---|
+| `kind` | `photo`, `video`, `gif`, `sticker`, `voice`, `audio` or `file` | Required; other kinds are ignored. |
+| `file` | string | The plugin's own id for the file; MultiZilla gives it back with `download` (and with `file` events). |
+| `name`, `mime` | string | The file name and its type. |
+| `size`, `width`, `height`, `duration` | number | Bytes, pixels and seconds. |
+| `path` | string | Where it is already: an `https://` address, or a file in the plugin's `data_dir`. Without it, the picture shows once a `file` event names it, and other files are downloaded when the user opens them. |
+| `thumb` / `preview` | string | A thumbnail: its id (arrives with a `file` event) or where it is already, as `path`. |
+
+The built-in Matrix plugin downloads pictures up to 10 MB by itself, with the login (Matrix
+1.11's authenticated media), into `data_dir/media`.
+
+### Formatting
+
+A plugin never sends HTML: MultiZilla makes the HTML itself, so nothing a plugin sends can put
+markup or scripts in the window. Formatting comes in one of two ways:
+
+- **`entities`**: ranges of `text`, as Telegram has them. Offsets and lengths count UTF-16
+  code units (JavaScript's `string.length`; in Python, `len(s.encode("utf-16-le")) // 2`).
+
+  ```json
+  {"text": "Read the docs", "entities": [
+    {"type": "bold", "offset": 0, "length": 4},
+    {"type": "text_url", "offset": 9, "length": 4, "url": "https://example.org/docs"}
+  ]}
+  ```
+
+  `type` is one of `bold`, `italic`, `underline`, `strike`, `code`, `pre`, `spoiler`,
+  `quote`, `text_url` (with `url`: `http`, `https`, `mailto` and `tg` only) and `mention`.
+  Other types are ignored; ranges may nest.
+- **`"format": "markdown"`**: `text` uses the markers people type in MultiZilla itself:
+  `**bold**`, `__italic__`, `` `code` ``, ```` ```block``` ````, `~~strike~~`, `||spoiler||`
+  and `[text](https://link)`. Simple, but text that happens to contain `**` changes.
+
+MultiZilla's own plugins show the way: IRC turns mIRC's bold, italics, underline, strike and
+monospace codes into entities and back (`irc_entities` and `irc_codes` in `format.rs` of `crates/mz-core`), and
+Matrix turns its `formatted_body` HTML into entities and sends `formatted_body` made from
+`plain` and `entities` (`html_entities` and `matrix_html`).
 
 ## A plugin for libpurple
 

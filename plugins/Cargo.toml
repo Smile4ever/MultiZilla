@@ -1,0 +1,39 @@
+# MultiZilla's own plugin programs (Discord, IRC, Matrix, Telegram): one workspace, so they
+# share one Cargo.lock and one build of their libraries. tools/build-plugins.mjs builds them
+# into build/plugins.
+[workspace]
+members = ["discord", "irc", "matrix", "telegram"]
+resolver = "2"
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+mz-core = { path = "../crates/mz-core", features = ["plugin"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "io-std"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+log = "0.4"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+
+# The quick build of tools/build.bat (MZ_PLUGIN_PROFILE=quick): the libraries (TDLib's bindings
+# above all) optimised once, the plugins themselves incremental and without LTO, so a change
+# to one of them takes seconds instead of minutes.
+[profile.quick]
+inherits = "release"
+opt-level = 0
+lto = false
+codegen-units = 256
+incremental = true
+strip = false
+
+[profile.quick.package."*"]
+opt-level = 2
+incremental = false

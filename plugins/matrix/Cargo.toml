@@ -1,0 +1,19 @@
+[package]
+name = "multizilla-matrix"
+description = "MultiZilla's Matrix plugin: the client-server API, rooms without end-to-end encryption"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "multizilla-matrix"
+path = "src/main.rs"
+
+[dependencies]
+mz-core.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+chrono.workspace = true
+log.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }

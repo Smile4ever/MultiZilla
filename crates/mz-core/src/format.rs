@@ -382,9 +382,398 @@ pub fn md_entities(input: &str) -> (String, Vec<Entity>) {
     (out, ents)
 }
 
+// ------------------------------------------------------------------ plugins: formatting
+
+/// The kinds of formatting a plugin may give (see docs/plugins.md); others are dropped.
+const PLUGIN_KINDS: &[&str] = &["bold", "italic", "underline", "strike", "code", "pre", "spoiler", "quote", "text_url", "mention"];
+
+/// Formatting as a plugin sends it: [{"type": "bold", "offset": 0, "length": 4}, …], offsets
+/// in UTF-16 units; "text_url" has "url".
+pub fn entities_from_json(v: &serde_json::Value) -> Vec<Entity> {
+    let n = |e: &serde_json::Value, k: &str| e.get(k).and_then(serde_json::Value::as_u64).map(|x| x as usize);
+    v.as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|e| {
+                    let kind = e.get("type").and_then(serde_json::Value::as_str).filter(|k| PLUGIN_KINDS.contains(k))?;
+                    Some(Entity {
+                        offset: n(e, "offset")?,
+                        length: n(e, "length")?,
+                        kind: kind.to_string(),
+                        url: e.get("url").and_then(serde_json::Value::as_str).map(String::from),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn entities_to_json(ents: &[Entity]) -> serde_json::Value {
+    serde_json::Value::Array(
+        ents.iter()
+            .map(|e| {
+                let mut v = serde_json::json!({"type": e.kind, "offset": e.offset, "length": e.length});
+                if let Some(u) = &e.url {
+                    v["url"] = serde_json::json!(u);
+                }
+                v
+            })
+            .collect(),
+    )
+}
+
+/// Entities after cutting `by` UTF-16 units off the front of the text (or adding them).
+pub fn shift(ents: Vec<Entity>, by: isize) -> Vec<Entity> {
+    ents.into_iter()
+        .filter_map(|e| {
+            let start = e.offset as isize + by;
+            let end = (e.offset + e.length) as isize + by;
+            (end > 0).then(|| Entity { offset: start.max(0) as usize, length: (end - start.max(0)) as usize, ..e })
+        })
+        .collect()
+}
+
+pub fn u16_len(s: &str) -> usize {
+    s.encode_utf16().count()
+}
+
+/// Building plain text with entities: the text so far and the open ranges.
+#[derive(Default)]
+struct Builder {
+    out: String,
+    pos: usize,
+    open: Vec<(String, usize, Option<String>)>,
+    ents: Vec<Entity>,
+}
+
+impl Builder {
+    fn push(&mut self, s: &str) {
+        self.out.push_str(s);
+        self.pos += u16_len(s);
+    }
+    fn open(&mut self, kind: &str, url: Option<String>) {
+        self.open.push((kind.to_string(), self.pos, url));
+    }
+    /// Closes the last open range of this kind.
+    fn close(&mut self, kind: &str) {
+        if let Some(i) = self.open.iter().rposition(|(k, _, _)| k == kind) {
+            let (kind, start, url) = self.open.remove(i);
+            if self.pos > start {
+                self.ents.push(Entity { offset: start, length: self.pos - start, kind, url });
+            }
+        }
+    }
+    fn close_all(&mut self) {
+        while let Some((k, _, _)) = self.open.last().cloned() {
+            self.close(&k);
+        }
+    }
+    fn newline(&mut self) {
+        if !self.out.is_empty() && !self.out.ends_with('\n') {
+            self.push("\n");
+        }
+    }
+    fn finish(mut self) -> (String, Vec<Entity>) {
+        self.close_all();
+        // no line breaks at the end, and no formatting hanging past the text
+        let trimmed = self.out.trim_end_matches('\n').to_string();
+        let len = u16_len(&trimmed);
+        let mut ents: Vec<Entity> = self
+            .ents
+            .into_iter()
+            .filter(|e| e.offset < len)
+            .map(|e| Entity { length: e.length.min(len - e.offset), ..e })
+            .collect();
+        ents.sort_by_key(|e| e.offset);
+        (trimmed, ents)
+    }
+}
+
+/// "&amp;", "&#39;", "&#x1F600;" … -> the characters.
+fn unescape(s: &str) -> String {
+    static R: OnceLock<Regex> = OnceLock::new();
+    let re = R.get_or_init(|| Regex::new(r"&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);").unwrap());
+    re.replace_all(s, |c: &regex::Captures| {
+        let n = &c[1];
+        let ch = if let Some(h) = n.strip_prefix("#x").or_else(|| n.strip_prefix("#X")) {
+            u32::from_str_radix(h, 16).ok().and_then(char::from_u32)
+        } else if let Some(d) = n.strip_prefix('#') {
+            d.parse().ok().and_then(char::from_u32)
+        } else {
+            match n {
+                "amp" => Some('&'),
+                "lt" => Some('<'),
+                "gt" => Some('>'),
+                "quot" => Some('"'),
+                "apos" => Some('\''),
+                "nbsp" => Some('\u{a0}'),
+                _ => None,
+            }
+        };
+        ch.map(String::from).unwrap_or_else(|| c[0].to_string())
+    })
+    .into_owned()
+}
+
+/// Matrix's HTML (formatted_body) -> plain text with entities. Only the formatting is taken
+/// over; the HTML itself never reaches the window.
+pub fn html_entities(html: &str) -> (String, Vec<Entity>) {
+    static TAG: OnceLock<Regex> = OnceLock::new();
+    static HREF: OnceLock<Regex> = OnceLock::new();
+    let tag = TAG.get_or_init(|| Regex::new(r"(?s)<(/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>").unwrap());
+    let href = HREF.get_or_init(|| Regex::new(r#"(?i)href\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap());
+    let mut b = Builder::default();
+    // inside these, nothing is shown (Matrix's quoted reply, scripts)
+    let mut hidden: Vec<String> = Vec::new();
+    let mut pre = 0;
+    // numbered lists: the next number per open list (None: bullets)
+    let mut lists: Vec<Option<usize>> = Vec::new();
+    let mut last = 0;
+    for c in tag.captures_iter(html) {
+        let m = c.get(0).unwrap();
+        if hidden.is_empty() {
+            let text = unescape(&html[last..m.start()]);
+            // outside <pre>, line breaks in the source are only white space
+            let text = if pre > 0 { text } else { text.replace(['\n', '\r'], " ") };
+            b.push(&text);
+        }
+        last = m.end();
+        let closing = !c[1].is_empty();
+        let name = c[2].to_lowercase();
+        let attrs = &c[3];
+        if ["mx-reply", "script", "style"].contains(&name.as_str()) {
+            if closing {
+                hidden.pop();
+            } else {
+                hidden.push(name);
+            }
+            continue;
+        }
+        if !hidden.is_empty() {
+            continue;
+        }
+        let kind = match name.as_str() {
+            "b" | "strong" => Some("bold"),
+            "i" | "em" => Some("italic"),
+            "u" | "ins" => Some("underline"),
+            "s" | "del" | "strike" => Some("strike"),
+            "code" if pre == 0 => Some("code"),
+            "pre" => Some("pre"),
+            "blockquote" => Some("quote"),
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Some("bold"),
+            "span" if attrs.contains("data-mx-spoiler") || closing => Some("spoiler"),
+            "a" => Some("a"),
+            _ => None,
+        };
+        match (name.as_str(), closing) {
+            ("br", _) => b.push("\n"),
+            ("p" | "div" | "pre" | "blockquote" | "ul" | "ol" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => b.newline(),
+            ("li", false) => {
+                b.newline();
+                let marker = match lists.last_mut() {
+                    Some(Some(n)) => {
+                        *n += 1;
+                        format!("{}. ", *n - 1)
+                    }
+                    _ => "• ".to_string(),
+                };
+                b.push(&marker);
+            }
+            _ => {}
+        }
+        match (name.as_str(), closing) {
+            ("ol", false) => lists.push(Some(1)),
+            ("ul", false) => lists.push(None),
+            ("ol" | "ul", true) => {
+                lists.pop();
+            }
+            ("pre", false) => pre += 1,
+            ("pre", true) => pre -= 1,
+            _ => {}
+        }
+        match (kind, closing) {
+            (Some("a"), false) => {
+                let url = href.captures(attrs).and_then(|h| h.get(1).or(h.get(2))).map(|u| unescape(u.as_str()));
+                // a link to a Matrix user is a mention
+                match url {
+                    Some(u) if u.starts_with("https://matrix.to/#/@") => b.open("mention", None),
+                    Some(u) => b.open("text_url", Some(u)),
+                    None => b.open("a", None),
+                }
+            }
+            (Some("a"), true) => {
+                for k in ["text_url", "mention", "a"] {
+                    if b.open.last().is_some_and(|(o, _, _)| o == k) {
+                        b.close(k);
+                        break;
+                    }
+                }
+            }
+            (Some(k), false) => b.open(k, None),
+            (Some(k), true) => b.close(k),
+            (None, _) => {}
+        }
+        if closing && matches!(name.as_str(), "p" | "div" | "pre" | "blockquote" | "li" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
+            b.newline();
+        }
+    }
+    if hidden.is_empty() {
+        b.push(&unescape(&html[last..]).replace(['\n', '\r'], " "));
+    }
+    let (text, ents) = b.finish();
+    (text, ents.into_iter().filter(|e| e.kind != "a").collect())
+}
+
+/// IRC's mIRC codes (bold, italics, underline, strike, monospace) -> plain text with
+/// entities. Colours and reverse are left out; the text stays.
+pub fn irc_entities(s: &str) -> (String, Vec<Entity>) {
+    let mut b = Builder::default();
+    let mut it = s.chars().peekable();
+    let mut buf = [0u8; 4];
+    let toggle = |b: &mut Builder, kind: &str| {
+        if b.open.iter().any(|(k, _, _)| k == kind) {
+            b.close(kind);
+        } else {
+            b.open(kind, None);
+        }
+    };
+    while let Some(c) = it.next() {
+        match c {
+            '\x02' => toggle(&mut b, "bold"),
+            '\x1d' => toggle(&mut b, "italic"),
+            '\x1f' => toggle(&mut b, "underline"),
+            '\x1e' => toggle(&mut b, "strike"),
+            '\x11' => toggle(&mut b, "code"),
+            '\x0f' => b.close_all(),
+            '\x16' => {}
+            '\x03' => {
+                for _ in 0..2 {
+                    if it.peek().is_some_and(|d| d.is_ascii_digit()) {
+                        it.next();
+                    }
+                }
+                if it.peek() == Some(&',') {
+                    let mut look = it.clone();
+                    look.next();
+                    if look.peek().is_some_and(|d| d.is_ascii_digit()) {
+                        it.next();
+                        for _ in 0..2 {
+                            if it.peek().is_some_and(|d| d.is_ascii_digit()) {
+                                it.next();
+                            }
+                        }
+                    }
+                }
+            }
+            _ => b.push(c.encode_utf8(&mut buf)),
+        }
+    }
+    b.close_all();
+    let mut ents = b.ents;
+    ents.sort_by_key(|e| e.offset);
+    (b.out, ents)
+}
+
+/// Plain text with entities -> IRC's mIRC codes, for sending. A link with its own label
+/// becomes "label (url)"; a spoiler stays plain text.
+pub fn irc_codes(text: &str, ents: &[Entity]) -> String {
+    let code = |k: &str| match k {
+        "bold" => Some("\x02"),
+        "italic" => Some("\x1d"),
+        "underline" => Some("\x1f"),
+        "strike" => Some("\x1e"),
+        "code" | "pre" => Some("\x11"),
+        _ => None,
+    };
+    let mut u16_to_byte = Vec::with_capacity(text.len() + 1);
+    for (b, c) in text.char_indices() {
+        for _ in 0..c.len_utf16() {
+            u16_to_byte.push(b);
+        }
+    }
+    u16_to_byte.push(text.len());
+    let byte = |u: usize| *u16_to_byte.get(u).unwrap_or(&text.len());
+    // (byte position, closing, what to insert)
+    let mut inserts: Vec<(usize, bool, String)> = Vec::new();
+    for e in ents {
+        let (s, end) = (byte(e.offset), byte(e.offset + e.length));
+        if let Some(c) = code(&e.kind) {
+            inserts.push((s, false, c.into()));
+            inserts.push((end, true, c.into()));
+        } else if e.kind == "text_url" {
+            if let Some(u) = e.url.as_deref().filter(|u| *u != &text[s..end]) {
+                inserts.push((end, true, format!(" ({u})")));
+            }
+        }
+    }
+    inserts.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+    let mut out = String::new();
+    let mut last = 0;
+    for (pos, _, s) in inserts {
+        out.push_str(&text[last..pos]);
+        out.push_str(&s);
+        last = pos;
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
+/// Plain text with entities -> HTML for Matrix's formatted_body (None: no formatting).
+pub fn matrix_html(text: &str, ents: &[Entity]) -> Option<String> {
+    if ents.is_empty() {
+        return None;
+    }
+    Some(tg_html(text, ents).replace(r#"<span class="spoiler">"#, "<span data-mx-spoiler>"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn kinds(e: &[Entity]) -> Vec<(&str, usize, usize)> {
+        e.iter().map(|x| (x.kind.as_str(), x.offset, x.length)).collect()
+    }
+
+    #[test]
+    fn matrix_html_in() {
+        let (t, e) = html_entities("<b>bold</b> and <em>it</em> &amp; <code>&lt;x&gt;</code>");
+        assert_eq!(t, "bold and it & <x>");
+        assert_eq!(kinds(&e), vec![("bold", 0, 4), ("italic", 9, 2), ("code", 14, 3)]);
+        // the quoted reply goes, a script never shows, links keep their address
+        let (t, e) = html_entities(r#"<mx-reply><blockquote>old</blockquote></mx-reply>new <a href="https://x.org">site</a><script>x</script>"#);
+        assert_eq!(t, "new site");
+        assert_eq!((e[0].kind.as_str(), e[0].url.as_deref()), ("text_url", Some("https://x.org")));
+        let (t, e) = html_entities(r#"hi <a href="https://matrix.to/#/@ann:x.org">Ann</a>"#);
+        assert_eq!((t.as_str(), kinds(&e)), ("hi Ann", vec![("mention", 3, 3)]));
+        let (t, _) = html_entities("<p>one</p><p>two<br>three</p><ul><li>a</li><li>b</li></ul><ol><li>c</li></ol>");
+        assert_eq!(t, "one\ntwo\nthree\n• a\n• b\n1. c");
+        let (t, e) = html_entities("<span data-mx-spoiler>secret</span> <span>x</span>");
+        assert_eq!((t.as_str(), kinds(&e)), ("secret x", vec![("spoiler", 0, 6)]));
+        // whatever comes in, the HTML made from it is ours
+        let (t, e) = html_entities(r#"<img src=x onerror=alert(1)><a href="javascript:alert(1)">x</a>"#);
+        assert_eq!(tg_html(&t, &e), "x");
+    }
+
+    #[test]
+    fn irc_codes_both_ways() {
+        let (t, e) = irc_entities("\x02bold\x02 \x0304,12red\x03 \x1dit\x0f plain");
+        assert_eq!(t, "bold red it plain");
+        assert_eq!(kinds(&e), vec![("bold", 0, 4), ("italic", 9, 2)]);
+        // unclosed: up to the end
+        assert_eq!(kinds(&irc_entities("a \x02b").1), vec![("bold", 2, 1)]);
+        let (t, e) = md_entities("**hi** [site](https://x.org) `x`");
+        assert_eq!(irc_codes(&t, &e), "\x02hi\x02 site (https://x.org) \x11x\x11");
+        assert_eq!(irc_entities(&irc_codes(&t, &e)).1.len(), 2);
+    }
+
+    #[test]
+    fn plugin_entities() {
+        let v = serde_json::json!([{"type": "bold", "offset": 0, "length": 2}, {"type": "evil", "offset": 0, "length": 1}, {"type": "text_url", "offset": 3, "length": 1, "url": "https://x.org"}]);
+        let e = entities_from_json(&v);
+        assert_eq!(kinds(&e), vec![("bold", 0, 2), ("text_url", 3, 1)]);
+        assert_eq!(entities_from_json(&entities_to_json(&e)).len(), 2);
+        assert_eq!(kinds(&shift(e, -1)), vec![("bold", 0, 1), ("text_url", 2, 1)]);
+    }
 
     fn names() -> Names {
         let mut n = Names::default();

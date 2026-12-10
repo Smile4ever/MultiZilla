@@ -113,6 +113,11 @@ export function actionName(action: string): string {
   return NAMES[action] ? t(NAMES[action]) : `“${action}”`;
 }
 
+/** Telegram's error codes (TDLib passes them on as they are) that a person should understand. */
+const TG_ERRORS: Record<string, string> = {
+  FRESH_RESET_AUTHORISATION_FORBIDDEN: /* i18n */ "Telegram only lets a session end other sessions once it has been logged in for 24 hours. MultiZilla's session is newer: try again later, or end the session from your phone.",
+};
+
 /** An error from Rust or a plugin, translated. Most are English text; one that names an
  *  action comes as JSON, {"text": "{action} is not possible on {net}.", "vars": {…}}, so the
  *  sentence is translated and the action gets its name (see src-tauri/src/actions.rs). */
@@ -130,5 +135,8 @@ export function errText(e: unknown): string {
       // not ours: shown as it is
     }
   }
+  if (TG_ERRORS[s]) return t(TG_ERRORS[s]);
+  const flood = s.match(/^(?:Too Many Requests: retry after |FLOOD_WAIT_)(\d+)$/);
+  if (flood) return t("Telegram asks to wait {n} seconds before trying again.", { n: Number(flood[1]) });
   return t(s);
 }

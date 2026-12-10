@@ -1,6 +1,6 @@
-//! Matrix, as a built-in plugin: the same JSON protocol as a plugin program
-//! (docs/plugins.md), over channels inside MultiZilla. It speaks Matrix's client-server
-//! API directly with reqwest (already in MultiZilla), not with matrix-sdk and its database.
+//! Matrix, a plugin program of MultiZilla's own (plugins/matrix): the JSON protocol of
+//! docs/plugins.md over stdin and stdout. It speaks Matrix's client-server API directly
+//! with reqwest, not with matrix-sdk and its database.
 //!
 //! Logging in: your Matrix ID and password in Preferences › Networks & accounts › Matrix. MultiZilla
 //! logs in once and keeps the session (an access token, not the password) in
@@ -11,8 +11,7 @@
 //! (yet): end-to-end encryption, so an encrypted room shows that a message came, not what
 //! it says; files and images arrive as their name.
 
-use crate::config::Config;
-use crate::plugins::Manifest;
+use crate::format::{self, Entity};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -21,20 +20,6 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 
 type R<T> = Result<T, String>;
-
-pub const ID: &str = "matrix";
-
-/// How plugins.rs knows Matrix: a built-in plugin with a login on the Plugins page.
-pub fn manifest() -> Manifest {
-    let mut m = Manifest::builtin(ID, "Matrix", tr!("Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption."), spawn);
-    m.settings = vec![
-        json!({"key": "user", "label": tr!("Matrix ID"), "type": "text", "default": "", "help": "@name:matrix.org"}),
-        json!({"key": "password", "label": tr!("Password (only to log in)"), "type": "password", "default": ""}),
-        json!({"key": "homeserver", "label": tr!("Homeserver (optional)"), "type": "text", "default": "", "help": tr!("For example matrix.org; empty: found from your Matrix ID")}),
-        json!({"key": "sso", "label": tr!("Log in via the browser (GitHub, Google, Apple, …)"), "type": "checkbox", "default": false}),
-    ];
-    m
-}
 
 #[derive(Default, Clone)]
 struct Room {
@@ -62,23 +47,32 @@ struct State {
     generation: u64,
     txn: u64,
     data: PathBuf,
+    /// mxc address -> (file name, mime type), for the extension of the downloaded file
+    media: HashMap<String, (String, String)>,
+    /// pictures being downloaded by themselves
+    fetching: HashSet<String>,
 }
 
 pub struct Matrix {
     out: mpsc::UnboundedSender<String>,
     http: reqwest::Client,
     st: Mutex<State>,
+    /// itself, for downloads that message() starts
+    this: std::sync::Weak<Matrix>,
 }
 
-pub fn spawn(_cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
+/// pictures up to this size are downloaded by themselves, to show in the chat
+const AUTO_DOWNLOAD: i64 = 10 * 1024 * 1024;
+
+pub fn spawn(out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(90))
         .user_agent(concat!("MultiZilla/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
-    let mx = Arc::new(Matrix { out, http, st: Mutex::new(State::default()) });
-    tauri::async_runtime::spawn(async move {
+    let mx = Arc::new_cyclic(|this| Matrix { out, http, st: Mutex::new(State::default()), this: this.clone() });
+    tokio::spawn(async move {
         while let Some(line) = rx.recv().await {
             let Ok(q) = serde_json::from_str::<Value>(&line) else { continue };
             let method = q.get("method").and_then(Value::as_str).unwrap_or("").to_string();
@@ -88,7 +82,7 @@ pub fn spawn(_cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mp
             let params = q.get("params").cloned().unwrap_or(Value::Null);
             // answers may take a moment (the network): one task each, so sync events keep flowing
             let mx = mx.clone();
-            tauri::async_runtime::spawn(async move {
+            tokio::spawn(async move {
                 let r = mx.handle(&method, &params).await;
                 if let Some(n) = q.get("id") {
                     let answer = match r {
@@ -104,8 +98,100 @@ pub fn spawn(_cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mp
     tx
 }
 
+/// "mxc://matrix.org/AbC" -> ("matrix.org", "AbC")
+fn mxc_parts(mxc: &str) -> Option<(&str, &str)> {
+    let (server, id) = mxc.strip_prefix("mxc://")?.split_once('/')?;
+    (!server.is_empty() && !id.is_empty() && !id.contains('/')).then_some((server, id))
+}
+
+/// The extension a downloaded file gets: from its name, else from its type.
+fn ext_for(name: &str, mime: &str) -> String {
+    if let Some((_, e)) = name.rsplit_once('.') {
+        if (1..=5).contains(&e.len()) && e.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return e.to_ascii_lowercase();
+        }
+    }
+    let e = match mime.split(';').next().unwrap_or("").trim() {
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "image/svg+xml" => "svg",
+        "video/mp4" => "mp4",
+        "video/webm" => "webm",
+        "video/quicktime" => "mov",
+        "audio/ogg" => "ogg",
+        "audio/mpeg" => "mp3",
+        "audio/mp4" => "m4a",
+        "application/pdf" => "pdf",
+        _ => "bin",
+    };
+    e.to_string()
+}
+
+/// A message's file in MultiZilla's shape: kind, name, size, sizes, type, and `file` (the mxc
+/// address) to download it with. None: no (unencrypted) file in it.
+fn media_json(msgtype: &str, c: &Value) -> Option<Value> {
+    let url = c["url"].as_str().filter(|u| mxc_parts(u).is_some())?;
+    let info = &c["info"];
+    let mime = info["mimetype"].as_str().unwrap_or("");
+    let kind = match msgtype {
+        "m.image" => "photo",
+        "m.sticker" => "sticker",
+        "m.video" => "video",
+        "m.audio" if c.get("org.matrix.msc3245.voice").is_some() => "voice",
+        "m.audio" => "audio",
+        _ => "file",
+    };
+    let name = c["filename"].as_str().or(c["body"].as_str()).unwrap_or("");
+    let mut md = json!({
+        "kind": kind, "name": name, "file": url, "mime": mime,
+        "size": info["size"].as_i64().unwrap_or(0),
+        "width": info["w"].as_i64().unwrap_or(0),
+        "height": info["h"].as_i64().unwrap_or(0),
+        "duration": info["duration"].as_i64().unwrap_or(0) / 1000,
+    });
+    if let Some(t) = info["thumbnail_url"].as_str().filter(|u| mxc_parts(u).is_some()) {
+        md["thumb"] = json!(t);
+    }
+    Some(md)
+}
+
+/// Whether a file message has a caption: then `body` is the caption and `filename` the name.
+fn has_caption(c: &Value) -> bool {
+    c["filename"].as_str().is_some_and(|f| Some(f) != c["body"].as_str())
+}
+
+/// How many pages of history one open_chat or load_older fetches at most, and how many
+/// messages are enough to stop.
+const HISTORY_PAGES: usize = 5;
+const HISTORY_ENOUGH: usize = 20;
+
+/// The room events filter for history: only what `message()` shows (and edits, which it
+/// skips), with the members who sent them.
+fn history_filter() -> Value {
+    json!({"types": ["m.room.message", "m.sticker", "m.room.encrypted"], "lazy_load_members": true})
+}
+
 fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
+}
+
+/// What the user typed, as plain text with formatting (plugins.rs adds `plain` and
+/// `entities`; without them, the text as it is).
+fn typed(p: &Value) -> (String, Vec<Entity>) {
+    match p["plain"].as_str() {
+        Some(plain) => (plain.to_string(), format::entities_from_json(&p["entities"])),
+        None => (p["text"].as_str().unwrap_or("").to_string(), vec![]),
+    }
+}
+
+/// Adds Matrix's formatted body to a message's content, when the text has formatting.
+fn with_html(content: &mut Value, text: &str, ents: &[Entity]) {
+    if let Some(html) = format::matrix_html(text, ents) {
+        content["format"] = json!("org.matrix.custom.html");
+        content["formatted_body"] = json!(html);
+    }
 }
 
 /// "@ann:matrix.org" -> "ann"
@@ -241,10 +327,10 @@ impl Matrix {
                 };
                 let settings = p["settings"].clone();
                 let me = self.clone();
-                tauri::async_runtime::spawn(async move { me.run(settings, generation).await });
+                tokio::spawn(async move { me.run(settings, generation).await });
                 Ok(Value::Null)
             }
-            "send" => self.send(&chat, &s("text"), p["reply_to"].as_str()).await,
+            "send" => self.send(&chat, &typed(p), p["reply_to"].as_str()).await,
             "open_chat" => self.history(&chat, None).await,
             "load_older" => self.history(&chat, Some(s("before"))).await,
             "mark_read" => {
@@ -260,12 +346,15 @@ impl Matrix {
             }
             "close_chat" => Ok(Value::Null),
             "edit" => {
-                let text = s("text");
-                let content = json!({
+                let (text, ents) = typed(p);
+                let mut new = json!({"msgtype": "m.text", "body": text});
+                with_html(&mut new, &text, &ents);
+                let mut content = json!({
                     "msgtype": "m.text", "body": format!("* {text}"),
-                    "m.new_content": {"msgtype": "m.text", "body": text},
+                    "m.new_content": new,
                     "m.relates_to": {"rel_type": "m.replace", "event_id": s("id")},
                 });
+                with_html(&mut content, &format!("* {text}"), &format::shift(ents, 2));
                 self.put_event(&chat, "m.room.message", content).await.map(|_| Value::Null)
             }
             "delete" => {
@@ -280,9 +369,99 @@ impl Matrix {
                 self.put_event(&chat, "m.reaction", content).await.map(|_| Value::Null)
             }
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
+            "download" => self.fetch(&s("file")).await.map(|p| json!(p.to_string_lossy())),
             "react" => Err(crate::actions::not_possible("Matrix", "unreact")),
             _ => Err(crate::actions::not_possible("Matrix", method)),
         }
+    }
+
+    /// Where a file of the homeserver is kept once downloaded.
+    fn media_path(&self, mxc: &str, ext: &str) -> Option<PathBuf> {
+        let (server, id) = mxc_parts(mxc)?;
+        let safe = |s: &str| s.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '.' { c } else { '_' }).collect::<String>();
+        Some(self.st.lock().unwrap().data.join("media").join(format!("{}_{}.{ext}", safe(server), safe(id))))
+    }
+
+    /// A file of a message that is downloaded already: its path. Remembers its name and type
+    /// for the download.
+    fn cached(&self, mxc: &str, name: &str, mime: &str) -> Option<PathBuf> {
+        self.st.lock().unwrap().media.insert(mxc.to_string(), (name.to_string(), mime.to_string()));
+        self.media_path(mxc, &ext_for(name, mime)).filter(|p| p.is_file())
+    }
+
+    /// Downloads a picture by itself (once), and says where it went when done.
+    fn fetch_soon(&self, mxc: &str) {
+        let Some(me) = self.this.upgrade() else { return };
+        if !self.st.lock().unwrap().fetching.insert(mxc.to_string()) {
+            return;
+        }
+        let mxc = mxc.to_string();
+        tokio::spawn(async move {
+            if let Err(e) = me.fetch(&mxc).await {
+                me.event("log", json!({"text": format!("download {mxc}: {e}")}));
+            }
+            me.st.lock().unwrap().fetching.remove(&mxc);
+        });
+    }
+
+    /// A file of the homeserver on disk (downloaded if needed); MultiZilla hears where.
+    /// Media need the login since Matrix 1.11; older servers only have the old address.
+    async fn fetch(&self, mxc: &str) -> R<PathBuf> {
+        let (server, id) = mxc_parts(mxc).ok_or_else(|| format!("not a Matrix file: {mxc}"))?;
+        let (name, mime) = self.st.lock().unwrap().media.get(mxc).cloned().unwrap_or_default();
+        if let Some(p) = self.media_path(mxc, &ext_for(&name, &mime)).filter(|p| p.is_file()) {
+            return Ok(p);
+        }
+        let get = |segments: &[&str]| -> R<reqwest::RequestBuilder> {
+            let mut u = self.url(segments)?;
+            u.query_pairs_mut().append_pair("allow_redirect", "true");
+            Ok(self.http.get(u).bearer_auth(self.token()).timeout(Duration::from_secs(3600)))
+        };
+        let mut resp = get(&["_matrix", "client", "v1", "media", "download", server, id])?.send().await.map_err(|e| e.to_string())?;
+        if matches!(resp.status().as_u16(), 400 | 404 | 405) {
+            resp = get(&["_matrix", "media", "v3", "download", server, id])?.send().await.map_err(|e| e.to_string())?;
+        }
+        if !resp.status().is_success() {
+            let code = resp.status();
+            let v: Value = resp.json().await.unwrap_or(Value::Null);
+            return Err(v["error"].as_str().map(String::from).unwrap_or_else(|| code.to_string()));
+        }
+        let mime = if mime.is_empty() {
+            resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string()
+        } else {
+            mime
+        };
+        let path = self.media_path(mxc, &ext_for(&name, &mime)).ok_or("no data folder")?;
+        let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+        let dir = path.parent().ok_or("no data folder")?;
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        // whole or not at all: a half file never counts as downloaded
+        let part = path.with_extension(format!("part{}", self.next_txn()));
+        std::fs::write(&part, &bytes).map_err(|e| format!("{}: {e}", part.display()))?;
+        std::fs::rename(&part, &path).map_err(|e| format!("{}: {e}", path.display()))?;
+        self.event("file", json!({"file": mxc, "path": path.to_string_lossy()}));
+        Ok(path)
+    }
+
+    /// A message's file as MultiZilla gets it: with its path when downloaded already; a
+    /// picture (and a video's thumbnail) is downloaded by itself.
+    fn media(&self, msgtype: &str, c: &Value) -> Option<Value> {
+        let mut md = media_json(msgtype, c)?;
+        let s = |k: &str| md[k].as_str().unwrap_or("").to_string();
+        let (file, name, mime, kind) = (s("file"), s("name"), s("mime"), s("kind"));
+        match self.cached(&file, &name, &mime) {
+            Some(p) => md["path"] = json!(p.to_string_lossy()),
+            None if (kind == "photo" || kind == "sticker") && md["size"].as_i64().unwrap_or(0) <= AUTO_DOWNLOAD => self.fetch_soon(&file),
+            None => {}
+        }
+        if let Some(t) = md["thumb"].as_str().map(String::from) {
+            let tmime = c["info"]["thumbnail_info"]["mimetype"].as_str().unwrap_or("image/jpeg");
+            match self.cached(&t, "", tmime) {
+                Some(p) => md["preview"] = json!(p.to_string_lossy()),
+                None => self.fetch_soon(&t),
+            }
+        }
+        Some(md)
     }
 
     async fn put_event(&self, room: &str, kind: &str, content: Value) -> R<String> {
@@ -291,12 +470,14 @@ impl Matrix {
         Ok(r["event_id"].as_str().unwrap_or(&txn).to_string())
     }
 
-    async fn send(&self, room: &str, text: &str, reply_to: Option<&str>) -> R<Value> {
-        let (msgtype, body) = match text.strip_prefix("/me ") {
-            Some(a) => ("m.emote", a.to_string()),
-            None => ("m.text", text.to_string()),
+    async fn send(&self, room: &str, typed: &(String, Vec<Entity>), reply_to: Option<&str>) -> R<Value> {
+        let (text, ents) = typed;
+        let (msgtype, body, ents) = match text.strip_prefix("/me ") {
+            Some(a) => ("m.emote", a.to_string(), format::shift(ents.clone(), -4)),
+            None => ("m.text", text.to_string(), ents.clone()),
         };
         let mut content = json!({"msgtype": msgtype, "body": body});
+        with_html(&mut content, &body, &ents);
         if let Some(r) = reply_to {
             content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
         }
@@ -305,36 +486,56 @@ impl Matrix {
             let st = self.st.lock().unwrap();
             (st.me.clone(), st.my_name.clone())
         };
-        let shown = if msgtype == "m.emote" { format!("* {name} {body}") } else { body };
-        Ok(json!({"id": id, "sender": name, "sender_id": me, "text": shown, "out": true, "reply_to": reply_to}))
+        let (shown, ents) = if msgtype == "m.emote" {
+            let prefix = format!("* {name} ");
+            let by = format::u16_len(&prefix) as isize;
+            (format!("{prefix}{body}"), format::shift(ents, by))
+        } else {
+            (body, ents)
+        };
+        Ok(json!({"id": id, "sender": name, "sender_id": me, "text": shown, "entities": format::entities_to_json(&ents), "out": true, "reply_to": reply_to}))
     }
 
-    /// The last 50 messages of a room (or the 50 before the last ones fetched).
+    /// The last 50 messages of a room (or the 50 before the last ones fetched). Only message
+    /// events are asked for: in a group the last 50 events can all be joins, leaves and
+    /// reactions, which left the room empty when opened. A page that still holds too few
+    /// messages (edits, deleted ones) is followed by the one before it, a few times at most.
     async fn history(&self, room: &str, before: Option<String>) -> R<Value> {
-        let from = if before.is_some() { self.st.lock().unwrap().rooms.get(room).and_then(|r| r.older.clone()) } else { None };
+        let mut from = if before.is_some() { self.st.lock().unwrap().rooms.get(room).and_then(|r| r.older.clone()) } else { None };
         if before.is_some() && from.is_none() {
             return Ok(json!({"messages": [], "more": false}));
         }
-        let mut q = vec![("dir", "b".to_string()), ("limit", "50".to_string())];
-        if let Some(f) = from {
-            q.push(("from", f));
-        }
-        let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "messages"], &q, None).await?;
-        let chunk = r["chunk"].as_array().cloned().unwrap_or_default();
-        // members of these messages (lazy loading sends them along)
-        {
-            let mut st = self.st.lock().unwrap();
-            let rm = st.rooms.entry(room.to_string()).or_default();
-            for ev in r["state"].as_array().into_iter().flatten().chain(chunk.iter().filter(|e| e.get("state_key").is_some())) {
-                rm.apply(ev);
+        let filter = history_filter().to_string();
+        // newest first while fetching; turned around at the end
+        let mut msgs: Vec<Value> = Vec::new();
+        let mut more = true;
+        for _ in 0..HISTORY_PAGES {
+            let mut q = vec![("dir", "b".to_string()), ("limit", "50".to_string()), ("filter", filter.clone())];
+            if let Some(f) = &from {
+                q.push(("from", f.clone()));
             }
-            rm.older = r["end"].as_str().map(String::from);
+            let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "messages"], &q, None).await?;
+            let chunk = r["chunk"].as_array().cloned().unwrap_or_default();
+            // the senders of these messages (lazy loading sends them along)
+            {
+                let mut st = self.st.lock().unwrap();
+                let rm = st.rooms.entry(room.to_string()).or_default();
+                for ev in r["state"].as_array().into_iter().flatten() {
+                    rm.apply(ev);
+                }
+                rm.older = r["end"].as_str().map(String::from);
+            }
+            msgs.extend(chunk.iter().filter_map(|ev| self.message(room, ev)));
+            from = r["end"].as_str().map(String::from);
+            more = from.is_some() && !chunk.is_empty();
+            if !more || msgs.len() >= HISTORY_ENOUGH {
+                break;
+            }
         }
-        let mut msgs: Vec<Value> = chunk.iter().rev().filter_map(|ev| self.message(room, ev)).collect();
+        msgs.reverse();
         for m in &mut msgs {
             m.as_object_mut().map(|o| o.remove("chat"));
         }
-        let more = r["end"].is_string() && !chunk.is_empty();
         Ok(json!({"messages": msgs, "more": more}))
     }
 
@@ -796,6 +997,10 @@ impl Matrix {
             if let Some(m) = timeline.iter().rev().find_map(|e| self.message(id, e)) {
                 chat["last_text"] = m["text"].clone();
                 chat["rank"] = m["date"].clone();
+            } else if let Some(ts) = timeline.iter().rev().find_map(|e| e["origin_server_ts"].as_i64()) {
+                // the first sync has only the last event: a reaction, an edit or a join still
+                // says when the room was last active, so it doesn't sink to the bottom
+                chat["rank"] = json!(ts / 1000);
             }
             self.event("chat", json!({"chat": chat}));
             return;
@@ -845,15 +1050,39 @@ impl Matrix {
         let sender = ev["sender"].as_str().unwrap_or("").to_string();
         let name = rm.name_of(&sender);
         let c = &ev["content"];
+        let mut ents: Vec<Entity> = Vec::new();
+        let mut media: Vec<Value> = Vec::new();
         let (text, kind) = match ev["type"].as_str()? {
             "m.room.message" => {
                 // an edit is not a message of its own (on_room passes on its new text)
                 if c["m.relates_to"]["rel_type"] == "m.replace" {
                     return None;
                 }
-                let body = strip_reply_fallback(c["body"].as_str()?);
-                let text = match c["msgtype"].as_str().unwrap_or("m.text") {
-                    "m.emote" => format!("* {name} {body}"),
+                let mut body = strip_reply_fallback(c["body"].as_str()?);
+                // the formatted text, when there is one: bold, links, lists, quotes…
+                if let Some(html) = c["formatted_body"].as_str().filter(|_| c["format"] == "org.matrix.custom.html") {
+                    let (plain, e) = format::html_entities(html);
+                    if !plain.trim().is_empty() {
+                        body = plain;
+                        ents = e;
+                    }
+                }
+                let msgtype = c["msgtype"].as_str().unwrap_or("m.text");
+                // a picture or file: shown as such, with its caption when it has one
+                if let Some(md) = ["m.image", "m.video", "m.audio", "m.file"].contains(&msgtype).then(|| self.media(msgtype, c)).flatten() {
+                    media.push(md);
+                    if !has_caption(c) {
+                        body.clear();
+                        ents.clear();
+                    }
+                }
+                let text = match msgtype {
+                    _ if !media.is_empty() => body,
+                    "m.emote" => {
+                        let prefix = format!("* {name} ");
+                        ents = format::shift(std::mem::take(&mut ents), format::u16_len(&prefix) as isize);
+                        format!("{prefix}{body}")
+                    }
                     "m.image" => format!("[{}] {body}", tr!("image")),
                     "m.video" => format!("[{}] {body}", tr!("video")),
                     "m.audio" => format!("[{}] {body}", tr!("audio")),
@@ -862,7 +1091,13 @@ impl Matrix {
                 };
                 (text, "msg")
             }
-            "m.sticker" => (format!("[sticker] {}", c["body"].as_str().unwrap_or("")), "msg"),
+            "m.sticker" => match self.media("m.sticker", c) {
+                Some(md) => {
+                    media.push(md);
+                    (String::new(), "msg")
+                }
+                None => (format!("[sticker] {}", c["body"].as_str().unwrap_or("")), "msg"),
+            },
             "m.room.encrypted" => (tr!("🔒 An encrypted message: MultiZilla can't read end-to-end encrypted Matrix rooms yet.").to_string(), "service"),
             _ => return None,
         };
@@ -877,9 +1112,11 @@ impl Matrix {
             "sender_id": sender,
             "out": sender == me,
             "text": text,
+            "entities": format::entities_to_json(&ents),
             "kind": kind,
             "mentioned": mentioned,
             "reply_to": c["m.relates_to"]["m.in_reply_to"]["event_id"],
+            "media": media,
         }))
     }
 }
@@ -939,6 +1176,26 @@ mod tests {
         assert_eq!(sso_token_of("GET /sso?loginToken=ab%2Bc HTTP/1.1\r\nHost: x").as_deref(), Some("ab+c"));
         assert_eq!(sso_token_of("GET /favicon.ico HTTP/1.1"), None);
         assert_eq!(sso_token_of("GET /sso HTTP/1.1"), None);
+    }
+
+    #[test]
+    fn files_in_messages() {
+        let c = json!({"msgtype": "m.image", "body": "cat.png", "url": "mxc://matrix.org/AbC",
+            "info": {"mimetype": "image/png", "size": 1234, "w": 640, "h": 480, "thumbnail_url": "mxc://matrix.org/t"}});
+        let md = media_json("m.image", &c).unwrap();
+        assert_eq!((md["kind"].as_str(), md["file"].as_str(), md["width"].as_i64()), (Some("photo"), Some("mxc://matrix.org/AbC"), Some(640)));
+        assert_eq!(md["thumb"], "mxc://matrix.org/t");
+        assert!(!has_caption(&c));
+        // a caption: body is the text, filename the name
+        let c = json!({"msgtype": "m.file", "body": "the report", "filename": "r.pdf", "url": "mxc://a.b/c"});
+        assert!(has_caption(&c));
+        assert_eq!(media_json("m.file", &c).unwrap()["name"], "r.pdf");
+        let voice = json!({"url": "mxc://a.b/c", "org.matrix.msc3245.voice": {}, "info": {"duration": 4500}});
+        assert_eq!((media_json("m.audio", &voice).unwrap()["kind"].as_str(), media_json("m.audio", &voice).unwrap()["duration"].as_i64()), (Some("voice"), Some(4)));
+        // encrypted files (no url) and odd addresses: none
+        assert!(media_json("m.image", &json!({"file": {"url": "mxc://a.b/c"}})).is_none());
+        assert!(mxc_parts("mxc://a.b/../x").is_none() && mxc_parts("https://a.b/c").is_none());
+        assert_eq!((ext_for("cat.PNG", ""), ext_for("", "image/jpeg"), ext_for("x", "odd/type")), ("png".into(), "jpg".into(), "bin".into()));
     }
 
     #[test]

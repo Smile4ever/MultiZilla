@@ -12,7 +12,7 @@
   type Story = { id: number; date: number; caption: string; media: { kind: string; path?: string | null; file?: string; width?: number; height?: number; duration?: number } };
   let list = $state<Entry[] | null>(null);
   let opening = $state<string | null>(null);
-  store.run<Entry[]>("stories", null, {}, "tg").then((r) => (list = (r ?? []).sort((a, b) => Number(b.unseen) - Number(a.unseen))));
+  store.run<Entry[]>("stories", null, {}, store.tgNet()).then((r) => (list = (r ?? []).sort((a, b) => Number(b.unseen) - Number(a.unseen))));
 
   async function show(e: Entry) {
     opening = e.chat;

@@ -1,13 +1,8 @@
 fn main() {
-    // TDLib (tdjson): the prebuilt library for this platform (feature tdlib-download) or an
-    // unpacked one in LOCAL_TDLIB_PATH (feature tdlib-local), linked statically.
-    tdlib_rs::build::build(None);
-
-    // The build's date and time (About, log): tools\build.bat passes it in MZ_BUILD_TIME, so
-    // every build gets its own; otherwise the time this script runs (UTC).
-    println!("cargo:rerun-if-env-changed=MZ_BUILD_TIME");
-    let stamp = std::env::var("MZ_BUILD_TIME").ok().filter(|s| !s.trim().is_empty()).unwrap_or_else(utc_now);
-    println!("cargo:rustc-env=MZ_BUILD_TIME={}", stamp.trim());
+    // The build's date and time (About, log): tools\build.bat passes MZ_BUILD_TIME, which
+    // lib.rs reads itself (option_env!), so this script doesn't run again for every new
+    // minute. Without it: the time this script last ran (UTC).
+    println!("cargo:rustc-env=MZ_BUILD_STAMP={}", utc_now());
 
     // Windows gives the main thread only 1 MB of stack. Discord's start data (thousands of
     // chats and servers) is handled there, and in the quick build (less optimised, bigger
@@ -18,17 +13,27 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=/STACK:8388608");
     }
 
-    // Our own commands get permissions, so the Discord page can be allowed exactly one
-    // (dc_event) and nothing else; the main window gets all of them.
+    // Our own commands get permissions, so a plugin's window (discord.com) can be allowed
+    // exactly one (plugin_webview_event) and nothing else; the main window gets the others.
+    // Every command is listed: one missing here would skip that check.
     const COMMANDS: &[&str] = &[
-        "get_state", "set_config", "start_networks", "tg_start", "tg_set_keys", "tg_phone", "tg_code",
-        "tg_password", "tg_restart_login", "tg_login_with", "tg_logout", "tg_add_start", "tg_add_cancel", "tg_switch",
-        "identity", "dc_start", "dc_logout", "dc_show", "dc_event", "open_chat", "load_older",
-        "close_chat", "send_text", "edit_text", "delete_messages", "react", "mark_read", "typing",
-        "set_pinned", "set_muted", "pin_message", "download", "act", "save_temp", "save_file",
-        "write_text", "read_text", "store_get", "store_set", "geocode", "is_risky", "log_path",
-        "set_tray", "open_own", "irc_start", "irc_stop", "notify", "notify_done", "spell_languages", "spell_check", "spell_suggest", "spell_learn", "quit",
+        "get_state", "plugins_list", "plugin_start", "plugin_decide", "plugin_stop",
+        "plugin_add_account", "plugin_remove_account", "plugins_folder", "set_config",
+        "start_networks", "tg_start", "tg_set_keys", "tg_phone", "tg_code", "tg_password",
+        "tg_restart_login", "tg_login_with", "tg_remove_account", "tg_add_start", "tg_add_cancel",
+        "identity", "dc_start", "dc_logout", "dc_show", "plugin_webview_event", "open_chat",
+        "load_older", "close_chat", "send_text", "edit_text", "delete_messages", "react",
+        "mark_read", "typing", "set_pinned", "set_muted", "pin_message", "download", "act",
+        "save_temp", "save_file", "write_text", "read_text", "store_get", "store_set", "geocode",
+        "is_risky", "log_path", "set_tray", "open_own", "irc_start", "irc_stop",
+        "irc_remove_server", "notify", "notify_done", "spell_languages", "spell_check",
+        "spell_suggest", "spell_learn", "quit",
     ];
+    // MultiZilla's own plugin programs come from build/plugins (tools/build-plugins.mjs, run
+    // before every Tauri build; tauri-build watches the files itself); a plain `cargo test`
+    // without them still finds the folder
+    let _ = std::fs::create_dir_all("../build/plugins");
+
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
     )

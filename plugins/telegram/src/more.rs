@@ -24,6 +24,15 @@ fn arg_i64(a: &Value, k: &str) -> R<i64> {
     v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok())).ok_or_else(|| format!("bad {k}"))
 }
 
+/// A file: its id, or "tg-2:<id>" as the interface names the files of another account.
+fn arg_file(a: &Value) -> R<i32> {
+    let v = a.get("file").ok_or("missing file")?;
+    v.as_i64()
+        .or_else(|| v.as_str().and_then(|s| s.rsplit(':').next()).and_then(|s| s.parse().ok()))
+        .map(|n| n as i32)
+        .ok_or_else(|| "bad file".into())
+}
+
 fn arg_bool(a: &Value, k: &str) -> bool {
     a.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
@@ -151,7 +160,7 @@ impl Telegram {
     }
 
     fn key_of(&self, chat_id: i64) -> String {
-        Net::Tg.key(chat_id)
+        self.key(chat_id)
     }
 
     /// A chat we may not know yet: ask TDLib, so it comes in the chat list.
@@ -461,7 +470,7 @@ impl Telegram {
             "sticker" => {
                 let chat = need()?;
                 let content = enums::InputMessageContent::InputMessageSticker(t::InputMessageSticker {
-                    sticker: by_id(arg_i64(a, "file")? as i32),
+                    sticker: by_id(arg_file(a)?),
                     thumbnail: None,
                     width: arg_i64(a, "width").unwrap_or(0) as i32,
                     height: arg_i64(a, "height").unwrap_or(0) as i32,
@@ -472,7 +481,7 @@ impl Telegram {
             "gif" => {
                 let chat = need()?;
                 let content = enums::InputMessageContent::InputMessageAnimation(t::InputMessageAnimation {
-                    animation: by_id(arg_i64(a, "file")? as i32),
+                    animation: by_id(arg_file(a)?),
                     thumbnail: None,
                     added_sticker_file_ids: vec![],
                     duration: arg_i64(a, "duration").unwrap_or(0) as i32,
@@ -1107,25 +1116,25 @@ impl Telegram {
                     enums::StoryContent::Video(v) => {
                         let file = v.video.video.id;
                         self.stream_mime(file, "video/mp4");
-                        json!({"kind": "video", "file": file.to_string(), "width": v.video.width, "height": v.video.height, "duration": v.video.duration})
+                        json!({"kind": "video", "file": self.file_ref(file), "width": v.video.width, "height": v.video.height, "duration": v.video.duration})
                     }
                     _ => json!({"kind": "unsupported"}),
                 };
                 Ok(json!({"id": sid, "date": s.date, "caption": caption, "media": media}))
             }
             "file" => {
-                let fid = arg_i64(a, "file")? as i32;
+                let fid = arg_file(a)?;
                 let enums::File::File(x) = f::get_file(fid, id).await.map_err(err)?;
                 Ok(json!({"path": x.local.is_downloading_completed.then_some(x.local.path), "size": x.size.max(x.expected_size),
                     "done": x.local.downloaded_size}))
             }
             "stream" => {
-                let fid = arg_i64(a, "file")? as i32;
+                let fid = arg_file(a)?;
                 self.stream_mime(fid, &arg_str(a, "mime"));
                 Ok(Value::Null)
             }
             "cancel_download" => {
-                let _ = f::cancel_download_file(arg_i64(a, "file")? as i32, false, id).await;
+                let _ = f::cancel_download_file(arg_file(a)?, false, id).await;
                 Ok(Value::Null)
             }
             _ => Err(crate::actions::not_possible("Telegram", op)),
@@ -1133,15 +1142,15 @@ impl Telegram {
     }
 
     fn stream_mime(&self, file: i32, mime: &str) {
-        if let Some(s) = crate::stream() {
-            s.mimes.lock().unwrap().insert(file, if mime.is_empty() { "video/mp4".into() } else { mime.into() });
-        }
+        // MultiZilla's video stream (media.rs) serves the file with this type
+        let mime = if mime.is_empty() { "video/mp4" } else { mime };
+        self.app.send(json!({"event": "stream_mime", "file": self.file_ref(file), "mime": mime}));
     }
 
     async fn refresh_me(&self, id: i32) {
         if let Ok(enums::User::User(me)) = f::get_me(id).await {
             self.st.lock().unwrap().me = Some(me.clone());
-            self.emit("me", json!({"net": "tg", "identity": identity(&me)}));
+            self.emit("me", json!({"net": self.net, "identity": identity(&me)}));
         }
     }
 

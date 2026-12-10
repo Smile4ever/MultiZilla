@@ -2,21 +2,21 @@
 //! (both already in MultiZilla for the other networks), rather than a port of Mozilla's
 //! Ambassador/ChatZilla JavaScript or a crate that brings its own TLS stack.
 //!
-//! IRC is a built-in plugin: it speaks the same JSON protocol as a plugin program
-//! (docs/plugins.md), only over channels inside MultiZilla instead of stdin and stdout.
-//! plugins.rs starts it, keeps the messages of the session, counts unread ones and passes
-//! the interface's questions on; this file only knows IRC.
+//! IRC is a plugin program of MultiZilla's own (plugins/irc): it speaks the JSON protocol of
+//! docs/plugins.md over stdin and stdout. MultiZilla's plugins.rs starts it, keeps the
+//! messages of the session, counts unread ones and passes the interface's questions on;
+//! this program only knows IRC.
 //!
-//! The servers come from config.json (`irc_servers`, see Preferences › Networks & accounts › IRC):
+//! The servers come with "start" (`config.irc_servers`), out of MultiZilla's config.json
+//! (see Preferences › Networks & accounts › IRC):
 //! `[{"name": "Libera", "host": "irc.libera.chat", "port": 6697, "tls": true, "nick": "me",
 //! "password": "", "channels": ["#multizilla"]}]`. A password logs in with SASL PLAIN.
 //!
 //! Chats: "irc:<server>/<#channel>" (a group) and "irc:<server>/<nick>" (a private chat);
 //! in the protocol without "irc:". IRC keeps no history.
 
-use crate::config::Config;
+use crate::format;
 use crate::model::{Chat, Identity};
-use crate::plugins::Manifest;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
@@ -77,27 +77,18 @@ struct State {
 }
 
 pub struct Irc {
-    cfg: Arc<Mutex<Config>>,
+    /// what MultiZilla's settings say about IRC ("config" of "start"): irc_servers, irc_joins
+    cfg: Mutex<Value>,
     /// answers and events to plugins.rs, one JSON object per string
     out: mpsc::UnboundedSender<String>,
     st: Mutex<State>,
 }
 
-/// How plugins.rs knows IRC: a built-in plugin.
-pub fn manifest() -> Manifest {
-    Manifest::builtin(ID, "IRC", tr!("Internet Relay Chat: Libera.Chat, OFTC and every other IRC server."), spawn)
-}
-
-/// Servers in the settings: then IRC starts with the other networks.
-pub fn has_servers(cfg: &Config) -> bool {
-    servers_in(cfg).iter().any(|s| !s.host.is_empty())
-}
-
 /// Starts the plugin: questions come in on the returned channel, answers and events go out on `out`.
-pub fn spawn(cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
+pub fn spawn(out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-    let irc = Arc::new(Irc { cfg, out, st: Mutex::new(State::default()) });
-    tauri::async_runtime::spawn(async move {
+    let irc = Arc::new(Irc { cfg: Mutex::new(Value::Null), out, st: Mutex::new(State::default()) });
+    tokio::spawn(async move {
         while let Some(line) = rx.recv().await {
             let Ok(q) = serde_json::from_str::<Value>(&line) else { continue };
             let method = q.get("method").and_then(Value::as_str).unwrap_or("").to_string();
@@ -119,7 +110,7 @@ pub fn spawn(cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mps
             // (everything else stays in order)
             if method == "act" && params["op"] == "directory" {
                 let irc = irc.clone();
-                tauri::async_runtime::spawn(async move {
+                tokio::spawn(async move {
                     let r = irc.handle(&method, &params).await;
                     answer(&irc, id, r);
                 });
@@ -134,8 +125,9 @@ pub fn spawn(cfg: Arc<Mutex<Config>>, out: mpsc::UnboundedSender<String>) -> mps
     tx
 }
 
-fn servers_in(cfg: &Config) -> Vec<ServerCfg> {
-    let list = cfg.values.get("irc_servers").and_then(Value::as_array).cloned().unwrap_or_default();
+/// The servers in `config` ({"irc_servers": [...]}).
+fn servers_in(cfg: &Value) -> Vec<ServerCfg> {
+    let list = cfg.get("irc_servers").and_then(Value::as_array).cloned().unwrap_or_default();
     list.iter()
         .filter_map(|s| {
             let host = s.get("host").and_then(Value::as_str)?.trim().to_string();
@@ -162,22 +154,6 @@ fn servers_in(cfg: &Config) -> Vec<ServerCfg> {
         .collect()
 }
 
-/// A server out of the settings, by its id (the server part of its chat keys, "libera"):
-/// whether it was there.
-pub fn remove_server(cfg: &mut Config, id: &str) -> bool {
-    let list = cfg.values.get("irc_servers").and_then(Value::as_array).cloned().unwrap_or_default();
-    let id_of = |s: &Value| {
-        let host = s.get("host").and_then(Value::as_str).unwrap_or("").trim();
-        slug(s.get("name").and_then(Value::as_str).filter(|n| !n.trim().is_empty()).unwrap_or(host))
-    };
-    let keep: Vec<Value> = list.iter().filter(|s| id_of(s) != id).cloned().collect();
-    if keep.len() == list.len() {
-        return false;
-    }
-    cfg.values.insert("irc_servers".into(), Value::Array(keep));
-    true
-}
-
 /// "irc:libera/#chan" -> "libera/#chan"
 fn local(key: &str) -> &str {
     key.strip_prefix("irc:").unwrap_or(key)
@@ -187,11 +163,7 @@ fn now() -> i64 {
     chrono::Utc::now().timestamp()
 }
 
-/// "Libera Chat" -> "libera-chat": the server part of a chat key
-fn slug(s: &str) -> String {
-    let s: String = s.trim().to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
-    s.trim_matches('-').to_string()
-}
+use mz_core::slug;
 
 fn is_channel(t: &str) -> bool {
     t.starts_with(['#', '&', '!', '+'])
@@ -268,10 +240,18 @@ impl Irc {
         let chat = p.get("chat").and_then(Value::as_str);
         match method {
             "start" => {
+                *self.cfg.lock().unwrap() = p.get("config").cloned().unwrap_or(Value::Null);
                 self.start();
                 Ok(Value::Null)
             }
-            "send" => self.send_text(chat.ok_or("no chat")?, p.get("text").and_then(Value::as_str).unwrap_or("")),
+            "send" => {
+                // **bold** and the like as IRC's own codes
+                let text = match (p.get("plain").and_then(Value::as_str), p.get("entities")) {
+                    (Some(plain), Some(e)) => format::irc_codes(plain, &format::entities_from_json(e)),
+                    _ => p.get("text").and_then(Value::as_str).unwrap_or("").to_string(),
+                };
+                self.send_text(chat.ok_or("no chat")?, &text)
+            }
             "act" => {
                 let op = p.get("op").and_then(Value::as_str).unwrap_or("");
                 self.act(op, chat, p.get("args").unwrap_or(&Value::Null)).await
@@ -300,7 +280,7 @@ impl Irc {
         }
         for srv in servers {
             let me = self.clone();
-            tauri::async_runtime::spawn(async move { me.run(srv, generation).await });
+            tokio::spawn(async move { me.run(srv, generation).await });
         }
     }
 
@@ -476,7 +456,7 @@ impl Irc {
     /// A message in the protocol's shape.
     fn message(&self, srv: &ServerCfg, target: &str, sender: &str, text: &str, kind: &str, out: bool) -> Value {
         let my_nick = self.st.lock().unwrap().servers.get(&srv.id).map(|c| c.nick.clone()).unwrap_or_default();
-        let text = strip_codes(text);
+        let (text, entities) = format::irc_entities(text);
         let mut st = self.st.lock().unwrap();
         // ids from the clock on: they stay unique after a restart, next to the kept history
         st.seq = st.seq.max(now() as u64 * 1000) + 1;
@@ -484,7 +464,7 @@ impl Irc {
         let mentioned = !out && kind == "msg" && !my_nick.is_empty() && text.to_lowercase().contains(&my_nick.to_lowercase());
         json!({
             "chat": chat.id, "id": st.seq.to_string(), "date": now(), "sender": sender, "sender_id": sender.to_lowercase(),
-            "out": out, "kind": kind, "text": text, "mentioned": mentioned,
+            "out": out, "kind": kind, "text": text, "entities": format::entities_to_json(&entities), "mentioned": mentioned,
         })
     }
 
@@ -687,7 +667,7 @@ impl Irc {
     }
 
     fn show_joins(&self) -> bool {
-        self.cfg.lock().unwrap().values.get("irc_joins").and_then(Value::as_bool).unwrap_or(false)
+        self.cfg.lock().unwrap().get("irc_joins").and_then(Value::as_bool).unwrap_or(false)
     }
 
     fn identity(&self) -> Option<Identity> {
@@ -793,7 +773,7 @@ impl Irc {
                 };
                 let ask = {
                     let mut st = self.st.lock().unwrap();
-                    let stale = st.lists.get(&srv.id).map_or(true, |l| {
+                    let stale = st.lists.get(&srv.id).is_none_or(|l| {
                         let age = now() - l.at;
                         (l.done && (age > 600 || l.error.is_some())) || (!l.done && age > 120)
                     });
@@ -810,7 +790,7 @@ impl Irc {
                 }
                 // big networks send tens of thousands of channels: what came within 10 s
                 for _ in 0..40 {
-                    if self.st.lock().unwrap().lists.get(&srv.id).map_or(true, |l| l.done) {
+                    if self.st.lock().unwrap().lists.get(&srv.id).is_none_or(|l| l.done) {
                         break;
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(250)).await;
@@ -929,19 +909,6 @@ mod tests {
     }
 
     #[test]
-    fn removes_a_server_by_its_id() {
-        let mut cfg = Config { values: serde_json::Map::new(), is_new: false };
-        cfg.values.insert(
-            "irc_servers".into(),
-            json!([{"name": "Libera Chat", "host": "irc.libera.chat"}, {"name": "", "host": "irc.oftc.net"}]),
-        );
-        assert!(!remove_server(&mut cfg, "libera"));
-        assert!(remove_server(&mut cfg, "irc-oftc-net"));
-        assert!(remove_server(&mut cfg, "libera-chat"));
-        assert_eq!(cfg.values["irc_servers"], json!([]));
-    }
-
-    #[test]
     fn strips_colours() {
         assert_eq!(strip_codes("\x02bold\x02 \x0304,12red\x03 x\x1funder"), "bold red xunder");
         assert_eq!(strip_codes("\x035,text"), ",text");
@@ -957,12 +924,11 @@ mod tests {
     }
 
     /// IRC as a plugin: questions in, answers and events out, as in docs/plugins.md.
-    #[test]
-    fn speaks_the_plugin_protocol() {
-        tauri::async_runtime::block_on(async {
-            let cfg = Arc::new(Mutex::new(Config { values: serde_json::Map::new(), is_new: false }));
+    #[tokio::test]
+    async fn speaks_the_plugin_protocol() {
+        {
             let (out, mut rx) = mpsc::unbounded_channel();
-            let tx = spawn(cfg, out);
+            let tx = spawn(out);
             let ask = |n: u64, method: &str, params: Value| {
                 tx.send(json!({"id": n, "method": method, "params": params}).to_string()).unwrap();
             };
@@ -981,7 +947,7 @@ mod tests {
             assert_eq!(answer(2)["result"], Value::Null);
             assert!(answer(3)["error"].as_str().unwrap().contains("is not possible on {net}"));
             assert!(answer(4)["error"].is_string());
-            assert!(!has_servers(&Config { values: serde_json::Map::new(), is_new: false }));
-        });
+            assert!(servers_in(&json!({"irc_servers": [{"host": " "}]})).is_empty());
+        }
     }
 }

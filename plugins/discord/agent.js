@@ -3,9 +3,10 @@
 // It talks to Discord the way the website itself does: the REST API with fetch() (same
 // origin, authenticated by the account token) and Discord's internal FluxDispatcher for
 // live events. Everything is forwarded to MultiZilla as JSON through Tauri's IPC (the
-// command dc_event, only allowed for discord.com: capabilities/discord.json); MultiZilla
-// sends commands back by calling window.__mzcmd({...}). The Rust side (discord.rs) turns
-// all of this into MultiZilla's own chats and messages.
+// command plugin_webview_event, only allowed for this window and discord.com, see
+// plugin.json); MultiZilla passes it on to the plugin program, which sends commands back
+// as window.__mzcmd({...}). The plugin (src/discord.rs) turns all of this into
+// MultiZilla's own chats and messages.
 //
 // This leans on one Discord internal (the FluxDispatcher). If a Discord update changes it,
 // realtime stops and {t:"fatal"} is reported; reading and sending over REST keep working.
@@ -28,7 +29,7 @@
 
   function post(o) {
     try {
-      window.__TAURI_INTERNALS__.invoke("dc_event", { payload: JSON.stringify(o) })
+      window.__TAURI_INTERNALS__.invoke("plugin_webview_event", { payload: JSON.stringify(o) })
         .catch(function (e) { diag.ipc = false; diag.last = "ipc: " + e; });
       diag.ipc = true;
     } catch (e) { diag.ipc = false; diag.last = "post: " + e; }

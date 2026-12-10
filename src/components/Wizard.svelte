@@ -104,7 +104,7 @@
     <p class="muted indent">{t("IRC needs no account: after this wizard you add a server (such as Libera.Chat) with your nickname and the channels to join.")}</p>
     {#each plugins as p (p.id)}
       <label class="check"><input type="checkbox" bind:checked={plugOn[p.id]} onchange={() => (netError = "")} /> {p.name}</label>
-      <p class="muted indent">{t(p.description)}{#if p.settings.length} {t("You log in after this wizard, in Preferences › Networks & accounts.")}{/if}</p>
+      <p class="muted indent">{t(p.description)}{#if p.settings.length}{" " + t("You log in after this wizard, in Preferences › Networks & accounts.")}{/if}</p>
     {/each}
     {#if netError}<p class="error-text">{netError}</p>{/if}
   {:else if steps[step] === "look"}

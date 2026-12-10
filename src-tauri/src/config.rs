@@ -2,8 +2,7 @@
 //!
 //! Everything personal stays in the system's user folder (Windows: %APPDATA%\MultiZilla,
 //! macOS: ~/Library/Application Support/MultiZilla, Linux: ~/.config/MultiZilla), never in
-//! the project folder: the sessions give full access to your accounts. The files are the
-//! same as in the Python version, so settings, the Discord login and pins carry over.
+//! the project folder: the sessions give full access to your accounts.
 
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -17,17 +16,11 @@ pub fn app_dir() -> PathBuf {
     d
 }
 
-/// TDLib's database and files for one Telegram account ("" = the first one).
-pub fn tdlib_dir(account: &str) -> PathBuf {
-    let name = if account.is_empty() { "tdlib".to_string() } else { format!("tdlib-{account}") };
-    app_dir().join(name)
-}
-
 fn config_path() -> PathBuf {
     app_dir().join("config.json")
 }
 
-/// The defaults; keys and meanings as in the Python version (config.py).
+/// The defaults.
 pub fn defaults() -> Map<String, Value> {
     let v = json!({
         "api_id": null,
@@ -93,10 +86,6 @@ impl Config {
         write_atomic(&config_path(), serde_json::to_string_pretty(&self.values)?.as_bytes())
     }
 
-    pub fn get_str(&self, key: &str) -> String {
-        self.values.get(key).and_then(Value::as_str).unwrap_or("").to_string()
-    }
-
     /// The networks you use; settings without that choice (older ones): Telegram.
     pub fn networks(&self) -> Vec<String> {
         match self.values.get("networks") {
@@ -120,6 +109,35 @@ impl Config {
         self.values.insert("networks".into(), json!(nets));
         let _ = self.save();
     }
+
+    // -------------------------------------------------------------- IRC servers
+    // `irc_servers`: [{"name": "Libera", "host": "irc.libera.chat", …}]; the IRC plugin
+    // (plugins/irc) gets them with "start".
+
+    fn irc_servers(&self) -> Vec<Value> {
+        self.values.get("irc_servers").and_then(Value::as_array).cloned().unwrap_or_default()
+    }
+
+    /// Servers in the settings: then IRC starts with the other networks.
+    pub fn has_irc_servers(&self) -> bool {
+        self.irc_servers().iter().any(|s| s.get("host").and_then(Value::as_str).is_some_and(|h| !h.trim().is_empty()))
+    }
+
+    /// A server out of the settings, by its id (the server part of its chat keys,
+    /// "libera-chat"): whether it was there.
+    pub fn remove_irc_server(&mut self, id: &str) -> bool {
+        let list = self.irc_servers();
+        let id_of = |s: &Value| {
+            let host = s.get("host").and_then(Value::as_str).unwrap_or("").trim();
+            mz_core::slug(s.get("name").and_then(Value::as_str).filter(|n| !n.trim().is_empty()).unwrap_or(host))
+        };
+        let keep: Vec<Value> = list.iter().filter(|s| id_of(s) != id).cloned().collect();
+        if keep.len() == list.len() {
+            return false;
+        }
+        self.values.insert("irc_servers".into(), Value::Array(keep));
+        true
+    }
 }
 
 pub fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -128,79 +146,13 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
     fs::rename(&tmp, path)
 }
 
-/// api_id and api_hash from telegram.config (lines "key value", also "=" or ":"), in the
-/// settings folder or next to the program. None without a valid file.
-pub fn read_keyfile() -> Option<(i32, String)> {
-    let mut places = vec![app_dir().join("telegram.config")];
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            places.push(dir.join("telegram.config"));
-        }
-    }
-    places.into_iter().find_map(|p| fs::read_to_string(p).ok().and_then(|t| parse_keyfile(&t)))
-}
+// ------------------------------------------------------------------ Discord
 
-pub fn parse_keyfile(text: &str) -> Option<(i32, String)> {
-    let re = regex::Regex::new(r##"(?im)^\s*(api_id|api_hash)\s*[=:\s]\s*['"]?([^\s'"#]+)"##).ok()?;
-    let (mut id, mut hash) = (None, None);
-    for c in re.captures_iter(text.trim_start_matches('\u{feff}')) {
-        match c[1].to_lowercase().as_str() {
-            "api_id" => id = c[2].parse::<i32>().ok(),
-            _ => hash = Some(c[2].to_string()),
-        }
-    }
-    match (id, hash) {
-        (Some(i), Some(h)) if h.len() == 32 => Some((i, h)),
-        _ => None,
-    }
-}
-
-// ------------------------------------------------------------------ Discord files
-
-fn token_path() -> PathBuf {
-    app_dir().join("discord.token")
-}
-
-pub fn read_token() -> Option<String> {
-    fs::read_to_string(token_path()).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
-}
-
-pub fn save_token(token: &str) {
-    let path = token_path();
-    if write_atomic(&path, token.trim().as_bytes()).is_ok() {
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600)); // only you
-        }
-    }
-}
-
-pub fn forget_token() {
-    let _ = fs::remove_file(token_path());
-}
-
-/// Discord chats pinned in MultiZilla (Discord has no pinned chats), most recent first.
-pub fn read_pins() -> Vec<String> {
-    fs::read_to_string(app_dir().join("discord_pins.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Vec<Value>>(&t).ok())
-        .map(|v| {
-            v.into_iter()
-                .filter_map(|x| match x {
-                    Value::String(s) => Some(s),
-                    Value::Number(n) => Some(n.to_string()),
-                    _ => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-pub fn save_pins(pins: &[String]) {
-    if let Ok(text) = serde_json::to_string(pins) {
-        let _ = write_atomic(&app_dir().join("discord_pins.json"), text.as_bytes());
-    }
+/// Whether Discord has a saved login: in the plugin's own folder, or still where
+/// MultiZilla 0.4 kept it (the plugin moves it at its first start).
+pub fn discord_logged_in() -> bool {
+    let has = |p: PathBuf| fs::read_to_string(p).is_ok_and(|t| !t.trim().is_empty());
+    has(app_dir().join("plugin-data").join("dc").join("discord.token")) || has(app_dir().join("discord.token"))
 }
 
 #[cfg(test)]
@@ -208,11 +160,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keyfile_formats() {
-        let h = "0123456789abcdef0123456789abcdef";
-        assert_eq!(parse_keyfile(&format!("api_id 123\napi_hash {h}\n")), Some((123, h.into())));
-        assert_eq!(parse_keyfile(&format!("API_ID = '123'\napi_hash: \"{h}\"")), Some((123, h.into())));
-        assert_eq!(parse_keyfile("api_id 123\napi_hash short"), None);
-        assert_eq!(parse_keyfile(""), None);
+    fn removes_an_irc_server_by_its_id() {
+        let mut cfg = Config { values: serde_json::Map::new(), is_new: false };
+        assert!(!cfg.has_irc_servers());
+        cfg.values.insert(
+            "irc_servers".into(),
+            json!([{"name": "Libera Chat", "host": "irc.libera.chat"}, {"name": "", "host": "irc.oftc.net"}]),
+        );
+        assert!(cfg.has_irc_servers());
+        assert!(!cfg.remove_irc_server("libera"));
+        assert!(cfg.remove_irc_server("irc-oftc-net"));
+        assert!(cfg.remove_irc_server("libera-chat"));
+        assert_eq!(cfg.values["irc_servers"], json!([]));
+        assert!(!cfg.has_irc_servers());
     }
 }
+

@@ -1,0 +1,8 @@
+# One linker for every cargo run in this repository: tools\build.bat, cargo test, clippy,
+# rust-analyzer, other sessions. Cargo counts the linker in the fingerprint of every library,
+# so a test run with another linker in the shared build folder (%LOCALAPPDATA%\MultiZilla-build)
+# overwrote the libraries, and the next quick build compiled all of them again (minutes).
+# rust-lld comes with Rust's MSVC toolchain. tools\build.bat sets link.exe through
+# CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER only when rust-lld is missing or fails to link.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"

@@ -134,7 +134,7 @@ impl Discord {
                 for p in &paths {
                     let (path, name) = if op == "voice" && !p.ends_with(".ogg") {
                         let ogg = std::path::Path::new(p).with_extension("ogg");
-                        let secs = crate::media::webm_to_ogg(std::path::Path::new(p), &ogg)?;
+                        let secs = mz_core::voice::webm_to_ogg(std::path::Path::new(p), &ogg)?;
                         let wave: Vec<u8> = a
                             .get("waveform")
                             .and_then(Value::as_array)

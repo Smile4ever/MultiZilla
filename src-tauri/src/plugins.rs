@@ -4,15 +4,17 @@
 //! loads libpurple with old Pidgin plugins, say) works next to 64-bit MultiZilla.
 //!
 //! A plugin is a folder with a `plugin.json`, in `plugins` under the settings folder
-//! (%APPDATA%\MultiZilla\plugins) or next to multizilla.exe. The protocol, with an example
-//! plugin: docs/plugins.md. Its chats are "<plugin id>:<chat id>" and its network is the id.
+//! (%APPDATA%\MultiZilla\plugins) or next to multizilla.exe. MultiZilla's own networks
+//! (Telegram, Discord, IRC, Matrix) are plugin programs too, next to multizilla.exe. The
+//! protocol, with an example plugin: docs/plugins.md. Its chats are "<plugin id>:<chat id>"
+//! and its network is the id (Telegram: one per account, "tg", "tg-2", …).
 //!
 //! MultiZilla keeps the messages of this session per chat (as for IRC), so a plugin only
 //! has to report what happens; history, editing, reactions and `act` are optional.
 
 use crate::config::{self, Config};
 use crate::format;
-use crate::model::{Chat, Identity, Message, ReplyTo};
+use crate::model::{Chat, Identity, Media, Message, ReplyTo};
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -28,20 +30,39 @@ type R<T> = Result<T, String>;
 const KEEP: usize = 500;
 /// how long MultiZilla waits for an answer
 const WAIT: Duration = Duration::from_secs(20);
+/// the same for a plugin with the full model (Discord): sending files and searching take longer
+const WAIT_FULL: Duration = Duration::from_secs(90);
+/// `act` operations of an own plugin that move whole files (Telegram: opening a big
+/// attachment, sending a video) and may take as long as the connection needs
+const LONG_OPS: &[&str] = &["download", "files", "photo", "video", "gif", "audio", "voice", "set_photo", "forward"];
+const WAIT_LONG: Duration = Duration::from_secs(3600);
 /// a plugin that hasn't answered "start" by then is reported as not responding
 const START_WAIT: Duration = Duration::from_secs(10);
 /// network ids a plugin can't take
 const RESERVED: &[&str] = &["tg", "dc", "irc", "all", "net", "home", "plugin", "plugins"];
-
-/// How a built-in plugin starts: it gets the settings and where its answers and events go
-/// (one JSON object per string), and gives back where MultiZilla's questions go.
-pub type Starter = fn(Arc<Mutex<Config>>, mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String>;
+/// the ids of MultiZilla's own plugin programs (plugins/telegram, discord, irc, matrix):
+/// allowed next to multizilla.exe even when reserved, never in the settings folder
+const INSTALLED_IDS: &[&str] = &["tg", "dc", "irc", "matrix"];
+/// the Telegram plugin (plugins/telegram): every Telegram account, started by its own rules
+pub const TELEGRAM: &str = "tg";
+/// Telegram's settings in config.json: the plugin gets them with "start" and sends them back
+/// changed ("config"); MultiZilla is the only one that writes config.json
+pub const TG_KEYS: &[&str] = &["api_id", "api_hash", "account", "accounts", "account_labels", "account_users", "tg_nets", "friend_days"];
+/// what MultiZilla's own plugins may say to the interface as it is ("ui" events)
+const UI_EVENTS: &[&str] = &[
+    "chats", "chats-reset", "chat-gone", "message", "message-edit", "message-delete", "message-id", "reaction", "typing", "read",
+    "read-out", "folders", "me", "net-state", "file", "file-progress", "tg-auth", "tg-added", "scheduled-changed",
+];
+/// an own plugin that crashed is started again, but not more often than this in ten minutes
+const RESTARTS: usize = 3;
+/// the Discord plugin (plugins/discord): started by its own rules (start_networks)
+pub const DISCORD: &str = "dc";
+/// the IRC plugin (plugins/irc): servers instead of accounts, started by its own rules
+pub const IRC: &str = "irc";
 
 /// Where a plugin comes from, which decides whether it may start without asking.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Origin {
-    /// compiled into MultiZilla (IRC, Matrix)
-    Builtin,
     /// next to multizilla.exe: placed by the installer, so chosen by installing
     Installed,
     /// in the settings folder: put there by the user (or by another program), so it only
@@ -52,14 +73,13 @@ pub enum Origin {
 impl Origin {
     pub fn as_str(self) -> &'static str {
         match self {
-            Origin::Builtin => "builtin",
             Origin::Installed => "installed",
             Origin::User => "user",
         }
     }
 }
 
-/// What `plugin.json` says (or a built-in plugin about itself).
+/// What `plugin.json` says.
 #[derive(Clone, Debug)]
 pub struct Manifest {
     pub id: String,
@@ -71,30 +91,23 @@ pub struct Manifest {
     /// fields for Preferences › Plugins: [{"key", "label", "type", "default"}]
     pub settings: Vec<Value>,
     pub dir: PathBuf,
-    /// compiled into MultiZilla (IRC): no program, no plugin.json
-    pub builtin: Option<Starter>,
     /// one more account of another plugin ("matrix-2" of "matrix"): the same program,
     /// settings and data of its own
     pub account_of: Option<String>,
     pub origin: Origin,
+    /// sends MultiZilla's own model (`Chat`, `Message`, `Identity` as model.rs has them,
+    /// with HTML and media) and keeps its own history and unread counts (Discord). Only
+    /// honoured for plugins next to multizilla.exe: one in the
+    /// settings folder never puts HTML in the window (`trusted_model`).
+    pub full_model: bool,
+    /// addresses its window may show ("https://discord.com/*"); empty: no window
+    pub webview: Vec<String>,
+    /// one program for several accounts, each with a network of its own: "<id>",
+    /// "<id>-2", … (Telegram). Its chat keys go to it whole. Only with the full model.
+    pub multi_net: bool,
 }
 
 impl Manifest {
-    pub fn builtin(id: &str, name: &str, description: &str, start: Starter) -> Manifest {
-        Manifest {
-            id: id.into(),
-            name: name.into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-            description: description.into(),
-            command: vec![],
-            settings: vec![],
-            dir: PathBuf::new(),
-            builtin: Some(start),
-            account_of: None,
-            origin: Origin::Builtin,
-        }
-    }
-
     pub fn read(dir: &Path) -> R<Manifest> {
         let text = std::fs::read_to_string(dir.join("plugin.json")).map_err(|e| format!("{}: {e}", dir.display()))?;
         Self::parse(&text, dir)
@@ -104,7 +117,7 @@ impl Manifest {
         let v: Value = serde_json::from_str(text).map_err(|e| format!("{}: plugin.json: {e}", dir.display()))?;
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").trim().to_string();
         let id = s("id");
-        if !valid_id(&id) {
+        if !valid_id(&id) && !INSTALLED_IDS.contains(&id.as_str()) {
             return Err(format!("{}: plugin.json: id \"{id}\" must be lowercase letters, digits, - or _ (not {})", dir.display(), RESERVED.join(", ")));
         }
         let command: Vec<String> = match v.get("command") {
@@ -123,10 +136,12 @@ impl Manifest {
             command,
             settings: v.get("settings").and_then(Value::as_array).cloned().unwrap_or_default(),
             dir: dir.to_path_buf(),
-            builtin: None,
             account_of: None,
             // discover() knows the folder; a plugin.json on its own counts as the user's
             origin: Origin::User,
+            full_model: v.get("full_model").and_then(Value::as_bool).unwrap_or(false),
+            webview: v.get("webview").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).filter(|u| u.starts_with("https://")).map(String::from).collect()).unwrap_or_default(),
+            multi_net: v.get("multi_net").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 
@@ -141,17 +156,33 @@ impl Manifest {
 
     fn program(&self) -> PathBuf {
         let local = self.dir.join(&self.command[0]);
+        let exe = local.with_extension(std::env::consts::EXE_EXTENSION);
         if local.is_file() {
             local
+        } else if cfg!(windows) && exe.is_file() {
+            // "multizilla-discord" in plugin.json, multizilla-discord.exe on Windows
+            exe
         } else {
             PathBuf::from(&self.command[0])
         }
     }
+
+    /// Whether it may send the full model: only MultiZilla's own plugins.
+    pub fn trusted_model(&self) -> bool {
+        self.full_model && self.origin == Origin::Installed
+    }
+
+    /// One of MultiZilla's own plugins (Discord, IRC, Matrix, or one more account of one),
+    /// as the installer put it next to multizilla.exe.
+    pub fn own(&self) -> bool {
+        self.origin == Origin::Installed && INSTALLED_IDS.contains(&self.account_of.as_deref().unwrap_or(&self.id))
+    }
 }
 
-/// Whether a plugin may run when nobody decided about it yet.
-fn default_on(origin: Origin) -> bool {
-    origin == Origin::Installed
+/// Whether a plugin may run when nobody decided about it yet: one that the installer put
+/// there, unless it needs a login first (Matrix).
+fn default_on(m: &Manifest) -> bool {
+    m.origin == Origin::Installed && m.settings.is_empty()
 }
 
 pub fn valid_id(id: &str) -> bool {
@@ -160,14 +191,24 @@ pub fn valid_id(id: &str) -> bool {
         && id.len() <= 32
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
         && !RESERVED.contains(&id)
+        // "tg-2", "tg-3", …: Telegram's other accounts
+        && !mz_core::is_tg(id)
 }
 
-/// Where plugins live: the settings folder first, then next to the program.
+/// Where plugins live: the settings folder first, then MultiZilla's own (next to the
+/// program on Windows and Linux builds, Contents/Resources in a macOS app, /usr/lib/… in a
+/// Linux package).
 pub fn folders() -> Vec<PathBuf> {
     let mut out = vec![config::app_dir().join("plugins")];
-    if let Some(exe) = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("plugins"))) {
-        out.push(exe);
+    if let Some(exe_dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)) {
+        out.push(exe_dir.join("plugins"));
+        out.push(exe_dir.join("../Resources/plugins"));
+        out.push(exe_dir.join("../lib/MultiZilla/plugins"));
+        out.push(exe_dir.join("../lib/multizilla/plugins"));
     }
+    // `npm run tauri dev`: the plugin programs as tools/build-plugins.mjs left them
+    #[cfg(debug_assertions)]
+    out.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../build/plugins"));
     out
 }
 
@@ -175,13 +216,16 @@ pub fn folders() -> Vec<PathBuf> {
 pub fn discover() -> (Vec<Manifest>, Vec<String>) {
     let (mut found, mut bad) = (Vec::<Manifest>::new(), Vec::new());
     for (i, folder) in folders().into_iter().enumerate() {
-        // folders(): the settings folder first, then the one next to the program
+        // folders(): the settings folder first, then MultiZilla's own
         let origin = if i == 0 { Origin::User } else { Origin::Installed };
         let Ok(entries) = std::fs::read_dir(&folder) else { continue };
         let mut dirs: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.join("plugin.json").is_file()).collect();
         dirs.sort();
         for dir in dirs {
             match Manifest::read(&dir) {
+                Ok(m) if origin == Origin::User && INSTALLED_IDS.contains(&m.id.as_str()) => {
+                    bad.push(format!("{}: id \"{}\" is MultiZilla's own", dir.display(), m.id))
+                }
                 Ok(m) if found.iter().any(|f| f.id == m.id) => bad.push(format!("{}: id \"{}\" is already taken", dir.display(), m.id)),
                 Ok(m) => found.push(Manifest { origin, ..m }),
                 Err(e) => bad.push(e),
@@ -205,6 +249,8 @@ struct Proc {
     /// the process, until it has ended (then None: its number may go to another program)
     pid: Option<u32>,
     exited: Arc<std::sync::atomic::AtomicBool>,
+    /// when it crashed lately (an own plugin is started again, RESTARTS times at most)
+    crashes: Vec<std::time::Instant>,
 }
 
 #[derive(Default)]
@@ -215,6 +261,8 @@ struct State {
     /// the history changed since it was last written to disk
     dirty: bool,
     seq: u64,
+    /// who you are on each network of a plugin with several ("tg-2", …)
+    identities: HashMap<String, Identity>,
 }
 
 /// IRC and plugin messages, kept between sessions (the last KEEP of each chat).
@@ -280,6 +328,51 @@ pub fn chat_from(net: &str, v: &Value) -> Option<Chat> {
     })
 }
 
+/// What the user typed (`text`, with **bold** and the like) also as `plain` text with
+/// `entities`, for `send` and `edit`: a plugin uses whichever its network understands.
+fn with_formatting(params: &mut Value) {
+    if let Some(text) = params.get("text").and_then(Value::as_str) {
+        let (plain, ents) = format::md_entities(text);
+        params["plain"] = json!(plain);
+        params["entities"] = format::entities_to_json(&ents);
+    }
+}
+
+/// A hidden plugin window (Discord's web app) keeps running, but asks WebView2 to use less
+/// memory: it drops caches and may swap rarely used memory out ("best effort", see
+/// ICoreWebView2_19::MemoryUsageTargetLevel). Normal again as soon as it is shown. Older
+/// WebView2 runtimes without the setting: nothing happens.
+#[cfg(windows)]
+fn low_memory(w: &tauri::WebviewWindow, low: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows::core::Interface;
+    let label = w.label().to_string();
+    let _ = w.with_webview(move |pw| {
+        let level = if low { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+        // SAFETY: COM calls on the webview's own thread (with_webview runs there)
+        let res = unsafe { pw.controller().CoreWebView2().and_then(|wv| wv.cast::<ICoreWebView2_19>()).and_then(|wv| wv.SetMemoryUsageTargetLevel(level)) };
+        match res {
+            Ok(()) => log::info!("plugin window {label}: memory target {}", if low { "low" } else { "normal" }),
+            Err(e) => log::info!("plugin window {label}: memory target not set: {e}"),
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn low_memory(_w: &tauri::WebviewWindow, _low: bool) {}
+
+/// Whether an address matches one of plugin.json's "webview" patterns: the same, or what a
+/// pattern ending in "*" starts with ("https://discord.com/*"). Only https.
+pub fn url_allowed(patterns: &[String], url: &str) -> bool {
+    url.starts_with("https://")
+        && patterns.iter().any(|p| match p.strip_suffix('*') {
+            Some(prefix) => url.starts_with(prefix),
+            None => url == p,
+        })
+}
+
 /// Ids may come as text or as a number.
 fn id_of(v: &Value) -> Option<String> {
     match v {
@@ -289,11 +382,17 @@ fn id_of(v: &Value) -> Option<String> {
     }
 }
 
-/// A message as a plugin reports it. Plain text only: MultiZilla makes the HTML itself
-/// (links clickable), so a plugin can't put markup or scripts in the window.
+/// A message as a plugin reports it. Formatting comes as `entities` (ranges of the text) or
+/// as `"format": "markdown"`; MultiZilla makes the HTML itself, so a plugin can't put markup
+/// or scripts in the window.
 pub fn message_from(net: &str, chat_id: &str, v: &Value, seq: u64) -> Message {
     let s = |k: &str| v.get(k).and_then(Value::as_str).map(String::from);
     let text = s("text").unwrap_or_default();
+    let (text, entities) = match v.get("entities") {
+        Some(e) => (text, format::entities_from_json(e)),
+        None if s("format").as_deref() == Some("markdown") => format::md_entities(&text),
+        None => (text, vec![]),
+    };
     let kind = s("kind").filter(|k| ["msg", "join", "part", "service"].contains(&k.as_str())).unwrap_or_else(|| "msg".into());
     Message {
         chat: format!("{net}:{chat_id}"),
@@ -302,22 +401,58 @@ pub fn message_from(net: &str, chat_id: &str, v: &Value, seq: u64) -> Message {
         sender_id: v.get("sender_id").and_then(id_of),
         sender: s("sender").unwrap_or_default(),
         out: v.get("out").and_then(Value::as_bool).unwrap_or(false),
-        html: format::linkify(&text),
+        html: format::tg_html(&text, &entities),
         text,
         kind,
         edited: v.get("edited").and_then(Value::as_bool).unwrap_or(false),
         mentioned: v.get("mentioned").and_then(Value::as_bool).unwrap_or(false),
         reply: v.get("reply_to").and_then(id_of).map(|id| ReplyTo { id, sender: String::new(), snippet: String::new() }),
+        media: v.get("media").and_then(Value::as_array).map(|a| a.iter().filter_map(|m| media_from(net, m)).collect()).unwrap_or_default(),
         read: true,
         ..Default::default()
     }
 }
 
+/// A picture or file of a message, as a plugin reports it. `file` (and `thumb`) are the
+/// plugin's own ids, which come back with `download`; MultiZilla puts "<plugin id>:" in
+/// front, so it knows where to ask. `path` and `preview` count only as an https address or
+/// a file in the plugin's own data folder.
+fn media_from(net: &str, v: &Value) -> Option<Media> {
+    const KINDS: &[&str] = &["photo", "video", "gif", "sticker", "voice", "audio", "file"];
+    let s = |k: &str| v.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(String::from);
+    let n = |k: &str| v.get(k).and_then(Value::as_i64).unwrap_or(0);
+    let kind = s("kind").filter(|k| KINDS.contains(&k.as_str()))?;
+    Some(Media {
+        kind,
+        name: s("name").unwrap_or_default(),
+        size: n("size"),
+        width: n("width") as i32,
+        height: n("height") as i32,
+        duration: n("duration") as i32,
+        path: s("path").and_then(|p| plugin_path(net, &p)),
+        preview: s("preview").and_then(|p| plugin_path(net, &p)),
+        file: s("file").map(|f| format!("{net}:{f}")),
+        thumb: s("thumb").map(|f| format!("{net}:{f}")),
+        mime: s("mime"),
+        ..Default::default()
+    })
+}
+
+/// A file a plugin names for the interface: an https address, or a file in the plugin's own
+/// data folder (only there may it point, and the interface can show files from it).
+pub fn plugin_path(net: &str, p: &str) -> Option<String> {
+    if p.starts_with("https://") {
+        return Some(p.to_string());
+    }
+    let path = Path::new(p);
+    let dir = config::app_dir().join("plugin-data").join(net).canonicalize().ok()?;
+    (path.is_absolute() && path.canonicalize().ok()?.starts_with(&dir)).then(|| p.to_string())
+}
+
 impl Plugins {
     pub fn new(app: AppHandle, cfg: Arc<Mutex<Config>>) -> Arc<Self> {
         let (found, problems) = discover();
-        // the built-in ones first: their ids are reserved, so nothing found can take them
-        let mut list: Vec<Manifest> = [crate::irc::manifest(), crate::matrix::manifest()].into_iter().chain(found).collect();
+        let mut list = found;
         // more accounts of a plugin, as config.json lists them: [{"id": "matrix-2", "of": "matrix"}]
         let accounts = cfg.lock().unwrap().values.get("plugin_accounts").and_then(Value::as_array).cloned().unwrap_or_default();
         for a in accounts {
@@ -393,7 +528,7 @@ impl Plugins {
     /// One more account of a plugin (Matrix, …): its new id, switched off until it has
     /// settings.
     pub fn add_account(&self, of: &str) -> R<String> {
-        let base = self.manifest(of).filter(|m| m.account_of.is_none() && m.id != crate::irc::ID && !m.settings.is_empty());
+        let base = self.manifest(of).filter(|m| m.account_of.is_none() && m.id != IRC && !m.settings.is_empty());
         let base = base.ok_or_else(|| format!("{of}: {}", tr!("no more than one account")))?;
         let m = {
             let mut list = self.list.lock().unwrap();
@@ -418,7 +553,7 @@ impl Plugins {
     /// is left empty and switched off, ready to start over.
     pub async fn remove_account(self: &Arc<Self>, id: &str) -> R<()> {
         let m = self.manifest(id).ok_or_else(|| format!("no plugin {id}"))?;
-        if id == crate::irc::ID {
+        if id == IRC {
             return Err("IRC has servers, not accounts".into());
         }
         let _ = tokio::time::timeout(Duration::from_secs(5), self.call(id, "act", json!({"op": "logout", "chat": null, "args": {}}))).await;
@@ -475,10 +610,20 @@ impl Plugins {
         self.emit("chats-reset", json!({"net": net, "prefix": prefix}));
     }
 
-    /// The plugin a chat key ("<id>:…") or network id belongs to.
+    /// The plugin a chat key ("<id>:…") or network id belongs to; "tg-2" belongs to
+    /// Telegram, which has a network per account (`multi_net`).
     pub fn owns(&self, key_or_net: &str) -> Option<String> {
-        let net = key_or_net.split(':').next().unwrap_or("");
-        self.manifest(net).map(|m| m.id.clone())
+        owner_in(&self.list.lock().unwrap(), key_or_net)
+    }
+
+    /// How a chat goes to its plugin: the part after "<id>:", or the whole key for a plugin
+    /// with a network per account (it needs to know which account).
+    fn chat_arg(&self, id: &str, key: &str) -> String {
+        if self.manifest(id).is_some_and(|m| m.multi_net) {
+            key.to_string()
+        } else {
+            local(key).to_string()
+        }
     }
 
     /// This plugin's part of config.json: {"enabled": bool, "settings": {…}}
@@ -495,8 +640,8 @@ impl Plugins {
     /// (Matrix) waits until you switch it on, and one in the settings folder until the user
     /// said yes to it.
     fn enabled(&self, id: &str) -> bool {
-        let origin = self.manifest(id).map(|m| m.origin).unwrap_or(Origin::User);
-        self.conf(id).get("enabled").and_then(Value::as_bool).unwrap_or(default_on(origin))
+        let on = self.manifest(id).is_some_and(|m| default_on(&m));
+        self.conf(id).get("enabled").and_then(Value::as_bool).unwrap_or(on)
     }
 
     /// The user's answer to "activate this new plugin?": stored, then started or stopped.
@@ -526,7 +671,7 @@ impl Plugins {
     /// A plugin program that has a newer (or older) version than last time: said once in
     /// MultiZilla's tab, then remembered.
     fn note_version(&self, m: &Manifest) {
-        if m.builtin.is_some() || m.account_of.is_some() || m.version.is_empty() {
+        if m.own() || m.account_of.is_some() || m.version.is_empty() {
             return;
         }
         let before = {
@@ -562,7 +707,7 @@ impl Plugins {
             .map(|m| {
                 let p = st.procs.get(&m.id);
                 json!({
-                    "id": m.id, "name": m.name, "version": m.version, "description": m.description, "builtin": m.builtin.is_some(),
+                    "id": m.id, "name": m.name, "version": m.version, "description": m.description, "builtin": m.own(),
                     "origin": m.origin.as_str(), "decided": conf[&m.id].2,
                     // nobody said yes or no yet to a plugin the user (or another program) put there
                     "new": m.origin == Origin::User && m.account_of.is_none() && !conf[&m.id].2,
@@ -579,19 +724,24 @@ impl Plugins {
     }
 
     pub fn identities(&self) -> serde_json::Map<String, Value> {
-        let st = self.st.lock().unwrap();
         let all = self.all();
-        all.iter().map(|m| (m.id.clone(), json!(st.procs.get(&m.id).and_then(|p| p.identity.clone())))).collect()
+        let st = self.st.lock().unwrap();
+        let mut out: serde_json::Map<String, Value> = all.iter().map(|m| (m.id.clone(), json!(st.procs.get(&m.id).and_then(|p| p.identity.clone())))).collect();
+        for (net, who) in &st.identities {
+            out.insert(net.clone(), json!(who));
+        }
+        out
     }
 
     pub fn all_chats(&self) -> Vec<Chat> {
         self.st.lock().unwrap().chats.values().cloned().collect()
     }
 
-    /// Starts every plugin that is switched on (IRC has its own rules: start_networks).
+    /// Starts every plugin that is switched on (IRC, Discord and Telegram have their own
+    /// rules: start_networks).
     pub fn start_all(self: &Arc<Self>) {
         for m in self.all() {
-            if m.id != crate::irc::ID && self.enabled(&m.id) {
+            if m.id != IRC && m.id != DISCORD && m.id != TELEGRAM && self.enabled(&m.id) {
                 if let Err(e) = self.start(&m.id) {
                     self.info(&m.id, &e);
                 }
@@ -599,12 +749,17 @@ impl Plugins {
         }
     }
 
-        fn status(&self, id: &str, text: &str, connected: bool) {
+    fn status(&self, id: &str, text: &str, connected: bool) {
+        self.status_vars(id, text, Value::Null, connected);
+    }
+
+    /// As status, with values for the {placeholders} of the text.
+    fn status_vars(&self, id: &str, text: &str, vars: Value, connected: bool) {
         if let Some(p) = self.st.lock().unwrap().procs.get_mut(id) {
             p.text = text.to_string();
             p.connected = connected;
         }
-        self.emit("net-state", json!({"net": id, "text": text, "connected": connected}));
+        self.emit("net-state", json!({"net": id, "text": text, "vars": vars, "connected": connected}));
     }
 
     fn info(&self, id: &str, text: &str) {
@@ -623,23 +778,39 @@ impl Plugins {
         let m = self.manifest(id).ok_or_else(|| format!("no plugin {id}"))?;
         self.stop(id);
         self.note_version(&m);
-        match m.builtin {
-            Some(starter) => self.start_builtin(id, starter),
-            None => self.start_process(&m)?,
-        }
+        self.start_process(&m)?;
         self.status(id, tr!("starting…"), false);
 
         let settings = self.conf(id).get("settings").cloned().unwrap_or(json!({}));
         let data = config::app_dir().join("plugin-data").join(id);
         let _ = std::fs::create_dir_all(&data);
         let language = self.cfg.lock().unwrap().values.get("language").cloned().unwrap_or(json!("en"));
+        // MultiZilla's settings a plugin needs; IRC's servers (with passwords) only for our own IRC
+        let config = {
+            let cfg = self.cfg.lock().unwrap();
+            let mut c = json!({"friend_days": cfg.values.get("friend_days").and_then(Value::as_i64).unwrap_or(14)});
+            if id == IRC && m.own() {
+                c["irc_servers"] = cfg.values.get("irc_servers").cloned().unwrap_or(json!([]));
+                c["irc_joins"] = cfg.values.get("irc_joins").cloned().unwrap_or(json!(false));
+            }
+            // Telegram's API key and accounts only for our own Telegram
+            if id == TELEGRAM && m.own() {
+                for k in TG_KEYS {
+                    if let Some(v) = cfg.values.get(*k) {
+                        c[*k] = v.clone();
+                    }
+                }
+            }
+            c
+        };
         let generation = self.st.lock().unwrap().procs.get(id).map(|p| p.generation).unwrap_or(0);
         let answered = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let me = self.clone();
         let pid = id.to_string();
         let done = answered.clone();
         tauri::async_runtime::spawn(async move {
-            let params = json!({"settings": settings, "data_dir": data, "language": language, "version": env!("CARGO_PKG_VERSION")});
+            let params = json!({"settings": settings, "data_dir": data, "language": language, "version": env!("CARGO_PKG_VERSION"),
+                "config": config});
             let r = me.call(&pid, "start", params).await;
             done.store(true, std::sync::atomic::Ordering::SeqCst);
             if let Err(e) = r {
@@ -662,7 +833,8 @@ impl Plugins {
     fn hangs(&self, id: &str, method: &str) {
         log::warn!("plugin {id}: no answer to \"{method}\"");
         self.status(id, tr!("not responding"), false);
-        self.info(id, &format!("does not answer (\"{method}\", {} s). Stop or restart it in Preferences › Networks & accounts.", if method == "start" { START_WAIT.as_secs() } else { WAIT.as_secs() }));
+        let wait = if self.full_model(id) { WAIT_FULL } else { WAIT };
+        self.info(id, &format!("does not answer (\"{method}\", {} s). Stop or restart it in Preferences › Networks & accounts.", if method == "start" { START_WAIT.as_secs() } else { wait.as_secs() }));
     }
 
     /// The bookkeeping of a new start: its generation.
@@ -675,29 +847,6 @@ impl Plugins {
         p.pid = pid;
         p.exited = exited;
         p.generation
-    }
-
-    /// A built-in plugin: the same lines, over channels.
-    fn start_builtin(self: &Arc<Self>, id: &str, starter: Starter) {
-        let (out_tx, mut out_rx) = mpsc::unbounded_channel::<String>();
-        let tx = starter(self.cfg.clone(), out_tx);
-        let generation = self.register(id, tx, None, Arc::default());
-        let me = self.clone();
-        let pid = id.to_string();
-        tauri::async_runtime::spawn(async move {
-            while let Some(l) = out_rx.recv().await {
-                if !me.current(&pid, generation) {
-                    break;
-                }
-                match serde_json::from_str::<Value>(&l) {
-                    Ok(v) => me.on_line(&pid, v),
-                    Err(e) => log::warn!("plugin {pid}: not JSON ({e}): {l}"),
-                }
-            }
-            if me.current(&pid, generation) {
-                me.ended(&pid);
-            }
-        });
     }
 
     /// A plugin program: JSON lines over its stdin and stdout.
@@ -758,10 +907,50 @@ impl Plugins {
             if me.current(&pid, generation) {
                 me.ended(&pid);
                 log::warn!("plugin {pid} ended (exit code {code:?})");
-                me.info(&pid, &format!("stopped (exit code {})", code.map(|c| c.to_string()).unwrap_or_else(|| "?".into())));
+                let code = code.map(|c| c.to_string()).unwrap_or_else(|| "?".into());
+                me.crashed(&pid, &code).await;
             }
         });
         Ok(())
+    }
+
+    /// A plugin ended without being asked to. One of MultiZilla's own (a crash in TDLib,
+    /// say) starts again by itself, at most RESTARTS times in ten minutes; any other is
+    /// only reported.
+    async fn crashed(self: &Arc<Self>, id: &str, code: &str) {
+        let own = self.manifest(id).is_some_and(|m| m.own());
+        let again = own && {
+            let mut st = self.st.lock().unwrap();
+            let p = st.procs.entry(id.to_string()).or_default();
+            let now = std::time::Instant::now();
+            p.crashes.retain(|t| now.duration_since(*t) < Duration::from_secs(600));
+            p.crashes.push(now);
+            p.crashes.len() <= RESTARTS
+        };
+        let vars = json!({"code": code, "n": RESTARTS});
+        if !again {
+            let text = if own {
+                tr!("stopped (exit code {code}), {n} times in ten minutes: it stays off. Start it again in Preferences › Networks & accounts.")
+            } else {
+                tr!("stopped (exit code {code})")
+            };
+            self.info_vars(id, text, vars);
+            return;
+        }
+        self.info_vars(id, tr!("stopped (exit code {code}); starting it again…"), vars);
+        let generation = self.st.lock().unwrap().procs.get(id).map(|p| p.generation).unwrap_or(0);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        // nobody started or stopped it in the meantime
+        if self.st.lock().unwrap().procs.get(id).is_some_and(|p| p.generation == generation && !p.running) {
+            if let Err(e) = self.start(id) {
+                self.info(id, &e);
+            }
+        }
+    }
+
+    /// Whether the plugin runs now (started, not stopped or ended).
+    pub fn running(&self, id: &str) -> bool {
+        self.st.lock().unwrap().procs.get(id).is_some_and(|p| p.running)
     }
 
     fn current(&self, id: &str, generation: u64) -> bool {
@@ -770,6 +959,7 @@ impl Plugins {
 
     /// The process is gone: open questions fail, its chats stay (greyed in the status bar).
     fn ended(&self, id: &str) {
+        self.close_window(id);
         let pending: Vec<_> = {
             let mut st = self.st.lock().unwrap();
             let Some(p) = st.procs.get_mut(id) else { return };
@@ -826,6 +1016,14 @@ impl Plugins {
 
     /// A question to the plugin; its answer (`result`) or its `error`.
     pub async fn call(&self, id: &str, method: &str, params: Value) -> R<Value> {
+        let op = params.get("op").and_then(Value::as_str).unwrap_or("");
+        let wait = if (self.own(id) && method == "act" && LONG_OPS.contains(&op)) || method == "download" {
+            WAIT_LONG
+        } else if self.full_model(id) {
+            WAIT_FULL
+        } else {
+            WAIT
+        };
         let rx = {
             let mut st = self.st.lock().unwrap();
             let p = st.procs.get_mut(id).filter(|p| p.running).ok_or(tr!("The plugin is not running."))?;
@@ -836,7 +1034,7 @@ impl Plugins {
             p.tx.as_ref().ok_or(tr!("The plugin is not running."))?.send(json!({"id": n, "method": method, "params": params}).to_string()).map_err(|e| e.to_string())?;
             rx
         };
-        match tokio::time::timeout(WAIT, rx).await {
+        match tokio::time::timeout(wait, rx).await {
             Ok(Ok(r)) => r,
             Ok(Err(_)) => Err(tr!("The plugin stopped.").into()),
             Err(_) => {
@@ -850,7 +1048,7 @@ impl Plugins {
     }
 
     /// Something to tell the plugin; no answer expected.
-    fn tell(&self, id: &str, method: &str, params: Value) {
+    pub fn tell(&self, id: &str, method: &str, params: Value) {
         if let Some(tx) = self.st.lock().unwrap().procs.get(id).and_then(|p| p.tx.as_ref()) {
             let _ = tx.send(json!({"method": method, "params": params}).to_string());
         }
@@ -883,8 +1081,27 @@ impl Plugins {
             return;
         }
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        if self.own(id) && self.on_own_line(id, &s("event"), &v) {
+            return;
+        }
+        if self.full_model(id) && self.on_model_line(id, &s("event"), &v) {
+            return;
+        }
         match s("event").as_str() {
-            "status" => self.status(id, &s("text"), v.get("connected").and_then(Value::as_bool).unwrap_or(false)),
+            ev @ ("webview_open" | "webview_eval" | "webview_show" | "webview_hide" | "webview_close") => self.webview(id, ev, &v),
+            "typing" | "read" => {
+                // "chat" with or without "<plugin>:" in front
+                let chat = v.get("chat").and_then(id_of).unwrap_or_default();
+                let key = if chat.starts_with(&format!("{id}:")) { chat } else { format!("{id}:{chat}") };
+                let ev = s("event");
+                let payload = if ev == "typing" {
+                    json!({"chat": key, "name": s("name"), "typing": v.get("typing").and_then(Value::as_bool).unwrap_or(true)})
+                } else {
+                    json!({"chat": key, "unread": v.get("unread").and_then(Value::as_i64).unwrap_or(0)})
+                };
+                self.emit(&ev, payload);
+            }
+            "status" => self.status_vars(id, &s("text"), v.get("vars").cloned().unwrap_or(Value::Null), v.get("connected").and_then(Value::as_bool).unwrap_or(false)),
             "identity" => {
                 let name = s("name");
                 let me = Identity {
@@ -978,6 +1195,30 @@ impl Plugins {
                 self.emit("message-delete", json!({"chat": chat, "ids": ids}));
             }
             "info" => self.info(id, &s("text")),
+            // a file the plugin downloaded by itself (a picture in a message)
+            "file" => {
+                let Some(path) = plugin_path(id, &s("path")) else {
+                    log::warn!("plugin {id}: file outside its data folder refused: {}", s("path"));
+                    return;
+                };
+                let file = format!("{id}:{}", s("file"));
+                {
+                    let mut st = self.st.lock().unwrap();
+                    let prefix = format!("{id}:");
+                    for (_, h) in st.history.iter_mut().filter(|(k, _)| k.starts_with(&prefix)) {
+                        for md in h.iter_mut().flat_map(|m| m.media.iter_mut()) {
+                            if md.file.as_deref() == Some(&file) {
+                                md.path = Some(path.clone());
+                            }
+                            if md.thumb.as_deref() == Some(&file) {
+                                md.preview = Some(path.clone());
+                            }
+                        }
+                    }
+                    st.dirty = true;
+                }
+                self.emit("file", json!({"id": file, "path": path}));
+            }
             "open_url" => {
                 // only web pages: a plugin must not start programs or open files this way
                 let url = s("url");
@@ -993,6 +1234,326 @@ impl Plugins {
             "log" => log::info!("plugin {id}: {}", s("text")),
             other => log::warn!("plugin {id}: unknown event \"{other}\""),
         }
+    }
+
+    // ------------------------------------------------------------ a plugin's window
+
+    /// The label of a plugin's window.
+    pub fn window_label(id: &str) -> String {
+        format!("plugin-{id}")
+    }
+
+    /// The plugin of a window label ("plugin-dc" -> "dc").
+    pub fn of_window(label: &str) -> Option<&str> {
+        label.strip_prefix("plugin-")
+    }
+
+    fn close_window(&self, id: &str) {
+        if let Some(w) = self.app.get_webview_window(&Self::window_label(id)) {
+            let _ = w.destroy();
+        }
+    }
+
+    /// A plugin's own window (Discord's discord.com): opened, shown, hidden, closed, and
+    /// script run in it, only for addresses its plugin.json names. The page may only report
+    /// to its plugin (plugin_webview_event), nothing else.
+    fn webview(&self, id: &str, ev: &str, v: &Value) {
+        let Some(m) = self.manifest(id).filter(|m| !m.webview.is_empty()) else {
+            log::warn!("plugin {id}: {ev} refused: no \"webview\" in plugin.json");
+            return;
+        };
+        let label = Self::window_label(id);
+        let win = self.app.get_webview_window(&label);
+        match ev {
+            "webview_open" => {
+                if let Err(e) = self.open_window(&m, &label, v) {
+                    log::warn!("plugin {id}: window: {e}");
+                    self.info(id, &format!("window: {e}"));
+                    self.tell(id, "webview_closed", Value::Null);
+                }
+            }
+            "webview_eval" => {
+                if let (Some(w), Some(js)) = (win, v.get("js").and_then(Value::as_str)) {
+                    let _ = w.eval(js);
+                }
+            }
+            "webview_show" => {
+                if let Some(w) = win {
+                    low_memory(&w, false);
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
+            }
+            "webview_hide" => {
+                if let Some(w) = win {
+                    let _ = w.hide();
+                    low_memory(&w, true);
+                }
+            }
+            _ => self.close_window(id),
+        }
+    }
+
+    fn open_window(&self, m: &Manifest, label: &str, v: &Value) -> R<()> {
+        use tauri::{WebviewUrl, WebviewWindowBuilder};
+        let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let url = s("url");
+        if !url_allowed(&m.webview, &url) {
+            return Err(format!("{url} is not in plugin.json's \"webview\""));
+        }
+        // the page's script: a file in the plugin's own folder, nowhere else
+        let mut script = s("init");
+        if !s("script").is_empty() {
+            let dir = m.dir.canonicalize().map_err(|e| e.to_string())?;
+            let file = dir.join(s("script")).canonicalize().map_err(|e| format!("{}: {e}", s("script")))?;
+            if !file.starts_with(&dir) {
+                return Err(format!("{}: not in the plugin's folder", s("script")));
+            }
+            script.push('\n');
+            script.push_str(&std::fs::read_to_string(&file).map_err(|e| e.to_string())?);
+        }
+        // the one thing the page may do: report to its plugin
+        self.allow_window(m, label)?;
+        if let Some(old) = self.app.get_webview_window(label) {
+            let _ = old.destroy();
+        }
+        let patterns = m.webview.clone();
+        let size = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d);
+        let w = WebviewWindowBuilder::new(&self.app, label, WebviewUrl::External(url.parse().map_err(|e| format!("{url}: {e}"))?))
+            .title(Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| m.name.clone()))
+            .inner_size(size("width", 1000.0), size("height", 760.0))
+            .visible(v.get("visible").and_then(Value::as_bool).unwrap_or(false))
+            .initialization_script(&script)
+            // the page stays on the plugin's addresses; links elsewhere go to the browser
+            .on_navigation(move |u| {
+                let ok = url_allowed(&patterns, u.as_str()) || u.scheme() == "about" || u.scheme() == "blob" || u.scheme() == "data";
+                if !ok {
+                    log::info!("plugin window: {u} refused");
+                }
+                ok
+            })
+            .build()
+            .map_err(|e| e.to_string())?;
+        if !w.is_visible().unwrap_or(true) {
+            low_memory(&w, true);
+        }
+        // closing it only hides it: the connection stays
+        let hide = w.clone();
+        let app = self.app.clone();
+        let id = m.id.clone();
+        w.on_window_event(move |e| match e {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                let _ = hide.hide();
+                low_memory(&hide, true);
+            }
+            tauri::WindowEvent::Destroyed => {
+                if let Some(a) = app.try_state::<crate::App>() {
+                    a.plugins.tell(&id, "webview_closed", Value::Null);
+                }
+            }
+            _ => {}
+        });
+        Ok(())
+    }
+
+    /// The window's page may call plugin_webview_event, from the plugin's addresses only.
+    /// Once per plugin and run of MultiZilla.
+    fn allow_window(&self, m: &Manifest, label: &str) -> R<()> {
+        use tauri::ipc::CapabilityBuilder;
+        static DONE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        let mut done = DONE.lock().unwrap();
+        if done.iter().any(|l| l == label) {
+            return Ok(());
+        }
+        let mut cap = CapabilityBuilder::new(label).window(label).local(false).permission("allow-plugin-webview-event");
+        for u in &m.webview {
+            cap = cap.remote(u.clone());
+        }
+        self.app.add_capability(cap).map_err(|e| e.to_string())?;
+        done.push(label.to_string());
+        Ok(())
+    }
+
+    fn full_model(&self, id: &str) -> bool {
+        self.manifest(id).is_some_and(|m| m.trusted_model())
+    }
+
+    /// One of MultiZilla's own plugins with the full model, as the installer placed it.
+    fn own(&self, id: &str) -> bool {
+        self.manifest(id).is_some_and(|m| m.own() && m.trusted_model())
+    }
+
+    /// A chat key of this plugin: "<id>:…", or "<id>-2:…" for one with a network per
+    /// account (anything else is refused).
+    fn mine(&self, id: &str, key: &str) -> bool {
+        key_of(&self.list.lock().unwrap(), id, key)
+    }
+
+    /// One of this plugin's networks: its id, or "<id>-2", … for one with several.
+    fn mine_net(&self, id: &str, net: &str) -> bool {
+        net == id || self.owns(net).as_deref() == Some(id)
+    }
+
+    /// What only MultiZilla's own plugins may say (Telegram): events for the interface as
+    /// they are ("ui"), its settings in config.json ("config", "network"), and the type of
+    /// a file for the video stream ("stream_mime"). False: not one of these.
+    fn on_own_line(&self, id: &str, ev: &str, v: &Value) -> bool {
+        match ev {
+            "ui" => {
+                let name = v.get("name").and_then(Value::as_str).unwrap_or("");
+                let payload = v.get("payload").cloned().unwrap_or(Value::Null);
+                if !UI_EVENTS.contains(&name) {
+                    log::warn!("plugin {id}: ui event \"{name}\" refused");
+                    return true;
+                }
+                // the network or chat it is about must be this plugin's
+                let net = payload.get("net").and_then(Value::as_str);
+                let chat = payload.get("chat").or_else(|| payload.pointer("/msg/chat")).and_then(Value::as_str);
+                if net.is_some_and(|n| !self.mine_net(id, n)) || chat.is_some_and(|c| !self.mine(id, c)) {
+                    log::warn!("plugin {id}: {name} about {} refused", net.or(chat).unwrap_or(""));
+                    return true;
+                }
+                self.keep_ui(id, name, &payload);
+                self.emit(name, payload);
+            }
+            "config" => {
+                let Some(values) = v.get("values").and_then(Value::as_object) else { return true };
+                let mut cfg = self.cfg.lock().unwrap();
+                for (k, x) in values {
+                    if id == TELEGRAM && TG_KEYS.contains(&k.as_str()) {
+                        cfg.values.insert(k.clone(), x.clone());
+                    } else {
+                        log::warn!("plugin {id}: setting {k} refused");
+                    }
+                }
+                if let Err(e) = cfg.save() {
+                    log::warn!("plugin {id}: settings not saved: {e}");
+                }
+            }
+            "network" => {
+                if v.get("net").and_then(Value::as_str) == Some(id) {
+                    self.cfg.lock().unwrap().set_network(id, v.get("on").and_then(Value::as_bool).unwrap_or(true));
+                }
+            }
+            "stream_mime" => {
+                let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+                if let Some(stream) = crate::stream() {
+                    stream.mimes.lock().unwrap().insert(s("file"), s("mime"));
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// What MultiZilla keeps of an own plugin's events for the next start of the interface
+    /// (get_state): its chats, who you are, its state.
+    fn keep_ui(&self, id: &str, name: &str, p: &Value) {
+        let net = p.get("net").and_then(Value::as_str).unwrap_or("").to_string();
+        let mut st = self.st.lock().unwrap();
+        match name {
+            "chats" => {
+                for c in p.get("chats").and_then(Value::as_array).into_iter().flatten() {
+                    match serde_json::from_value::<Chat>(c.clone()) {
+                        Ok(c) if self.mine(id, &c.key) => {
+                            st.chats.insert(c.key.clone(), c);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            "chats-reset" => st.chats.retain(|_, c| c.net != net),
+            "chat-gone" => {
+                if let Some(k) = p.get("chat").and_then(Value::as_str) {
+                    st.chats.remove(k);
+                }
+            }
+            "me" => {
+                let who = p.get("identity").filter(|i| i.is_object()).and_then(|i| serde_json::from_value::<Identity>(i.clone()).ok());
+                match who {
+                    Some(w) => st.identities.insert(net.clone(), w),
+                    None => st.identities.remove(&net),
+                };
+            }
+            "net-state" if net == id => {
+                if let Some(proc) = st.procs.get_mut(id) {
+                    proc.text = p.get("text").and_then(Value::as_str).unwrap_or("").to_string();
+                    proc.connected = p.get("connected").and_then(Value::as_bool).unwrap_or(false);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Events of a plugin with the full model (Discord): chats and messages as model.rs has
+    /// them, passed on as they are; MultiZilla keeps no history for it. False: not one of
+    /// these, handled as for every plugin.
+    fn on_model_line(&self, id: &str, ev: &str, v: &Value) -> bool {
+        let model = |k: &str| v.get(k).cloned().unwrap_or(Value::Null);
+        match ev {
+            "chat" | "chats" => {
+                let raw: Vec<Value> = if ev == "chat" { vec![model("chat")] } else { v.get("chats").and_then(Value::as_array).cloned().unwrap_or_default() };
+                let chats: Vec<Chat> = raw
+                    .into_iter()
+                    .filter_map(|c| serde_json::from_value::<Chat>(c).ok())
+                    .filter(|c| self.mine_net(id, &c.net) && self.mine(id, &c.key))
+                    .collect();
+                {
+                    let mut st = self.st.lock().unwrap();
+                    for c in &chats {
+                        st.chats.insert(c.key.clone(), c.clone());
+                    }
+                }
+                self.emit("chats", json!({"net": id, "chats": chats}));
+            }
+            "chats_reset" => {
+                self.st.lock().unwrap().chats.retain(|_, c| c.net != id);
+                self.emit("chats-reset", json!({"net": id}));
+            }
+            "chat_gone" => {
+                let key = v.get("chat").and_then(id_of).unwrap_or_default();
+                if self.mine(id, &key) {
+                    self.st.lock().unwrap().chats.remove(&key);
+                    self.emit("chat-gone", json!({"chat": key}));
+                }
+            }
+            "message" | "message_edit" => {
+                let Ok(msg) = serde_json::from_value::<Message>(model("message")) else {
+                    log::warn!("plugin {id}: {ev} that is not a message");
+                    return true;
+                };
+                if self.mine(id, &msg.chat) {
+                    self.emit(if ev == "message" { "message" } else { "message-edit" }, json!({"msg": msg}));
+                }
+            }
+            "message_delete" => {
+                let chat = v.get("chat").and_then(id_of).unwrap_or_default();
+                if self.mine(id, &chat) {
+                    self.emit("message-delete", json!({"chat": chat, "ids": model("ids")}));
+                }
+            }
+            "reaction" => {
+                let chat = v.get("chat").and_then(id_of).unwrap_or_default();
+                if self.mine(id, &chat) {
+                    self.emit("reaction", json!({"chat": chat, "id": model("id"), "emoji": model("emoji"), "delta": model("delta"), "mine": model("mine")}));
+                }
+            }
+            "identity" if v.get("identity").is_some_and(Value::is_object) => {
+                let me = serde_json::from_value::<Identity>(model("identity")).unwrap_or_default();
+                if let Some(p) = self.st.lock().unwrap().procs.get_mut(id) {
+                    p.identity = Some(me.clone());
+                }
+                self.emit("me", json!({"net": id, "identity": me}));
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// Messages of a plugin with the full model, as they are (only those of its own chats).
+    fn model_messages(&self, id: &str, v: &Value) -> Vec<Message> {
+        model_messages(&self.all(), id, v)
     }
 
     /// A message into the kept history and to the interface; a chat it doesn't know yet
@@ -1051,7 +1612,12 @@ impl Plugins {
     // ------------------------------------------------------------ what the interface asks
 
     pub async fn open_chat(&self, key: &str) -> R<(Vec<Message>, bool)> {
-        let (id, chat) = (self.owns(key).ok_or("no plugin")?, local(key).to_string());
+        let id = self.owns(key).ok_or("no plugin")?;
+        let chat = self.chat_arg(&id, key);
+        if self.full_model(&id) {
+            let r = self.call(&id, "open_chat", json!({"chat": chat})).await?;
+            return Ok((self.model_messages(&id, &r["messages"]), r["more"].as_bool().unwrap_or(false)));
+        }
         if let Some(c) = self.st.lock().unwrap().chats.get_mut(key) {
             c.unread = 0;
             c.mentions = 0;
@@ -1073,14 +1639,42 @@ impl Plugins {
                 while h.len() > KEEP {
                     h.pop_front();
                 }
-                Ok((h.iter().cloned().collect(), more))
+                let list: Vec<Message> = h.iter().cloned().collect();
+                // the newest message tells how recent the chat is, when the chat list didn't
+                // know (Matrix: the first sync may end on an event that is not a message)
+                let newest = list.last().map(|m| m.date).unwrap_or(0);
+                let bumped = st.chats.get_mut(key).filter(|c| c.rank < newest).map(|c| {
+                    c.rank = newest;
+                    c.clone()
+                });
+                drop(st);
+                if let Some(c) = bumped {
+                    self.emit("chats", json!({"net": id, "chats": [c]}));
+                }
+                Ok((list, more))
             }
-            Ok(_) | Err(_) => Ok((self.st.lock().unwrap().history.get(key).map(|h| h.iter().cloned().collect()).unwrap_or_default(), false)),
+            r => {
+                // a plugin without history of its own answers without "messages"; an error is
+                // said (and logged) when there is nothing kept to show instead
+                let kept: Vec<Message> = self.st.lock().unwrap().history.get(key).map(|h| h.iter().cloned().collect()).unwrap_or_default();
+                if let Err(e) = r {
+                    log::warn!("plugin {id}: open_chat {chat}: {e}");
+                    if kept.is_empty() {
+                        return Err(e);
+                    }
+                }
+                Ok((kept, false))
+            }
         }
     }
 
     pub async fn load_older(&self, key: &str, before: &str) -> R<(Vec<Message>, bool)> {
-        let (id, chat) = (self.owns(key).ok_or("no plugin")?, local(key).to_string());
+        let id = self.owns(key).ok_or("no plugin")?;
+        let chat = self.chat_arg(&id, key);
+        if self.full_model(&id) {
+            let r = self.call(&id, "load_older", json!({"chat": chat, "before": before})).await?;
+            return Ok((self.model_messages(&id, &r["messages"]), r["more"].as_bool().unwrap_or(false)));
+        }
         match self.call(&id, "load_older", json!({"chat": chat, "before": before})).await {
             Ok(r) => Ok((self.messages(&id, &chat, r.get("messages").unwrap_or(&Value::Null)), r.get("more").and_then(Value::as_bool).unwrap_or(false))),
             Err(_) => Ok((vec![], false)),
@@ -1088,14 +1682,24 @@ impl Plugins {
     }
 
     /// Sends; the plugin answers with the message as sent (or null: MultiZilla shows it as is).
-    pub async fn send_text(&self, key: &str, text: String, reply_to: Option<String>) -> R<Message> {
-        let (id, chat) = (self.owns(key).ok_or("no plugin")?, local(key).to_string());
-        let r = self.call(&id, "send", json!({"chat": chat, "text": text, "reply_to": reply_to})).await?;
+    /// `silent`: without a notification for the others (Telegram).
+    pub async fn send_text(&self, key: &str, text: String, reply_to: Option<String>, silent: bool) -> R<Message> {
+        let id = self.owns(key).ok_or("no plugin")?;
+        let chat = self.chat_arg(&id, key);
+        let mut params = json!({"chat": chat, "text": text, "reply_to": reply_to});
+        if silent {
+            params["silent"] = json!(true);
+        }
+        with_formatting(&mut params);
+        let r = self.call(&id, "send", params).await?;
+        if self.full_model(&id) {
+            return serde_json::from_value::<Message>(r).map_err(|e| format!("send: {e}"));
+        }
         let v = if r.is_object() {
             r
         } else {
             let me = self.st.lock().unwrap().procs.get(&id).and_then(|p| p.identity.clone());
-            json!({"text": text, "out": true, "sender": me.as_ref().map(|i| i.name.clone()).unwrap_or_default(),
+            json!({"text": text, "format": "markdown", "out": true, "sender": me.as_ref().map(|i| i.name.clone()).unwrap_or_default(),
                    "sender_id": me.map(|i| i.id), "reply_to": reply_to})
         };
         let mut v = v;
@@ -1107,7 +1711,15 @@ impl Plugins {
     pub async fn ask(&self, key: &str, method: &str, mut params: Value) -> R<Value> {
         let id = self.owns(key).ok_or("no plugin")?;
         if key.contains(':') {
-            params["chat"] = json!(local(key));
+            params["chat"] = json!(self.chat_arg(&id, key));
+        }
+        // a plugin with a network per account: which one, also without a chat
+        let multi = self.manifest(&id).is_some_and(|m| m.multi_net);
+        if multi {
+            params["net"] = json!(key.split(':').next().unwrap_or(&id));
+        }
+        if method == "edit" {
+            with_formatting(&mut params);
         }
         let op = params.get("op").and_then(Value::as_str).unwrap_or("");
         // "unsupported": MultiZilla says what isn't possible, and where
@@ -1120,12 +1732,48 @@ impl Plugins {
             }
         })?;
         // "join", "query", "open_user" answer with a chat: the interface wants its whole key
-        if method == "act" && ["join", "query", "open_user"].contains(&op) {
+        if method == "act" && !multi && ["join", "query", "open_user"].contains(&op) {
             if let Some(c) = r.as_str().filter(|c| !c.starts_with(&format!("{id}:"))) {
                 return Ok(json!(format!("{id}:{c}")));
             }
         }
         Ok(r)
+    }
+
+    /// A file of a plugin's message ("matrix:mxc://…", see `media_from`) on disk: the plugin
+    /// downloads it and names where. None: not a file of such a plugin (Telegram's).
+    pub async fn download(&self, file: &str) -> Option<R<String>> {
+        let (id, own) = file.split_once(':')?;
+        if mz_core::is_tg(id) || self.full_model(id) || self.manifest(id).is_none() {
+            return None;
+        }
+        let r = self.call(id, "download", json!({"file": own})).await;
+        Some(r.and_then(|v| {
+            let p = v.as_str().unwrap_or("");
+            plugin_path(id, p).ok_or_else(|| format!("{id}: {}", tr!("the file is not in the plugin's own folder")))
+        }))
+    }
+
+    /// Edits a message; the message as it is now (as MultiZilla shows it when the plugin
+    /// doesn't send it back).
+    pub async fn edit_text(&self, key: &str, msg_id: String, text: String) -> R<Message> {
+        let id = self.owns(key).ok_or("no plugin")?;
+        let r = self.ask(key, "edit", json!({"id": msg_id, "text": text})).await?;
+        if self.full_model(&id) {
+            return serde_json::from_value::<Message>(r).map_err(|e| format!("edit: {e}"));
+        }
+        let (plain, ents) = format::md_entities(&text);
+        Ok(Message {
+            chat: key.to_string(),
+            id: msg_id,
+            html: format::tg_html(&plain, &ents),
+            text: plain,
+            out: true,
+            edited: true,
+            kind: "msg".into(),
+            date: now(),
+            ..Default::default()
+        })
     }
 
     pub fn mark_read(&self, key: &str, ids: &[String]) {
@@ -1134,14 +1782,39 @@ impl Plugins {
             c.unread = 0;
             c.mentions = 0;
         }
-        self.tell(&id, "mark_read", json!({"chat": local(key), "ids": ids}));
+        self.tell(&id, "mark_read", json!({"chat": self.chat_arg(&id, key), "ids": ids}));
     }
 
     pub fn notify(&self, key: &str, method: &str) {
         if let Some(id) = self.owns(key) {
-            self.tell(&id, method, json!({"chat": local(key)}));
+            self.tell(&id, method, json!({"chat": self.chat_arg(&id, key)}));
         }
     }
+}
+
+/// The plugin among `list` that a chat key ("<id>:…") or network id belongs to; "tg-2"
+/// belongs to Telegram, which has a network per account (`multi_net`).
+fn owner_in(list: &[Manifest], key_or_net: &str) -> Option<String> {
+    let net = key_or_net.split(':').next().unwrap_or("");
+    if let Some(m) = list.iter().find(|m| m.id == net) {
+        return Some(m.id.clone());
+    }
+    let (base, n) = net.rsplit_once('-')?;
+    let m = list.iter().find(|m| m.id == base && m.multi_net && m.trusted_model())?;
+    (!n.is_empty() && n.chars().all(|c| c.is_ascii_digit())).then(|| m.id.clone())
+}
+
+/// Whether a chat key belongs to plugin `id`: "<id>:…", or "<id>-2:…" for one with a
+/// network per account.
+fn key_of(list: &[Manifest], id: &str, key: &str) -> bool {
+    key.split_once(':').is_some_and(|(net, _)| net == id || owner_in(list, net).as_deref() == Some(id))
+}
+
+/// Messages of a plugin with the full model, as they are (only those of its own chats).
+fn model_messages(list: &[Manifest], id: &str, v: &Value) -> Vec<Message> {
+    v.as_array()
+        .map(|a| a.iter().filter_map(|m| serde_json::from_value::<Message>(m.clone()).ok()).filter(|m| key_of(list, id, &m.chat)).collect())
+        .unwrap_or_default()
 }
 
 /// Ends a process and what it started.
@@ -1194,22 +1867,23 @@ mod tests {
 
     #[test]
     fn only_installed_plugins_start_unasked() {
-        assert!(default_on(Origin::Installed));
-        assert!(!default_on(Origin::User));
-        assert!(!default_on(Origin::Builtin));
         // a plugin.json read on its own is the user's until discover() says otherwise
         let m = Manifest::parse(r#"{"id": "echo", "command": "x"}"#, Path::new("x")).unwrap();
         assert_eq!(m.origin, Origin::User);
+        assert!(!default_on(&m));
+        assert!(default_on(&Manifest { origin: Origin::Installed, ..m.clone() }));
+        // one with a login (Matrix) waits for it
+        let mx = Manifest::parse(r#"{"id": "matrix", "command": "x", "settings": [{"key": "user"}]}"#, Path::new("x")).unwrap();
+        assert!(!default_on(&Manifest { origin: Origin::Installed, ..mx.clone() }));
+        assert!(Manifest { origin: Origin::Installed, ..mx.clone() }.own());
+        assert!(!mx.own());
         // more accounts of a plugin come from the same place
         assert_eq!(Manifest { origin: Origin::Installed, ..m }.account(2).origin, Origin::Installed);
     }
 
     #[test]
     fn one_more_account() {
-        fn start(_: Arc<Mutex<Config>>, _: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
-            mpsc::unbounded_channel().0
-        }
-        let m = Manifest::builtin("matrix", "Matrix", "", start).account(2);
+        let m = Manifest::parse(r#"{"id": "matrix", "name": "Matrix", "command": "x"}"#, Path::new("x")).unwrap().account(2);
         assert_eq!((m.id.as_str(), m.name.as_str(), m.account_of.as_deref()), ("matrix-2", "Matrix 2", Some("matrix")));
         assert!(valid_id(&m.id));
     }
@@ -1221,7 +1895,12 @@ mod tests {
         assert_eq!(m.name, "Echo");
         let m = Manifest::parse(r#"{"id": "solo", "command": "solo.exe"}"#, Path::new("x")).unwrap();
         assert_eq!(m.name, "solo");
-        assert!(Manifest::parse(r#"{"id": "dc", "command": "x"}"#, Path::new("x")).is_err());
+        // "tg", "dc" and "irc" only for MultiZilla's own plugins (discover() refuses them in
+        // the settings folder); Telegram's other accounts ("tg-2") are never a plugin's id
+        assert!(Manifest::parse(r#"{"id": "tg", "command": "x"}"#, Path::new("x")).is_ok());
+        assert!(Manifest::parse(r#"{"id": "dc", "command": "x"}"#, Path::new("x")).is_ok());
+        assert!(Manifest::parse(r#"{"id": "irc", "command": "x"}"#, Path::new("x")).is_ok());
+        assert!(Manifest::parse(r#"{"id": "tg-2", "command": "x"}"#, Path::new("x")).is_err());
         assert!(Manifest::parse(r#"{"id": "nocmd"}"#, Path::new("x")).is_err());
     }
 
@@ -1240,5 +1919,79 @@ mod tests {
         assert_eq!(m.kind, "msg");
         assert!(!m.html.contains("<b>"));
         assert!(m.html.contains("href"));
+
+        // formatting: as ranges, or as markdown; never as HTML from the plugin
+        let m = message_from("echo", "42", &json!({"text": "hi there", "entities": [{"type": "bold", "offset": 3, "length": 5}]}), 8);
+        assert_eq!(m.html, "hi <b>there</b>");
+        let m = message_from("echo", "42", &json!({"text": "**hi** <i>", "format": "markdown"}), 9);
+        assert_eq!((m.text.as_str(), m.html.as_str()), ("hi <i>", "<b>hi</b> &lt;i&gt;"));
+        let mut p = json!({"text": "**hi**"});
+        with_formatting(&mut p);
+        assert_eq!(p["plain"], "hi");
+        assert_eq!(p["entities"][0]["type"], "bold");
+    }
+
+    #[test]
+    fn a_network_per_account() {
+        let parse = |s: &str| Manifest { origin: Origin::Installed, ..Manifest::parse(s, Path::new("x")).unwrap() };
+        let tg = parse(r#"{"id": "tg", "command": "multizilla-telegram", "full_model": true, "multi_net": true}"#);
+        let mx = parse(r#"{"id": "matrix", "command": "multizilla-matrix"}"#);
+        let list = [tg.clone(), mx];
+        assert_eq!(owner_in(&list, "tg-2:5").as_deref(), Some("tg"));
+        assert_eq!(owner_in(&list, "tg").as_deref(), Some("tg"));
+        assert_eq!(owner_in(&list, "tg-x:5"), None);
+        // only Telegram has them: "matrix-2" is an account of its own, or nothing
+        assert_eq!(owner_in(&list, "matrix-2:!a"), None);
+        assert!(key_of(&list, "tg", "tg-3:-100~f5") && !key_of(&list, "tg", "matrix:x"));
+        // a plugin from the settings folder can't claim other networks
+        let user = Manifest { origin: Origin::User, ..tg };
+        assert_eq!(owner_in(&[user], "tg-2:5"), None);
+    }
+
+    #[test]
+    fn media_of_a_plugin() {
+        let m = message_from("matrix", "!r", &json!({"text": "", "media": [
+            {"kind": "photo", "name": "a.png", "file": "mxc://x.org/AbC", "width": 640, "height": 480, "path": "C:/Windows/win.ini"},
+            {"kind": "script", "file": "x"},
+            {"kind": "video", "file": "mxc://x.org/v", "thumb": "mxc://x.org/t", "path": "https://x.org/v.mp4"},
+        ]}), 1);
+        assert_eq!(m.media.len(), 2);
+        assert_eq!(m.media[0].file.as_deref(), Some("matrix:mxc://x.org/AbC"));
+        assert_eq!((m.media[0].width, m.media[0].height), (640, 480));
+        // only files in the plugin's own folder
+        assert_eq!(m.media[0].path, None);
+        assert_eq!(m.media[1].thumb.as_deref(), Some("matrix:mxc://x.org/t"));
+        assert_eq!(m.media[1].path.as_deref(), Some("https://x.org/v.mp4"));
+        assert_eq!(m.snippet(80), "a.png");
+        assert_eq!(plugin_path("matrix", "relative/file.png"), None);
+    }
+
+    #[test]
+    fn full_model() {
+        // only messages of its own chats pass, as model.rs has them
+        let v = json!([
+            {"chat": "dc:1", "id": "9", "text": "hi", "html": "<b>hi</b>", "media": [{"kind": "photo", "url": "https://cdn.discordapp.com/x.png"}]},
+            {"chat": "tg:1", "id": "8", "text": "not mine"},
+            {"chat": "dcx:1", "id": "7", "text": "nor this"}
+        ]);
+        let dc = Manifest { origin: Origin::Installed, ..Manifest::parse(r#"{"id": "dc", "command": "x", "full_model": true}"#, Path::new("x")).unwrap() };
+        let list = [dc];
+        let msgs = model_messages(&list, "dc", &v);
+        assert_eq!(msgs.len(), 1);
+        assert_eq!((msgs[0].html.as_str(), msgs[0].media.len()), ("<b>hi</b>", 1));
+        assert!(key_of(&list, "dc", "dc:123") && !key_of(&list, "dc", "dcx:1") && !key_of(&list, "dc", "dc"));
+        // the full model only for MultiZilla's own plugins, never one in the settings folder
+        let m = Manifest::parse(r#"{"id": "dc", "command": "multizilla-discord", "full_model": true, "webview": ["https://discord.com/*", "http://x"]}"#, Path::new("x")).unwrap();
+        assert!(m.full_model && !m.trusted_model()); // parse alone: the settings folder
+        assert!(Manifest { origin: Origin::Installed, ..m.clone() }.trusted_model());
+        assert_eq!(m.webview, vec!["https://discord.com/*"]);
+        // its window stays on its own addresses
+        assert!(url_allowed(&m.webview, "https://discord.com/app"));
+        assert!(!url_allowed(&m.webview, "https://discord.com.evil.org/"));
+        assert!(!url_allowed(&m.webview, "https://evil.org/?https://discord.com/"));
+        assert!(!url_allowed(&["https://x.org/*".into()], "http://x.org/"));
+        // a chat comes as the model too, with what the interface needs
+        let c: Chat = serde_json::from_value(json!({"key": "dc:5", "net": "dc", "id": "5", "title": "General", "guild": "77"})).unwrap();
+        assert_eq!((c.guild.as_deref(), c.can_send), (Some("77"), false));
     }
 }

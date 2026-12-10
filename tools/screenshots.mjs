@@ -33,7 +33,19 @@ function TAURI({ lang }) {
     config: { language: lang, scheme: "Standaard", font_size: 10, emoticons: "emesene", show_header: true, notify: true, show_members: false },
     is_new: false, networks: ["tg", "dc"], has_token: true, has_keys: true,
     identity: { tg: null, dc: null }, chats: [], settings_dir: "C:\\Users\\me\\AppData\\Roaming\\MultiZilla",
-    demo: true, stream_port: null, language_arg: lang, version: "0.4.0", build_time: "2026-12-07 12:00",
+    demo: true, stream_port: null, language_arg: lang, version: "0.5.0", build_time: "2026-12-07 12:00",
+    // the plugins MultiZilla finds next to itself (the wizard offers Matrix from this list)
+    plugins: { folder: "C:\\Users\\me\\AppData\\Roaming\\MultiZilla\\plugins", problems: [], plugins: [{
+      id: "matrix", name: "Matrix", version: "0.5.0", builtin: false, origin: "installed", dir: "", account_of: null,
+      description: "Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption.",
+      settings: [
+        { key: "user", label: "Matrix ID", type: "text", default: "", help: "@name:matrix.org" },
+        { key: "password", label: "Password (only to log in)", type: "password", default: "" },
+        { key: "homeserver", label: "Homeserver (optional)", type: "text", default: "" },
+        { key: "sso", label: "Log in via the browser (GitHub, Google, Apple, …)", type: "checkbox", default: false },
+      ],
+      values: {}, enabled: true, running: true, connected: true, text: "connected", decided: true, new: false,
+    }] },
   };
   const answers = {
     get_state: () => state,

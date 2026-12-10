@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Collects every t("…") and label("…") text from src/ and src-tauri/src/ (tr!("…"))
+// Collects every t("…") and label("…") text from src/, and tr!("…") from the Rust code
+// (src-tauri/src/, crates/mz-core/src/, plugins/*/src/), and the description and setting
+// labels in the plugin.json of MultiZilla's own plugins
 // and brings locale/multizilla.pot and every locale/<lang>.po up to date.
 // Existing translations stay; new texts get an empty msgstr; translations no longer used
 // are kept as #~ entries. Usage: npm run i18n   (add --check to fail when a translation is missing)
@@ -23,7 +25,8 @@ const call = /(?:\b(?:t|label)\(|\btr!\(|\/\*\s*i18n\s*\*\/\s*)\s*(["'])((?:\\.|
 const unq = (s) => s.replace(/\\(.)/g, (_m, c) => ({ n: "\n", t: "\t" })[c] ?? c);
 
 const found = new Map(); // msgid -> Set of "file:line"
-for (const dir of ["src", "src-tauri/src"]) {
+const own = ["telegram", "discord", "irc", "matrix"];
+for (const dir of ["src", "src-tauri/src", "crates/mz-core/src", ...own.map((p) => `plugins/${p}/src`)]) {
   for (const file of walk(join(root, dir))) {
     const text = readFileSync(file, "utf8");
     // Rust: only tr!("…") (its own t() builds HTML tags)
@@ -35,6 +38,17 @@ for (const dir of ["src", "src-tauri/src"]) {
       if (!found.has(id)) found.set(id, new Set());
       found.get(id).add(`${relative(root, file).replace(/\\/g, "/")}:${line}`);
     }
+  }
+}
+// plugin.json: shown through t() in Preferences and the wizard
+for (const p of own) {
+  const file = join(root, "plugins", p, "plugin.json");
+  const m = JSON.parse(readFileSync(file, "utf8"));
+  // a help text without a space is an example ("@name:matrix.org"), not a sentence
+  const texts = [m.description, ...(m.settings ?? []).flatMap((f) => [f.label, f.help?.includes(" ") ? f.help : undefined])];
+  for (const id of texts.filter(Boolean)) {
+    if (!found.has(id)) found.set(id, new Set());
+    found.get(id).add(`plugins/${p}/plugin.json`);
   }
 }
 

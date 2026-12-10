@@ -3,6 +3,9 @@
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
 
+  // the Telegram account of the open chat
+  const net = store.tgNet();
+
   let title = $state("");
   let channel = $state(false);
   let description = $state("");
@@ -13,10 +16,10 @@
     window.addEventListener("mz-newgroup", set);
     return () => window.removeEventListener("mz-newgroup", set);
   });
-  const people = $derived(store.sortedChats().filter((c) => c.net === "tg" && c.kind === "private" && c.user_id && c.title.trim() && (!q || c.title.toLowerCase().includes(q.toLowerCase()))).slice(0, 150));
+  const people = $derived(store.sortedChats().filter((c) => c.net === net && c.kind === "private" && c.user_id && c.title.trim() && (!q || c.title.toLowerCase().includes(q.toLowerCase()))).slice(0, 150));
 
   async function create() {
-    const key = await store.run<string>("new_group", null, { title, channel, description, users }, "tg");
+    const key = await store.run<string>("new_group", null, { title, channel, description, users }, net);
     if (key) {
       store.panel = null;
       await store.openKey(key);

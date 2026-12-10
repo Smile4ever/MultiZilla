@@ -1,14 +1,14 @@
 <script lang="ts">
   // Preferences: categories on the left (General; Accounts › Telegram, Discord), the page
-  // on the right. Logging in, adding an account and switching happen in the page itself.
-  import { api, netName, type NetId } from "../lib/api";
+  // on the right. Logging in and adding an account happen in the page itself.
+  import { api, isTg, netName, type NetId } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { label, languages, setLanguage, t } from "../lib/i18n.svelte";
   import TgLogin from "./TgLogin.svelte";
   import AccountExtras from "./AccountExtras.svelte";
   import DropList from "./DropList.svelte";
   import RemoveAccount from "./RemoveAccount.svelte";
-  import { accountRows, ircId, type AccountRow } from "../lib/accounts";
+  import { accountRows, ircId, tgAccount, type AccountRow } from "../lib/accounts";
   import { loadSmileys } from "../lib/emoticons";
   import { openPath, openUrl } from "@tauri-apps/plugin-opener";
   import { IRC_DIRECTORY, IRC_NETWORKS } from "../lib/ircnetworks";
@@ -18,7 +18,8 @@
     ["notify", t("Notifications"), 0],
     ["watch", t("Keywords"), 0],
     ["accounts", t("Networks & accounts"), 0],
-    ["tg", "Telegram", 1],
+    // a page per Telegram account: all are connected at the same time
+    ...(store.tgNets().length ? store.tgNets() : ["tg"]).map((n): [string, string, number] => [n, netName[n], 1]),
     ["dc", "Discord", 1],
     ["irc", "IRC", 1],
     ...store.extraPlugins.map((p): [string, string, number] => [`plugin:${p.id}`, p.name, 1]),
@@ -28,9 +29,6 @@
   const cfg = store.config;
   const set = (k: string, v: unknown) => store.setConfig({ [k]: v });
 
-  const accounts = $derived<string[]>((store.config.accounts as string[]) ?? [""]);
-  const labels = $derived<Record<string, string>>((store.config.account_labels as Record<string, string>) ?? {});
-  const accountLabel = (a: string) => labels[a] ? (a ? `${labels[a]}  (${a})` : labels[a]) : a || t("Not logged in yet");
   const loggingIn = $derived(store.auth && !["ready", "closed"].includes(store.auth.step));
 
   // spelling languages (Windows' spell checker): names in the interface language
@@ -115,6 +113,8 @@
   let confirming = $state<string | null>(null);
   /** after a removal: this page forgets it too */
   function removed(row: AccountRow) {
+    // another Telegram account has no page any more
+    if (row.kind === "tg" && row.net !== "tg" && store.prefsPage === row.net) store.prefsPage = "accounts";
     if (row.kind === "irc") ircServers = ircServers.filter((s) => ircId(s.name, s.host) !== row.id);
     if (row.kind === "plugin") {
       pluginOn[row.id] = false;
@@ -146,11 +146,6 @@
     adding = false;
     store.authAdding = null;
   }
-  async function switchTo(a: string) {
-    if (a === (store.config.account ?? "")) return;
-    store.config.account = a;
-    await api.tgSwitch(a);
-  }
   let word = $state("");
   // Notify when online: people to add, found by name (not the ones already on the list)
   let who = $state("");
@@ -175,7 +170,7 @@
   <nav class="tree">
     {#each pages as [key, name, depth]}
       <button class:active={store.prefsPage === key} style:padding-left="{10 + depth * 16}px" onclick={() => (store.prefsPage = key)}>
-        {#if key === "tg" || key === "dc" || key === "irc" || key.startsWith("plugin:")}<span class="dot" class:on={store.netState[netOfPage(key)]?.connected}></span>{/if}{name}
+        {#if isTg(key) || key === "dc" || key === "irc" || key.startsWith("plugin:")}<span class="dot" class:on={store.netState[netOfPage(key)]?.connected}></span>{/if}{name}
       </button>
     {/each}
   </nav>
@@ -314,43 +309,44 @@
       <div class="grid"><button class="primary" onclick={() => store.openAddAccount()}>{t("Add an account…")}</button></div>
       <p class="muted">{t("Disconnecting is for a while: everything stays. Removing an account logs it out and forgets it on this computer.")}</p>
 
-    {:else if store.prefsPage === "tg"}
-      <h2>Telegram</h2>
-      <p><span class="dot" class:on={store.netState.tg.connected}></span> {t(store.netState.tg.text || "not connected")}</p>
+    {:else if isTg(store.prefsPage)}
+      {@const net = store.prefsPage}
+      {@const tgKey = `tg:${tgAccount(net) ?? ""}`}
+      {@const tgRow = rowOf(tgKey)}
+      <h2>{netName[net]}</h2>
+      <p><span class="dot" class:on={store.netState[net]?.connected}></span> {t(store.netState[net]?.text || "not connected", store.netState[net]?.vars)}</p>
       {#if adding}
         <h3>{t("Add a Telegram account")}</h3>
         <TgLogin auth={store.authAdding} adding />
-        <div class="buttons"><button onclick={stopAdding}>{store.authAdding?.step === "ready" ? t("Close") : t("Cancel")}</button>
-          {#if store.authAdding?.step === "ready"}<button class="primary" onclick={() => { switchTo(store.authAdding?.info ?? ""); stopAdding(); }}>{label("&Switch now")}</button>{/if}
-        </div>
-      {:else if loggingIn}
+        <div class="buttons"><button onclick={stopAdding}>{store.authAdding?.step === "ready" ? t("Close") : t("Cancel")}</button></div>
+      {:else if net === "tg" && loggingIn}
         <TgLogin auth={store.auth} />
       {:else}
-        {#if store.identity.tg && store.netState.tg.connected}
+        {#if store.identity[net] && store.netState[net]?.connected}
           <h3>{t("Logged in as")}</h3>
           <dl>
-            <dt>{t("Name")}</dt><dd>{store.identity.tg.name}</dd>
-            {#if store.identity.tg.username}<dt>{t("Username")}</dt><dd>@{store.identity.tg.username}</dd>{/if}
-            {#if store.identity.tg.phone}<dt>{t("Phone number")}</dt><dd>{store.identity.tg.phone}</dd>{/if}
+            <dt>{t("Name")}</dt><dd>{store.identity[net]?.name}</dd>
+            {#if store.identity[net]?.username}<dt>{t("Username")}</dt><dd>@{store.identity[net]?.username}</dd>{/if}
+            {#if store.identity[net]?.phone}<dt>{t("Phone number")}</dt><dd>{store.identity[net]?.phone}</dd>{/if}
           </dl>
         {/if}
         <h3>{t("Login")}</h3>
+        {#if net !== "tg" && store.netState[net]?.text === "not logged in"}
+          <p class="muted">{t("This account is logged out. Remove it and add it again to log in.")}</p>
+        {/if}
         <div class="grid">
-          <button onclick={() => { api.tgStart(); store.auth = store.auth ?? null; }} disabled={store.netState.tg.connected}>{label("Co&nnect / log in…")}</button>
-          {#if rowOf(`tg:${store.config.account ?? ""}`)}
-            <button onclick={() => (confirming = confirming === `tg:${store.config.account ?? ""}` ? null : `tg:${store.config.account ?? ""}`)}>{t("Remove account…")}</button>
+          <button onclick={() => { api.tgStart(); store.auth = store.auth ?? null; }} disabled={store.netState[net]?.connected}>{label("Co&nnect / log in…")}</button>
+          {#if tgRow}
+            <button onclick={() => (confirming = confirming === tgKey ? null : tgKey)}>{t("Remove account…")}</button>
           {/if}
         </div>
-        {#if confirming === `tg:${store.config.account ?? ""}` && rowOf(confirming)}
-          <RemoveAccount row={rowOf(confirming)!} onclose={() => (confirming = null)} />
+        {#if confirming === tgKey && tgRow}
+          <RemoveAccount row={tgRow} onclose={() => (confirming = null)} ondone={() => removed(tgRow)} />
         {/if}
         <h3>{t("Accounts on this computer")}</h3>
-        <select value={store.config.account ?? ""} onchange={(e) => switchTo(e.currentTarget.value)}>
-          {#each accounts as a}<option value={a}>{accountLabel(a)}</option>{/each}
-        </select>
         <div class="grid"><button onclick={startAdding}>{label("&Add account…")}</button></div>
-        <p class="muted">{t("Another account on this computer is removed in Networks & accounts.")}</p>
-        <AccountExtras net="tg" />
+        <p class="muted">{t("Every Telegram account on this computer is connected at the same time. Each has its own page here.")}</p>
+        {#key net}<AccountExtras {net} />{/key}
       {/if}
 
     {:else if store.prefsPage === "dc"}

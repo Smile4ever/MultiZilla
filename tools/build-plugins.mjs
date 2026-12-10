@@ -1,0 +1,110 @@
+// Builds MultiZilla's own plugin programs (plugins/telegram, discord, irc, matrix: one cargo
+// workspace, plugins/Cargo.toml) and puts each plugin's folder, ready to use, in
+// build/plugins/<name>: plugin.json, its files and the program. Tauri takes build/plugins
+// along into the packages (bundle.resources), tools\build.bat copies it next to the
+// installed multizilla.exe. Runs before every build (tauri.conf.json).
+//
+// The Rust build folder stays outside the project (Dropbox locks files in it):
+// CARGO_TARGET_DIR, or else %LOCALAPPDATA%\MultiZilla-build (~/.cache/multizilla-build).
+//
+// tools\build.bat's quick build sets MZ_PLUGIN_PROFILE=quick (cargo profile "quick": the
+// plugins unoptimised and incremental) and MZ_TDLIB=dll (TDLib as tdjson.dll next to the
+// Telegram plugin instead of linked in). Without them: profile release, TDLib static, as the
+// installers want it. MZ_TDLIB=local: TDLib from LOCAL_TDLIB_PATH (behind a proxy).
+//
+// --vite: builds the interface (npm run build) at the same time, as tauri.conf.json's
+// beforeBuildCommand asks: Vite needs no cargo, so it costs no time next to the plugins.
+import { execFileSync, spawn } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join, resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "..");
+const target =
+  process.env.CARGO_TARGET_DIR ||
+  (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "MultiZilla-build") : join(homedir(), ".cache", "multizilla-build"));
+const exe = process.platform === "win32" ? ".exe" : "";
+const profile = process.env.MZ_PLUGIN_PROFILE || "release";
+const tdlib = process.env.MZ_TDLIB || "static";
+
+// plugin folder in the repository -> its program (the [[bin]] of its Cargo.toml)
+const plugins = [
+  { dir: "plugins/telegram", bin: "multizilla-telegram", files: ["plugin.json"], tdlib: true },
+  { dir: "plugins/discord", bin: "multizilla-discord", files: ["plugin.json", "agent.js"] },
+  { dir: "plugins/irc", bin: "multizilla-irc", files: ["plugin.json"] },
+  { dir: "plugins/matrix", bin: "multizilla-matrix", files: ["plugin.json"] },
+];
+
+const features = {
+  static: [],
+  dll: ["--no-default-features", "--features", "multizilla-telegram/tdlib-download"],
+  local: ["--no-default-features", "--features", "multizilla-telegram/tdlib-local,multizilla-telegram/tdlib-static"],
+}[tdlib];
+if (!features) throw new Error(`MZ_TDLIB=${tdlib}: use static, dll or local`);
+
+// the interface alongside; its result is awaited at the end
+const vite = process.argv.includes("--vite")
+  ? new Promise((done, fail) => {
+      const p = spawn("npm", ["run", "build"], { cwd: root, stdio: "inherit", shell: true });
+      p.on("error", fail);
+      p.on("exit", (code) => (code === 0 ? done() : fail(new Error(`npm run build: exit code ${code}`))));
+    })
+  : Promise.resolve();
+vite.catch(() => {}); // reported below, after cargo
+
+console.log(`plugins: building ${plugins.map((p) => p.bin).join(", ")} (profile ${profile}, TDLib ${tdlib})`);
+execFileSync("cargo", ["build", "--profile", profile, ...features, "--manifest-path", join(root, "plugins", "Cargo.toml")], {
+  stdio: "inherit",
+  env: { ...process.env, CARGO_TARGET_DIR: target },
+});
+
+// Only files that changed are written: tauri-build watches build/plugins (bundle.resources),
+// and a rewritten file, even an identical one, makes every build start over from its build
+// script.
+function update(from, to) {
+  const data = readFileSync(from);
+  if (existsSync(to) && readFileSync(to).equals(data)) return false;
+  copyFileSync(from, to);
+  return true;
+}
+
+// tdjson.dll with OpenSSL and zlib, as the Telegram plugin's build.rs unpacked them: the
+// newest copy under the build folder of multizilla-telegram (older builds keep their own).
+function tdlibDlls() {
+  if (tdlib !== "dll" || process.platform !== "win32") return [];
+  const build = join(target, profile, "build");
+  let best = null;
+  const walk = (dir, depth) => {
+    if (depth > 5 || !existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const d = join(dir, e.name);
+      const dll = join(d, "tdjson.dll");
+      if (e.name === "bin" && existsSync(dll)) {
+        const t = statSync(dll).mtimeMs;
+        if (!best || t > best.t) best = { dir: d, t };
+      } else walk(d, depth + 1);
+    }
+  };
+  for (const e of existsSync(build) ? readdirSync(build) : []) if (e.startsWith("multizilla-telegram")) walk(join(build, e), 0);
+  if (!best) throw new Error(`no tdjson.dll under ${build}\\multizilla-telegram*`);
+  return readdirSync(best.dir).filter((f) => f.toLowerCase().endsWith(".dll")).map((f) => join(best.dir, f));
+}
+
+for (const p of plugins) {
+  const src = join(root, p.dir);
+  const manifest = JSON.parse(readFileSync(join(src, "plugin.json"), "utf8"));
+  const out = join(root, "build", "plugins", p.dir.split("/").pop());
+  mkdirSync(out, { recursive: true });
+  const built = join(target, profile, p.bin + exe);
+  if (!existsSync(built)) throw new Error(`${built} is missing after the build`);
+  const files = [...p.files.map((f) => [join(src, f), f]), [built, p.bin + exe]];
+  if (p.tdlib) files.push(...tdlibDlls().map((f) => [f, basename(f)]));
+  // files of an older version that are no longer part of the plugin (the DLLs after a
+  // release build, which links TDLib in)
+  for (const f of readdirSync(out)) if (!files.some(([, name]) => name === f)) rmSync(join(out, f), { recursive: true, force: true });
+  const changed = files.filter(([from, name]) => update(from, join(out, name))).map(([, name]) => name);
+  console.log(`plugin ${manifest.id}: ${changed.length ? `updated ${changed.join(", ")}` : "unchanged"} in ${out}`);
+}
+
+await vite;

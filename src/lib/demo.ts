@@ -73,7 +73,17 @@ export const CHATS: Chat[] = [
   chat("dc:11", "Dries", "private", { friend: true, rank: now() - 900, online: true }),
   chat("dc:12", "Gaming › #general", "group", { server: "Gaming", guild: "g1", rank: now() - 300, unread: 3 }),
   chat("dc:13", "Gaming › #screenshots", "group", { server: "Gaming", guild: "g1", rank: now() - 5000 }),
+  // IRC: chats are "irc:<server>/<channel or nick>", as the IRC plugin makes them
+  chat("irc:libera/#multizilla", "#multizilla", "group", { server: "Libera.Chat", rank: now() - 240, unread: 4, mentions: 1 }),
+  chat("irc:libera/#rust", "#rust", "group", { server: "Libera.Chat", rank: now() - 3000, unread: 21, muted: true }),
+  chat("irc:libera/bram", "bram", "private", { server: "Libera.Chat", username: "bram", rank: now() - 1500, friend: false }),
+  chat("irc:oftc/#debian-nl", "#debian-nl", "group", { server: "OFTC", rank: now() - 86400 }),
+  // Matrix: rooms are "matrix:<room id>"; a direct chat is a private chat
+  chat("matrix:!svelte:matrix.org", "Svelte Society", "group", { username: "#svelte:matrix.org", rank: now() - 2400, unread: 2 }),
+  chat("matrix:!dm-hanne:matrix.org", "Hanne", "private", { username: "@hanne:matrix.org", rank: now() - 5400, online: true }),
 ];
+
+const TOPIC = "ChanServ set the topic: MultiZilla — Telegram, Discord, IRC and Matrix in one window";
 
 export function messages(key: string): Message[] {
   switch (key) {
@@ -119,6 +129,53 @@ export function messages(key: string): Message[] {
       ];
     case "dc:13":
       return [msg(key, "Lotte", "new high score 🏆", 5000, { media: [photo(sunset, 640, 420)] })];
+    // IRC: joins, parts, the topic and /me actions ("* nick …", as the IRC plugin shows them)
+    case "irc:libera/#multizilla":
+      return [
+        msg(key, "ChanServ", "", 7300, { kind: "service", text: TOPIC, html: TOPIC }),
+        msg(key, "Me", "", 7200, { kind: "join", text: "Me" }),
+        msg(key, "wouter", "morning all", 7000),
+        msg(key, "kaat", "o/", 6900),
+        msg(key, "wouter", "* wouter is trying the new tab bar", 6000),
+        msg(key, "kaat", "does the members list show ops with an @ now?", 3000),
+        msg(key, "wouter", "yes, look on the right", 2950),
+        msg(key, "tim", "", 2000, { kind: "join", text: "tim" }),
+        msg(key, "tim", "hi! is this the place to ask about the Windows build?", 1900),
+        msg(key, "kaat", "Me: you did the build script, right?", 240, { mentioned: true }),
+        msg(key, "lurker42", "", 200, { kind: "part", text: "lurker42" }),
+      ];
+    case "irc:libera/#rust":
+      return [
+        msg(key, "ferris", "anyone know why my borrow checker hates me today", 4000),
+        msg(key, "crab_fan", "show us the code, use a paste site", 3900),
+        msg(key, "ferris", "* ferris adds a .clone() and moves on", 3000),
+      ];
+    case "irc:libera/bram":
+      return [
+        msg(key, "bram", "hey, saw your question in #multizilla", 1600),
+        msg(key, "bram", "TLS on port 6697 works fine for me with Libera", 1550),
+        msg(key, "Me", "thanks, I'll try that", 1500),
+      ];
+    case "irc:oftc/#debian-nl":
+      return [
+        msg(key, "joost", "", 90000, { kind: "join", text: "joost" }),
+        msg(key, "joost", "upgraded to trixie yesterday, no problems so far", 89000),
+        msg(key, "els", "nice! anything odd with the new kernel?", 86400),
+      ];
+    // Matrix
+    case "matrix:!svelte:matrix.org":
+      return [
+        msg(key, "Pieter", "Runes make the stores so much simpler", 9000),
+        msg(key, "Ines", "$state in a class is my favourite part", 8800, { reactions: [{ emoji: "💯", count: 3, mine: false }] }),
+        msg(key, "Pieter", "* Pieter rewrites everything again", 2600),
+        msg(key, "Ines", "Check the docs: https://svelte.dev/docs", 2400),
+      ];
+    case "matrix:!dm-hanne:matrix.org":
+      return [
+        msg(key, "Hanne", "Found you on Matrix too 😄", 6000),
+        msg(key, "Me", "Yes, all in the same window now", 5500),
+        msg(key, "Hanne", "Handy! See you at the book club", 5400),
+      ];
     case "tg:3":
       return [
         msg(key, "Céline", "Look at this, from the bridge in Ghent 😍", 90000, { media: [photo(sunset, 640, 420)] }),
@@ -158,7 +215,20 @@ const PEOPLE: Record<string, { name: string; username?: string; phone?: string; 
   "20": { name: "Lotte", username: "lotte", online: true },
   "21": { name: "Jonas", username: "jonas" },
   "22": { name: "Hanne", username: "hanne" },
+  // IRC (a nick is its own id) and Matrix (the Matrix ID)
+  bram: { name: "bram", username: "bram", bio: "bram@192.0.2.33 · Libera.Chat", online: true },
+  wouter: { name: "wouter", username: "wouter", bio: "wouter@203.0.113.8 · Libera.Chat", online: true },
+  kaat: { name: "kaat", username: "kaat", online: true },
+  "@pieter:matrix.org": { name: "Pieter", username: "@pieter:matrix.org", online: true },
+  "@ines:matrix.org": { name: "Ines", username: "@ines:matrix.org" },
+  "!dm-hanne:matrix.org": { name: "Hanne", username: "@hanne:matrix.org", bio: "Book club 📚", online: true },
 };
+
+/** IRC members: "nick:role" (role member when left out); a nick is its own user id. */
+const nicks = (list: string): Member[] => list.split(" ").map((x) => {
+  const [n, role = "member"] = x.split(":");
+  return { user: n === "Me" ? "0" : n, name: n, role, online: true, username: n };
+});
 
 export function backend(emit: Emit) {
   const chats: Record<string, Chat> = Object.fromEntries(CHATS.map((c) => [c.key, { ...c }]));
@@ -170,6 +240,10 @@ export function backend(emit: Emit) {
     "tg:5": "Sunday rides, 60–90 km. Helmets on!",
     "tg:6": "Short news about software and the web.",
     "tg:8": "One book a month. Spoilers only in the book's own topic.",
+    "irc:libera/#multizilla": "MultiZilla — Telegram, Discord, IRC and Matrix in one window",
+    "irc:libera/#rust": "Rust programming language | be nice | use a paste site for code",
+    "irc:oftc/#debian-nl": "Debian for Dutch speakers",
+    "matrix:!svelte:matrix.org": "Talk about Svelte and SvelteKit",
   };
   const members: Record<string, Member[]> = {
     "tg:4": [
@@ -180,6 +254,15 @@ export function backend(emit: Emit) {
     "tg:5": [{ user: "2", name: "Bert", role: "owner", online: false }, { user: "0", name: "Me", role: "member", online: true }, { user: "21", name: "Jonas", role: "member", online: false }],
     "tg:8": [{ user: "22", name: "Hanne", role: "owner", online: false }, { user: "0", name: "Me", role: "admin", online: true }, { user: "20", name: "Lotte", role: "member", online: true }],
     "dc:12": [{ user: "11", name: "Dries", role: "owner", online: true }, { user: "20", name: "Lotte", role: "member", online: true }, { user: "0", name: "Me", role: "member", online: true }],
+    // IRC: ops (@) are admins; a nick is its own user id
+    "irc:libera/#multizilla": nicks("ChanServ:owner wouter:admin kaat tim bram Me"),
+    "irc:libera/#rust": nicks("ferris:admin crab_fan Me"),
+    "irc:oftc/#debian-nl": nicks("joost:admin els Me"),
+    "matrix:!svelte:matrix.org": [
+      { user: "@pieter:matrix.org", name: "Pieter", role: "owner", online: true, username: "@pieter:matrix.org" },
+      { user: "@ines:matrix.org", name: "Ines", role: "admin", online: false, username: "@ines:matrix.org" },
+      { user: "0", name: "Me", role: "member", online: true },
+    ],
   };
   const me = {
     tg: { first: "Me", last: "", username: "me", bio: "Trying out MultiZilla", photo: null as string | null, phone: "+32 470 00 00 00" },
@@ -192,11 +275,11 @@ export function backend(emit: Emit) {
     find_by_phone: { level: "contacts", exceptions: 0 },
   };
   let sessions = [
-    { id: "1", current: true, app: "MultiZilla 0.4.0", device: "Desktop", location: "Ghent, Belgium", ip: "192.0.2.10", active: now() },
+    { id: "1", current: true, app: "MultiZilla 0.5.0", device: "Desktop", location: "Ghent, Belgium", ip: "192.0.2.10", active: now() },
     { id: "2", current: false, app: "Telegram Android 11.5", device: "Pixel 8", location: "Ghent, Belgium", ip: "192.0.2.24", active: now() - 3600 * 5 },
     { id: "3", current: false, app: "Telegram Web K", device: "Firefox", location: "Brussels, Belgium", ip: "198.51.100.7", active: now() - 86400 * 9 },
   ];
-  let blocked: Record<NetId, { user: string; name: string }[]> = { tg: [{ user: "30", name: "Spam Sam" }], dc: [], irc: [] };
+  let blocked: Record<NetId, { user: string; name: string }[]> = { tg: [{ user: "30", name: "Spam Sam" }], dc: [], irc: [], matrix: [] };
   let nextChat = 100;
 
   const clone = <T>(x: T): T => structuredClone(x);
@@ -265,14 +348,14 @@ export function backend(emit: Emit) {
     if (!c) return {};
     if (c.kind === "private" || c.kind === "bot") {
       // the header shows "online" from the chat list; here, like Rust, the rest of /whois
-      const { online: _online, ...w } = whois(c.id);
+      const { online: _online, ...w } = whois(c.net === "irc" ? c.id.split("/")[1] : c.id);
       return { ...w, pinned };
     }
     const ms = members[base] ?? [];
     return {
       members: c.kind === "channel" ? 1284 : ms.length || 23, online: ms.filter((m) => m.online).length || undefined,
       admins: ms.filter((m) => m.role === "owner" || m.role === "admin").length || undefined, description: descriptions[base] ?? null,
-      link: c.net === "tg" ? `https://t.me/${c.username ?? "+demo" + c.id}` : null, role: ms.find((m) => m.user === "0")?.role ?? "member",
+      link: c.net === "tg" ? `https://t.me/${c.username ?? "+demo" + c.id}` : c.net === "matrix" && c.username ? `https://matrix.to/#/${c.username}` : null, role: ms.find((m) => m.user === "0")?.role ?? "member",
       can_members: c.kind !== "channel", pinned,
     };
   }
@@ -496,7 +579,6 @@ export function backend(emit: Emit) {
     start_networks: () => null,
     tg_start: () => null,
     dc_start: () => null,
-    tg_switch: () => null,
     identity: (a) => identity(a.net),
     open_chat: (a) => ({ messages: clone(list(a.chat)), more: false }),
     load_older: () => ({ messages: [], more: false }),

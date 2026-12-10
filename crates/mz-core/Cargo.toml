@@ -1,0 +1,21 @@
+[package]
+name = "mz-core"
+version = "0.5.0"
+edition = "2021"
+description = "What MultiZilla and its plugin programs share: the model of chats and messages, formatting to safe HTML, error texts, WebM to Ogg"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+fancy-regex = "0.14"
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+ogg = "0.9"
+# only for the plugin programs (feature "plugin"): stdin/stdout and the stderr log
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "io-util", "io-std"], optional = true }
+log = { version = "0.4", optional = true }
+
+[features]
+plugin = ["dep:tokio", "dep:log"]

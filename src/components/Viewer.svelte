@@ -5,7 +5,7 @@
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { openPath, openUrl } from "@tauri-apps/plugin-opener";
   import { save } from "@tauri-apps/plugin-dialog";
-  import { api, type Media } from "../lib/api";
+  import { api, isTgFile, type Media } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { size, stamp } from "../lib/time";
@@ -16,10 +16,10 @@
   const md = $derived(item.media);
   let loading = $state(false);
 
-  // photos: the full file (download if needed)
+  // photos: the full file (download if needed); videos too when they don't stream (a plugin's)
   $effect(() => {
     const m = md;
-    if (m.path || !m.file || /^https?:/.test(m.file) || m.kind === "video" || m.kind === "gif") return;
+    if (m.path || !m.file || /^https?:/.test(m.file) || ((m.kind === "video" || m.kind === "gif") && isTgFile(m.file))) return;
     loading = true;
     api.download(m.file, true).then((p) => { if (p) m.path = p; }).catch((e) => store.error(String(e))).finally(() => (loading = false));
   });

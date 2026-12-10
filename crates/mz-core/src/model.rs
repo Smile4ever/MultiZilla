@@ -1,40 +1,28 @@
 //! What the interface gets from both networks: chats and messages in one shape.
 //!
 //! Ids are strings everywhere: Discord ids have 17 to 19 digits, more than a JavaScript
-//! number holds exactly. A chat is known by its key: "tg:<id>" or "dc:<id>".
+//! number holds exactly. A chat is known by its key: "<network>:<id>" ("tg:…", "tg-2:…", "dc:…", "irc:…").
 
 use serde::{Deserialize, Serialize};
 
+/// Discord's chat keys ("dc:<id>"). Telegram's accounts each have a network id of their own
+/// ("tg", "tg-2", …: Telegram::key), plugins theirs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Net {
-    Tg,
     Dc,
 }
 
 impl Net {
-    pub fn prefix(self) -> &'static str {
+    pub fn key(self, id: impl std::fmt::Display) -> String {
         match self {
-            Net::Tg => "tg",
-            Net::Dc => "dc",
+            Net::Dc => format!("dc:{id}"),
         }
     }
-    pub fn key(self, id: impl std::fmt::Display) -> String {
-        format!("{}:{}", self.prefix(), id)
-    }
 }
 
-/// "tg:123" -> (Tg, "123"); IRC and plugins ("irc:…", "<plugin>:…") go through plugins.rs
-pub fn split_key(key: &str) -> Option<(Net, &str)> {
-    let (p, id) = key.split_once(':')?;
-    match p {
-        "tg" => Some((Net::Tg, id)),
-        "dc" => Some((Net::Dc, id)),
-        _ => None,
-    }
-}
-
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Chat {
     pub key: String,
     pub net: String,
@@ -211,7 +199,8 @@ impl Message {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Default)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Identity {
     pub name: String,
     pub username: Option<String>,
@@ -227,8 +216,6 @@ mod tests {
     #[test]
     fn keys() {
         assert_eq!(Net::Dc.key("1234567890123456789"), "dc:1234567890123456789");
-        assert_eq!(split_key("tg:-1001"), Some((Net::Tg, "-1001")));
-        assert_eq!(split_key("xx:1"), None);
     }
 
     #[test]

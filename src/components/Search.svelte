@@ -27,7 +27,7 @@
     busy = true;
     searched = true;
     if (!more) results = [];
-    const nets: NetId[] = scope ? [netOfKey(scope)] : (["tg", "dc"] as NetId[]).filter((n) => store.ready[n]);
+    const nets: NetId[] = scope ? [netOfKey(scope)] : [...store.tgNets(), "dc"].filter((n) => store.ready[n]);
     for (const n of nets) {
       if (more && !next[n]) continue;
       try {

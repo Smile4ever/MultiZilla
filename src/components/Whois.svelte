@@ -6,7 +6,7 @@
   import Avatar from "./Avatar.svelte";
 
   const w = store.whois as Record<string, any>;
-  const net = store.active.startsWith("dc:") ? "dc" : "tg";
+  const net = store.active.startsWith("dc:") ? "dc" : store.tgNet();
   const photo = w.photo ? (/^https?:/.test(w.photo) ? w.photo : convertFileSrc(w.photo)) : null;
 
   async function openGroup(key: string) {

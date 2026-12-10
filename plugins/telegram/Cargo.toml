@@ -1,0 +1,36 @@
+[package]
+name = "multizilla-telegram"
+description = "MultiZilla's Telegram plugin: every Telegram account through TDLib, in a program of its own"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "multizilla-telegram"
+path = "src/main.rs"
+
+[features]
+# Where TDLib comes from (exactly one): "tdlib-download" fetches the prebuilt library for
+# your platform from the tdlib-rs releases; "tdlib-local" uses LOCAL_TDLIB_PATH (an
+# unpacked release, e.g. behind a proxy that blocks the download).
+# "tdlib-static" links TDLib into the program (the installers); the quick build leaves it
+# out and puts tdjson.dll next to the program: much less to link on every build.
+default = ["tdlib-download", "tdlib-static"]
+tdlib-static = ["tdlib-rs/static"]
+tdlib-download = ["tdlib-rs/download-tdlib"]
+tdlib-local = ["tdlib-rs/local-tdlib"]
+
+[build-dependencies]
+# the same version as before the move: its TDLib is the one the code is written for
+tdlib-rs = { version = "=1.4.0", default-features = false }
+
+[dependencies]
+mz-core.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+chrono.workspace = true
+log.workspace = true
+serde = { version = "1", features = ["derive"] }
+base64 = "0.22"
+tdlib-rs = { version = "=1.4.0", default-features = false }

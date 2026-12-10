@@ -222,7 +222,8 @@
       {:else}
         <header class="home">
           <b>MultiZilla</b>
-          {#each ["tg", "dc", "irc"] as const as n}
+          <!-- every network you are logged in to: Telegram accounts, Discord, IRC, Matrix and other plugins -->
+          {#each [...store.tgNets(), "dc", "irc", ...store.extraPlugins.map((p) => p.id)] as n}
             {#if store.identity[n]}<span class="muted">· {netName[n]}: {store.identity[n]?.name}</span>{/if}
           {/each}
           {#if store.demo}<span class="demo">{t("demo mode: made-up chats")}</span>{/if}

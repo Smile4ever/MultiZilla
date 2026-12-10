@@ -33,18 +33,11 @@ Everything else is in *MultiZilla › Preferences…* (Ctrl+,).
 
 1. Create an app at <https://my.telegram.org/apps>. Platform: Desktop; you choose the name and short name.
 2. In *Preferences › Networks & accounts › Telegram*, enter the `api_id` and `api_hash`.
-3. Enter your phone number (e.g. `+32470…`), then the code you get in the Telegram app, and your two-step verification password if you have one.
-
-You can also put the key in a file `telegram.config` in the settings folder:
-
-```
-api_id 1234567
-api_hash 0123456789abcdef0123456789abcdef
-```
+3. Scan the QR code with the Telegram app on your phone (*Settings › Devices › Link Desktop Device*), or enter your phone number (e.g. `+32470…`) and the code you get in the Telegram app; then your two-step verification password if you have one.
 
 **Never share your `api_hash` and never put it in a repository.**
 
-More accounts: *Add account* on the Telegram page. The account you use now stays connected while you log in; afterwards you switch in the account list. One Telegram account is connected at a time.
+More accounts: *Add account* on the Telegram page, or *MultiZilla › Add an account… › Telegram*. All your Telegram accounts are connected at the same time: their chats share the list, and each account has its own page in *Preferences* (profile, privacy, sessions). `/account` lists them.
 
 ### Discord
 
@@ -76,7 +69,7 @@ MultiZilla connects to every saved server when it starts and reconnects by itsel
 - *Chat › Join a group or channel…* (or `/channels`) lists a server's channels, the busiest first, with a search box on name and topic. A click joins. The list is asked once and kept for 10 minutes; on big networks it takes a few seconds.
 - *Members* shows who is in a channel, with the operators (`@`) as admins; the channel topic is the description in the header.
 - Who joins and leaves a channel is hidden; turn on *Show who joins and leaves a channel* on the IRC page to see it. Messages from the server itself appear in the *MultiZilla* tab.
-- Colours and bold from other IRC clients are left out; the text stays.
+- Bold, italics, underline, strike and monospace from other IRC clients show as such, and what you type as `**bold**` and the like goes out as IRC's own codes. Colours are left out; the text stays.
 - IRC keeps no history on the server: you see what was said since you connected, the last 500 messages per chat. Editing, deleting, reactions, files, polls and search don't exist on IRC.
 
 ### Matrix
@@ -90,14 +83,14 @@ If you already have a Matrix account, the dialog asks what you want: one more ac
 
 The same settings are in *Preferences › Networks & accounts › Matrix*. MultiZilla logs in once and keeps the session (not the password) in `plugin-data\matrix` in the settings folder.
 
-- Rooms are among the groups, direct chats among your friends. History, sending (`/me` too), replies, editing, deleting, read receipts and typing work.
+- Rooms are among the groups, direct chats among your friends. History, sending (`/me` too), replies, editing, deleting, read receipts and typing work. Formatting (bold, italics, links, code, quotes, lists, spoilers) shows, and what you type as `**bold**` and the like is sent formatted.
 - *Chat › Join a group or channel…* searches the public rooms of your homeserver, or of another server you fill in.
 - `/join #room:server` joins a room; members and the topic show as for other chats. Invitations appear in the *MultiZilla* tab with the `/join` line to accept them.
 - Not yet: end-to-end encrypted rooms (a message there shows only that something arrived), sending files, and images in the chat (they arrive as their name).
 
 ### Plugins
 
-Other networks can be added as plugins: programs of their own, in any language, that talk to MultiZilla in JSON lines. IRC and Matrix are built-in plugins written in Rust. See [docs/plugins.md](docs/plugins.md) and the example in `plugins/echo`.
+Other networks can be added as plugins: programs of their own, in any language, that talk to MultiZilla in JSON lines. Discord, IRC and Matrix are such plugins themselves, written in Rust and installed with MultiZilla. See [docs/plugins.md](docs/plugins.md) and the example in `plugins/echo`.
 
 ### Where MultiZilla keeps its files
 
@@ -109,7 +102,6 @@ Other networks can be added as plugins: programs of their own, in any language, 
 
 - `config.json`: your settings, including your IRC servers and their passwords.
 - `contacts.json`, `geocache.json`: imported Google contacts and the addresses found on the map.
-- `telegram.config`: the Telegram API key.
 - `tdlib/` (and `tdlib-<account>/` for more accounts): the Telegram session, messages cache and downloaded files.
 - `discord.token`, `discord_pins.json`: the Discord session and your pinned Discord chats.
 - `plugin-data\matrix`: the Matrix sessions (not your password).

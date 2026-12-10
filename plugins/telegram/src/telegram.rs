@@ -1,27 +1,28 @@
-//! Telegram through TDLib.
+//! Telegram through TDLib, in MultiZilla's Telegram plugin (plugins/telegram).
 //!
 //! One thread receives everything TDLib sends and hands each update to the client it
-//! belongs to: the account you use, and while you add an account, a second client that
-//! logs in next to it (your account stays connected). The interface gets events:
-//! "tg-auth" (login steps), "chats" (in batches), "message", "message-edit",
-//! "message-delete", "message-id", "typing", "read", "file", "net-state" and "me".
+//! belongs to: one per account, and while you add an account, a second client that logs in
+//! next to them (your accounts stay connected). The interface gets events, which MultiZilla
+//! passes on as they are (host.rs): "tg-auth" (login steps), "chats" (in batches),
+//! "message", "message-edit", "message-delete", "message-id", "typing", "read", "file",
+//! "net-state" and "me".
 
 use crate::config::{self, Config};
 use crate::format::{self, Entity};
 use crate::media;
-use crate::model::{Button, Chat, Identity, Media, Message, Net, Poll, PollOption, Reaction, ReplyTo};
+use crate::model::{Button, Chat, Identity, Media, Message, Poll, PollOption, Reaction, ReplyTo};
 use base64::Engine;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use tauri::{AppHandle, Emitter};
+use crate::host::Host;
 use tdlib_rs::enums::{self, AuthorizationState, ChatList, MessageContent, MessageSender, Update};
 use tdlib_rs::{functions as f, types as t};
 use tokio::sync::mpsc;
 
-#[path = "telegram_more.rs"]
+#[path = "more.rs"]
 mod more;
 
 type Tx = mpsc::UnboundedSender<Update>;
@@ -79,10 +80,26 @@ fn routes() -> &'static Mutex<HashMap<i32, Tx>> {
     R.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+// TDLib's synchronous entry point, which tdlib-rs doesn't wrap; it is in tdjson either way
+// (linked in, or tdjson.dll)
+extern "C" {
+    fn td_execute(request: *const std::os::raw::c_char) -> *const std::os::raw::c_char;
+}
+
+/// TDLib logs everything to stderr until it is told otherwise, and this plugin's stderr goes
+/// into MultiZilla's log: errors only, before the first client exists.
+fn quiet_tdlib() {
+    let request = std::ffi::CString::new(r#"{"@type":"setLogVerbosityLevel","new_verbosity_level":1}"#).expect("no NUL");
+    // SAFETY: td_execute takes a NUL-terminated JSON request and returns a pointer into
+    // TDLib's own buffer (or null), which we don't read
+    let _ = unsafe { td_execute(request.as_ptr()) };
+}
+
 /// Starts the thread that receives TDLib's updates (once).
 pub fn start_receiver() {
     static STARTED: OnceLock<()> = OnceLock::new();
     STARTED.get_or_init(|| {
+        quiet_tdlib();
         std::thread::Builder::new()
             .name("tdlib-receive".into())
             .spawn(|| loop {
@@ -144,8 +161,14 @@ struct State {
 }
 
 pub struct Telegram {
-    app: AppHandle,
+    app: Arc<Host>,
     cfg: Arc<Mutex<Config>>,
+    /// the network id of this account: "tg" for the first one, "tg-2", "tg-3", … for more
+    /// (chat keys are "<net>:<chat id>"); each account is connected at the same time
+    pub net: String,
+    /// the account's name on this computer (its TDLib folder): fixed for "tg-2" and up; the
+    /// first account's comes from the settings ("account") at every start
+    account: Mutex<String>,
     st: Mutex<State>,
     /// the client of "add account", while it logs in
     adding: Mutex<Option<(i32, String)>>,
@@ -163,10 +186,12 @@ fn now() -> i64 {
 }
 
 impl Telegram {
-    pub fn new(app: AppHandle, cfg: Arc<Mutex<Config>>) -> Arc<Telegram> {
+    pub fn new(app: Arc<Host>, cfg: Arc<Mutex<Config>>, net: &str, account: &str) -> Arc<Telegram> {
         Arc::new(Telegram {
             app,
             cfg,
+            net: net.to_string(),
+            account: Mutex::new(account.to_string()),
             st: Mutex::new(State::default()),
             adding: Mutex::new(None),
             phone_mode: [AtomicBool::new(false), AtomicBool::new(false)],
@@ -180,10 +205,43 @@ impl Telegram {
     }
 
     fn state(&self, text: &str, connected: bool) {
-        self.emit("net-state", json!({"net": "tg", "text": text, "connected": connected}));
+        self.emit("net-state", json!({"net": self.net, "text": text, "connected": connected}));
+    }
+
+    /// The first account: it shows the login window and adds accounts.
+    pub fn primary(&self) -> bool {
+        self.net == "tg"
+    }
+
+    /// "<net>:<chat id>"
+    pub fn key(&self, chat_id: impl std::fmt::Display) -> String {
+        format!("{}:{chat_id}", self.net)
+    }
+
+    /// How the interface names a file of this account: its id, or "tg-2:<id>" for the
+    /// other accounts (file ids are per account).
+    pub fn file_ref(&self, file_id: impl std::fmt::Display) -> String {
+        if self.primary() {
+            file_id.to_string()
+        } else {
+            format!("{}:{file_id}", self.net)
+        }
+    }
+
+    pub fn account(&self) -> String {
+        self.account.lock().unwrap().clone()
     }
 
     fn auth(&self, step: &str, info: &str, error: &str, adding: bool) {
+        if !self.primary() && !adding {
+            // another account: no login window; it was logged in when it was added
+            match step {
+                "ready" | "closed" => {}
+                "error" => self.state(error, false),
+                _ => self.state(tr!("not logged in"), false),
+            }
+            return;
+        }
         let note = if adding && error.is_empty() { self.adding_note.lock().unwrap().take() } else { None };
         let error = note.as_deref().unwrap_or(error);
         let phone = self.st.lock().unwrap().phone.clone();
@@ -193,10 +251,8 @@ impl Telegram {
         );
     }
 
+    /// The API key, from the Telegram page of Preferences (config.json).
     fn keys(&self) -> Option<(i32, String)> {
-        if let Some(k) = config::read_keyfile() {
-            return Some(k);
-        }
         let cfg = self.cfg.lock().unwrap();
         let id = cfg.values.get("api_id").and_then(|v| v.as_i64())?;
         let hash = cfg.get_str("api_hash");
@@ -219,7 +275,11 @@ impl Telegram {
             self.auth("keys", "", "", false);
             return;
         }
-        let account = self.cfg.lock().unwrap().get_str("account");
+        if self.primary() {
+            let account = self.cfg.lock().unwrap().get_str("account");
+            *self.account.lock().unwrap() = account;
+        }
+        let account = self.account();
         let (id, rx) = new_client();
         {
             let mut st = self.st.lock().unwrap();
@@ -227,12 +287,12 @@ impl Telegram {
         }
         self.state(tr!("connecting…"), false);
         let me = self.clone();
-        tauri::async_runtime::spawn(async move {
+        tokio::spawn(async move {
             let _ = f::set_log_verbosity_level(1, id).await;
             me.run(id, rx, account, false).await;
         });
         let me = self.clone();
-        tauri::async_runtime::spawn(async move { me.flush_loop(id).await });
+        tokio::spawn(async move { me.flush_loop(id).await });
     }
 
     /// Stops the current client (switching account, logging out elsewhere).
@@ -282,6 +342,7 @@ impl Telegram {
                     self.auth("error", "", &e, adding);
                 }
             }
+            AuthorizationState::WaitPhoneNumber if !self.primary() && !adding => self.auth("phone", "", "", false),
             AuthorizationState::WaitPhoneNumber => {
                 if self.phone_mode[adding as usize].load(Ordering::SeqCst) {
                     self.auth("phone", "", "", adding);
@@ -405,7 +466,7 @@ impl Telegram {
         if let Ok(enums::User::User(me)) = f::get_me(id).await {
             self.remember_label(&me);
             self.st.lock().unwrap().me = Some(me.clone());
-            self.emit("me", json!({"net": "tg", "identity": identity(&me)}));
+            self.emit("me", json!({"net": self.net, "identity": identity(&me)}));
         }
         self.st.lock().unwrap().ready = true;
         self.cfg.lock().unwrap().set_network("tg", true);
@@ -420,15 +481,15 @@ impl Telegram {
             }
         }
         let me = self.clone();
-        tauri::async_runtime::spawn(async move { me.find_friends(id).await });
+        tokio::spawn(async move { me.find_friends(id).await });
     }
 
     /// "Name · +32…" of an account, for the account list.
     fn remember_label(&self, me: &t::User) {
         let who = identity(me);
         let label = [Some(who.name.clone()), who.phone.clone()].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+        let account = self.account();
         let mut cfg = self.cfg.lock().unwrap();
-        let account = cfg.get_str("account");
         remember_user(&mut cfg, &account, me.id);
         // logged in again after every account was removed: back in the list
         let mut accounts: Vec<Value> = cfg.values.get("accounts").and_then(Value::as_array).cloned().unwrap_or_else(|| vec![json!("")]);
@@ -451,11 +512,13 @@ impl Telegram {
     }
 
     /// Takes an account out of MultiZilla: logged out at Telegram (so it leaves the list of
-    /// devices there), its data on this computer deleted, and gone from the account list. The
-    /// account in use makes way for the next one, if there is one. The answer: whether the
-    /// logout at Telegram worked (offline, say, it didn't; the account is gone here anyway).
-    pub async fn remove_account(self: &Arc<Self>, account: String) -> Result<bool, String> {
-        let active = self.cfg.lock().unwrap().get_str("account") == account;
+    /// devices there), its data on this computer deleted, and gone from the account list.
+    /// `self` is the instance that runs it (an account that runs nowhere is logged out with a
+    /// client of its own). The answer: whether the logout at Telegram worked (offline, say,
+    /// it didn't; the account is gone here anyway), and for the first account the one that
+    /// takes its place (Telegrams starts it).
+    pub async fn remove_account(self: &Arc<Self>, account: String) -> Result<(bool, Option<String>), String> {
+        let active = self.account() == account && self.client().is_some();
         let running = if active { self.client().filter(|_| self.st.lock().unwrap().ready) } else { None };
         let logged_out = match running {
             Some(id) => {
@@ -484,8 +547,8 @@ impl Telegram {
         if active {
             self.st.lock().unwrap().me = None;
             self.state(tr!("not connected"), false);
-            self.emit("chats-reset", json!({"net": "tg"}));
-            self.emit("me", json!({"net": "tg", "identity": null}));
+            self.emit("chats-reset", json!({"net": self.net}));
+            self.emit("me", json!({"net": self.net, "identity": null}));
         }
         // TDLib lets go of its database a moment after closing
         let dir = config::tdlib_dir(&account);
@@ -513,21 +576,21 @@ impl Telegram {
                     map.remove(&account);
                 }
             }
-            let next = if active { accounts.first().cloned() } else { None };
-            if active {
+            if let Some(map) = cfg.values.get_mut("tg_nets").and_then(Value::as_object_mut) {
+                map.remove(&account);
+            }
+            let first = cfg.get_str("account") == account;
+            let next = if first { accounts.first().cloned() } else { None };
+            if first {
                 cfg.values.insert("account".into(), json!(next.clone().unwrap_or_default()));
-                if next.is_none() {
-                    cfg.set_network("tg", false);
-                }
+            }
+            if accounts.is_empty() {
+                cfg.set_network("tg", false);
             }
             cfg.save().map_err(|e| e.to_string())?;
             next
         };
-        if next.is_some() {
-            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-            self.start();
-        }
-        Ok(logged_out)
+        Ok((logged_out, next))
     }
 
     // ------------------------------------------------------------ adding an account
@@ -541,7 +604,7 @@ impl Telegram {
         let (id, rx) = new_client();
         *self.adding.lock().unwrap() = Some((id, slug.clone()));
         let me = self.clone();
-        tauri::async_runtime::spawn(async move {
+        tokio::spawn(async move {
             let _ = f::set_log_verbosity_level(1, id).await;
             me.run(id, rx, slug, true).await;
         });
@@ -608,7 +671,12 @@ impl Telegram {
         }
         let _ = cfg.save();
         drop(cfg);
-        self.emit("tg-added", json!({"account": slug, "label": label}));
+        // connected at once, next to the accounts already there
+        let net = crate::telegrams().and_then(|tgs| {
+            tgs.start_all();
+            tgs.net_of(&slug)
+        });
+        self.emit("tg-added", json!({"account": slug, "label": label, "net": net}));
     }
 
     /// Is this Telegram user already one of MultiZilla's accounts? By user id; for accounts
@@ -628,18 +696,6 @@ impl Telegram {
                     cfg.values.get("account_labels").and_then(|l| l.get(a)).and_then(Value::as_str).is_some_and(|l| l.ends_with(p.as_str()))
                 })
         })
-    }
-
-    pub async fn switch_account(self: &Arc<Self>, account: String) {
-        self.stop().await;
-        {
-            let mut cfg = self.cfg.lock().unwrap();
-            cfg.values.insert("account".into(), json!(account));
-            let _ = cfg.save();
-        }
-        self.emit("chats-reset", json!({"net": "tg"}));
-        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-        self.start();
     }
 
     // ------------------------------------------------------------ updates
@@ -679,13 +735,13 @@ impl Telegram {
                     c.unread_count = u.unread_count;
                     c.last_read_inbox_message_id = u.last_read_inbox_message_id;
                 });
-                self.emit("read", json!({"chat": Net::Tg.key(u.chat_id), "unread": u.unread_count}));
+                self.emit("read", json!({"chat": self.key(u.chat_id), "unread": u.unread_count}));
             }
             Update::ChatReadOutbox(u) => {
                 self.edit_chat(u.chat_id, |c| c.last_read_outbox_message_id = u.last_read_outbox_message_id);
                 self.emit(
                     "read-out",
-                    json!({"chat": Net::Tg.key(u.chat_id), "upto": u.last_read_outbox_message_id.to_string()}),
+                    json!({"chat": self.key(u.chat_id), "upto": u.last_read_outbox_message_id.to_string()}),
                 );
             }
             Update::ChatUnreadMentionCount(u) => {
@@ -713,7 +769,7 @@ impl Telegram {
             }
             Update::NewMessage(u) => {
                 if u.message.scheduling_state.is_some() {
-                    self.emit("scheduled-changed", json!({"chat": Net::Tg.key(u.message.chat_id)}));
+                    self.emit("scheduled-changed", json!({"chat": self.key(u.message.chat_id)}));
                     return;
                 }
                 let msg = self.convert(&u.message);
@@ -739,21 +795,21 @@ impl Telegram {
             Update::DeleteMessages(u) => {
                 if u.is_permanent {
                     let ids: Vec<String> = u.message_ids.iter().map(|i| i.to_string()).collect();
-                    self.emit("message-delete", json!({"chat": Net::Tg.key(u.chat_id), "ids": ids}));
+                    self.emit("message-delete", json!({"chat": self.key(u.chat_id), "ids": ids}));
                 }
             }
             Update::ChatAction(u) => {
                 if let MessageSender::User(s) = &u.sender_id {
                     let typing = !matches!(u.action, enums::ChatAction::Cancel);
                     let name = self.user_name(s.user_id);
-                    self.emit("typing", json!({"chat": Net::Tg.key(u.chat_id), "name": name, "typing": typing}));
+                    self.emit("typing", json!({"chat": self.key(u.chat_id), "name": name, "typing": typing}));
                 }
             }
             Update::File(u) => {
                 let file = u.file;
                 let wanted = self.st.lock().unwrap().files.contains(&file.id);
                 if wanted && file.local.is_downloading_completed {
-                    self.emit("file", json!({"id": file.id.to_string(), "path": file.local.path}));
+                    self.emit("file", json!({"id": self.file_ref(file.id), "path": file.local.path}));
                     // avatars: the chats that use it get the path
                     let mut st = self.st.lock().unwrap();
                     let ids: Vec<i64> = st
@@ -774,7 +830,7 @@ impl Telegram {
                     let size = file.size.max(file.expected_size).max(1);
                     self.emit(
                         "file-progress",
-                        json!({"id": file.id.to_string(), "done": file.local.downloaded_size, "size": size}),
+                        json!({"id": self.file_ref(file.id), "done": file.local.downloaded_size, "size": size}),
                     );
                 }
             }
@@ -812,7 +868,7 @@ impl Telegram {
                         json!({"id": f.id, "title": name})
                     })
                     .collect();
-                self.emit("folders", json!({"net": "tg", "folders": list}));
+                self.emit("folders", json!({"net": self.net, "folders": list}));
             }
             Update::ChatDraftMessage(u) => self.edit_chat(u.chat_id, |c| {
                 c.draft_message = u.draft_message;
@@ -864,7 +920,7 @@ impl Telegram {
             return;
         }
         let me = self.clone();
-        tauri::async_runtime::spawn(async move {
+        tokio::spawn(async move {
             if let Ok(enums::Message::Message(m)) = f::get_message(chat_id, message_id, id).await {
                 let msg = me.convert(&m);
                 me.emit("message-edit", json!({"msg": msg}));
@@ -901,7 +957,7 @@ impl Telegram {
                             purge.push(*i);
                         }
                         if st.listed.remove(i) {
-                            gone.push(Net::Tg.key(*i));
+                            gone.push(self.key(*i));
                         }
                     } else {
                         st.listed.insert(*i);
@@ -911,7 +967,7 @@ impl Telegram {
                 (chats, gone, purge)
             };
             if !chats.is_empty() {
-                self.emit("chats", json!({"net": "tg", "chats": chats}));
+                self.emit("chats", json!({"net": self.net, "chats": chats}));
             }
             for key in gone {
                 self.emit("chat-gone", json!({"chat": key}));
@@ -932,7 +988,7 @@ impl Telegram {
     /// A chat Telegram no longer gives access to: out of the list here and in TDLib.
     pub async fn drop_chat(&self, chat_id: i64) {
         self.st.lock().unwrap().listed.remove(&chat_id);
-        self.emit("chat-gone", json!({"chat": Net::Tg.key(chat_id)}));
+        self.emit("chat-gone", json!({"chat": self.key(chat_id)}));
         if let Some(id) = self.client() {
             let _ = f::delete_chat_history(chat_id, true, false, id).await;
         }
@@ -967,8 +1023,8 @@ impl Telegram {
         let friend = st.friends.contains_key(&c.id)
             || (kind == "private" && last.map(|m| m.is_outgoing && now() - m.date as i64 <= days * 86400).unwrap_or(false));
         Chat {
-            key: Net::Tg.key(c.id),
-            net: "tg".into(),
+            key: self.key(c.id),
+            net: self.net.clone(),
             id: c.id.to_string(),
             title: c.title.clone(),
             kind: kind.into(),
@@ -1069,7 +1125,7 @@ impl Telegram {
             }
         };
         let mut msg = Message {
-            chat: Net::Tg.key(m.chat_id),
+            chat: self.key(m.chat_id),
             id: m.id.to_string(),
             date: m.date as i64,
             sender_id,
@@ -1143,6 +1199,16 @@ impl Telegram {
                 let mut md = file_media("sticker", &s.emoji, &s.sticker, None, s.width, s.height, 0, "image/webp");
                 md.name = s.emoji.clone();
                 msg.media.push(md);
+            }
+            // a message of one emoji arrives as its own type: show the emoji itself (the message
+            // list draws emoji-only text large), not the type's name
+            MessageContent::MessageAnimatedEmoji(x) => {
+                msg.text = x.emoji.clone();
+                msg.html = format::escape(&x.emoji);
+            }
+            MessageContent::MessageDice(x) => {
+                msg.text = if x.value > 0 { format!("{} {}", x.emoji, x.value) } else { x.emoji.clone() };
+                msg.html = format::escape(&msg.text);
             }
             MessageContent::MessageLocation(x) => {
                 let l = &x.location;
@@ -1276,7 +1342,7 @@ impl Telegram {
             _ => None,
         };
         if let Some(tp) = topic {
-            let key = format!("{}{}", Net::Tg.key(m.chat_id), tp.suffix());
+            let key = format!("{}{}", self.key(m.chat_id), tp.suffix());
             if st.threads.get(&m.chat_id).map(|s| s.contains(&key)).unwrap_or(false) {
                 msg.thread = Some(key);
             }
@@ -1310,6 +1376,11 @@ impl Telegram {
         if m.is_channel_post {
             if let Some(r) = m.interaction_info.as_ref().and_then(|i| i.reply_info.as_ref()) {
                 msg.comments = Some(r.reply_count as i64);
+            }
+        }
+        if !self.primary() {
+            for md in &mut msg.media {
+                md.file = md.file.take().map(|f| self.file_ref(f));
             }
         }
         msg
@@ -1352,7 +1423,7 @@ impl Telegram {
         }
         self.st.lock().unwrap().files.insert(file.id);
         let fid = file.id;
-        tauri::async_runtime::spawn(async move {
+        tokio::spawn(async move {
             let _ = f::download_file(fid, priority, 0, 0, false, id).await;
         });
     }
@@ -1374,7 +1445,7 @@ impl Telegram {
             let mut st = self.st.lock().unwrap();
             st.open.insert(chat_id);
             if let Some(tp) = topic {
-                st.threads.entry(chat_id).or_default().insert(format!("{}{}", Net::Tg.key(chat_id), tp.suffix()));
+                st.threads.entry(chat_id).or_default().insert(format!("{}{}", self.key(chat_id), tp.suffix()));
             }
         }
         let _ = f::open_chat(chat_id, id).await;
@@ -1393,7 +1464,7 @@ impl Telegram {
                 let mut st = self.st.lock().unwrap();
                 if let Some(tp) = topic {
                     if let Some(set) = st.threads.get_mut(&chat_id) {
-                        set.remove(&format!("{}{}", Net::Tg.key(chat_id), tp.suffix()));
+                        set.remove(&format!("{}{}", self.key(chat_id), tp.suffix()));
                     }
                     return;
                 }
@@ -1435,7 +1506,7 @@ impl Telegram {
         }
         let mut msgs: Vec<Message> = raw.iter().map(|m| self.convert(m)).collect();
         if let Some(tp) = topic {
-            let key = format!("{}{}", Net::Tg.key(chat_id), tp.suffix());
+            let key = format!("{}{}", self.key(chat_id), tp.suffix());
             for m in &mut msgs {
                 m.chat = key.clone();
                 m.thread = None;
@@ -1461,7 +1532,7 @@ impl Telegram {
                 sent_at(&mut self.st.lock().unwrap().friends, chat_id, m.date as i64);
                 let mut msg = self.convert(&m);
                 if let Some(tp) = topic {
-                    msg.chat = format!("{}{}", Net::Tg.key(chat_id), tp.suffix());
+                    msg.chat = format!("{}{}", self.key(chat_id), tp.suffix());
                 }
                 Ok(msg)
             }
@@ -1540,6 +1611,128 @@ impl Telegram {
 
 // ------------------------------------------------------------------ helpers
 
+
+// ------------------------------------------------------------------ all accounts
+
+/// Every Telegram account, each connected at the same time with a network id of its own:
+/// the first account ("account" in the settings) is "tg", the others "tg-2", "tg-3", … as
+/// kept in "tg_nets" (account -> id), so their chat keys stay the same between starts.
+pub struct Telegrams {
+    app: Arc<Host>,
+    cfg: Arc<Mutex<Config>>,
+    list: Mutex<Vec<Arc<Telegram>>>,
+}
+
+/// Is this a Telegram network id ("tg", "tg-2", …)?
+pub use mz_core::is_tg;
+
+impl Telegrams {
+    pub fn new(app: Arc<Host>, cfg: Arc<Mutex<Config>>) -> Arc<Self> {
+        let first = Telegram::new(app.clone(), cfg.clone(), "tg", "");
+        Arc::new(Telegrams { app, cfg, list: Mutex::new(vec![first]) })
+    }
+
+    /// The first account: logs in, adds accounts, and does what needs no particular account.
+    pub fn primary(&self) -> Arc<Telegram> {
+        self.list.lock().unwrap()[0].clone()
+    }
+
+    pub fn get(&self, net: &str) -> Option<Arc<Telegram>> {
+        self.list.lock().unwrap().iter().find(|t| t.net == net).cloned()
+    }
+
+    pub fn all(&self) -> Vec<Arc<Telegram>> {
+        self.list.lock().unwrap().clone()
+    }
+
+    /// The network id of an account (None: not one of the accounts).
+    pub fn net_of(&self, account: &str) -> Option<String> {
+        nets(&mut self.cfg.lock().unwrap()).into_iter().find(|(_, a)| a == account).map(|(n, _)| n)
+    }
+
+    /// Connects every account that isn't connected yet (the first one too).
+    pub fn start_all(&self) {
+        let wanted = nets(&mut self.cfg.lock().unwrap());
+        for (net, account) in wanted {
+            let t = self.get(&net).unwrap_or_else(|| {
+                let t = Telegram::new(self.app.clone(), self.cfg.clone(), &net, &account);
+                self.list.lock().unwrap().push(t.clone());
+                t
+            });
+            t.start();
+        }
+        // with no account yet, the first one starts its login
+        if self.primary().client().is_none() {
+            self.primary().start();
+        }
+    }
+
+    pub fn all_chats(&self) -> Vec<Chat> {
+        self.all().iter().flat_map(|t| t.all_chats()).collect()
+    }
+
+    /// An account out of MultiZilla, wherever it runs. When the first account goes, the next
+    /// one becomes the first: it moves from its own id ("tg-2") to "tg".
+    pub async fn remove_account(&self, account: String) -> Result<bool, String> {
+        let owner = self.all().into_iter().find(|t| t.account() == account && t.client().is_some()).unwrap_or_else(|| self.primary());
+        let (logged_out, next) = owner.remove_account(account).await?;
+        if !owner.primary() {
+            self.list.lock().unwrap().retain(|t| t.net != owner.net);
+        }
+        if let Some(next) = next {
+            let moving = self.all().into_iter().find(|t| !t.primary() && t.account() == next);
+            if let Some(t) = moving {
+                t.stop().await;
+                let _ = self.app.emit("chats-reset", json!({"net": t.net}));
+                let _ = self.app.emit("me", json!({"net": t.net, "identity": null}));
+                self.list.lock().unwrap().retain(|x| x.net != t.net);
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            }
+            if let Some(map) = self.cfg.lock().unwrap().values.get_mut("tg_nets").and_then(Value::as_object_mut) {
+                map.remove(&next);
+            }
+            self.primary().start();
+        }
+        Ok(logged_out)
+    }
+
+}
+
+/// (network id, account) of every account in the settings; new ones get the next free id.
+pub(crate) fn nets(cfg: &mut Config) -> Vec<(String, String)> {
+    let first = cfg.get_str("account");
+    let accounts: Vec<String> = cfg
+        .values
+        .get("accounts")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    let mut map: serde_json::Map<String, Value> = cfg.values.get("tg_nets").and_then(Value::as_object).cloned().unwrap_or_default();
+    let before = map.clone();
+    // only accounts that are still there, never the first one
+    map.retain(|a, _| accounts.contains(a) && *a != first);
+    let mut out = Vec::new();
+    if accounts.contains(&first) {
+        out.push(("tg".to_string(), first.clone()));
+    }
+    for a in accounts.iter().filter(|a| **a != first) {
+        let net = match map.get(a).and_then(Value::as_str) {
+            Some(n) => n.to_string(),
+            None => {
+                let used: HashSet<String> = map.values().filter_map(|v| v.as_str().map(String::from)).collect();
+                let n = (2..).map(|i| format!("tg-{i}")).find(|n| !used.contains(n)).unwrap_or_default();
+                map.insert(a.clone(), json!(n));
+                n
+            }
+        };
+        out.push((net, a.clone()));
+    }
+    if map != before {
+        cfg.values.insert("tg_nets".into(), Value::Object(map));
+        let _ = cfg.save();
+    }
+    out
+}
 
 /// Telegram's answer for a chat that is gone or closed to you.
 fn no_access(error: &str) -> bool {

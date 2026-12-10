@@ -5,11 +5,13 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 ## Accounts and setup
 
-- Settings wizard: language, which networks (Telegram, Discord, IRC, or more than one), look, friends
+- Settings wizard: language, which networks (Telegram, Discord, Matrix, IRC, or more than one), look, friends
+- *MultiZilla › Add an account…*: every kind of account in one dialog (Telegram, Discord, Matrix, IRC, plugins), connected at once
 - Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a bar in the window
 - Telegram login inside Preferences: API key, phone number, code, two-step password
-- Several Telegram accounts: add (the current one stays connected), switch (also `/account`), remove (logged out at Telegram too, also one that is not in use)
+- Several Telegram accounts, all connected at the same time: their chats share the list, each has its own page in Preferences (also `/account`); remove one (logged out at Telegram too)
 - Discord login through the real discord.com window; token kept in `discord.token`
+- Matrix login via the browser (single sign-on) or with Matrix ID and password; more than one Matrix account side by side
 - IRC servers in Preferences: host, port, TLS, nickname, channels, SASL password; several servers, reconnecting by itself
 - Account pages show name, @username, phone number or e-mail, and live connection state
 - Edit profile: name, username, bio, photo (also `/nick`, `/bio`, `/username`, `/photo`); Discord: display name and bio
@@ -19,7 +21,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 - Menu bar: MultiZilla, Chat, Edit, Contacts, View, Tabs, Help; everything reachable from the keyboard
 - Sidebar: friends, acquaintances, groups; network tag; sidebar left or right; draggable divider; stories ring
-- Chat folders: Telegram's own folders, Discord DMs, each Discord server and each IRC server
+- Chat folders: Telegram's own folders (per account), Discord DMs, each Discord server, each IRC server, and every Matrix account or plugin
 - Tabs: activity colours, middle-click, double-click action, pin tab, close others / to the right / all, move, select several, next unread, closing tabs you haven't looked at for a while
 - Drafts per tab, synced with your other Telegram apps
 - Colour schemes (Default, Dark, Light), text size, font, timestamp format, chat header on or off
@@ -36,7 +38,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 ## Messages
 
 - ChatZilla columns, `===`, `-->|`, `|<--`, *new messages* line, collapsing consecutive messages
-- Telegram formatting and Discord markdown; typing `**bold**`, `__italic__`, `` `code` ``, `~~strike~~`, `||spoiler||`, `[text](link)`
+- Telegram formatting, Discord markdown, Matrix's formatted messages and IRC's bold/italics codes (plugins can send formatting too); typing `**bold**`, `__italic__`, `` `code` ``, `~~strike~~`, `||spoiler||`, `[text](link)`
 - Send, reply (also by clicking the time), edit, delete, react, copy text
 - Hover bar with quick reactions, Reply and a menu with everything else
 - Forward (to another network as a copy), copy link, save attachment as…
@@ -73,7 +75,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Header with members, online, admins, link, pinned message (click to jump), description (click to read all)
 - Member list with roles and online status
 - New group or channel, managing it (panel, or `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic`, `/link`)
-- *Chat › Join a group or channel…*: search Telegram's public groups and channels by name, or paste an invite link (Telegram or Discord); a click joins
+- *Chat › Join a group or channel…*: search Telegram's public groups and channels by name, an IRC server's channel list or a Matrix server's public rooms, or paste an invite link (Telegram or Discord); a click joins
 - `/join` (asks first; invite links too), `/add`, `/whois`, `/query`, `/names`, `/list`; unknown commands go to bots and groups
 - Stories of contacts and channels
 - Google Contacts import (CSV and vCard), linked friends show address, birthday, work and e-mail; the friends map
@@ -89,15 +91,18 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 ## Matrix
 
-- A built-in plugin, without end-to-end encryption (encrypted rooms show only that a message arrived)
+- A plugin that comes with MultiZilla, without end-to-end encryption (encrypted rooms show only that a message arrived)
 - Log in via the browser (single sign-on: GitHub, Google, Apple, …) or with Matrix ID and password; the session is kept, the password not
 - Rooms among the groups, direct chats among the friends; history, replies, editing, deleting, reactions, read receipts, typing
+- Photos and stickers in the conversation (downloaded by themselves up to 10 MB); videos, voice messages, audio and files open with a click
+- Member list and room topic in the header; `/whois`
+- More than one Matrix account side by side (`matrix`, `matrix-2`, …)
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
 - `/join #room:server`; invitations in the *MultiZilla* tab
 
 ## Plugins
 
-- Other networks as separate programs that speak JSON lines ([plugins.md](plugins.md)); IRC and Matrix use the same protocol
+- Other networks as separate programs that speak JSON lines ([plugins.md](plugins.md)); Discord, IRC and Matrix use the same protocol (built in)
 
 ## Packaging
 
@@ -109,24 +114,27 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 ## Per network
 
-Discord and IRC can do less than Telegram.
+Discord, Matrix and IRC can do less than Telegram.
 
-| | Telegram | Discord | IRC |
-|---|---|---|---|
-| History | whole history, searchable | whole history, searchable | this session only |
-| Edit, delete, react | yes | yes | no |
-| Files, voice messages | yes | yes (up to 10 MB) | no |
-| Polls | yes | yes | no |
-| Stickers, GIFs from the picker | yes | no | no |
-| Scheduled messages | yes | no | no |
-| Stories, forum topics, archive | yes | no | no |
-| Bot buttons | yes | links only | — |
-| Member list | yes | not for servers | yes |
-| Calls | not yet | in Discord's own window | — |
+| | Telegram | Discord | Matrix | IRC |
+|---|---|---|---|---|
+| Several accounts at once | yes | no | yes | yes (one per server) |
+| History | whole history, searchable | whole history, searchable | whole history, not searchable | this session only |
+| Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
+| Edit, delete, react | yes | yes | yes (removing a reaction: no) | no |
+| Files, voice messages | yes | yes (up to 10 MB) | received: yes; sending: no | no |
+| Polls | yes | yes | no | no |
+| Stickers, GIFs from the picker | yes | no | no | no |
+| Scheduled messages | yes | no | no | no |
+| Stories, forum topics, archive | yes | no | no | no |
+| Bot buttons | yes | links only | — | — |
+| Member list | yes | not for servers | yes | yes |
+| End-to-end encryption | secret chats are shown; starting one: no | — | no (encrypted rooms stay closed) | — |
+| Calls | not yet | in Discord's own window | no | — |
 
 ## Not yet
 
 - Calls on Telegram
-- IRC in demo mode
+- Matrix: end-to-end encrypted rooms, sending files
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)

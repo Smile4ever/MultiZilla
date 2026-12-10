@@ -1,7 +1,7 @@
 {
   "name": "multizilla",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla",
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -11,6 +11,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "i18n": "node tools/i18n.mjs",
+    "plugins": "node tools/build-plugins.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

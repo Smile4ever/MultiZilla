@@ -1,8 +1,8 @@
 //! MultiZilla: Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla.
 //!
-//! Rust keeps the connections (telegram.rs: TDLib; discord.rs: the Discord web app in a
-//! hidden window) and the settings (config.rs); the interface (Svelte, src/) shows
-//! everything and calls the commands below.
+//! Rust keeps the connections (plugins.rs: every network is a plugin program of its own,
+//! Telegram in plugins/telegram, Discord, IRC and Matrix next to it) and the settings
+//! (config.rs); the interface (Svelte, src/) shows everything and calls the commands below.
 
 /// Marks a text that the frontend translates (tools/i18n.mjs collects these).
 macro_rules! tr {
@@ -11,31 +11,30 @@ macro_rules! tr {
     };
 }
 
-mod actions;
 mod config;
-mod discord;
-mod format;
-mod irc;
-mod matrix;
+mod crash;
+// shared with the plugin programs (plugins/discord): crates/mz-core
+use mz_core::{actions, format, model};
 mod media;
 mod notify;
 mod plugins;
 mod spell;
-mod model;
-mod telegram;
 
 use config::Config;
-use discord::Discord;
-use model::{split_key, Chat, Message, Net};
+use model::{Chat, Message};
 use serde_json::{json, Map, Value};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager, State};
-use telegram::{parse_chat_id, parse_key_id, Telegram};
 
-/// When this build was made (build.rs; toolsuild.bat passes the local time).
-pub const BUILD_TIME: &str = env!("MZ_BUILD_TIME");
+/// When this build was made: tools\build.bat passes the local time in MZ_BUILD_TIME (read
+/// here, not in build.rs, so a new minute recompiles only this crate), otherwise the time
+/// build.rs last ran.
+pub const BUILD_TIME: &str = match option_env!("MZ_BUILD_TIME") {
+    Some(t) => t,
+    None => env!("MZ_BUILD_STAMP"),
+};
 
 static STREAM: OnceLock<Arc<media::Stream>> = OnceLock::new();
 
@@ -50,16 +49,12 @@ fn demo() -> bool {
 
 struct App {
     cfg: Arc<Mutex<Config>>,
-    tg: Arc<Telegram>,
-    dc: Arc<Discord>,
+    /// every network, Telegram included (plugins/telegram)
     plugins: Arc<plugins::Plugins>,
 }
 
 type R<T> = Result<T, String>;
 
-fn key(chat: &str) -> R<(Net, String)> {
-    split_key(chat).map(|(n, id)| (n, id.to_string())).ok_or_else(|| format!("unknown chat {chat}"))
-}
 
 // ------------------------------------------------------------------ settings & start
 
@@ -69,19 +64,15 @@ fn get_state(app: State<App>) -> Value {
     // the plugins first: they read the settings themselves, and the settings lock is not
     // re-entrant (holding it here while they ask for it again froze the start)
     let plugins = app.plugins.describe();
-    let mut chats: Vec<Chat> = app.tg.all_chats();
-    chats.extend(app.dc.all_chats());
-    chats.extend(app.plugins.all_chats());
-    let mut identity = app.plugins.identities();
-    identity.insert("tg".into(), json!(app.tg.identity()));
-    identity.insert("dc".into(), json!(app.dc.identity()));
+    let chats: Vec<Chat> = app.plugins.all_chats();
+    let identity = app.plugins.identities();
     let cfg = app.cfg.lock().unwrap();
     json!({
         "config": cfg.values,
         "is_new": cfg.is_new,
         "networks": cfg.networks(),
-        "has_token": config::read_token().is_some(),
-        "has_keys": config::read_keyfile().is_some() || cfg.values.get("api_hash").and_then(|v| v.as_str()).map(|h| h.len() == 32).unwrap_or(false),
+        "has_token": config::discord_logged_in(),
+        "has_keys": cfg.values.get("api_hash").and_then(|v| v.as_str()).map(|h| h.len() == 32).unwrap_or(false),
         "identity": identity,
         "plugins": plugins,
         "chats": chats,
@@ -91,29 +82,37 @@ fn get_state(app: State<App>) -> Value {
         "language_arg": std::env::args().skip_while(|a| a != "--lang").nth(1),
         "version": env!("CARGO_PKG_VERSION"),
         "build_time": BUILD_TIME,
+        "crash": crash::report(),
     })
 }
 
-/// Saves settings (only the keys given).
+/// Saves settings (only the keys given). Telegram's go to the Telegram plugin as well.
 #[tauri::command]
 fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
-    let mut cfg = app.cfg.lock().unwrap();
-    for (k, v) in values {
-        cfg.values.insert(k, v);
+    let tg: Map<String, Value> = values.iter().filter(|(k, _)| plugins::TG_KEYS.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
+    {
+        let mut cfg = app.cfg.lock().unwrap();
+        for (k, v) in values {
+            cfg.values.insert(k, v);
+        }
+        cfg.save().map_err(|e| e.to_string())?;
     }
-    cfg.save().map_err(|e| e.to_string())
+    if !tg.is_empty() {
+        app.plugins.tell(plugins::TELEGRAM, "config", json!({"values": tg}));
+    }
+    Ok(())
 }
 
 /// (Re)connects the IRC servers in the settings (after changing them in Preferences).
-/// IRC is a built-in plugin, so this is the same as starting a plugin.
+/// IRC is a plugin (plugins/irc), so this is the same as (re)starting a plugin.
 #[tauri::command]
 fn irc_start(app: State<App>) -> R<()> {
-    app.plugins.start(irc::ID)
+    app.plugins.start(plugins::IRC)
 }
 
 #[tauri::command]
 fn irc_stop(app: State<App>) {
-    app.plugins.stop(irc::ID);
+    app.plugins.stop(plugins::IRC);
 }
 
 /// An IRC server out of the settings at once: its channels and kept messages forgotten, the
@@ -122,21 +121,21 @@ fn irc_stop(app: State<App>) {
 fn irc_remove_server(app: State<App>, id: String) -> R<()> {
     let left = {
         let mut cfg = app.cfg.lock().unwrap();
-        if !irc::remove_server(&mut cfg, &id) {
+        if !cfg.remove_irc_server(&id) {
             return Err(format!("IRC: {}: {id}", tr!("no such server")));
         }
-        let left = irc::has_servers(&cfg);
+        let left = cfg.has_irc_servers();
         if !left {
-            cfg.set_network(irc::ID, false);
+            cfg.set_network(plugins::IRC, false);
         }
         cfg.save().map_err(|e| e.to_string())?;
         left
     };
-    app.plugins.forget(&format!("{}:{id}/", irc::ID));
+    app.plugins.forget(&format!("{}:{id}/", plugins::IRC));
     if left {
-        app.plugins.start(irc::ID)
+        app.plugins.start(plugins::IRC)
     } else {
-        app.plugins.stop(irc::ID);
+        app.plugins.stop(plugins::IRC);
         Ok(())
     }
 }
@@ -151,16 +150,16 @@ async fn start_networks(app: State<'_, App>, networks: Option<Vec<String>>) -> R
         return Ok(());
     }
     let nets = networks.unwrap_or_else(|| app.cfg.lock().unwrap().networks());
-    if nets.iter().any(|n| n == "tg") {
-        app.tg.start();
+    if nets.iter().any(|n| n == plugins::TELEGRAM) {
+        start_telegram(&app).await?;
     }
-    let irc_servers = irc::has_servers(&app.cfg.lock().unwrap());
-    if nets.iter().any(|n| n == irc::ID) && irc_servers {
-        app.plugins.start(irc::ID)?;
+    let irc_servers = app.cfg.lock().unwrap().has_irc_servers();
+    if nets.iter().any(|n| n == plugins::IRC) && irc_servers {
+        app.plugins.start(plugins::IRC)?;
     }
     app.plugins.start_all();
-    if nets.iter().any(|n| n == "dc") || config::read_token().is_some() {
-        app.dc.start()?;
+    if (nets.iter().any(|n| n == plugins::DISCORD) || config::discord_logged_in()) && !app.plugins.running(plugins::DISCORD) {
+        app.plugins.start(plugins::DISCORD)?;
     }
     Ok(())
 }
@@ -211,328 +210,232 @@ fn plugins_folder() -> R<String> {
     Ok(dir.to_string_lossy().to_string())
 }
 
-// ------------------------------------------------------------------ Telegram login
+// ------------------------------------------------------------------ Telegram
 
-#[tauri::command]
-fn tg_start(app: State<App>) {
-    app.tg.start();
+/// Telegram (the plugin in plugins/telegram): every account connects; without an API key or
+/// a login, the interface gets the login's first step ("tg-auth").
+async fn start_telegram(app: &App) -> R<()> {
+    if app.plugins.running(plugins::TELEGRAM) {
+        app.plugins.ask(plugins::TELEGRAM, "act", json!({"op": "start_all"})).await.map(|_| ())
+    } else {
+        app.plugins.start(plugins::TELEGRAM).map_err(|e| format!("Telegram: {e}"))
+    }
+}
+
+/// One of the Telegram plugin's own operations (the login, the accounts, files).
+async fn tg(app: &App, op: &str, args: Value) -> R<Value> {
+    app.plugins.ask(plugins::TELEGRAM, "act", json!({"op": op, "args": args})).await
 }
 
 #[tauri::command]
-fn tg_set_keys(app: State<App>, api_id: i64, api_hash: String) -> R<()> {
+async fn tg_start(app: State<'_, App>) -> R<()> {
+    start_telegram(&app).await
+}
+
+#[tauri::command]
+async fn tg_set_keys(app: State<'_, App>, api_id: i64, api_hash: String) -> R<()> {
     if api_hash.trim().len() != 32 {
         return Err("api_hash has 32 characters".into());
     }
-    app.tg.set_keys(api_id, api_hash.trim().to_string());
-    Ok(())
+    let mut values = Map::new();
+    values.insert("api_id".into(), json!(api_id));
+    values.insert("api_hash".into(), json!(api_hash.trim()));
+    set_config(app.clone(), values)?;
+    start_telegram(&app).await
 }
 
 #[tauri::command]
 async fn tg_phone(app: State<'_, App>, phone: String, adding: bool) -> R<()> {
-    app.tg.send_phone(phone, adding).await
+    tg(&app, "login_phone", json!({"phone": phone, "adding": adding})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn tg_code(app: State<'_, App>, code: String, adding: bool) -> R<()> {
-    app.tg.send_code(code, adding).await
+    tg(&app, "login_code", json!({"code": code, "adding": adding})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn tg_password(app: State<'_, App>, password: String, adding: bool) -> R<()> {
-    app.tg.send_password(password, adding).await
+    tg(&app, "login_password", json!({"password": password, "adding": adding})).await.map(|_| ())
 }
 
 /// Log in with the QR code (`phone` false) or with phone number and code.
 #[tauri::command]
 async fn tg_login_with(app: State<'_, App>, phone: bool, adding: bool) -> R<()> {
-    app.tg.login_with(phone, adding).await
+    tg(&app, "login_with", json!({"phone": phone, "adding": adding})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn tg_restart_login(app: State<'_, App>, adding: bool) -> R<()> {
-    app.tg.restart_login(adding).await
+    tg(&app, "restart_login", json!({"adding": adding})).await.map(|_| ())
 }
 
 /// A Telegram account out of MultiZilla (logged out at Telegram, its data here deleted).
 /// The answer: whether the logout at Telegram itself worked.
 #[tauri::command]
 async fn tg_remove_account(app: State<'_, App>, account: String) -> R<bool> {
-    app.tg.remove_account(account).await
+    Ok(tg(&app, "remove_account", json!({"account": account})).await?.as_bool().unwrap_or(false))
 }
 
 #[tauri::command]
-fn tg_add_start(app: State<App>) -> R<()> {
-    app.tg.start_adding()
+async fn tg_add_start(app: State<'_, App>) -> R<()> {
+    tg(&app, "add_start", json!({})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn tg_add_cancel(app: State<'_, App>) -> R<()> {
-    app.tg.cancel_adding().await;
-    Ok(())
-}
-
-#[tauri::command]
-async fn tg_switch(app: State<'_, App>, account: String) -> R<()> {
-    app.tg.switch_account(account).await;
-    Ok(())
+    tg(&app, "add_cancel", json!({})).await.map(|_| ())
 }
 
 #[tauri::command]
 fn identity(app: State<App>, net: String) -> Value {
-    match net.as_str() {
-        "tg" => json!(app.tg.identity()),
-        "dc" => json!(app.dc.identity()),
-        other => json!(app.plugins.identities().get(other)),
-    }
+    json!(app.plugins.identities().get(&net))
 }
 
 // ------------------------------------------------------------------ Discord
 
+/// Discord (the plugin in plugins/discord): logs in (shows the window when there is no saved
+/// login) or connects.
 #[tauri::command]
 async fn dc_start(app: State<'_, App>) -> R<()> {
-    app.cfg.lock().unwrap().set_network("dc", true);
-    app.dc.start()
+    app.cfg.lock().unwrap().set_network(plugins::DISCORD, true);
+    if app.plugins.running(plugins::DISCORD) {
+        app.plugins.ask(plugins::DISCORD, "start", json!({})).await.map(|_| ())
+    } else {
+        app.plugins.start(plugins::DISCORD)
+    }
 }
 
 #[tauri::command]
-fn dc_logout(app: State<App>) {
-    app.dc.logout();
+async fn dc_logout(app: State<'_, App>) -> R<()> {
+    app.cfg.lock().unwrap().set_network(plugins::DISCORD, false);
+    app.plugins.ask(plugins::DISCORD, "act", json!({"op": "logout"})).await.map(|_| ())
 }
 
 #[tauri::command]
-fn dc_show(app: State<App>) {
-    app.dc.show_window();
+async fn dc_show(app: State<'_, App>) -> R<()> {
+    app.plugins.ask(plugins::DISCORD, "act", json!({"op": "show_window"})).await.map(|_| ())
 }
 
-/// From the agent in the Discord window (only allowed for discord.com).
+/// From the page in a plugin's window (discord.com for Discord), for that plugin only: the
+/// window's label says which, and only that window may call this (plugins.rs, allow_window).
 #[tauri::command]
-fn dc_event(app: State<App>, webview: tauri::Webview, payload: String) {
-    if webview.label() == discord::LABEL {
-        app.dc.on_event(&payload);
+fn plugin_webview_event(app: State<App>, webview: tauri::Webview, payload: String) {
+    if let Some(id) = plugins::Plugins::of_window(webview.label()) {
+        app.plugins.tell(id, "webview_message", json!({"payload": payload}));
     }
 }
 
 // ------------------------------------------------------------------ chats & messages
 
+/// The plugin of a chat ("tg:…", "dc:…", "irc:…", …), or why there is none.
+fn owner(app: &App, chat: &str) -> R<String> {
+    app.plugins.owns(chat).ok_or_else(|| {
+        let net = chat.split(':').next().unwrap_or(chat);
+        if mz_core::is_tg(net) {
+            format!("{net}: {}", tr!("Telegram is not installed (plugins\\telegram is missing)"))
+        } else {
+            format!("unknown chat {chat}")
+        }
+    })
+}
+
 #[tauri::command]
 async fn open_chat(app: State<'_, App>, chat: String) -> R<Value> {
-    if app.plugins.owns(&chat).is_some() {
-        let (msgs, more) = app.plugins.open_chat(&chat).await?;
-        return Ok(json!({"messages": msgs, "more": more}));
-    }
-    let (net, id) = key(&chat)?;
-    let (msgs, more) = match net {
-        Net::Tg => {
-            let (cid, topic) = parse_key_id(&id)?;
-            app.tg.open_chat(cid, topic, 50).await?
-        }
-        Net::Dc => app.dc.open_chat(&id, None).await?,
-    };
+    owner(&app, &chat)?;
+    let (msgs, more) = app.plugins.open_chat(&chat).await?;
     Ok(json!({"messages": msgs, "more": more}))
 }
 
 #[tauri::command]
 async fn load_older(app: State<'_, App>, chat: String, before: String) -> R<Value> {
-    if app.plugins.owns(&chat).is_some() {
-        let (msgs, more) = app.plugins.load_older(&chat, &before).await?;
-        return Ok(json!({"messages": msgs, "more": more}));
-    }
-    let (net, id) = key(&chat)?;
-    let (msgs, more) = match net {
-        Net::Tg => {
-            let (cid, topic) = parse_key_id(&id)?;
-            app.tg.history(cid, topic, parse_chat_id(&before)?, 50).await?
-        }
-        Net::Dc => app.dc.open_chat(&id, Some(before)).await?,
-    };
+    owner(&app, &chat)?;
+    let (msgs, more) = app.plugins.load_older(&chat, &before).await?;
     Ok(json!({"messages": msgs, "more": more}))
 }
 
 #[tauri::command]
 async fn close_chat(app: State<'_, App>, chat: String) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        app.plugins.notify(&chat, "close_chat");
-        return Ok(());
-    }
-    let (net, id) = key(&chat)?;
-    match net {
-        Net::Tg => {
-            let (cid, topic) = parse_key_id(&id)?;
-            app.tg.close_chat(cid, topic).await
-        }
-        Net::Dc => app.dc.close_chat(&id),
-    }
+    owner(&app, &chat)?;
+    app.plugins.notify(&chat, "close_chat");
     Ok(())
 }
 
 #[tauri::command]
 async fn send_text(app: State<'_, App>, chat: String, text: String, reply_to: Option<String>, silent: Option<bool>) -> R<Message> {
-    if app.plugins.owns(&chat).is_some() {
-        return app.plugins.send_text(&chat, text, reply_to).await;
-    }
-    let (net, id) = key(&chat)?;
-    match net {
-        Net::Tg => {
-            let reply = reply_to.map(|r| parse_chat_id(&r)).transpose()?;
-            let (cid, topic) = parse_key_id(&id)?;
-            app.tg.send_text(cid, topic, text, reply, silent.unwrap_or(false)).await
-        }
-        Net::Dc => app.dc.send_text(&id, text, reply_to).await,
-    }
+    owner(&app, &chat)?;
+    app.plugins.send_text(&chat, text, reply_to, silent.unwrap_or(false)).await
 }
 
 #[tauri::command]
 async fn edit_text(app: State<'_, App>, chat: String, id: String, text: String) -> R<Message> {
-    if app.plugins.owns(&chat).is_some() {
-        app.plugins.ask(&chat, "edit", json!({"id": id, "text": text})).await?;
-        let mut m = Message { chat: chat.clone(), id, html: format::linkify(&text), text, out: true, edited: true, kind: "msg".into(), ..Default::default() };
-        m.date = chrono::Utc::now().timestamp();
-        return Ok(m);
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => app.tg.edit_text(parse_key_id(&cid)?.0, parse_chat_id(&id)?, text).await,
-        Net::Dc => app.dc.edit_text(&cid, &id, text).await,
-    }
+    owner(&app, &chat)?;
+    app.plugins.edit_text(&chat, id, text).await
 }
 
 #[tauri::command]
 async fn delete_messages(app: State<'_, App>, chat: String, ids: Vec<String>, revoke: bool) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        return app.plugins.ask(&chat, "delete", json!({"ids": ids, "revoke": revoke})).await.map(|_| ());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => {
-            let ids = ids.iter().map(|i| parse_chat_id(i)).collect::<R<Vec<i64>>>()?;
-            app.tg.delete(parse_key_id(&cid)?.0, ids, revoke).await
-        }
-        Net::Dc => app.dc.delete(&cid, ids).await,
-    }
+    owner(&app, &chat)?;
+    app.plugins.ask(&chat, "delete", json!({"ids": ids, "revoke": revoke})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn react(app: State<'_, App>, chat: String, id: String, emoji: String, add: bool) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        return app.plugins.ask(&chat, "react", json!({"id": id, "emoji": emoji, "add": add})).await.map(|_| ());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => app.tg.react(parse_key_id(&cid)?.0, parse_chat_id(&id)?, emoji, add).await,
-        Net::Dc => app.dc.react(&cid, &id, &emoji, add).await,
-    }
+    owner(&app, &chat)?;
+    app.plugins.ask(&chat, "react", json!({"id": id, "emoji": emoji, "add": add})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn mark_read(app: State<'_, App>, chat: String, ids: Vec<String>) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        app.plugins.mark_read(&chat, &ids);
-        return Ok(());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => {
-            let ids = ids.iter().map(|i| parse_chat_id(i)).collect::<R<Vec<i64>>>()?;
-            app.tg.mark_read(parse_key_id(&cid)?.0, ids).await
-        }
-        Net::Dc => {
-            if let Some(last) = ids.last() {
-                app.dc.mark_read(&cid, last);
-            }
-            Ok(())
-        }
-    }
+    owner(&app, &chat)?;
+    app.plugins.mark_read(&chat, &ids);
+    Ok(())
 }
 
 #[tauri::command]
 async fn typing(app: State<'_, App>, chat: String) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        app.plugins.notify(&chat, "typing");
-        return Ok(());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => app.tg.typing(parse_key_id(&cid)?.0).await,
-        Net::Dc => app.dc.typing(&cid),
-    }
+    owner(&app, &chat)?;
+    app.plugins.notify(&chat, "typing");
     Ok(())
 }
 
 #[tauri::command]
 async fn set_pinned(app: State<'_, App>, chat: String, pinned: bool) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        return app.plugins.ask(&chat, "set_pinned", json!({"pinned": pinned})).await.map(|_| ());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => app.tg.set_pinned(parse_key_id(&cid)?.0, pinned).await,
-        Net::Dc => {
-            app.dc.set_pinned(&cid, pinned);
-            Ok(())
-        }
-    }
+    owner(&app, &chat)?;
+    app.plugins.ask(&chat, "set_pinned", json!({"pinned": pinned})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn set_muted(app: State<'_, App>, chat: String, seconds: i32) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        return app.plugins.ask(&chat, "set_muted", json!({"seconds": seconds})).await.map(|_| ());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => app.tg.set_muted(parse_key_id(&cid)?.0, seconds).await,
-        Net::Dc => app.dc.act("mute", Some(&cid), &json!({"seconds": seconds})).await.map(|_| ()),
-    }
+    owner(&app, &chat)?;
+    app.plugins.ask(&chat, "set_muted", json!({"seconds": seconds})).await.map(|_| ())
 }
 
 #[tauri::command]
 async fn pin_message(app: State<'_, App>, chat: String, id: String, pin: bool) -> R<()> {
-    if app.plugins.owns(&chat).is_some() {
-        return app.plugins.ask(&chat, "pin_message", json!({"id": id, "pin": pin})).await.map(|_| ());
-    }
-    let (net, cid) = key(&chat)?;
-    match net {
-        Net::Tg => app.tg.pin_message(parse_key_id(&cid)?.0, parse_chat_id(&id)?, pin).await,
-        Net::Dc => app.dc.pin_message(&cid, &id, pin).await,
-    }
+    owner(&app, &chat)?;
+    app.plugins.ask(&chat, "pin_message", json!({"id": id, "pin": pin})).await.map(|_| ())
 }
 
 /// A Telegram file (photo, attachment): its local path once downloaded. wait: until done.
+/// A file of another plugin ("matrix:mxc://…"): that plugin downloads it, always waited for.
 #[tauri::command]
 async fn download(app: State<'_, App>, file: String, wait: Option<bool>) -> R<Option<String>> {
-    let id: i32 = file.parse().map_err(|_| "bad file id".to_string())?;
-    app.tg.download(id, wait.unwrap_or(false)).await
+    if let Some(r) = app.plugins.download(&file).await {
+        return r.map(Some);
+    }
+    let r =tg(&app, "download", json!({"file": file, "wait": wait.unwrap_or(false)})).await?;
+    Ok(r.as_str().map(String::from))
 }
 
 /// Everything else the interface can ask a network: `op` with arguments (see
-/// telegram_more.rs and discord_more.rs). `chat` is the tab's chat, or `net` without one.
+/// plugins/telegram/src/more.rs and plugins/discord/src/more.rs). `chat` is the tab's chat,
+/// or `net` without one ("tg", "tg-2", "dc", a plugin); with neither, Telegram's first account.
 #[tauri::command]
 async fn act(app: State<'_, App>, op: String, chat: Option<String>, net: Option<String>, args: Option<Value>) -> R<Value> {
-    // a plugin's chat, or a plugin's network without a chat ("chat": null)
-    if let Some(target) = chat.as_deref().or(net.as_deref()).filter(|k| app.plugins.owns(k).is_some()) {
-        return app.plugins.ask(target, "act", json!({"op": op, "args": args.unwrap_or(Value::Null), "chat": null})).await;
-    }
-    let args = args.unwrap_or(Value::Null);
-    let (n, id) = match &chat {
-        Some(c) => {
-            let (n, id) = key(c)?;
-            (n, Some(id))
-        }
-        None => (
-            match net.as_deref() {
-                Some("dc") => Net::Dc,
-                _ => Net::Tg,
-            },
-            None,
-        ),
-    };
-    match n {
-        Net::Tg => {
-            let c = id.as_deref().map(parse_key_id).transpose()?;
-            app.tg.act(&op, c, &args).await
-        }
-        Net::Dc => app.dc.act(&op, id.as_deref(), &args).await,
-    }
+    let target = chat.or(net).unwrap_or_else(|| plugins::TELEGRAM.to_string());
+    owner(&app, &target)?;
+    app.plugins.ask(&target, "act", json!({"op": op, "args": args.unwrap_or(Value::Null), "chat": null})).await
 }
 
 // ------------------------------------------------------------------ files
@@ -928,6 +831,9 @@ fn show_main(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // the guard that starts MultiZilla again after a crash (returns in MultiZilla itself)
+    crash::guard();
+    crash::install_panic_hook();
     tauri::Builder::default()
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -952,18 +858,23 @@ pub fn run() {
         }))
         .setup(|app| {
             log::info!("MultiZilla {} (built {BUILD_TIME})", env!("CARGO_PKG_VERSION"));
+            crash::take_report();
             let cfg = Arc::new(Mutex::new(Config::load()));
             let handle = app.handle().clone();
-            let tg = Telegram::new(handle.clone(), cfg.clone());
             let plugins = plugins::Plugins::new(handle.clone(), cfg.clone());
-            app.manage(App { tg: tg.clone(), dc: Discord::new(handle, cfg.clone()), plugins, cfg });
+            app.manage(App { plugins: plugins.clone(), cfg });
             if let Err(e) = build_tray(app) {
                 log::warn!("no tray icon: {e}");
             }
-            // videos play while they download
-            let ensure: media::Ensure = Arc::new(move |file, offset, len| {
-                let tg = tg.clone();
-                Box::pin(async move { tg.ensure_range(file, offset, len).await })
+            // videos play while they download: the Telegram plugin fetches each part first
+            // ("123" or "tg-2:123": the file of which account)
+            let ensure: media::Ensure = Arc::new(move |file: String, offset, len| {
+                let plugins = plugins.clone();
+                Box::pin(async move {
+                    let args = json!({"op": "ensure_range", "args": {"file": file, "offset": offset, "len": len}});
+                    let r = plugins.ask(plugins::TELEGRAM, "act", args).await.ok()?;
+                    Some((r.get("path")?.as_str()?.to_string(), r.get("size")?.as_u64()?))
+                })
             });
             tauri::async_runtime::spawn(async move {
                 if let Some(s) = media::start_stream(ensure).await {
@@ -1007,12 +918,11 @@ pub fn run() {
             tg_remove_account,
             tg_add_start,
             tg_add_cancel,
-            tg_switch,
             identity,
             dc_start,
             dc_logout,
             dc_show,
-            dc_event,
+            plugin_webview_event,
             open_chat,
             load_older,
             close_chat,

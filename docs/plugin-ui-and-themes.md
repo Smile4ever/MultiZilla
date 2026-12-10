@@ -1,4 +1,4 @@
-# Plan: plugins that extend the interface, and themes
+# Plan: plugins that extend the interface, themes and emoticon sets
 
 Status: design, nothing built yet. Target: 0.5, alongside [discord-plugin.md](discord-plugin.md).
 
@@ -6,7 +6,7 @@ Today a plugin can add exactly one thing: a chat network ([plugins.md](plugins.m
 lets a plugin add items to every part of the interface (menus, context menus, `/commands`,
 buttons, the status bar, panels, tabs and Preferences), lets a plugin exist without being a
 network (a translator, an auto-reply, a statistics view), fills the gaps in the network
-protocol, and makes colour themes something users and plugins can add.
+protocol, and makes colour themes and emoticon sets something users and plugins can add.
 
 ## Contents
 
@@ -23,8 +23,8 @@ protocol, and makes colour themes something users and plugins can add.
 11. [Translation](#11-translation)
 12. [Security](#12-security)
 13. [Themes](#13-themes)
-14. [Order of work](#14-order-of-work)
-15. [Open questions](#15-open-questions)
+14. [Emoticon sets](#14-emoticon-sets)
+15. [Order of work](#15-order-of-work)
 
 ## 1. Where things stand
 
@@ -75,9 +75,10 @@ protocol, and makes colour themes something users and plugins can add.
 ## 2. Principles
 
 1. **Declarative, not code in the window.** A plugin describes what it adds in `plugin.json`
-   and in messages. It never runs JavaScript or puts HTML in MultiZilla's window. A plugin
+   and in messages. It never runs JavaScript or puts HTML in MultiZilla's own page. A plugin
    stays a separate program that can crash without taking MultiZilla down, and it cannot read
-   other networks' tokens or messages it was not given.
+   other networks' tokens or messages it was not given. The one exception is a plugin's own
+   web view, which runs in a sandbox and talks to MultiZilla only through messages (12.1).
 2. **One protocol.** Everything goes over the JSON lines that exist now. A click on an item
    is a request to the plugin, and a change to an item is an event from the plugin. Built-in
    plugins (IRC, Matrix, later Discord) use the same contributions.
@@ -612,8 +613,8 @@ abilities, built-in ones included:
                  "polls", "topics", "block", "folders", "search", "directory", "members", "invite"]
 ```
 
-- In `plugin.json`, and for built-in networks as a constant in Rust (`telegram.rs`, `discord.rs`,
-  `irc.rs`, `matrix.rs`), passed along in `get_state`.
+- In `plugin.json`, and for Telegram as a constant in Rust (`telegram.rs`), passed along in
+  `get_state`.
 - `store.can(net, cap)` in the interface. `Menubar.svelte` then reads
   `disabled: !store.can(net, "schedule")` instead of `!tg`. The *New group* item is enabled when
   **some** connected network can do it, and asks which one if there are several.
@@ -771,6 +772,7 @@ networks' messages and tokens, the window, the web.
 | `read` | full messages of other networks in `context`, and hooks on them |
 | `send` | sending in chats of other networks (`send` answer, `before_send` changes) |
 | `chats` | the list of all chats (`act` `list_chats`), for a statistics plugin |
+| `internet` | `fetch` from its web view (12.1), only to the hosts listed in `"internet"` |
 
 MultiZilla asks for the permissions in the same dialog that asks whether to activate a new
 plugin (10.1): "Wants to: read messages from all your networks; send messages on your behalf."
@@ -792,6 +794,91 @@ contributions per plugin, a view as in section 6, and `ui_state` at most 20 time
 **Confirmation:** an `invoke` answer with `send` to a chat the user is not looking at asks first,
 unless the plugin has `send`. `open_url` keeps its http(s) rule.
 
+### 12.1 JavaScript in the window, only in a sandbox
+
+Some plugins want more than the views of section 6 can draw: a chart, a game, a map, an editor.
+They may bring their own HTML and JavaScript, under the rules below. They follow the usual
+practice for code from others in a web page: **isolate it, give it nothing by default, and
+let it ask for each thing through one narrow, checked channel.**
+
+**Where it runs.**
+
+- In an `<iframe sandbox="allow-scripts">`, in a panel or a tab, never in MultiZilla's own
+  page. Without `allow-same-origin` the frame has an opaque origin: no access to MultiZilla's
+  DOM, `localStorage`, cookies or the `window.__TAURI__` objects, and nothing it can reach
+  through `window.parent` except `postMessage`.
+- Not in the sandbox list either: `allow-popups`, `allow-top-navigation`, `allow-modals`,
+  `allow-forms`, `allow-downloads`, `allow-pointer-lock`. A plugin cannot open windows, move the
+  main page elsewhere, show `alert()` boxes over MultiZilla or start downloads.
+- `allow="..."` stays empty: no camera, microphone, location, clipboard or full screen.
+- The frame only fills its own box. It cannot draw over the rest of the window, so it cannot
+  imitate MultiZilla's dialogs (no clickjacking). Its tab or panel always shows the plugin's
+  name and icon, drawn by MultiZilla.
+
+**Where the code comes from.**
+
+- Only from the plugin's own folder, through a separate scheme that Rust serves
+  (`mzplugin://<id>/…`, on Windows `http://mzplugin.localhost/<id>/…`). Each plugin is its own
+  path with its own CSP; nothing outside the folder (`..`, links) is served.
+- The CSP of every response: `default-src 'none'; script-src 'self'; style-src 'self'
+  'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none';
+  frame-ancestors <MultiZilla's own origin>`. So: no code from the internet, no `eval`, no
+  inline `<script>`, no `fetch` or WebSocket of its own. What a reviewer saw in the folder is
+  what runs.
+- MultiZilla's own CSP gets `frame-src` for this scheme only.
+- Tauri's capabilities name MultiZilla's own origin only, so the plugin scheme can call no
+  command, even if a future Tauri version were to put its IPC script into frames. A test
+  checks this: a frame from the plugin scheme that calls `invoke` gets a refusal.
+
+**How it talks to MultiZilla.**
+
+- `postMessage` with a small library (`mz.js`, served by MultiZilla at
+  `mzplugin://<id>/_mz.js`): `mz.call(method, params)` → promise, `mz.on(event, fn)`.
+- MultiZilla checks every message: `event.source` must be that plugin's own frame, the
+  message must match a schema, and the method must be in the list below. Anything else is
+  dropped and logged once.
+- Every method maps to a permission of 12, checked in MultiZilla, not in the frame:
+
+| Method | Needs |
+|---|---|
+| `theme()` → the theme's variables; event `theme` when it changes | nothing |
+| `settings()` / `set_setting(key, value)`: its own settings | nothing |
+| `storage.get/set/remove`: its own small store, at most 1 MB, in `data_dir` | nothing |
+| `ask(method, params)`: a request to its own process (the program of the plugin) | nothing |
+| `context()`: the chat in front, its title and network | nothing |
+| `messages(chat, n)`, events `message` | `read` |
+| `send(chat, text)` | `send` (and the confirmation of 12) |
+| `chats()` | `chats` |
+| `fetch(url, init)`: done by Rust, only to the hosts in `"internet": ["api.deepl.com"]` of `plugin.json`, shown in the activation question | `internet` |
+| `open_url(url)`: http(s) only, asks first | nothing |
+
+- No method gives tokens, sessions, file paths or other plugins' data. Text it sends back is
+  shown as text, never as HTML in MultiZilla's page.
+- Limits: 100 calls per second, messages at most 1 MB, 10 seconds per call. A frame that keeps
+  breaking them is unloaded and the user is told which plugin it was.
+
+**Stability.** A frame that throws, hangs or uses too much memory takes only itself down:
+MultiZilla shows *{plugin} stopped working* in its box, with *Reload*. A frame with no visible
+tab is unloaded after 5 minutes, so a forgotten plugin page does not keep running.
+
+**plugin.json:**
+
+```json
+"contributes": {
+  "webviews": [
+    { "id": "stats", "title": "Statistics", "entry": "web/stats.html", "where": "tab" }
+  ]
+},
+"permissions": ["chats", "internet"],
+"internet": ["api.example.org"]
+```
+
+`where` is `tab` or `panel`. The entry is a file in the plugin's folder.
+
+**Review.** In the catalogue ([addons-catalog.md](addons-catalog.md)), a plugin with
+`webviews` gets the same review as any plugin; the CSP guarantees that the reviewed files are
+the only code that runs, so minified code without its source is refused.
+
 ## 13. Themes
 
 ### 13.1 Now
@@ -799,7 +886,7 @@ unless the plugin has `send`. `open_url` keeps its http(s) rule.
 - Colours are CSS variables in `src/app.css:3-43`, one block per scheme: `default`, `dark`,
   `light`. `data-scheme` on `<html>` chooses one.
 - `store.applyLook()` (`store.svelte.ts:1041`) maps the stored names `Standaard`, `Donker`,
-  `Licht` (from the Python version) to these three.
+  `Licht` (names that 0.4 still writes) to these three.
 - The choice is fixed in four places: `Prefs.svelte:207`, `Wizard.svelte:113`, `/motif` and
   `/scheme` in `commands.ts:195`, and `applyLook`.
 - Fonts: `data-font` with four fixed families (`app.css:52-55`), size via `--font-size`.
@@ -880,11 +967,10 @@ validation and the theme editor (13.7) read from there, and a test checks that e
 - **`auto`** follows Windows: `light`/`default` or `dark` through
   `matchMedia("(prefers-color-scheme: dark)")`, changing live. Two settings say which theme
   `auto` uses for light and for dark (`theme_light`, `theme_dark`).
-- **Config.** `scheme` gets theme ids. `applyLook` reads the old values too
-  (`Standaard`→`default`, `Donker`→`dark`, `Licht`→`light`) and writes the new value at the next
-  save. The Python version reads `config.json` as well: leaving `scheme` unchanged for the three
-  built-in themes and storing a custom choice under a new key `theme` avoids breaking it. That
-  is the proposal.
+- **Config.** `scheme` gets theme ids, built-in and custom alike; there is no separate key.
+  `applyLook` still reads the values that 0.4 writes (`Standaard`→`default`, `Donker`→`dark`,
+  `Licht`→`light`) and writes the new value at the next save. The old Python version is gone and
+  needs no compatibility.
 - **Applying.** `applyLook()` sets `root.dataset.scheme = theme.base` (for the `color-scheme`
   rule) and every variable with `root.style.setProperty`. Removing the previous theme's
   variables first avoids leftovers.
@@ -927,7 +1013,123 @@ other spacing). `css` allows that, with rules:
   screenshot that marks where each one shows, and one example theme in `themes/example.json` in
   the repository.
 
-## 14. Order of work
+## 14. Emoticon sets
+
+### 14.1 Now
+
+- One set is built in: emesene's, in `public/emoticons/emesene` (an SVG and a PNG per picture,
+  and `Emoticons.plist`, emesene's Adium-style list of text smileys such as `:)`).
+- Which emoji get which picture is written in the code: `FILES` in `src/lib/emoticons.ts`.
+  The text smileys come from the plist, loaded once by `loadSmileys()`.
+- `emoticons` in config.json is `system` or `emesene`, chosen in View › Emoticons
+  (`Menubar.svelte:103-104`) and Preferences (`Prefs.svelte:226`).
+- Emoji without a picture in the set stay system emoji. A message of only 1 to 3 emoji is shown
+  large, with pictures or without.
+
+### 14.2 A set
+
+A set is a folder with `set.json` and its pictures. It lives in
+`%APPDATA%\MultiZilla\emoticons\<id>\`, in `emoticons\<id>\` next to `multizilla.exe`, or in a
+plugin (`contributes.emoticons`, a path to the set's folder relative to the plugin folder).
+
+```json
+{
+  "id": "tango",
+  "name": "Tango smileys",
+  "author": "Someone",
+  "license": "CC BY-SA 3.0",
+  "version": "1.0",
+  "size": 24,
+  "emoticons": [
+    { "file": "smile.svg", "emoji": ["😀", "😃", "🙂"], "text": [":)", ":-)"] },
+    { "file": "heart.png", "emoji": ["❤", "💖"], "text": ["<3"] },
+    { "file": "party.gif", "emoji": ["🥳"] }
+  ],
+  "l10n": { "nl": { "Tango smileys": "Tango-smileys" } }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique, lower case, as theme ids. `system` is reserved, `emesene` is the built-in set. |
+| `name`, `author`, `license`, `version` | Shown in the choice list and on the set's line in Preferences. `license` is required: sets are often taken from other projects, and the user should see under what terms. |
+| `size` | The size in pixels the pictures were drawn for. Pictures are shown at the text height; `size` only decides whether a PNG is sharp enough (14.4). |
+| `emoticons` | One entry per picture. `file` is a file in the set's folder. `emoji`: the emoji it replaces. `text`: the text smileys it replaces. At least one of the two. |
+| `l10n` | Translations of `name`, as for themes and plugins (section 11). |
+
+**Adium sets work as they are.** A folder with an `Emoticons.plist` and no `set.json` (an
+`.AdiumEmoticonset`, the format emesene, Adium and Pidgin's themes use) is read as a set: each
+`Equivalents` string that is a single emoji goes to `emoji`, the rest to `text`. `id` is the
+folder name, `name` the folder name without `.AdiumEmoticonset`. Because the plist has no
+license field, such a set shows *license unknown* until a `set.json` is added. This makes the
+many existing sets usable by copying a folder.
+
+**Matching** is what `emoticons.ts` does now:
+
+- Emoji are matched per cluster (a pictograph with its modifiers and joined parts). The set's
+  key is tried first as written, then without skin tone and `U+FE0F`, so `👍🏽` uses the
+  picture of `👍` when the set has no picture of its own for it. Flags and joined emoji
+  (`👨‍👩‍👧`) can have a picture of their own.
+- Text smileys only count as a word of their own (not inside `a:b` or a link), longest first,
+  as today. A smiley is 1 to 16 characters without spaces.
+- Not in links (as today) and, new, not in code blocks and inline code, so `:)` in a piece of
+  code stays as written. Never in what the user types: the input line stays plain text.
+- **Only the display changes.** What is sent is always the emoji or the text: other people
+  see what their own app shows. A set never makes MultiZilla send a picture.
+
+### 14.3 Checks
+
+Sets have no code, but they are files from strangers, shown in every chat. Rust checks them
+when it reads the set (`emoticons.rs`, 14.5), so the interface only ever gets a clean list:
+
+- `file` is a plain file name in the set's folder: no `/`, `\`, `..`, no link that points
+  outside the folder (checked with the real path).
+- Allowed: `.svg`, `.png`, `.webp`, `.gif`. Animated GIF and WebP are allowed; the
+  *Reduce motion* setting of Windows (`prefers-reduced-motion`) shows them still.
+- At most 256 KB per picture, 4 MB and 2000 pictures per set. Larger sets load the pictures
+  that fit and report the rest.
+- SVG: refused when it contains `<script`, `<foreignObject`, `on…=` attributes, or an `href`
+  that is not a `#` fragment in the same file. The pictures are shown with `<img>`, where
+  scripts never run and nothing from outside loads, so this is a second line, and it keeps a
+  set that would be unsafe elsewhere out of the catalogue.
+- Two pictures for the same emoji or smiley: the first wins, and the second is reported.
+- A set with problems still loads, without what was refused. The problems are listed in
+  Preferences under the choice list with the file name, as for themes (13.4).
+
+### 14.4 Showing the pictures
+
+- A set from outside the program's own files cannot be loaded with a normal URL. Rust serves
+  it with a URI scheme of its own, `emoticon://<set>/<file>`, that answers only for files that
+  are in the checked list of that set, with the right content type and
+  `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` for SVG. The CSP of
+  the window gets `img-src emoticon:` (on Windows: `http://emoticon.localhost`).
+- The built-in emesene set stays in `public/emoticons/emesene` and gets a `set.json`, written
+  once from `FILES` and the plist. `FILES` leaves `emoticons.ts`, which becomes generic:
+  `loadSet(id)` builds the emoji and smiley maps from the list Rust gives (`emoticon_set`).
+- A PNG whose `size` is smaller than it is shown (large emoji-only messages, a high-DPI
+  screen) looks soft. That is accepted, and Preferences says *best at small sizes* for such a
+  set; SVG and larger PNGs avoid it.
+- Pictures get `alt` (the emoji or smiley they replace) and `title` (same), so copying the
+  text of a message copies the emoji, not nothing, and a screen reader reads it.
+
+### 14.5 Choosing a set, and Rust
+
+- `emoticons` in config.json takes the set's id. `system` (no pictures) and `emesene` keep
+  their meaning, so nothing changes for people who already chose one.
+- View › Emoticons becomes a submenu with *System emoji* and then every set, by name. The
+  choice in Preferences › General lists the same, each with five of its pictures as preview,
+  and *Open the emoticons folder*.
+- When the chosen set is gone (removed, or its plugin is off), MultiZilla shows system emoji
+  and says so in Preferences; the setting stays, so the set comes back with its plugin.
+- `src-tauri/src/emoticons.rs`: `discover() -> (Vec<Set>, Vec<String>)` over the three places,
+  with the checks of 14.3, tested. Commands `emoticon_sets` (id, name, author, license, five
+  preview files, problems) and `emoticon_set` (the full list of one set). The watcher of
+  section 10 also watches the emoticons folder, and a change to the active set reloads it
+  (event `emoticons-changed`).
+- `docs/themes.md` (13.7) gets a part about emoticon sets: the format, the Adium shortcut,
+  and the checks, with the emesene `set.json` as example.
+
+## 15. Order of work
 
 Each step works on its own, has its tests, and goes in `CHANGELOG.md` when users notice it.
 
@@ -936,6 +1138,7 @@ Each step works on its own, has its tests, and goes in `CHANGELOG.md` when users
 | 1 | **Theme variables**: replace the colours of 13.3, add `theme-vars.ts` and the test that every `var(--…)` is listed | components, `app.css`, `src/lib/theme-vars.ts` | vitest |
 | 2 | **Theme files**: `themes.rs`, built-in themes as JSON, `applyLook`, choice lists, `auto`, config migration, watcher | `themes.rs`, `store.svelte.ts`, `Prefs`, `Wizard`, `commands.ts` | cargo test (validation), vitest (migration) |
 | 3 | **Theme editor** and `docs/themes.md` | new view in Prefs | |
+| 3a | **Emoticon sets** (section 14): `emoticons.rs`, the `emoticon://` scheme, emesene as `set.json`, Adium sets, generic `emoticons.ts`, choice lists | `emoticons.rs`, `lib.rs`, `src/lib/emoticons.ts`, `Menubar`, `Prefs`, `tauri.conf.json` | cargo test (checks, Adium import, paths), vitest (matching) |
 | 4 | **Fix plugin photos** (8.3: photo via Rust) | `plugins.rs` | cargo test |
 | 5 | **Ask before a new plugin runs** (10.1): `origin`, `enabled()` default, `plugin_decide`, the dialog with *Activate and add an account*; the permissions line follows in step 16 | `plugins.rs`, `lib.rs`, `src/lib/newplugins.ts`, `store.svelte.ts`, `Prefs.svelte`, `Wizard.svelte` | cargo test (`enabled()` per origin), vitest (`pending()`) |
 | 6 | **plugin.json v2** in Rust: `api`, `network`, `contributes`, `l10n`, validation, `describe()` | `plugins.rs`, `contrib.rs` | cargo test |
@@ -950,24 +1153,11 @@ Each step works on its own, has its tests, and goes in `CHANGELOG.md` when users
 | 15 | **Capabilities** (section 9), one menu at a time | everywhere `net === "tg"` | |
 | 16 | **Hooks** and **permissions** (sections 7, 12) | `hooks.rs`, `lib.rs`, `telegram.rs`, `discord.rs` | cargo test (timeouts, order) |
 | 17 | **Rescan, watcher, problems page, developer mode** (section 10) | `plugins.rs`, `Prefs` | |
+| 17a | **Sandboxed web views** (12.1): the scheme, CSP, `mz.js`, the checked message channel, limits; the test that the frame cannot `invoke` | `plugins.rs`, `webviews.rs`, `PluginFrame.svelte`, `tauri.conf.json`, capabilities | cargo test (paths, CSP), vitest (message checks), a manual test with a hostile example plugin |
 | 18 | **Examples and docs**: `plugins/echo` gets a command, a message menu item, a status bar item and a view; a second example `plugins/translate-demo` (not a network, uses hooks); `docs/plugins.md` grows a section per contribution point | `plugins/`, `docs/` | manual, with the demo mode |
+| 19 | **Catalogue** of themes, emoticon sets and plugins on GitHub Pages, with a cached, signed index: its own plan, [addons-catalog.md](addons-catalog.md) | `addons.rs`, `Addons.svelte`, a separate repository | see that plan |
 
-Steps 1–5 are independent of the rest and can start at once. Step 5 changes what happens today
+Steps 1–5 (and 3a) are independent of the rest and can start at once. Step 5 changes what happens today
 (plugins no longer start by themselves), so it should come first among the plugin steps. Steps
 6–8 are the foundation of all plugin contributions. After step 9 a plugin can already add
 commands and menu items, which covers most of what people will want.
-
-## 15. Open questions
-
-1. **Old Python version.** Does it still read `config.json` in practice? If not, `scheme` can
-   simply take theme ids, without the extra key `theme` (13.4).
-2. **Plugins in JavaScript inside the window.** This plan excludes it. It would allow anything
-   (own Svelte components), but a broken plugin could then break the window, and it could read
-   everything. Keep it excluded?
-3. ~~**Permissions dialog.**~~ Decided: a new plugin in the settings folder is only activated
-   after a question, which also names its permissions and then offers to add an account
-   (10.1). Plugins placed by the installer are trusted.
-4. **Marketplace.** A list of plugins and themes to download from inside MultiZilla is out of
-   scope here. Is it wanted later? It would need signing or at least checksums.
-5. **The hover bar** over a message has reactions and *Reply* only. Should *Edit* (own
-   messages) and *Forward* go there too, when plugin buttons are added?

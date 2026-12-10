@@ -2,7 +2,7 @@
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
 import { fileArrived } from "./media";
-import { api, netName, on, type PluginInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
@@ -57,9 +57,10 @@ class Store {
   /** the plugins found at the start (each one a network of its own), IRC included */
   plugins = $state<PluginInfo[]>([]);
   /** the plugins for Preferences › Plugins and the status bar: programs of their own and
-   *  built-in ones with a login there (Matrix); not IRC, which has its own places */
+   *  built-in ones with a login there (Matrix); not IRC and not Discord (a program of
+   *  MultiZilla's own), which have their own places */
   get extraPlugins(): PluginInfo[] {
-    return this.plugins.filter((p) => !p.builtin || p.settings.length > 0);
+    return this.plugins.filter((p) => p.id !== "dc" && (!p.builtin || p.settings.length > 0));
   }
   auth = $state<AuthEvent | null>(null);
   authAdding = $state<AuthEvent | null>(null);
@@ -88,8 +89,9 @@ class Store {
 
   demo = $state(false);
   streamPort = $state<number | null>(null);
-  folders = $state<{ id: number; title: string }[]>([]);
-  /** sidebar filter: "all", "tg:<folder>", "dc:dm", "dc:g:<server>", "irc", "irc:s:<server name>" or "net:<plugin>" */
+  /** Telegram folders, per Telegram network ("tg", "tg-2", …) */
+  folders = $state<Partial<Record<NetId, { id: number; title: string }[]>>>({});
+  /** sidebar filter: "all", "tg:<folder>" (or "tg-2:<folder>"), "dc:dm", "dc:g:<server>", "irc", "irc:s:<server name>" or "net:<plugin>" */
   folder = $state("all");
   facts = $state<Record<string, ChatInfo>>({});
   members = $state<Record<string, Member[]>>({});
@@ -139,6 +141,7 @@ class Store {
     this.settingsDir = s.settings_dir;
     this.version = s.version;
     this.buildTime = s.build_time;
+    if (s.crash) this.crashed(s.crash);
     this.demo = s.demo;
     this.streamPort = s.stream_port;
     this.showMembers = s.config.show_members !== false;
@@ -159,9 +162,14 @@ class Store {
     for (const key of (this.config.pinned_tabs as string[]) ?? []) if (typeof key === "string") this.tabs.push(key);
     if (this.demo) {
       for (const c of demo.CHATS) this.chats[c.key] = c;
-      this.identity = { tg: { name: "Me", username: "me", phone: null, email: null, id: "0" }, dc: { name: "Me", username: "me", phone: null, email: null, id: "0" }, irc: null };
-      this.ready = { tg: true, dc: true, irc: false };
-      this.netState = { tg: { text: "connected", connected: true }, dc: { text: "connected", connected: true }, irc: { text: "", connected: false } };
+      // every network of the demo "connected", Matrix too when its plugin isn't there
+      if (!this.plugins.some((p) => p.id === "matrix")) netName.matrix = "Matrix";
+      const me = (username: string) => ({ name: "Me", username, phone: null, email: null, id: "0" });
+      this.identity = { ...this.identity, tg: me("me"), dc: me("me"), irc: me("Me"), matrix: me("@me:matrix.org") };
+      for (const net of ["tg", "dc", "irc", "matrix"]) {
+        this.ready[net] = true;
+        this.netState[net] = { text: "connected", connected: true };
+      }
       this.info(t("Demo mode: made-up chats, nothing is sent anywhere."));
     } else if (this.isNew) {
       this.panel = "wizard";
@@ -184,8 +192,8 @@ class Store {
         this.chats[c.key] = this.named(c);
       }
     });
-    await on<{ net: NetId; folders: { id: number; title: string }[] }>("folders", ({ folders }) => {
-      this.folders = folders;
+    await on<{ net: NetId; folders: { id: number; title: string }[] }>("folders", ({ net, folders }) => {
+      this.folders[net] = folders;
     });
     await on<{ id: string; done: number; size: number }>("file-progress", (p) => {
       this.progress[p.id] = { done: p.done, size: p.size };
@@ -229,7 +237,7 @@ class Store {
       if (plugin) Object.assign(plugin, { text: s.text, connected: s.connected, running: s.text !== "not connected" || s.connected });
       if (s.connected && !this.ready[s.net]) {
         this.ready[s.net] = true;
-        if (s.net === "tg" && this.contacts.length) setTimeout(() => this.linkContacts(), 3000);
+        if (isTg(s.net) && this.contacts.length) setTimeout(() => this.linkContacts(), 3000);
       }
       if (!s.connected && s.text === "not connected") this.ready[s.net] = false;
       if (before.text !== s.text && s.text) this.info(`${netName[s.net]}: ${t(s.text, s.vars ?? undefined)}`);
@@ -248,11 +256,13 @@ class Store {
         }
       }
     });
-    await on<{ account: string; label: string }>("tg-added", ({ account, label }) => {
+    // another Telegram account is logged in: it connects next to the others, as its own network
+    await on<{ account: string; label: string; net: NetId }>("tg-added", ({ account, label, net }) => {
       this.authAdding = { step: "ready", info: account, phone: label, error: "", adding: true };
       const accounts = [...((this.config.accounts as string[]) ?? [""]), account];
       this.config.accounts = accounts;
       this.config.account_labels = { ...(this.config.account_labels ?? {}), [account]: label };
+      if (net && net !== "tg") this.config.tg_nets = { ...((this.config.tg_nets as Record<string, string>) ?? {}), [account]: net };
     });
     // IRC: what the server says (message of the day aside), errors
     await on<{ name: string; text: string; vars?: Record<string, string | number> | null }>("irc-info", ({ name, text, vars }) => this.info(`${name}: ${t(text, vars ?? undefined)}`));
@@ -446,6 +456,17 @@ class Store {
     return Object.values(this.chats).filter((c) => c.unread > 0 && !c.muted && !c.archived).length;
   }
 
+  /** The crash before this start, in MultiZilla's own tab: what, when, and Rust's last words. */
+  crashed(c: CrashReport) {
+    const vars = { when: c.when, what: c.what, n: c.crashes };
+    this.info(c.restarted
+      ? t("MultiZilla stopped unexpectedly at {when} ({what}) and was started again.", vars)
+      : t("MultiZilla stopped unexpectedly at {when} ({what}), {n} times within 10 minutes, and was not started again.", vars), "error");
+    const last = c.stderr.find((l) => /panicked|overflowed|abort/i.test(l)) ?? c.stderr.at(-1);
+    if (last) this.info(t("Its last message: {text}", { text: last }));
+    this.info(t("Details: Help › Open log file, and crash-stderr.log in the settings folder."));
+  }
+
   info(text: string, kind: "info" | "error" = "info", links?: Message["links"]) {
     this.messages[HOME].push({
       chat: HOME, id: `i${Date.now()}${Math.random()}`, date: Math.floor(Date.now() / 1000), sender_id: null,
@@ -566,7 +587,7 @@ class Store {
       this.backStack = [...this.backStack.filter((k) => k !== prev), prev].slice(-50);
       this.forwardStack = [];
     }
-    if (prev !== key && prev !== HOME && prev.startsWith("tg:")) {
+    if (prev !== key && prev !== HOME && isTg(netOfKey(prev))) {
       // a half-typed message also shows in your other Telegram apps
       const text = this.drafts[prev] ?? "";
       if (text !== (this.chats[prev]?.draft ?? "")) api.act("draft", prev, { text }).catch(() => {});
@@ -729,6 +750,8 @@ class Store {
     }
     text = textHearts(text);
     if (this.demo) {
+      // IRC's /me as the IRC plugin shows it
+      if (netOfKey(key) === "irc" && text.startsWith("/me ")) text = `* Me ${text.slice(4)}`;
       const m = demo.msg(key, "Me", text, 0, { reply: this.replyTo ? { id: reply ?? "", sender: "", snippet: "" } : null });
       this.messages[key]?.push(m);
       setTimeout(() => this.onMessage(demo.msg(key, this.chats[key]?.title ?? "Bert", "👍", 0)), 1500 + Math.random() * 2000);
@@ -1101,28 +1124,46 @@ class Store {
   /** The address a video plays from: Telegram files through the local stream. */
   streamUrl(md: Media): string | null {
     if (md.path && /^https?:/.test(md.path)) return md.path;
-    if (md.file && this.streamPort && !/^https?:/.test(md.file)) {
-      api.act("stream", null, { file: md.file, mime: md.mime ?? "" }, "tg").catch(() => {});
-      return `http://127.0.0.1:${this.streamPort}/f/${md.file}`;
+    if (md.file && this.streamPort && isTgFile(md.file)) {
+      api.act("stream", null, { file: md.file, mime: md.mime ?? "" }, fileNet(md.file)).catch(() => {});
+      return `http://127.0.0.1:${this.streamPort}/f/${encodeURIComponent(md.file)}`;
     }
     return null;
+  }
+
+  /** Every Telegram network: "tg" and one per other account ("tg-2", …). */
+  tgNets(): NetId[] {
+    const others = Object.values((this.config.tg_nets as Record<string, string> | undefined) ?? {});
+    return this.networks.includes("tg") || others.length ? ["tg", ...others.sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)))] : [];
+  }
+
+  /** The Telegram account an account-wide command is for (/nick, /contacts, a new group,
+   * stories, …): that of the open chat, otherwise the first one. */
+  tgNet(): NetId {
+    const net = this.active.includes(":") ? netOfKey(this.active) : "";
+    return isTg(net) ? net : "tg";
   }
 
   /** Links the imported Google contacts to your Telegram friends. */
   async linkContacts() {
     if (!this.contacts.length) { this.links = {}; return; }
-    const tg = (await api.act<{ user: string; phone: string | null }[]>("contacts", null, {}, "tg").catch(() => [])) ?? [];
-    const phone = new Map(tg.map((x) => [x.user, x.phone]));
+    // per Telegram account: the same user id means someone else in another account
+    const phone = new Map<string, string | null>();
+    for (const net of this.tgNets().filter((n) => this.ready[n])) {
+      const list = (await api.act<{ user: string; phone: string | null }[]>("contacts", null, {}, net).catch(() => [])) ?? [];
+      for (const x of list) phone.set(`${net}/${x.user}`, x.phone);
+    }
     const people = Object.values(this.chats)
       .filter((c) => c.kind === "private")
-      .map((c) => ({ key: c.key, title: c.title, phone: c.user_id ? phone.get(c.user_id) ?? null : null }));
+      .map((c) => ({ key: c.key, title: c.title, phone: c.user_id ? phone.get(`${c.net}/${c.user_id}`) ?? null : null }));
     this.links = matchContacts(this.contacts, people);
   }
 
   folderMatch(c: Chat): boolean {
     const f = this.folder;
     if (f === "all") return true;
-    if (f.startsWith("tg:")) return c.net === "tg" && c.folders.includes(Number(f.slice(3)));
+    const tg = /^(tg(?:-\d+)?):(\d+)$/.exec(f);
+    if (tg) return c.net === tg[1] && c.folders.includes(Number(tg[2]));
     if (f === "dc:dm") return c.net === "dc" && !c.guild;
     if (f.startsWith("dc:g:")) return c.guild === f.slice(5);
     if (f === "irc") return c.net === "irc";

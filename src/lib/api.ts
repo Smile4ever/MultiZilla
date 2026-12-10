@@ -148,6 +148,19 @@ export interface AuthEvent {
 
 export type Config = Record<string, any>;
 
+/** What the crash guard saw (src-tauri/src/crash.rs). */
+export interface CrashReport {
+  what: string;
+  when: string;
+  code: number | null;
+  /** crashes within the last ten minutes, this one included */
+  crashes: number;
+  /** false: too many crashes, the guard stopped trying */
+  restarted: boolean;
+  /** the last lines MultiZilla wrote on stderr */
+  stderr: string[];
+}
+
 export interface StartState {
   config: Config;
   is_new: boolean;
@@ -163,6 +176,8 @@ export interface StartState {
   language_arg: string | null;
   version: string;
   build_time: string;
+  /** the crash before this start (src-tauri/src/crash.rs), once */
+  crash: CrashReport | null;
 }
 
 export const api = {
@@ -192,7 +207,6 @@ export const api = {
   tgRemoveAccount: (account: string) => invoke<boolean>("tg_remove_account", { account }),
   tgAddStart: () => invoke<void>("tg_add_start"),
   tgAddCancel: () => invoke<void>("tg_add_cancel"),
-  tgSwitch: (account: string) => invoke<void>("tg_switch", { account }),
   identity: (net: NetId) => invoke<Identity | null>("identity", { net }),
 
   dcStart: () => invoke<void>("dc_start"),
@@ -255,8 +269,22 @@ export function on<T>(event: string, handler: (payload: T) => void): Promise<Unl
   return listen<T>(event, (e) => handler(e.payload));
 }
 
-/** Names of the networks; plugins add theirs at the start (store.init). */
-export const netName: Record<NetId, string> = { tg: "Telegram", dc: "Discord", irc: "IRC" };
+/** A Telegram network: "tg" (the first account) or "tg-2", "tg-3", … (the others, each
+ * connected at the same time; see docs/telegram-plugin.md). */
+export const isTg = (net: string | null | undefined): boolean => net === "tg" || /^tg-\d+$/.test(net ?? "");
+
+/** Names of the networks; plugins add theirs at the start (store.init). Another Telegram
+ * account is "Telegram 2", "Telegram 3", … */
+export const netName: Record<NetId, string> = new Proxy<Record<NetId, string>>(
+  { tg: "Telegram", dc: "Discord", irc: "IRC" },
+  { get: (o, k) => (typeof k === "string" && !(k in o) && isTg(k) ? `Telegram ${k.slice(3)}` : Reflect.get(o, k)) },
+);
+
+/** The Telegram network of a file: "tg-2:123" -> "tg-2", "123" -> "tg". */
+export const fileNet = (file: string): NetId => (/^tg-\d+:/.test(file) ? file.slice(0, file.indexOf(":")) : "tg");
+
+/** A file TDLib has ("123", "tg-2:123"); not a Discord address or a plugin's file ("matrix:mxc://…"). */
+export const isTgFile = (file: string): boolean => /^(tg-\d+:)?\d+$/.test(file);
 
 /** The network of a chat key ("tg:…", "dc:…", "irc:…"). */
 export const netOfKey = (key: string): NetId => (key.includes(":") ? key.slice(0, key.indexOf(":")) : "tg");
