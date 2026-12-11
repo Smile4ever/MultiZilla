@@ -51,7 +51,7 @@
 
 <style>
   .open { width: 480px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-  .check { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 0.92rem; }
   .hits { max-height: 50vh; overflow-y: auto; }
   .hits button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 4px 6px; }
   .hits button.sel { background: var(--select); }

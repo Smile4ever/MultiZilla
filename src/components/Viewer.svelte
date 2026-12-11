@@ -9,7 +9,7 @@
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { size, stamp } from "../lib/time";
-  import { saveOptions } from "../lib/media";
+  import { enginePlaysMedia, picture, saveOptions } from "../lib/media";
 
   const v = $derived(store.viewer!);
   const item = $derived(v.items[v.index]);
@@ -83,6 +83,12 @@
     {#key md}
       {#if md.mime === "application/pdf" && md.path}
         <iframe title={md.name} src={url(md)}></iframe>
+      {:else if (md.kind === "video" || md.kind === "gif") && !enginePlaysMedia}
+        <!-- a web engine without video (Servo): the system's player -->
+        <div class="noplay">
+          {#if picture(md)}<img src={picture(md)} alt={md.name} />{/if}
+          <button onclick={external}>{t("Play in your own player")}</button>
+        </div>
       {:else if (md.kind === "video" || md.kind === "gif") && url(md)}
         <!-- svelte-ignore a11y_media_has_caption -->
         <video src={url(md)} controls autoplay loop={md.kind === "gif"} muted={md.kind === "gif"}></video>
@@ -102,6 +108,9 @@
   .viewer { position: fixed; inset: 0; z-index: 60; background: rgba(10, 10, 12, 0.94); color: #eee; display: flex; flex-direction: column; }
   .bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; }
   .bar button { background: #2a2c30; color: #eee; border-color: #444; }
+  .noplay { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; max-height: 100%; }
+  .noplay img { max-width: 100%; max-height: calc(100% - 40px); object-fit: contain; }
+  .noplay button { background: #2a2c30; color: #eee; border-color: #444; padding: 6px 14px; }
   .grow { flex: 1; }
   .stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
   img, video { max-width: calc(100% - 100px); max-height: 100%; object-fit: contain; }

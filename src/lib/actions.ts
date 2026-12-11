@@ -116,6 +116,16 @@ export function actionName(action: string): string {
 /** Telegram's error codes (TDLib passes them on as they are) that a person should understand. */
 const TG_ERRORS: Record<string, string> = {
   FRESH_RESET_AUTHORISATION_FORBIDDEN: /* i18n */ "Telegram only lets a session end other sessions once it has been logged in for 24 hours. MultiZilla's session is newer: try again later, or end the session from your phone.",
+  // adding someone to a group
+  USER_ALREADY_PARTICIPANT: /* i18n */ "That person is already in the group.",
+  USER_PRIVACY_RESTRICTED: /* i18n */ "That person's privacy settings don't allow others to add them to groups. Send them an invite link instead.",
+  USER_NOT_MUTUAL_CONTACT: /* i18n */ "Telegram only lets you add someone who has you in their contacts too. Send them an invite link instead.",
+  USER_CHANNELS_TOO_MUCH: /* i18n */ "That person is already in too many groups and channels.",
+  USERS_TOO_MUCH: /* i18n */ "The group is full.",
+  USER_KICKED: /* i18n */ "That person was removed from the group: unban them first.",
+  CHAT_ADMIN_REQUIRED: /* i18n */ "Only an admin of this group can do that.",
+  CHAT_WRITE_FORBIDDEN: /* i18n */ "You can't write in this chat.",
+  PEER_FLOOD: /* i18n */ "Telegram temporarily limits what this account can do (too many requests to people you don't know). Try again later.",
 };
 
 /** An error from Rust or a plugin, translated. Most are English text; one that names an
@@ -135,7 +145,9 @@ export function errText(e: unknown): string {
       // not ours: shown as it is
     }
   }
-  if (TG_ERRORS[s]) return t(TG_ERRORS[s]);
+  // Telegram's codes, bare or as TDLib passes them on ("400: USER_ALREADY_PARTICIPANT")
+  const code = s.match(/^(?:\d+: )?([A-Z][A-Z_]+)$/)?.[1];
+  if (code && TG_ERRORS[code]) return t(TG_ERRORS[code]);
   const flood = s.match(/^(?:Too Many Requests: retry after |FLOOD_WAIT_)(\d+)$/);
   if (flood) return t("Telegram asks to wait {n} seconds before trying again.", { n: Number(flood[1]) });
   return t(s);

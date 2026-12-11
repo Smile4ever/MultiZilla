@@ -251,12 +251,18 @@ impl Telegram {
         );
     }
 
-    /// The API key, from the Telegram page of Preferences (config.json).
+    /// The API key, never from the settings: the one just entered in the login ("keys"
+    /// step), else the environment variables MZ_TELEGRAM_API_ID and MZ_TELEGRAM_API_HASH
+    /// (MultiZilla passes them on), else the key built in (see [`built_in_keys`]).
     fn keys(&self) -> Option<(i32, String)> {
-        let cfg = self.cfg.lock().unwrap();
-        let id = cfg.values.get("api_id").and_then(|v| v.as_i64())?;
-        let hash = cfg.get_str("api_hash");
-        (hash.len() == 32).then_some((id as i32, hash))
+        let entered = entered_keys().lock().unwrap().clone();
+        entered
+            .or_else(|| {
+                let id = std::env::var("MZ_TELEGRAM_API_ID").ok();
+                let hash = std::env::var("MZ_TELEGRAM_API_HASH").ok();
+                built_in_keys(id.as_deref(), hash.as_deref())
+            })
+            .or_else(|| built_in_keys(option_env!("MZ_TELEGRAM_API_ID"), option_env!("MZ_TELEGRAM_API_HASH")))
     }
 
     pub fn client(&self) -> Option<i32> {
@@ -450,16 +456,6 @@ impl Telegram {
     /// Back to the phone number (another number).
     pub async fn restart_login(self: &Arc<Self>, adding: bool) -> Result<(), String> {
         self.login_with(true, adding).await
-    }
-
-    pub fn set_keys(self: &Arc<Self>, api_id: i64, api_hash: String) {
-        {
-            let mut cfg = self.cfg.lock().unwrap();
-            cfg.values.insert("api_id".into(), json!(api_id));
-            cfg.values.insert("api_hash".into(), json!(api_hash));
-            let _ = cfg.save();
-        }
-        self.start();
     }
 
     async fn ready(self: &Arc<Self>, id: i32) {
@@ -1780,7 +1776,46 @@ fn user_title(u: &t::User) -> String {
     }
 }
 
-/// Which Telegram user an account (its slug) is, kept in config.json ("account_users").
+/// The key entered in the login while the plugin runs (MultiZilla saved it as environment
+/// variables; this process started before that). Kept in memory only.
+fn entered_keys() -> &'static Mutex<Option<(i32, String)>> {
+    static KEYS: OnceLock<Mutex<Option<(i32, String)>>> = OnceLock::new();
+    KEYS.get_or_init(|| Mutex::new(None))
+}
+
+/// The "set_keys" operation: the key from the login, for every account. Connecting follows
+/// ("start_all").
+pub fn set_keys(api_id: i64, api_hash: &str) -> Result<(), String> {
+    let keys = built_in_keys(Some(&api_id.to_string()), Some(api_hash)).ok_or("api_id is a number and api_hash has 32 characters.")?;
+    *entered_keys().lock().unwrap() = Some(keys);
+    Ok(())
+}
+
+/// MultiZilla's own API key, built in when MZ_TELEGRAM_API_ID and MZ_TELEGRAM_API_HASH are
+/// set at build time (a Windows user variable on the developer's PC, repository secrets in
+/// CI). Without it, or when it is malformed, the user enters a key of their own.
+fn built_in_keys(id: Option<&str>, hash: Option<&str>) -> Option<(i32, String)> {
+    let id = id?.trim().parse::<i32>().ok().filter(|id| *id > 0)?;
+    let hash = hash?.trim();
+    (hash.len() == 32 && hash.bytes().all(|b| b.is_ascii_hexdigit())).then(|| (id, hash.to_string()))
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::built_in_keys;
+
+    #[test]
+    fn built_in_keys_only_when_both_are_valid() {
+        let hash = "0123456789abcdef0123456789abcdef";
+        assert_eq!(built_in_keys(Some(" 12345 "), Some(hash)), Some((12345, hash.to_string())));
+        assert_eq!(built_in_keys(None, Some(hash)), None);
+        assert_eq!(built_in_keys(Some("12345"), None), None);
+        assert_eq!(built_in_keys(Some(""), Some("")), None);
+        assert_eq!(built_in_keys(Some("abc"), Some(hash)), None);
+        assert_eq!(built_in_keys(Some("12345"), Some("too short")), None);
+    }
+}
+
 /// Where an account keeps its data, and the app's key: the first thing every client is told.
 async fn tdlib_parameters(id: i32, account: &str, api_id: i32, api_hash: String) -> Result<(), String> {
     let dir = config::tdlib_dir(account);

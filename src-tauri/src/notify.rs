@@ -10,7 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Note {
@@ -48,7 +48,7 @@ async fn picture(icon: Option<&str>) -> Option<PathBuf> {
 }
 
 /// Shows `note`: in MultiZilla's own window (`own`), otherwise as the system's notification.
-pub async fn show(app: &AppHandle, note: Note, own: bool) -> Result<(), String> {
+pub async fn show<RT: Runtime>(app: &AppHandle<RT>, note: Note, own: bool) -> Result<(), String> {
     if own {
         return popup(app, note);
     }
@@ -81,7 +81,7 @@ static KEEP: std::sync::Mutex<Vec<windows::UI::Notifications::ToastNotification>
 /// A Windows toast: tagged with the chat (it replaces that chat's previous one), the photo
 /// as round app logo, a click opens the chat.
 #[cfg(windows)]
-fn toast(app: &AppHandle, n: &Note, pic: Option<&std::path::Path>) -> windows::core::Result<()> {
+fn toast<RT: Runtime>(app: &AppHandle<RT>, n: &Note, pic: Option<&std::path::Path>) -> windows::core::Result<()> {
     use windows::core::HSTRING;
     use windows::Data::Xml::Dom::XmlDocument;
     use windows::Foundation::TypedEventHandler;
@@ -130,7 +130,7 @@ fn esc(s: &str) -> String {
 
 /// MultiZilla's own notification: a small window bottom right (top right on macOS), above
 /// everything, that doesn't take the focus. A new note replaces what it shows.
-fn popup(app: &AppHandle, note: Note) -> Result<(), String> {
+fn popup<RT: Runtime>(app: &AppHandle<RT>, note: Note) -> Result<(), String> {
     let payload = serde_json::to_string(&note).map_err(|e| e.to_string())?;
     if let Some(w) = app.get_webview_window(LABEL) {
         w.emit("notify-show", &note).map_err(|e| e.to_string())?;

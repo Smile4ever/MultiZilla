@@ -51,7 +51,7 @@
 <style>
   .new { width: 440px; max-width: 90vw; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
   .kind { display: flex; gap: 16px; }
-  .hint { margin: 0; font-size: 12px; opacity: 0.75; }
+  .hint { margin: 0; font-size: 0.92rem; opacity: 0.75; }
   .list { max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; }
   .buttons { display: flex; justify-content: flex-end; gap: 6px; }
 </style>

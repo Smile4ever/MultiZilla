@@ -218,6 +218,7 @@ async fn act(tgs: &Arc<Telegrams>, op: &str, chat: Option<String>, net: Option<S
         "login_password" => tgs.primary().send_password(st("password"), adding).await.map(|_| Value::Null),
         "login_with" => tgs.primary().login_with(a["phone"].as_bool().unwrap_or(false), adding).await.map(|_| Value::Null),
         "restart_login" => tgs.primary().restart_login(adding).await.map(|_| Value::Null),
+        "set_keys" => telegram::set_keys(a["api_id"].as_i64().unwrap_or(0), &st("api_hash")).map(|_| Value::Null),
         "add_start" => tgs.primary().start_adding().map(|_| Value::Null),
         "add_cancel" => {
             tgs.primary().cancel_adding().await;

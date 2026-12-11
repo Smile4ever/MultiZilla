@@ -337,6 +337,17 @@ impl Discord {
                     Some(g) => format!("/channels/{g}/{ch}"),
                     None => format!("/channels/@me/{ch}"),
                 };
+                // connected directly: Discord's window opens at that conversation (or goes
+                // there when it is open already)
+                if self.direct().is_some() {
+                    if self.st.lock().unwrap().window {
+                        self.send(json!({"event": "webview_eval", "js": format!("window.__mzcmd && window.__mzcmd({})", json!({"c": "goto", "path": path}))}));
+                        self.show_window();
+                    } else {
+                        self.open_window(&format!("https://discord.com{path}"), true);
+                    }
+                    return Ok(Value::Null);
+                }
                 self.call(json!({"c": "goto", "path": path})).await?;
                 self.show_window();
                 Ok(Value::Null)

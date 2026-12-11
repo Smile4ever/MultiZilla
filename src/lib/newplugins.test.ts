@@ -5,7 +5,7 @@ import { needsAccount, pending, pluginsConfig } from "./newplugins";
 const plugin = (id: string, more: Partial<PluginInfo> = {}): PluginInfo => ({
   id, name: id, version: "1.0", description: "", dir: `C:/plugins/${id}`, builtin: false, account_of: null,
   settings: [], values: {}, enabled: false, running: false, connected: false, text: "",
-  origin: "user", decided: false, new: true, ...more,
+  origin: "user", decided: false, new: true, type: "network", commands: [], watch_messages: false, ...more,
 });
 
 describe("pending", () => {

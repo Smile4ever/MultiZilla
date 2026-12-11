@@ -76,14 +76,14 @@
   .head { display: flex; gap: 10px; align-items: center; padding: 6px 10px; background: var(--header-bg); border-bottom: 1px solid var(--sep); }
   .facts { min-width: 0; flex: 1; }
   .title { font-weight: 600; font-size: 1.15em; color: var(--header-lab); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; font-size: 12px; }
+  .line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; font-size: 0.92rem; }
   .lab { color: var(--header-lab); font-weight: 600; }
-  .val { background: var(--header-val); padding: 0 6px; border-radius: 3px; border: 0; font-size: 12px; }
+  .val { background: var(--header-val); padding: 0 6px; border-radius: 3px; border: 0; font-size: 0.92rem; }
   .link { color: var(--link); cursor: pointer; }
   button.line { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0; border-radius: 0; color: var(--header-lab); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.line:hover { text-decoration: underline; background: none !important; }
   .desc.long { white-space: pre-wrap; }
   .tools { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
-  .tools button { padding: 2px 8px; font-size: 12px; }
+  .tools button { padding: 2px 8px; font-size: 0.92rem; }
   .tools button.on { background: var(--select); border-color: var(--accent); }
 </style>

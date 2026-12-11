@@ -36,6 +36,16 @@
   }
   function log(m) { diag.last = String(m); post({ t: "log", msg: String(m) }); }
 
+  // The client properties the web app sends with its API calls (X-Super-Properties): the
+  // plugin's direct connection (Preferences › Discord) uses the same, so it looks the same.
+  try {
+    var setHeader = XMLHttpRequest.prototype.setRequestHeader, propsSent = null;
+    XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
+      if (/^x-super-properties$/i.test(k) && v && v !== propsSent) { propsSent = v; post({ t: "props", value: String(v) }); }
+      return setHeader.apply(this, arguments);
+    };
+  } catch (e) {}
+
   // If MultiZilla injected a saved token, make Discord boot logged in with it.
   try {
     if (window.__mztoken) {
@@ -228,7 +238,9 @@
     if (!Dispatcher && token && diag.webpack && tries % 4 === 0) Dispatcher = findDispatcher();
     diag.token = !!token; diag.dispatcher = !!Dispatcher;
     if (tries === 1 || tries % 20 === 0)
-      log("waiting: webpack=" + diag.webpack + " token=" + diag.token + " dispatcher=" + diag.dispatcher + " url=" + diag.url);
+      log("waiting: webpack=" + diag.webpack + " token=" + diag.token + " dispatcher=" + diag.dispatcher + " url=" + diag.url +
+        (diag.req !== undefined ? " runtimes=" + diag.req + " sizes=" + diag.sizes + " modules=" + diag.modules : "") +
+        (diag.dispatchers ? " candidates=" + diag.dispatchers : "") + (diag.wpErr ? " error=" + diag.wpErr : ""));
     if (token && Dispatcher) { log("found token and dispatcher after " + tries + " tries"); diag.step = "starting"; start(); return; }
     if (tries === 20) post({ t: "state", text: /* i18n */ "waiting for Discord…", connected: false });
     if (tries > 600 && token) {        // logged in for ~5 min but Discord's internals not found

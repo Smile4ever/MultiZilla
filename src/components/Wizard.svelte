@@ -2,6 +2,7 @@
   // The settings wizard: the first time by itself, later via MultiZilla › Settings wizard….
   // It asks which networks you use; after Finish only those start.
   import { api, type NetId } from "../lib/api";
+  import NumberField from "./NumberField.svelte";
   import { store, PREFS } from "../lib/store.svelte";
   import { label, languages, setLanguage, t } from "../lib/i18n.svelte";
 
@@ -114,7 +115,7 @@
         <option value="Standaard">{t("Default")}</option><option value="Donker">{t("Dark")}</option><option value="Licht">{t("Light")}</option>
       </select>
     </label>
-    <label class="row">{t("Text size (10 = normal):")} <input type="number" min="7" max="20" bind:value={fontSize} /></label>
+    <label class="row">{t("Text size (10 = normal):")} <NumberField min="7" max="20" bind:value={fontSize} /></label>
     <label class="check"><input type="checkbox" bind:checked={showTime} /> {t("Show timestamps with every message")}</label>
   {:else if steps[step] === "chats"}
     <p>{t("As in ChatZilla, every conversation has its own tab at the bottom. Middle-clicking a tab closes it.")}</p>

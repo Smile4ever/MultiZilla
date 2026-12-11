@@ -100,6 +100,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libc++-dev libc++abi-dev
       - run: npm ci
       - run: npm run tauri build
+        env:
+          MZ_TELEGRAM_API_ID: ${{ secrets.MZ_TELEGRAM_API_ID }}
+          MZ_TELEGRAM_API_HASH: ${{ secrets.MZ_TELEGRAM_API_HASH }}
       - uses: actions/upload-artifact@v4
         with:
           name: MultiZilla-${{ runner.os }}

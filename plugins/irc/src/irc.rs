@@ -7,7 +7,7 @@
 //! messages of the session, counts unread ones and passes the interface's questions on;
 //! this program only knows IRC.
 //!
-//! The servers come with "start" (`config.irc_servers`), out of MultiZilla's config.json
+//! The servers come with "start" (`config.irc_servers`), out of MultiZilla's settings (plugin-data/irc/config.json)
 //! (see Preferences › Networks & accounts › IRC):
 //! `[{"name": "Libera", "host": "irc.libera.chat", "port": 6697, "tls": true, "nick": "me",
 //! "password": "", "channels": ["#multizilla"]}]`. A password logs in with SASL PLAIN.
@@ -813,6 +813,27 @@ impl Irc {
                     self.gone(&key);
                 }
                 Ok(Value::Null)
+            }
+            // "/invite nick" and the member list's Add: INVITE each nick to the channel
+            "invite" => {
+                let id = id.ok_or_else(|| crate::actions::needs_chat(op))?;
+                let (srv, target) = self.split(id)?;
+                if !is_channel(&target) {
+                    return Err(tr!("Inviting is only possible in a channel.").into());
+                }
+                let names: Vec<String> = a
+                    .get("names")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(|n| n.trim().trim_start_matches('@').to_string())
+                    .filter(|n| !n.is_empty())
+                    .collect();
+                for nick in &names {
+                    self.send_raw(&srv.id, format!("INVITE {nick} {target}"))?;
+                }
+                Ok(json!(0))
             }
             "nick" => {
                 let srv = self.server_of(id, tr!("not connected"))?;

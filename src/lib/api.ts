@@ -14,6 +14,13 @@ export interface PluginInfo {
   account_of?: string | null;
   settings: { key: string; label?: string; type?: "text" | "password" | "number" | "checkbox"; default?: unknown; help?: string }[];
   values: Record<string, unknown>; enabled: boolean; running: boolean; connected: boolean; text: string;
+  /** "network": a chat network (the default); "feature": extra functionality (commands, a
+   *  look at new messages), no chats of its own (docs/plugins/README.md, Feature plugins) */
+  type: "network" | "feature";
+  /** a feature plugin's commands for the input line */
+  commands: { name: string; help: string }[];
+  /** a feature plugin that gets every new message */
+  watch_messages: boolean;
   /** where it was found: compiled in, placed by the installer (next to the program), or put
    * in the settings folder by the user; only the last kind is asked about before it runs */
   origin: "builtin" | "installed" | "user";
@@ -22,6 +29,18 @@ export interface PluginInfo {
   /** from the settings folder, and nobody decided yet: MultiZilla asks whether to activate it */
   new: boolean;
 }
+/** A theme (src-tauri/src/themes.rs, docs/themes.md): colours on top of a built-in scheme. */
+export interface Theme {
+  id: string; name: string; version: string; author: string; description: string;
+  base: "default" | "dark" | "light";
+  /** CSS variable without "--" → colour */
+  colors: Record<string, string>;
+  css: string;
+  origin: "user" | "installed";
+  dir: string;
+}
+export interface ThemeList { themes: Theme[]; problems: string[]; folder: string }
+
 export interface PluginList { plugins: PluginInfo[]; problems: string[]; folder: string }
 
 export interface Chat {
@@ -166,7 +185,6 @@ export interface StartState {
   is_new: boolean;
   networks: NetId[];
   has_token: boolean;
-  has_keys: boolean;
   identity: Record<string, Identity | null>;
   plugins: PluginList;
   chats: Chat[];
@@ -176,6 +194,10 @@ export interface StartState {
   language_arg: string | null;
   version: string;
   build_time: string;
+  /** what shows the interface: "WebView2 143.0…", "Servo", … */
+  engine: string;
+  /** whether this build can show the interface with Servo (Windows) */
+  servo_possible: boolean;
   /** the crash before this start (src-tauri/src/crash.rs), once */
   crash: CrashReport | null;
 }
@@ -194,6 +216,11 @@ export const api = {
   /** an account away: logged out, session and chats gone */
   pluginRemoveAccount: (id: string) => invoke<void>("plugin_remove_account", { id }),
   pluginsFolder: () => invoke<string>("plugins_folder"),
+  /** a feature plugin's command: {say} to send, {info} to show in the chat, or null */
+  pluginCommand: (id: string, name: string, args: string, chat: string) =>
+    invoke<{ say?: string; info?: string } | null>("plugin_command", { id, name, args, chat }),
+  themesList: () => invoke<ThemeList>("themes_list"),
+  themesFolder: () => invoke<string>("themes_folder"),
 
   tgStart: () => invoke<void>("tg_start"),
   tgSetKeys: (apiId: number, apiHash: string) => invoke<void>("tg_set_keys", { apiId, apiHash }),
@@ -260,6 +287,8 @@ export const api = {
   notify: (note: { chat: string; title: string; body: string; icon: string | null }, own: boolean) => invoke<void>("notify", { note, own }),
   setTray: (unread: number, notify: boolean, tooltip: string) => invoke<void>("set_tray", { unread, notify, tooltip }),
   quit: () => invoke<void>("quit"),
+  /** MultiZilla starts again (another web engine) */
+  restart: () => invoke<void>("restart"),
 };
 
 /** A spelling error: position and length in UTF-16 units, as JavaScript counts. */

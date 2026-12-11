@@ -1,6 +1,6 @@
 [package]
 name = "multizilla-discord"
-description = "MultiZilla's Discord plugin: Discord through its own web app, in a window MultiZilla opens"
+description = "MultiZilla's Discord plugin: Discord through its own web app, in a window MultiZilla opens, or directly (experimental)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -17,3 +17,10 @@ tokio.workspace = true
 chrono.workspace = true
 log.workspace = true
 base64 = "0.22"
+# the direct connection (src/native.rs): REST, and the gateway over a WebSocket (TLS with
+# rustls' aws-lc provider, chosen explicitly)
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "multipart"] }
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+webpki-roots = "0.26"

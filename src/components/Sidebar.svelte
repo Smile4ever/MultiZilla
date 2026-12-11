@@ -96,7 +96,7 @@
     // every other network (Matrix, plugins) under its own name, as Discord and IRC: all of
     // its chats, and per server when its chats name one
     // (not Telegram, IRC and Discord, built-in plugins with folders of their own above)
-    for (const p of store.plugins.filter((x) => !["tg", "irc", "dc"].includes(x.id))) {
+    for (const p of store.plugins.filter((x) => x.type !== "feature" && !["tg", "irc", "dc"].includes(x.id))) {
       const chats = Object.values(store.chats).filter((c) => c.net === p.id);
       if (!chats.length) continue;
       const names = [...new Set(chats.map((c) => c.server).filter((s): s is string => Boolean(s)))].sort((a, b) => a.localeCompare(b));
@@ -149,7 +149,7 @@
     if (c.unread || c.mentions) items.push({ text: t("Mark as read"), run: async () => { await store.addTab(c.key, false); store.markRead(c.key); } });
     items.push("-");
     if (c.kind === "private" || c.kind === "bot") {
-      const list = (store.config.notify_online as string[]) ?? [];
+      const list = store.notifyOnline();
       const on = list.includes(c.key);
       items.push({ text: on ? t("Don't notify when online") : t("Notify when online"), run: () => store.setConfig({ notify_online: on ? list.filter((k) => k !== c.key) : [...list, c.key] }) });
       items.push({ text: t("Who is {name}?", { name: c.title }), run: async () => {
@@ -243,13 +243,13 @@
   .search { flex: 1; min-width: 0; padding-right: 24px; }
   .clear { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 0 6px; color: var(--list-off); }
   .clear:hover { color: var(--fg); }
-  .folder { margin: 6px 6px 0; font-size: 12px; }
+  .folder { margin: 6px 6px 0; font-size: 0.92rem; }
   .av { display: inline-flex; border-radius: 50%; }
   .av.story { box-shadow: 0 0 0 2px var(--accent); }
   .list { overflow-y: auto; flex: 1; min-height: 0; }
   .list.people, .list.groups { flex-basis: 0; }
   .list.people + .list.groups { border-top: 2px solid var(--sep); }
-  .heading { padding: 8px 8px 3px; font-weight: 600; font-size: 12px; color: var(--info); }
+  .heading { padding: 8px 8px 3px; font-weight: 600; font-size: 0.92rem; color: var(--info); }
   .row {
     display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
     border: 0; border-radius: 0; background: none; padding: 4px 8px; font-size: var(--font-size);
@@ -261,9 +261,9 @@
   .title, .last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .last { color: var(--list-off); font-size: 0.85em; line-height: 1.25; }
   .unread .title { font-weight: 600; }
-  .tag { color: var(--list-off); font-size: 11px; margin-left: 5px; }
-  .pin { font-size: 10px; margin-right: 3px; }
-  .badge { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; }
+  .tag { color: var(--list-off); font-size: 0.85rem; margin-left: 5px; }
+  .pin { font-size: 0.77rem; margin-right: 3px; }
+  .badge { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 0.85rem; }
   .badge.mention { background: var(--activity); }
   .badge.quiet { background: var(--list-off); }
   .archived { color: var(--list-off); padding: 8px; }

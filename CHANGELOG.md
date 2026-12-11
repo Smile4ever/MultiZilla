@@ -3,6 +3,39 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
+## 0.6.0 (2026-12-11)
+
+### Added
+
+- Experimental, on Windows: MultiZilla can show its interface with the Servo web engine instead of WebView2 (*Preferences › General › Web engine*, then *Restart now*). Both engines are in every Windows build, which makes it bigger. Discord works in it too (tried briefly). It can't play video or sound itself yet: a click opens them in your own player. Drop-down lists open as a Windows menu. See `docs/servo.md`. *About* says which engine shows the interface: Servo, or WebView2 with its version.
+- Experimental: Discord without its web app (*Preferences › Discord › Connect directly*), on by default. You log in through the Discord window as before; after that MultiZilla talks to Discord itself and the window closes, which saves half a gigabyte of memory and more. The window still opens for a captcha or a call. Discord may notice sooner that this isn't its own app: switch it off to go back to the web app.
+- Themes: *Preferences › Themes* shows the colour schemes as small pictures in their own colours, and themes of your own: a folder with a `theme.json` in the `themes` folder (see `docs/themes.md`). `/theme <name>` switches from the input line.
+- Feature plugins: besides chat networks, a plugin can add functionality, with `"type": "feature"` in its `plugin.json`. It can add commands to the input line (`/weather Ghent`), look at new messages on every network, show a line in a chat that only you see, and give notifications (see *Feature plugins* in `docs/plugins/README.md`). *Preferences › Plugins* lists networks and extra functionality apart.
+- Muting a Matrix room (right-click it in the list, *Chat › Mute*, or `/mute`), for a while or forever. It is the same as *Mentions & keywords* in Element: a mention still comes through. A room muted in Element shows as muted here too.
+- The *MultiZilla* tab shows the chats you use most at the top, on every network: a click opens one. Chats you opened or wrote in lately count more than those you used a lot long ago. Right-click one to take it out of the list; *Preferences › Appearance › Frequent chats in the MultiZilla tab* hides them.
+- Back and forward buttons left of the tabs, as in a browser. Back and forward now also go through every step, as a browser does: after A, B, A, C, *Back* goes to A, then B, then A (before, each chat counted once). Right-click a button for the list of steps back or forward, to jump several at once.
+- A **+** button in the member list adds people to a Telegram group or invites them to an IRC channel (names or @usernames, separated by commas). IRC now knows `/invite nick` too. People already in the group are skipped, and Telegram's refusals read as a sentence ("That person's privacy settings don't allow others to add them to groups.") instead of a code such as `USER_ALREADY_PARTICIPANT`.
+
+### Changed
+
+- Every plugin can be switched off in *Preferences › Plugins*, the built-in ones too (Telegram, Discord, IRC, Matrix): a switched-off plugin doesn't start with MultiZilla. Logging in to Telegram or Discord, or connecting to IRC, switches it on again.
+- New defaults: the classic emesene smileys (*Preferences › Appearance › Emoticons*) and MultiZilla's own notification window in the corner (*Preferences › Notifications › Kind of notification*). If you never changed these settings, you now get the new defaults too; a setting you chose yourself stays as it is.
+- The *View* menu is gone: everything in it is now on a page of its own, *Preferences › Appearance* (also *MultiZilla › Appearance…*), with the colours, text size and font that were under *General*. *People and groups apart* became *Chat list › People and groups: two lists, each with its own scroll bar, or one list*. The keys stay: Ctrl++, Ctrl+-, Ctrl+0 and Ctrl+Shift+A.
+- Settings: each network and plugin has a settings file of its own, `plugin-data\<id>\config.json` in the settings folder (your IRC servers in `plugin-data\irc`, the Telegram accounts in `plugin-data\tg`, …); `config.json` keeps only MultiZilla's own settings. MultiZilla moves them there at the first start. An older version started afterwards doesn't find them.
+- A pinned tab can be closed from its context menu (*Close tab*; also *Close {n} tabs* on a selection); *Close all*, *others* and *to the right* still keep pinned tabs open.
+
+### Fixed
+
+- The open chat counts as read as soon as you see its newest message: scrolled to the bottom and the window not minimized or in the tray. Before, a message only counted as read when MultiZilla had the focus, scrolling down to the bottom didn't count, and a chat could stay unread when the network counted the message just after MultiZilla had read it.
+- Number fields (text size, port, minutes, …) have their own ▲▼ buttons and step with the arrow keys.
+- Selected text has a colour of its own in each colour scheme.
+- The text size (*Preferences*, Ctrl++ and Ctrl+-) now also changes the tabs, menus, chat list, status bar, chat header, member list and windows such as *Preferences*; before, it only changed the messages, the input line and the chat list.
+- Copying selected messages (Ctrl+C) took along the read ticks (✓✓) and the markers *(edited)*, *(deleted)*, 📌 and ⏰, and a space or line break at the end; now only the text.
+- The *new messages* line in a chat stayed until you closed it; now it goes a few seconds after the chat counts as read.
+- Logging in to Telegram starts with the QR code: MultiZilla has its own API key built in, so you no longer create an app at my.telegram.org first. The API key is no longer in the settings: a key you entered yourself moves to the environment variables `MZ_TELEGRAM_API_ID` and `MZ_TELEGRAM_API_HASH` (Windows user variables) at the first start, and goes before the built-in one. A copy built without the key still asks for one, now with a link to my.telegram.org/apps and a note that the QR code comes next; before, it looked as if the QR login was gone.
+- *Preferences › Plugins* lists every plugin, Telegram, Discord and IRC included (each network has been a plugin since 0.5.0); a click opens its page. Before, it only listed Matrix and plugins you added yourself.
+- *Notify when online* (right-click a chat, or `/notify`) failed with an error as long as the list had never been changed, and so did the notification itself.
+
 ## 0.5.0 (2026-12-11)
 
 ### Added

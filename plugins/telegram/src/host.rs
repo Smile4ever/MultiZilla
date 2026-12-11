@@ -8,10 +8,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 
-/// The settings in config.json that belong to Telegram. MultiZilla sends them with "start"
-/// (and again when they change in Preferences); what the plugin changes goes back with a
-/// "config" event, and MultiZilla writes config.json (it is the only one that does).
-pub const KEYS: &[&str] = &["api_id", "api_hash", "account", "accounts", "account_labels", "account_users", "tg_nets", "friend_days"];
+/// MultiZilla's settings that Telegram uses (all but friend_days are saved in
+/// plugin-data/tg/config.json). MultiZilla sends them with "start" (and again when they
+/// change in Preferences); what the plugin changes goes back with a "config" event, and
+/// MultiZilla writes the file (it is the only one that does).
+pub const KEYS: &[&str] = &["account", "accounts", "account_labels", "account_users", "tg_nets", "friend_days"];
 
 /// MultiZilla on the other end of stdout.
 pub struct Host {
@@ -63,7 +64,7 @@ impl Config {
         }
     }
 
-    /// Sends Telegram's settings to MultiZilla, which writes them into config.json.
+    /// Sends Telegram's settings to MultiZilla, which saves them.
     pub fn save(&self) -> std::io::Result<()> {
         let values: Map<String, Value> = KEYS.iter().filter_map(|k| self.values.get(*k).map(|v| (k.to_string(), v.clone()))).collect();
         self.host.send(json!({"event": "config", "values": values}));

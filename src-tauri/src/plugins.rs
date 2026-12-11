@@ -20,7 +20,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{Emitter, Manager, Runtime};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{mpsc, oneshot};
 
@@ -45,9 +45,9 @@ const RESERVED: &[&str] = &["tg", "dc", "irc", "all", "net", "home", "plugin", "
 const INSTALLED_IDS: &[&str] = &["tg", "dc", "irc", "matrix"];
 /// the Telegram plugin (plugins/telegram): every Telegram account, started by its own rules
 pub const TELEGRAM: &str = "tg";
-/// Telegram's settings in config.json: the plugin gets them with "start" and sends them back
-/// changed ("config"); MultiZilla is the only one that writes config.json
-pub const TG_KEYS: &[&str] = &["api_id", "api_hash", "account", "accounts", "account_labels", "account_users", "tg_nets", "friend_days"];
+/// Telegram's settings (saved in plugin-data/tg/config.json, config.rs): the plugin gets them
+/// with "start" and sends them back changed ("config"); MultiZilla is the only one that writes them
+pub const TG_KEYS: &[&str] = &["account", "accounts", "account_labels", "account_users", "tg_nets", "friend_days"];
 /// what MultiZilla's own plugins may say to the interface as it is ("ui" events)
 const UI_EVENTS: &[&str] = &[
     "chats", "chats-reset", "chat-gone", "message", "message-edit", "message-delete", "message-id", "reaction", "typing", "read",
@@ -79,6 +79,32 @@ impl Origin {
     }
 }
 
+/// What a plugin adds (plugin.json "type").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// a chat network: chats, messages, an account (the default)
+    Network,
+    /// extra functionality on top of the networks: commands, a look at new messages (see
+    /// docs/plugins/README.md, *Feature plugins*); no chats of its own
+    Feature,
+}
+
+impl Kind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::Network => "network",
+            Kind::Feature => "feature",
+        }
+    }
+}
+
+/// A command a feature plugin adds to the input line ("/weather Ghent").
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct PluginCommand {
+    pub name: String,
+    pub help: String,
+}
+
 /// What `plugin.json` says.
 #[derive(Clone, Debug)]
 pub struct Manifest {
@@ -105,6 +131,11 @@ pub struct Manifest {
     /// one program for several accounts, each with a network of its own: "<id>",
     /// "<id>-2", … (Telegram). Its chat keys go to it whole. Only with the full model.
     pub multi_net: bool,
+    pub kind: Kind,
+    /// feature plugins: the commands it adds
+    pub commands: Vec<PluginCommand>,
+    /// feature plugins: every new message goes to it too (plugin.json "watch": ["messages"])
+    pub watch_messages: bool,
 }
 
 impl Manifest {
@@ -142,6 +173,21 @@ impl Manifest {
             full_model: v.get("full_model").and_then(Value::as_bool).unwrap_or(false),
             webview: v.get("webview").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).filter(|u| u.starts_with("https://")).map(String::from).collect()).unwrap_or_default(),
             multi_net: v.get("multi_net").and_then(Value::as_bool).unwrap_or(false),
+            kind: if s("type") == "feature" { Kind::Feature } else { Kind::Network },
+            commands: v
+                .get("commands")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|c| {
+                            let name = c.get("name").and_then(Value::as_str)?.trim().trim_start_matches('/').to_lowercase();
+                            let ok = !name.is_empty() && name.len() <= 32 && name.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_' || ch == '-');
+                            ok.then(|| PluginCommand { name, help: c.get("help").and_then(Value::as_str).unwrap_or("").to_string() })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            watch_messages: v.get("watch").and_then(Value::as_array).is_some_and(|a| a.iter().any(|w| w.as_str() == Some("messages"))),
         })
     }
 
@@ -277,8 +323,125 @@ fn load_history() -> HashMap<String, VecDeque<Message>> {
         .unwrap_or_default()
 }
 
+/// A plugin's own window, as open_window builds it.
+pub struct WindowSpec {
+    pub plugin: String,
+    pub label: String,
+    pub url: tauri::Url,
+    pub title: String,
+    pub width: f64,
+    pub height: f64,
+    pub visible: bool,
+    /// run in every page before its own script
+    pub script: String,
+    /// the addresses the page may go to (plugin.json's "webview")
+    pub patterns: Vec<String>,
+}
+
+/// What the plugins need of Tauri: implemented for an AppHandle of either engine (the system
+/// WebView or Servo, chosen at the start), so that Plugins itself needs no engine type.
+pub trait Host: Send + Sync + 'static {
+    fn emit(&self, ev: &str, payload: Value);
+    /// MultiZilla's own Plugins (from the app's state)
+    fn plugins(&self) -> Option<Arc<Plugins>>;
+    fn open_url(&self, url: &str) -> R<()>;
+    fn destroy_window(&self, label: &str);
+    fn eval(&self, label: &str, js: &str);
+    fn show_window(&self, label: &str);
+    fn hide_window(&self, label: &str);
+    fn open_window(&self, spec: WindowSpec) -> R<()>;
+    fn add_capability(&self, cap: tauri::ipc::CapabilityBuilder) -> R<()>;
+}
+
+impl<RT: Runtime> Host for tauri::AppHandle<RT> {
+    fn emit(&self, ev: &str, payload: Value) {
+        let _ = Emitter::emit(self, ev, payload);
+    }
+
+    fn plugins(&self) -> Option<Arc<Plugins>> {
+        self.try_state::<crate::App>().map(|a| a.plugins.clone())
+    }
+
+    fn open_url(&self, url: &str) -> R<()> {
+        use tauri_plugin_opener::OpenerExt;
+        self.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+    }
+
+    fn destroy_window(&self, label: &str) {
+        if let Some(w) = self.get_webview_window(label) {
+            let _ = w.destroy();
+        }
+    }
+
+    fn eval(&self, label: &str, js: &str) {
+        if let Some(w) = self.get_webview_window(label) {
+            let _ = w.eval(js);
+        }
+    }
+
+    fn show_window(&self, label: &str) {
+        if let Some(w) = self.get_webview_window(label) {
+            low_memory(&w, false);
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+    }
+
+    fn hide_window(&self, label: &str) {
+        if let Some(w) = self.get_webview_window(label) {
+            let _ = w.hide();
+            low_memory(&w, true);
+        }
+    }
+
+    fn open_window(&self, spec: WindowSpec) -> R<()> {
+        use tauri::{WebviewUrl, WebviewWindowBuilder};
+        let patterns = spec.patterns;
+        let w = WebviewWindowBuilder::new(self, &spec.label, WebviewUrl::External(spec.url))
+            .title(spec.title)
+            .inner_size(spec.width, spec.height)
+            .visible(spec.visible)
+            .initialization_script(&spec.script)
+            // the page stays on the plugin's addresses; links elsewhere go to the browser
+            .on_navigation(move |u| {
+                let ok = url_allowed(&patterns, u.as_str()) || u.scheme() == "about" || u.scheme() == "blob" || u.scheme() == "data";
+                if !ok {
+                    log::info!("plugin window: {u} refused");
+                }
+                ok
+            })
+            .build()
+            .map_err(|e| e.to_string())?;
+        if !w.is_visible().unwrap_or(true) {
+            low_memory(&w, true);
+        }
+        // closing it only hides it: the connection stays
+        let hide = w.clone();
+        let app = self.clone();
+        let id = spec.plugin;
+        w.on_window_event(move |e| match e {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                let _ = hide.hide();
+                low_memory(&hide, true);
+            }
+            tauri::WindowEvent::Destroyed => {
+                if let Some(p) = Host::plugins(&app) {
+                    p.tell(&id, "webview_closed", Value::Null);
+                }
+            }
+            _ => {}
+        });
+        Ok(())
+    }
+
+    fn add_capability(&self, cap: tauri::ipc::CapabilityBuilder) -> R<()> {
+        Manager::add_capability(self, cap).map_err(|e| e.to_string())
+    }
+}
+
 pub struct Plugins {
-    app: AppHandle,
+    app: Arc<dyn Host>,
     cfg: Arc<Mutex<Config>>,
     /// never held while taking another lock
     list: Mutex<Vec<Manifest>>,
@@ -342,8 +505,12 @@ fn with_formatting(params: &mut Value) {
 /// memory: it drops caches and may swap rarely used memory out ("best effort", see
 /// ICoreWebView2_19::MemoryUsageTargetLevel). Normal again as soon as it is shown. Older
 /// WebView2 runtimes without the setting: nothing happens.
+/// (WebView2 only: Servo has no such setting.)
 #[cfg(windows)]
-fn low_memory(w: &tauri::WebviewWindow, low: bool) {
+fn low_memory<RT: Runtime>(w: &tauri::WebviewWindow<RT>, low: bool) {
+    if std::any::TypeId::of::<RT>() != std::any::TypeId::of::<tauri::Wry>() {
+        return;
+    }
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
     };
@@ -361,7 +528,7 @@ fn low_memory(w: &tauri::WebviewWindow, low: bool) {
 }
 
 #[cfg(not(windows))]
-fn low_memory(_w: &tauri::WebviewWindow, _low: bool) {}
+fn low_memory<RT: Runtime>(_w: &tauri::WebviewWindow<RT>, _low: bool) {}
 
 /// Whether an address matches one of plugin.json's "webview" patterns: the same, or what a
 /// pattern ending in "*" starts with ("https://discord.com/*"). Only https.
@@ -450,7 +617,7 @@ pub fn plugin_path(net: &str, p: &str) -> Option<String> {
 }
 
 impl Plugins {
-    pub fn new(app: AppHandle, cfg: Arc<Mutex<Config>>) -> Arc<Self> {
+    pub fn new(app: Arc<dyn Host>, cfg: Arc<Mutex<Config>>) -> Arc<Self> {
         let (found, problems) = discover();
         let mut list = found;
         // more accounts of a plugin, as config.json lists them: [{"id": "matrix-2", "of": "matrix"}]
@@ -518,7 +685,44 @@ impl Plugins {
     }
 
     fn emit(&self, ev: &str, payload: Value) {
-        let _ = self.app.emit(ev, payload);
+        if ev == "message" {
+            self.to_watchers(&payload);
+        }
+        self.app.emit(ev, payload);
+    }
+
+    /// A new message, on any network, also to the feature plugins that watch messages
+    /// (never while holding a lock: tell takes the state lock).
+    fn to_watchers(&self, payload: &Value) {
+        let watchers: Vec<String> = self.all().into_iter().filter(|m| m.kind == Kind::Feature && m.watch_messages).map(|m| m.id).collect();
+        if watchers.is_empty() {
+            return;
+        }
+        let msg = &payload["msg"];
+        let chat = msg["chat"].as_str().unwrap_or("");
+        let title = self.st.lock().unwrap().chats.get(chat).map(|c| c.title.clone()).unwrap_or_default();
+        let net = chat.split(':').next().unwrap_or("");
+        let params = json!({
+            "chat": chat, "network": net, "chat_title": title,
+            "message": {
+                "id": msg["id"], "sender": msg["sender"], "sender_id": msg["sender_id"], "text": msg["text"],
+                "out": msg["out"], "date": msg["date"], "kind": msg["kind"], "mentioned": msg["mentioned"],
+            },
+        });
+        for id in watchers {
+            self.tell(&id, "message", params.clone());
+        }
+    }
+
+    /// A command of a feature plugin, typed in `chat`: its answer says what to do with it.
+    pub async fn command(&self, id: &str, name: &str, args: &str, chat: &str) -> R<Value> {
+        let m = self.manifest(id).filter(|m| m.kind == Kind::Feature && m.commands.iter().any(|c| c.name == name));
+        if m.is_none() {
+            return Err(format!("/{name}: no such command of {id}"));
+        }
+        let title = self.st.lock().unwrap().chats.get(chat).map(|c| c.title.clone()).unwrap_or_default();
+        let net = chat.split(':').next().unwrap_or("");
+        self.call(id, "command", json!({"name": name, "args": args, "chat": chat, "network": net, "chat_title": title})).await
     }
 
     fn manifest(&self, id: &str) -> Option<Manifest> {
@@ -626,7 +830,8 @@ impl Plugins {
         }
     }
 
-    /// This plugin's part of config.json: {"enabled": bool, "settings": {…}}
+    /// This plugin's block in the settings ("plugins", saved in plugin-data/<id>/config.json):
+    /// {"enabled": bool, "settings": {…}}
     fn conf(&self, id: &str) -> Value {
         self.cfg.lock().unwrap().values.get("plugins").and_then(|p| p.get(id)).cloned().unwrap_or(Value::Null)
     }
@@ -644,7 +849,35 @@ impl Plugins {
         self.conf(id).get("enabled").and_then(Value::as_bool).unwrap_or(on)
     }
 
-    /// The user's answer to "activate this new plugin?": stored, then started or stopped.
+    /// Whether it may start by itself: switched on, and for one more account (matrix-2)
+    /// its plugin too. Built-in ones (Telegram, Discord, IRC) can be switched off as well.
+    pub fn is_on(&self, id: &str) -> bool {
+        let base = self.manifest(id).and_then(|m| m.account_of);
+        self.enabled(id) && base.map_or(true, |b| self.enabled(&b))
+    }
+
+    /// Switched on again by something the user did for it (logging in to Telegram or
+    /// Discord, connecting to IRC): stored, nothing started here.
+    pub fn switch_on(&self, id: &str) {
+        if self.enabled(id) {
+            return;
+        }
+        let mut cfg = self.cfg.lock().unwrap();
+        let mut all = cfg.values.get("plugins").cloned().filter(Value::is_object).unwrap_or(json!({}));
+        if !all[id].is_object() {
+            all[id] = json!({});
+        }
+        all[id]["enabled"] = json!(true);
+        cfg.values.insert("plugins".into(), all);
+        if let Err(e) = cfg.save() {
+            log::warn!("plugin {id}: switched on, not saved: {e}");
+        }
+    }
+
+    /// The user's answer to "activate this new plugin?", or its switch in Preferences ›
+    /// Plugins: stored, then started or stopped (with its other accounts when it goes off).
+    /// Telegram, Discord and IRC start only when there is something to start: an account,
+    /// a Discord login, an IRC server.
     pub fn decide(self: &Arc<Self>, id: &str, enable: bool) -> R<()> {
         let m = self.manifest(id).ok_or_else(|| format!("no plugin {id}"))?;
         {
@@ -660,12 +893,29 @@ impl Plugins {
             cfg.values.insert("plugin_versions".into(), seen);
             cfg.save().map_err(|e| e.to_string())?;
         }
-        if enable {
-            self.start(id)
-        } else {
+        if !enable {
             self.stop(id);
-            Ok(())
+            for acc in self.all().into_iter().filter(|a| a.account_of.as_deref() == Some(id)) {
+                self.stop(&acc.id);
+            }
+            return Ok(());
         }
+        let nothing_yet = match id {
+            IRC => !self.cfg.lock().unwrap().has_irc_servers(),
+            DISCORD => !config::discord_logged_in(),
+            TELEGRAM => !self.cfg.lock().unwrap().networks().iter().any(|n| n == TELEGRAM),
+            _ => false,
+        };
+        if nothing_yet {
+            return Ok(());
+        }
+        self.start(id)?;
+        for acc in self.all().into_iter().filter(|a| a.account_of.as_deref() == Some(id)) {
+            if self.enabled(&acc.id) {
+                self.start(&acc.id)?;
+            }
+        }
+        Ok(())
     }
 
     /// A plugin program that has a newer (or older) version than last time: said once in
@@ -712,6 +962,7 @@ impl Plugins {
                     // nobody said yes or no yet to a plugin the user (or another program) put there
                     "new": m.origin == Origin::User && m.account_of.is_none() && !conf[&m.id].2,
                     "account_of": m.account_of,
+                    "type": m.kind.as_str(), "commands": m.commands, "watch_messages": m.watch_messages,
                     "dir": m.dir, "settings": m.settings, "enabled": conf[&m.id].0,
                     "values": conf[&m.id].1,
                     "running": p.is_some_and(|p| p.running),
@@ -741,7 +992,7 @@ impl Plugins {
     /// rules: start_networks).
     pub fn start_all(self: &Arc<Self>) {
         for m in self.all() {
-            if m.id != IRC && m.id != DISCORD && m.id != TELEGRAM && self.enabled(&m.id) {
+            if m.id != IRC && m.id != DISCORD && m.id != TELEGRAM && self.is_on(&m.id) {
                 if let Err(e) = self.start(&m.id) {
                     self.info(&m.id, &e);
                 }
@@ -775,10 +1026,19 @@ impl Plugins {
 
     /// (Re)starts one plugin.
     pub fn start(self: &Arc<Self>, id: &str) -> R<()> {
-        let m = self.manifest(id).ok_or_else(|| format!("no plugin {id}"))?;
+        let Some(m) = self.manifest(id) else {
+            log::warn!("plugin {id}: not started: no such plugin");
+            return Err(format!("no plugin {id}"));
+        };
         self.stop(id);
         self.note_version(&m);
-        self.start_process(&m)?;
+        log::info!("plugin {id}: starting {}", m.program().display());
+        if let Err(e) = self.start_process(&m) {
+            log::warn!("plugin {id}: not started: {e}");
+            return Err(e);
+        }
+        let os_pid = self.st.lock().unwrap().procs.get(id).and_then(|p| p.pid);
+        log::info!("plugin {id}: process {} runs", os_pid.map(|p| p.to_string()).unwrap_or_else(|| "?".into()));
         self.status(id, tr!("starting…"), false);
 
         let settings = self.conf(id).get("settings").cloned().unwrap_or(json!({}));
@@ -813,8 +1073,12 @@ impl Plugins {
                 "config": config});
             let r = me.call(&pid, "start", params).await;
             done.store(true, std::sync::atomic::Ordering::SeqCst);
-            if let Err(e) = r {
-                me.info(&pid, &e);
+            match r {
+                Ok(_) => log::info!("plugin {pid}: started"),
+                Err(e) => {
+                    log::warn!("plugin {pid}: start failed: {e}");
+                    me.info(&pid, &e);
+                }
             }
         });
         // the watchdog: a plugin that hangs while starting is named, not just slow
@@ -1054,6 +1318,32 @@ impl Plugins {
         }
     }
 
+    /// What a feature plugin may report: no chats or messages (it has no network), but its
+    /// status, a line in a chat that only you see, a notification, the log, a web page.
+    fn on_feature_line(&self, id: &str, ev: &str, v: &Value) {
+        let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let name = self.manifest(id).map(|m| m.name).unwrap_or_else(|| id.to_string());
+        match ev {
+            "status" => self.status_vars(id, &s("text"), v.get("vars").cloned().unwrap_or(Value::Null), v.get("connected").and_then(Value::as_bool).unwrap_or(false)),
+            // in a chat: a line there, for you only; without one: in MultiZilla's tab
+            "info" if !s("chat").is_empty() => self.emit("plugin-info", json!({"chat": s("chat"), "name": name, "text": s("text")})),
+            "info" => self.info(id, &s("text")),
+            "notify" => self.emit("plugin-notify", json!({"name": name, "title": s("title"), "body": s("body"), "chat": v.get("chat")})),
+            "log" => log::info!("plugin {id}: {}", s("text")),
+            "open_url" => {
+                let url = s("url");
+                if url.starts_with("https://") || url.starts_with("http://") {
+                    if let Err(e) = self.app.open_url(&url) {
+                        self.info(id, &format!("{url}: {e}"));
+                    }
+                } else {
+                    log::warn!("plugin {id}: open_url refused for \"{url}\"");
+                }
+            }
+            other => log::warn!("plugin {id}: \"{other}\" ignored: a feature plugin has no chats of its own"),
+        }
+    }
+
     /// Another account of the same plugin that is this same person (by their id): then the
     /// one to remove, always an extra account (Matrix 2, …), never the plugin's first.
     fn same_account(&self, id: &str, who: &str) -> Option<String> {
@@ -1081,6 +1371,10 @@ impl Plugins {
             return;
         }
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        if self.manifest(id).is_some_and(|m| m.kind == Kind::Feature) {
+            self.on_feature_line(id, &s("event"), &v);
+            return;
+        }
         if self.own(id) && self.on_own_line(id, &s("event"), &v) {
             return;
         }
@@ -1119,8 +1413,8 @@ impl Plugins {
                     self.info(&extra, tr!("That account is already in MultiZilla; the second one is removed again."));
                     let app = self.app.clone();
                     tauri::async_runtime::spawn(async move {
-                        if let Some(a) = app.try_state::<crate::App>() {
-                            if let Err(e) = a.plugins.remove_account(&extra).await {
+                        if let Some(p) = app.plugins() {
+                            if let Err(e) = p.remove_account(&extra).await {
                                 log::warn!("removing {extra}: {e}");
                             }
                         }
@@ -1223,8 +1517,7 @@ impl Plugins {
                 // only web pages: a plugin must not start programs or open files this way
                 let url = s("url");
                 if url.starts_with("https://") || url.starts_with("http://") {
-                    use tauri_plugin_opener::OpenerExt;
-                    if let Err(e) = self.app.opener().open_url(&url, None::<&str>) {
+                    if let Err(e) = self.app.open_url(&url) {
                         self.info(id, &format!("{url}: {e}"));
                     }
                 } else {
@@ -1249,9 +1542,7 @@ impl Plugins {
     }
 
     fn close_window(&self, id: &str) {
-        if let Some(w) = self.app.get_webview_window(&Self::window_label(id)) {
-            let _ = w.destroy();
-        }
+        self.app.destroy_window(&Self::window_label(id));
     }
 
     /// A plugin's own window (Discord's discord.com): opened, shown, hidden, closed, and
@@ -1263,7 +1554,6 @@ impl Plugins {
             return;
         };
         let label = Self::window_label(id);
-        let win = self.app.get_webview_window(&label);
         match ev {
             "webview_open" => {
                 if let Err(e) = self.open_window(&m, &label, v) {
@@ -1273,29 +1563,17 @@ impl Plugins {
                 }
             }
             "webview_eval" => {
-                if let (Some(w), Some(js)) = (win, v.get("js").and_then(Value::as_str)) {
-                    let _ = w.eval(js);
+                if let Some(js) = v.get("js").and_then(Value::as_str) {
+                    self.app.eval(&label, js);
                 }
             }
-            "webview_show" => {
-                if let Some(w) = win {
-                    low_memory(&w, false);
-                    let _ = w.show();
-                    let _ = w.set_focus();
-                }
-            }
-            "webview_hide" => {
-                if let Some(w) = win {
-                    let _ = w.hide();
-                    low_memory(&w, true);
-                }
-            }
+            "webview_show" => self.app.show_window(&label),
+            "webview_hide" => self.app.hide_window(&label),
             _ => self.close_window(id),
         }
     }
 
     fn open_window(&self, m: &Manifest, label: &str, v: &Value) -> R<()> {
-        use tauri::{WebviewUrl, WebviewWindowBuilder};
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         let url = s("url");
         if !url_allowed(&m.webview, &url) {
@@ -1314,47 +1592,19 @@ impl Plugins {
         }
         // the one thing the page may do: report to its plugin
         self.allow_window(m, label)?;
-        if let Some(old) = self.app.get_webview_window(label) {
-            let _ = old.destroy();
-        }
-        let patterns = m.webview.clone();
+        self.app.destroy_window(label);
         let size = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d);
-        let w = WebviewWindowBuilder::new(&self.app, label, WebviewUrl::External(url.parse().map_err(|e| format!("{url}: {e}"))?))
-            .title(Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| m.name.clone()))
-            .inner_size(size("width", 1000.0), size("height", 760.0))
-            .visible(v.get("visible").and_then(Value::as_bool).unwrap_or(false))
-            .initialization_script(&script)
-            // the page stays on the plugin's addresses; links elsewhere go to the browser
-            .on_navigation(move |u| {
-                let ok = url_allowed(&patterns, u.as_str()) || u.scheme() == "about" || u.scheme() == "blob" || u.scheme() == "data";
-                if !ok {
-                    log::info!("plugin window: {u} refused");
-                }
-                ok
-            })
-            .build()
-            .map_err(|e| e.to_string())?;
-        if !w.is_visible().unwrap_or(true) {
-            low_memory(&w, true);
-        }
-        // closing it only hides it: the connection stays
-        let hide = w.clone();
-        let app = self.app.clone();
-        let id = m.id.clone();
-        w.on_window_event(move |e| match e {
-            tauri::WindowEvent::CloseRequested { api, .. } => {
-                api.prevent_close();
-                let _ = hide.hide();
-                low_memory(&hide, true);
-            }
-            tauri::WindowEvent::Destroyed => {
-                if let Some(a) = app.try_state::<crate::App>() {
-                    a.plugins.tell(&id, "webview_closed", Value::Null);
-                }
-            }
-            _ => {}
-        });
-        Ok(())
+        self.app.open_window(WindowSpec {
+            plugin: m.id.clone(),
+            label: label.to_string(),
+            url: url.parse().map_err(|e| format!("{url}: {e}"))?,
+            title: Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| m.name.clone()),
+            width: size("width", 1000.0),
+            height: size("height", 760.0),
+            visible: v.get("visible").and_then(Value::as_bool).unwrap_or(false),
+            script,
+            patterns: m.webview.clone(),
+        })
     }
 
     /// The window's page may call plugin_webview_event, from the plugin's addresses only.
@@ -1370,7 +1620,7 @@ impl Plugins {
         for u in &m.webview {
             cap = cap.remote(u.clone());
         }
-        self.app.add_capability(cap).map_err(|e| e.to_string())?;
+        self.app.add_capability(cap)?;
         done.push(label.to_string());
         Ok(())
     }
@@ -1796,7 +2046,7 @@ impl Plugins {
 /// belongs to Telegram, which has a network per account (`multi_net`).
 fn owner_in(list: &[Manifest], key_or_net: &str) -> Option<String> {
     let net = key_or_net.split(':').next().unwrap_or("");
-    if let Some(m) = list.iter().find(|m| m.id == net) {
+    if let Some(m) = list.iter().find(|m| m.id == net && m.kind == Kind::Network) {
         return Some(m.id.clone());
     }
     let (base, n) = net.rsplit_once('-')?;
@@ -1964,6 +2214,25 @@ mod tests {
         assert_eq!(m.media[1].path.as_deref(), Some("https://x.org/v.mp4"));
         assert_eq!(m.snippet(80), "a.png");
         assert_eq!(plugin_path("matrix", "relative/file.png"), None);
+    }
+
+    #[test]
+    fn feature_plugins() {
+        let m = Manifest::parse(
+            r#"{"id": "weather", "command": "w", "type": "feature", "commands": [{"name": "/Weather", "help": "h"}, {"name": "bad name"}], "watch": ["messages"]}"#,
+            Path::new("x"),
+        )
+        .unwrap();
+        assert_eq!(m.kind, Kind::Feature);
+        assert_eq!(m.commands.len(), 1);
+        assert_eq!(m.commands[0].name, "weather");
+        assert!(m.watch_messages);
+        let n = Manifest::parse(r#"{"id": "echo", "command": "e"}"#, Path::new("x")).unwrap();
+        assert_eq!(n.kind, Kind::Network);
+        assert!(!n.watch_messages);
+        // a feature plugin has no chats of its own
+        assert_eq!(owner_in(&[m, n.clone()], "weather:1"), None);
+        assert_eq!(owner_in(&[n], "echo:1").as_deref(), Some("echo"));
     }
 
     #[test]

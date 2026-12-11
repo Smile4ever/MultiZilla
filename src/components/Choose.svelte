@@ -44,5 +44,5 @@
   .choose { width: 460px; padding: 6px 16px 14px; display: flex; flex-direction: column; gap: 2px; }
   .item { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 4px; background: none; padding: 6px 10px; }
   .item:hover, .item.sel { background: var(--select); }
-  .muted { font-size: 12px; }
+  .muted { font-size: 0.92rem; }
 </style>

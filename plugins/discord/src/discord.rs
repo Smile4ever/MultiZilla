@@ -6,6 +6,10 @@
 //! back with `window.__mzcmd({...})` (`webview_eval`). Chats are keyed by their channel id:
 //! "dc:<channel id>".
 //!
+//! With *Connect directly* (the setting "direct", experimental, on by default) the window is only for logging
+//! in: native.rs then talks to Discord's gateway and REST API itself and reports the same
+//! way the agent does, so everything below works for both.
+//!
 //! Discord doesn't allow other programs to use your account and can block it for that;
 //! the interface says so before you log in.
 
@@ -20,6 +24,8 @@ use tokio::sync::{mpsc, oneshot};
 
 #[path = "more.rs"]
 mod more;
+#[path = "native.rs"]
+mod native;
 
 const CDN: &str = "https://cdn.discordapp.com";
 const PAGE: i64 = 50;
@@ -50,6 +56,10 @@ struct State {
     data: PathBuf,
     /// a private chat is a friend when you wrote there in the last … days (MultiZilla's setting)
     friend_days: i64,
+    /// the plugin's setting "direct": Discord without its web app once logged in (native.rs)
+    direct_on: bool,
+    /// that connection, while it runs
+    direct: Option<Arc<native::Direct>>,
 }
 
 pub struct Discord {
@@ -194,6 +204,59 @@ impl Discord {
         st.data = data;
         st.pins = pins;
         st.friend_days = p["config"]["friend_days"].as_i64().unwrap_or(14);
+        // on unless switched off in Preferences
+        st.direct_on = p["settings"]["direct"].as_bool().unwrap_or(true);
+    }
+
+    /// The web app's client properties (X-Super-Properties), kept for the direct connection.
+    fn props_path(&self) -> PathBuf {
+        self.st.lock().unwrap().data.join("super_properties")
+    }
+
+    fn direct(&self) -> Option<Arc<native::Direct>> {
+        self.st.lock().unwrap().direct.clone()
+    }
+
+    /// Discord straight from this program (native.rs): the login window closes, its reports
+    /// arrive here as the agent's would.
+    fn start_direct(self: &Arc<Self>, token: String) {
+        if self.direct().is_some() {
+            return;
+        }
+        if std::mem::replace(&mut self.st.lock().unwrap().window, false) {
+            self.send(json!({"event": "webview_close"}));
+        }
+        let props = std::fs::read_to_string(self.props_path()).ok().filter(|p| !p.trim().is_empty());
+        let (tx, mut rx) = mpsc::unbounded_channel::<Value>();
+        match native::Direct::start(token, props, tx) {
+            Ok(d) => self.st.lock().unwrap().direct = Some(d),
+            Err(e) => {
+                self.state(&e, false);
+                return;
+            }
+        }
+        log::info!("discord: direct connection, without the web app");
+        let me = self.clone();
+        tokio::spawn(async move {
+            while let Some(v) = rx.recv().await {
+                me.on_report(&v);
+            }
+        });
+    }
+
+    fn stop_direct(&self) {
+        if let Some(d) = self.st.lock().unwrap().direct.take() {
+            d.shutdown();
+        }
+    }
+
+    /// Discord's window: for the login, or (connected directly) for a captcha or a call.
+    fn open_window(&self, url: &str, visible: bool) {
+        let token = self.read_token();
+        let init = token.as_ref().map(|t| format!("window.__mztoken = {};\n", json!(t))).unwrap_or_default();
+        self.st.lock().unwrap().window = true;
+        self.send(json!({"event": "webview_open", "url": url, "init": init, "script": "agent.js",
+            "title": "Discord – MultiZilla", "width": 1000, "height": 760, "visible": visible}));
     }
 
     /// What MultiZilla asks (docs/plugins/README.md), with Discord's own operations through `act`.
@@ -268,37 +331,50 @@ impl Discord {
     }
 
     pub fn running(&self) -> bool {
-        self.st.lock().unwrap().window
+        let st = self.st.lock().unwrap();
+        st.window || st.direct.is_some()
     }
 
     // ------------------------------------------------------------ the window
 
     /// Asks MultiZilla for the hidden Discord window. Without a saved login it shows itself,
     /// so you can log in there (captcha and two-step verification work as on the website).
-    pub fn start(&self) {
+    pub fn start(self: &Arc<Self>) {
         let token = self.read_token();
+        // connected directly: the window only for logging in
+        if let Some(t) = token.clone().filter(|_| self.st.lock().unwrap().direct_on) {
+            self.start_direct(t);
+            return;
+        }
         if self.running() {
             if token.is_none() {
                 self.send(json!({"event": "webview_show"}));
             }
             return;
         }
-        let init = token.as_ref().map(|t| format!("window.__mztoken = {};\n", json!(t))).unwrap_or_default();
         let url = if token.is_some() { "https://discord.com/app" } else { "https://discord.com/login" };
-        self.st.lock().unwrap().window = true;
-        self.send(json!({"event": "webview_open", "url": url, "init": init, "script": "agent.js",
-            "title": "Discord – MultiZilla", "width": 1000, "height": 760, "visible": token.is_none()}));
+        self.open_window(url, token.is_none());
         self.state(tr!("connecting…"), false);
     }
 
     pub fn show_window(&self) {
-        self.send(json!({"event": "webview_show"}));
+        let (window, direct) = {
+            let st = self.st.lock().unwrap();
+            (st.window, st.direct.is_some())
+        };
+        // connected directly there is no window until you ask for it
+        if direct && !window {
+            self.open_window("https://discord.com/app", true);
+        } else {
+            self.send(json!({"event": "webview_show"}));
+        }
     }
 
-    /// MultiZilla closed the window (or it crashed): we are not connected any more.
+    /// MultiZilla closed the window (or it crashed): we are not connected any more, unless
+    /// we are connected directly and the window was only for a look.
     pub fn window_closed(&self) {
         let was = std::mem::replace(&mut self.st.lock().unwrap().window, false);
-        if was {
+        if was && self.direct().is_none() {
             self.stop();
         }
     }
@@ -307,6 +383,7 @@ impl Discord {
         if std::mem::replace(&mut self.st.lock().unwrap().window, false) {
             self.send(json!({"event": "webview_close"}));
         }
+        self.stop_direct();
         let mut st = self.st.lock().unwrap();
         st.ready = false;
         st.chats.clear();
@@ -333,13 +410,25 @@ impl Discord {
     }
 
     fn cmd(&self, obj: Value) {
-        if self.running() {
+        if let Some(d) = self.direct() {
+            tokio::spawn(async move {
+                if let Err(e) = d.call(&obj).await {
+                    log::warn!("discord: {}: {e}", obj["c"]);
+                }
+            });
+        } else if self.st.lock().unwrap().window {
             self.send(json!({"event": "webview_eval", "js": format!("window.__mzcmd && window.__mzcmd({obj})")}));
         }
     }
 
     /// A command with an answer (rid): waits for the agent's "result"/"history"/"search".
     async fn call(&self, mut obj: Value) -> Result<Value, String> {
+        if let Some(d) = self.direct() {
+            return match obj["c"].as_str() {
+                Some("finduser") => Ok(self.find_users(obj["query"].as_str().unwrap_or(""))),
+                _ => d.call(&obj).await,
+            };
+        }
         if !self.running() {
             return Err("Discord is not connected".into());
         }
@@ -368,6 +457,17 @@ impl Discord {
     pub fn on_event(self: &Arc<Self>, payload: &str) {
         let Ok(m) = serde_json::from_str::<Value>(payload) else { return };
         let t = m.get("t").and_then(Value::as_str).unwrap_or("");
+        // connected directly, the window is only for a look: its agent reports nothing else
+        if self.direct().is_some() && !matches!(t, "log" | "token" | "props") {
+            return;
+        }
+        self.on_report(&m);
+    }
+
+    /// A report of the agent, or of the direct connection in the same form.
+    fn on_report(self: &Arc<Self>, m: &Value) {
+        let m = m.clone();
+        let t = m.get("t").and_then(Value::as_str).unwrap_or("");
         let rid = m.get("rid").and_then(Value::as_u64);
         match t {
             "log" => log::info!("discord agent: {}", m.get("msg").and_then(Value::as_str).unwrap_or("")),
@@ -378,6 +478,7 @@ impl Discord {
             ),
             "fatal" => self.state(tr!("Discord changed: live updates don't work"), false),
             "unauthorized" => {
+                self.stop_direct();
                 self.forget_token();
                 self.state(tr!("Discord ended the session: log in again"), false);
                 self.emit("dc-unauthorized", json!({}));
@@ -387,12 +488,55 @@ impl Discord {
                     if self.read_token().as_deref() != Some(tok) {
                         self.save_token(tok);
                     }
+                    // logged in: from now on without the web app, if so set
+                    if self.st.lock().unwrap().direct_on {
+                        self.start_direct(tok.to_string());
+                    }
+                }
+            }
+            // the web app's client properties, for the direct connection to look the same
+            "props" => {
+                if let Some(p) = m.get("value").and_then(Value::as_str) {
+                    let path = self.props_path();
+                    if std::fs::read_to_string(&path).ok().as_deref() != Some(p) {
+                        if let Err(e) = write_atomic(&path, p.as_bytes()) {
+                            log::warn!("{}: {e}", path.display());
+                        }
+                    }
+                }
+            }
+            "read_states" => self.on_read_states(&m),
+            "mutes" => self.on_mutes(&m),
+            "guild_added" => {
+                if let Some(g) = m.get("guild") {
+                    let chats: Vec<Chat> = m
+                        .get("channels")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .filter(|ch| TEXT_CHANNELS.contains(&ch.get("type").and_then(Value::as_i64).unwrap_or(-1)))
+                        .map(|ch| self.guild_chat(g, ch))
+                        .collect();
+                    let mut st = self.st.lock().unwrap();
+                    for c in &chats {
+                        st.chats.insert(c.key.clone(), c.clone());
+                    }
+                    drop(st);
+                    if !chats.is_empty() {
+                        self.emit("chats", json!({"net": "dc", "chats": chats}));
+                    }
                 }
             }
             "me" => {
                 let user = m.get("user").cloned().unwrap_or(Value::Null);
-                self.st.lock().unwrap().me = Some(user);
-                self.send(json!({"event": "webview_hide"})); // logged in: the window goes out of sight
+                let window = {
+                    let mut st = self.st.lock().unwrap();
+                    st.me = Some(user);
+                    st.window && st.direct.is_none()
+                };
+                if window {
+                    self.send(json!({"event": "webview_hide"})); // logged in: the window goes out of sight
+                }
             }
             "relationships" => {
                 let list = m.get("list").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -470,7 +614,7 @@ impl Discord {
             "typing" => {
                 let ch = s(&m, "channelId").unwrap_or_default();
                 let uid = s(&m, "userId").unwrap_or_default();
-                let name = self.st.lock().unwrap().users.get(&uid).cloned();
+                let name = self.st.lock().unwrap().users.get(&uid).cloned().or_else(|| s(&m, "name"));
                 if let Some(name) = name {
                     self.emit("typing", json!({"chat": Net::Dc.key(ch), "name": name, "typing": true}));
                 }
@@ -520,6 +664,56 @@ impl Discord {
             }
             _ => {}
         }
+    }
+
+    /// What you read where (direct connection, at the start): unread private chats, and
+    /// mentions everywhere. Discord tells the last message read; a newer last message in the
+    /// chat counts as unread.
+    fn on_read_states(&self, m: &Value) {
+        let mut st = self.st.lock().unwrap();
+        for e in m.get("entries").and_then(Value::as_array).into_iter().flatten() {
+            let Some(id) = s(e, "id") else { continue };
+            let Some(c) = st.loading.get_mut(&Net::Dc.key(&id)) else { continue };
+            let read = snowflake_time(e.get("last_message_id").and_then(Value::as_str));
+            let mentions = e.get("mention_count").and_then(Value::as_i64).unwrap_or(0);
+            let newer = read > 0 && c.rank > read;
+            c.mentions = mentions;
+            c.unread = if c.guild.is_none() && newer { mentions.max(1) } else { mentions };
+        }
+    }
+
+    /// Muted servers and channels (direct connection, at the start).
+    fn on_mutes(&self, m: &Value) {
+        let list = |k: &str| -> HashSet<String> {
+            m.get(k).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect()
+        };
+        let (guilds, channels) = (list("guilds"), list("channels"));
+        let mut st = self.st.lock().unwrap();
+        for c in st.loading.values_mut() {
+            if channels.contains(&c.id) || c.guild.as_ref().is_some_and(|g| guilds.contains(g)) {
+                c.muted = true;
+            }
+        }
+    }
+
+    /// People by name among those MultiZilla saw (direct connection: no Discord stores to ask).
+    fn find_users(&self, query: &str) -> Value {
+        let q = query.trim().trim_start_matches('@').to_lowercase();
+        if q.is_empty() {
+            return json!([]);
+        }
+        let st = self.st.lock().unwrap();
+        let mut hits: Vec<(u8, String, String)> = st
+            .users
+            .iter()
+            .filter_map(|(id, name)| {
+                let n = name.to_lowercase();
+                let rank = if n == q { 0 } else if n.starts_with(&q) { 1 } else if n.contains(&q) { 2 } else { return None };
+                Some((rank, id.clone(), name.clone()))
+            })
+            .collect();
+        hits.sort();
+        json!(hits.into_iter().take(12).map(|(_, id, name)| json!({"id": id, "name": name})).collect::<Vec<_>>())
     }
 
     fn on_dialogs(&self, m: &Value) {

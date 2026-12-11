@@ -12,6 +12,17 @@ export function picture(md: Media): string | null {
   return /^(https?:|data:)/.test(p) ? p : convertFileSrc(p);
 }
 
+/** Whether the web engine plays video and sound at all. Servo without a media backend (the
+ *  experimental Servo engine) plays nothing: then MultiZilla opens them in the system's player. */
+export const enginePlaysMedia: boolean = (() => {
+  try {
+    return document.createElement("video").canPlayType("video/mp4") !== "" ||
+      document.createElement("audio").canPlayType("audio/mpeg") !== "";
+  } catch {
+    return true;
+  }
+})();
+
 /** A downloaded file arrived: fill it in wherever the media shows it. */
 export function fileArrived(media: Media[], id: string, path: string) {
   for (const md of media) {

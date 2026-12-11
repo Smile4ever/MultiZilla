@@ -8,6 +8,7 @@ import { parseCoords, parseDuration, parsePoll, parseWhen } from "./cmdparse";
 import { saveConversation } from "./save";
 import { MATRIX_SERVERS } from "./matrixservers";
 import { accountOf, removeAccount, removeQuestion, tgNet } from "./accounts";
+import { errText } from "./actions";
 
 export const HELP: string[] = [
   /* i18n */ "Commands:",
@@ -21,7 +22,7 @@ export const HELP: string[] = [
   /* i18n */ "/whois <name|@user> — info about someone · /names — member list",
   /* i18n */ "/file — send a file (also: drag it in or paste with Ctrl+V)",
   /* i18n */ "/older — load older messages · /clear — clear the window",
-  /* i18n */ "/motif default|dark|light · /nick <name> — change your name",
+  /* i18n */ "/theme <name> — colours: default, dark, light or a theme of your own (also /motif) · /nick <name> — change your name",
   /* i18n */ "/pin · /unpin — pin or unpin the current chat · /archive · /unarchive · /archived",
   /* i18n */ "/delete — delete the current chat (groups and channels: leave), after asking",
   /* i18n */ "/files — shared photos, videos, files and links of this chat",
@@ -91,6 +92,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
   switch (cmd) {
     case "help":
       for (const l of HELP) out(t(l));
+      for (const p of store.featurePlugins.filter((x) => x.enabled)) {
+        for (const c of p.commands) out(`/${c.name}${c.help ? ` — ${c.help}` : ""} (${p.name})`);
+      }
       return true;
     case "me":
       // IRC has real actions ("* nick waves"); elsewhere it is italics
@@ -196,11 +200,13 @@ export async function command(chat: string, line: string): Promise<boolean> {
       store.closeTabs("all");
       return true;
     case "motif":
-    case "scheme": {
+    case "scheme":
+    case "theme": {
       const m: Record<string, string> = { default: "Standaard", standaard: "Standaard", dark: "Donker", donker: "Donker", light: "Licht", licht: "Licht" };
-      const v = m[arg.toLowerCase()];
+      const own = store.themes.find((x) => x.id === arg.toLowerCase() || x.name.toLowerCase() === arg.toLowerCase());
+      const v = m[arg.toLowerCase()] ?? (own ? `theme:${own.id}` : undefined);
       if (v) store.setConfig({ scheme: v });
-      else err(t("Schemes: default, dark, light"));
+      else err(t("Themes: {list}", { list: ["default", "dark", "light", ...store.themes.map((x) => x.id)].join(", ") }));
       return true;
     }
     case "nick":
@@ -561,7 +567,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "notify":
     case "unnotify": {
-      const list = ((store.config.notify_online as string[]) ?? []).slice();
+      const list = store.notifyOnline().slice();
       if (!arg && cmd === "notify") {
         out(list.length ? t("Notify when online: {list}", { list: list.map((k) => store.title(k)).join(", ") }) : t("Nobody on the list. /notify <name> adds someone."));
         return true;
@@ -575,6 +581,21 @@ export async function command(chat: string, line: string): Promise<boolean> {
       out(on ? t("You get a notification when {name} comes online.", { name: store.title(key) }) : t("No more notifications for {name}.", { name: store.title(key) }));
       return true;
     }
+  }
+  // a command of a feature plugin (docs/plugins/README.md, Feature plugins)
+  const feature = store.featureCommand(cmd);
+  if (feature) {
+    try {
+      const r = await api.pluginCommand(feature.id, cmd, arg, chat);
+      if (r?.say) {
+        if (inChat) await store.send(chat, r.say);
+        else out(`${feature.name}: ${r.say}`);
+      }
+      if (r?.info) store.chatInfo(chat, `${feature.name}: ${r.info}`);
+    } catch (e) {
+      err(`${feature.name}: /${cmd}: ${errText(e)}`);
+    }
+    return true;
   }
   // a bot command (/start, /settings, /cmd@bot …): it goes to the chat as usual
   if (c && c.can_send && (c.kind === "bot" || c.kind === "group")) return false;

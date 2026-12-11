@@ -417,11 +417,11 @@
 
 <style>
   .input { border-top: 1px solid var(--sep); background: var(--panel); padding: 4px 6px; }
-  .context { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--info); padding: 0 2px 3px; }
+  .context { display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem; color: var(--info); padding: 0 2px 3px; }
   .context button { padding: 0 6px; }
   .sched { justify-content: flex-start; gap: 8px; }
   .sched .muted { flex: 1; }
-  .sched input { font-size: 12px; padding: 1px 4px; }
+  .sched input { font-size: 0.92rem; padding: 1px 4px; }
   .sched-on { background: var(--select) !important; }
   .line { display: flex; gap: 4px; align-items: flex-end; }
   .field { flex: 1; position: relative; display: flex; min-width: 0; }

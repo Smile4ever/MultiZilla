@@ -23,7 +23,7 @@
 </footer>
 
 <style>
-  .status { display: flex; gap: 14px; align-items: center; padding: 2px 8px; background: var(--panel); border-top: 1px solid var(--sep); font-size: 12px; min-height: 22px; }
+  .status { display: flex; gap: 14px; align-items: center; padding: 2px 8px; background: var(--panel); border-top: 1px solid var(--sep); font-size: 0.92rem; min-height: 22px; }
   .net { border: 0; background: none; padding: 0; display: flex; gap: 5px; align-items: center; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--list-off); }
   .dot.on { background: #2ea043; }

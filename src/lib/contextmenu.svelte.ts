@@ -46,8 +46,19 @@ function put(field: Field, a: number, b: number, text: string) {
 
 /** "Copy" for the selected text, to put in front of a menu of its own. */
 export function copySelection(): MenuItem[] {
-  const sel = window.getSelection()?.toString() ?? "";
+  const sel = (window.getSelection()?.toString() ?? "").trim();
   return sel ? [{ text: label("&Copy"), run: () => void writeText(sel) }, "-"] : [];
+}
+
+/** For the whole window (svelte:window oncopy): a selection outside text fields is copied
+ *  without the space or line break at its ends (the gap to the next message and the like). */
+export function trimCopy(e: ClipboardEvent) {
+  if (fieldOf(e.target) || !e.clipboardData) return;
+  const sel = window.getSelection()?.toString() ?? "";
+  const trimmed = sel.trim();
+  if (!trimmed || trimmed === sel) return;
+  e.clipboardData.setData("text/plain", trimmed);
+  e.preventDefault();
 }
 
 /** For the whole window (svelte:window oncontextmenu): runs when no component showed a menu. */

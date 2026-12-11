@@ -43,15 +43,15 @@ msgstr "{action} {net} üzerinde mümkün değil."
 msgid "{action} only works in a chat: open one first."
 msgstr "{action} yalnızca bir sohbette çalışır: önce bir sohbet açın."
 
-#: src/components/Manage.svelte:36 src/components/Members.svelte:43
+#: src/components/Manage.svelte:36 src/components/Members.svelte:68
 msgid "{action}: {name}?"
 msgstr "{action}: {name}?"
 
-#: src/App.svelte:263
+#: src/App.svelte:270
 msgid "{app} – settings wizard"
 msgstr "{app} – ayar sihirbazı"
 
-#: src/lib/store.svelte.ts:221
+#: src/lib/store.svelte.ts:243
 msgid "{chat} is gone: deleted, or you are no longer in it."
 msgstr "{chat} artık yok: silindi ya da artık üyesi değilsiniz."
 
@@ -59,11 +59,11 @@ msgstr "{chat} artık yok: silindi ya da artık üyesi değilsiniz."
 msgid "{n} addresses looked up."
 msgstr "{n} adres arandı."
 
-#: src/lib/commands.ts:258
+#: src/lib/commands.ts:264
 msgid "{n} chats: {list}"
 msgstr "{n} sohbet: {list}"
 
-#: src/components/MessageList.svelte:509
+#: src/components/MessageList.svelte:525
 msgid "{n} comments"
 msgstr "{n} yorum"
 
@@ -85,7 +85,7 @@ msgstr "{n} bulundu"
 msgid "{n} groups"
 msgstr "{n} grup"
 
-#: src/lib/commands.ts:176
+#: src/lib/commands.ts:180
 msgid "{n} members"
 msgstr "{n} üye"
 
@@ -97,11 +97,11 @@ msgstr "{n} tepki"
 msgid "{n} stories"
 msgstr "{n} hikâye"
 
-#: src/components/AddAccount.svelte:264 src/components/Rooms.svelte:183
+#: src/components/AddAccount.svelte:265 src/components/Rooms.svelte:183
 msgid "{n} users"
 msgstr "{n} kullanıcı"
 
-#: src/components/MessageList.svelte:490
+#: src/components/MessageList.svelte:504
 msgid "{n} votes"
 msgstr "{n} oy"
 
@@ -110,35 +110,39 @@ msgid "{name} does not answer. Click to stop or restart it."
 msgstr ""
 "{name} yanıt vermiyor. Durdurmak veya yeniden başlatmak için tıklayın."
 
-#: src/lib/commands.ts:373
+#: src/lib/commands.ts:379
 msgid "{name} is blocked."
 msgstr "{name} engellendi."
 
-#: src/components/AddAccount.svelte:165
+#: src/components/AddAccount.svelte:166
 msgid "{name} is connected."
 msgstr "{name} bağlı."
 
-#: src/components/Prefs.svelte:103
+#: src/components/Prefs.svelte:116
 msgid "{name} is off."
 msgstr "{name} kapalı."
 
-#: src/lib/store.svelte.ts:971
+#: src/lib/store.svelte.ts:1125
+msgid "{name} is off. You can switch it on again in Preferences › Plugins."
+msgstr ""
+
+#: src/lib/store.svelte.ts:1129
 msgid "{name} is on."
 msgstr "{name} açık."
 
-#: src/lib/store.svelte.ts:450 src/lib/store.svelte.ts:451
+#: src/lib/store.svelte.ts:511 src/lib/store.svelte.ts:512
 msgid "{name} is online now."
 msgstr "{name} şimdi çevrimiçi."
 
-#: src/components/MessageList.svelte:531
+#: src/components/MessageList.svelte:547
 msgid "{name} is typing…"
 msgstr "{name} yazıyor…"
 
-#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:373
+#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:379
 msgid "{name} is unblocked."
 msgstr "{name} engeli kaldırıldı."
 
-#: src/components/MessageList.svelte:241
+#: src/components/MessageList.svelte:254
 msgid ""
 "{name} may be a program or script. Open it anyway? Only do this if "
 "you trust the sender."
@@ -146,13 +150,9 @@ msgstr ""
 "{name} bir program veya betik olabilir. Yine de açılsın mı? Bunu "
 "yalnızca gönderene güveniyorsanız yapın."
 
-#: src/lib/store.svelte.ts:967
-msgid ""
-"{name} stays off. You can switch it on in Preferences › Networks & "
-"accounts."
+#: src/components/Prefs.svelte:577
+msgid "{name} on"
 msgstr ""
-"{name} kapalı kalıyor. Tercihler › Ağlar ve hesaplar'dan "
-"açabilirsiniz."
 
 #: src/components/MessageList.svelte:112
 msgid "{names} and {n} more"
@@ -162,15 +162,15 @@ msgstr "{names} ve {n} kişi daha"
 msgid "{net}: all chats"
 msgstr "{net}: tüm sohbetler"
 
-#: src/lib/commands.ts:133
+#: src/lib/commands.ts:137
 msgid "{room} is an IRC or Matrix name: connect IRC or Matrix first."
 msgstr "{room} bir IRC veya Matrix adı: önce IRC'ye veya Matrix'e bağlanın."
 
-#: src/lib/commands.ts:441
+#: src/lib/commands.ts:447
 msgid "/{cmd} {name} in {chat}?"
 msgstr "/{cmd} {name}, {chat} içinde?"
 
-#: src/lib/commands.ts:43
+#: src/lib/commands.ts:44
 msgid ""
 "/add +32470… First name [Last name] — add a phone number as a contact "
 "and open the chat"
@@ -178,11 +178,11 @@ msgstr ""
 "/add +32470… Ad [Soyad] — bir telefon numarasını kişi olarak ekle ve "
 "sohbeti aç"
 
-#: src/lib/commands.ts:36
+#: src/lib/commands.ts:37
 msgid "/bio <text> · /username <name> · /photo — change your profile"
 msgstr "/bio <metin> · /username <ad> · /photo — profilinizi değiştirin"
 
-#: src/lib/commands.ts:35
+#: src/lib/commands.ts:36
 msgid ""
 "/block · /unblock [name] — block or unblock someone · /blocked — "
 "blocked people"
@@ -190,18 +190,18 @@ msgstr ""
 "/block · /unblock [ad] — birini engelle veya engeli kaldır · /blocked "
 "— engellenenler"
 
-#: src/lib/commands.ts:38
+#: src/lib/commands.ts:39
 msgid "/call — voice or video call (Discord: in Discord's own window)"
 msgstr ""
 "/call — sesli veya görüntülü arama (Discord: Discord'un kendi "
 "penceresinde)"
 
-#: src/lib/commands.ts:17
+#: src/lib/commands.ts:18
 msgid ""
 "/channels [search] — find a group or channel to join, on every network"
 msgstr "/channels [arama] — katılmak için bir grup veya kanal bul, her ağda"
 
-#: src/lib/commands.ts:26
+#: src/lib/commands.ts:27
 msgid ""
 "/delete — delete the current chat (groups and channels: leave), after "
 "asking"
@@ -209,25 +209,25 @@ msgstr ""
 "/delete — geçerli sohbeti sil (gruplar ve kanallar: ayrıl), sorduktan "
 "sonra"
 
-#: src/lib/commands.ts:19
+#: src/lib/commands.ts:20
 msgid "/edit <text> — edit your last message (or: ↑ in an empty line)"
 msgstr "/edit <metin> — son mesajınızı düzenleyin (veya: boş satırda ↑)"
 
-#: src/lib/commands.ts:22
+#: src/lib/commands.ts:23
 msgid "/file — send a file (also: drag it in or paste with Ctrl+V)"
 msgstr "/file — dosya gönder (ayrıca: sürükleyin veya Ctrl+V ile yapıştırın)"
 
-#: src/lib/commands.ts:27
+#: src/lib/commands.ts:28
 msgid "/files — shared photos, videos, files and links of this chat"
 msgstr ""
 "/files — bu sohbetin paylaşılan fotoğrafları, videoları, dosyaları ve "
 "bağlantıları"
 
-#: src/lib/commands.ts:40
+#: src/lib/commands.ts:41
 msgid "/invite <name, @user, …> — add members"
 msgstr "/invite <ad, @user, …> — üye ekle"
 
-#: src/lib/commands.ts:15
+#: src/lib/commands.ts:16
 msgid ""
 "/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
 "without an argument: find a group or channel to join"
@@ -235,7 +235,7 @@ msgstr ""
 "/join <ad|@kanal|t.me veya discord.gg bağlantısı> — bir sohbet aç "
 "veya katıl; argümansız: katılmak için bir grup veya kanal bul"
 
-#: src/lib/commands.ts:41
+#: src/lib/commands.ts:42
 msgid ""
 "/kick · /ban · /unban · /op · /deop <name> — remove, ban, make admin "
 "or not"
@@ -243,11 +243,11 @@ msgstr ""
 "/kick · /ban · /unban · /op · /deop <ad> — çıkar, yasakla, yönetici "
 "yap veya yapma"
 
-#: src/lib/commands.ts:16
+#: src/lib/commands.ts:17
 msgid "/list [filter] — show all chats"
 msgstr "/list [filtre] — tüm sohbetleri göster"
 
-#: src/lib/commands.ts:44
+#: src/lib/commands.ts:45
 msgid ""
 "/location <lat, lon | address> — send a location · /contact <name> — "
 "send a contact card"
@@ -255,15 +255,11 @@ msgstr ""
 "/location <enlem, boylam | adres> — konum gönder · /contact <ad> — "
 "kişi kartı gönder"
 
-#: src/lib/commands.ts:20
+#: src/lib/commands.ts:21
 msgid "/me <action> — italic message"
 msgstr "/me <eylem> — italik mesaj"
 
-#: src/lib/commands.ts:24
-msgid "/motif default|dark|light · /nick <name> — change your name"
-msgstr "/motif default|dark|light · /nick <ad> — adınızı değiştirin"
-
-#: src/lib/commands.ts:30
+#: src/lib/commands.ts:31
 msgid ""
 "/mute [1h|8h|2d|forever] · /unmute — mute the current chat or unmute "
 "it"
@@ -271,11 +267,11 @@ msgstr ""
 "/mute [1h|8h|2d|forever] · /unmute — geçerli sohbeti sessize al veya "
 "sesini aç"
 
-#: src/lib/commands.ts:39
+#: src/lib/commands.ts:40
 msgid "/newgroup [name] · /newchannel [name] — new group or new channel"
 msgstr "/newgroup [ad] · /newchannel [ad] — yeni grup veya yeni kanal"
 
-#: src/lib/commands.ts:50
+#: src/lib/commands.ts:51
 msgid ""
 "/notify [name] · /unnotify <name> — notify when someone comes online "
 "(without a name: the list)"
@@ -283,11 +279,11 @@ msgstr ""
 "/notify [ad] · /unnotify <ad> — biri çevrimiçi olunca bildir (adsız: "
 "liste)"
 
-#: src/lib/commands.ts:23
+#: src/lib/commands.ts:24
 msgid "/older — load older messages · /clear — clear the window"
 msgstr "/older — eski mesajları yükle · /clear — pencereyi temizle"
 
-#: src/lib/commands.ts:29
+#: src/lib/commands.ts:30
 msgid ""
 "/part — close the tab · /closeall — close all tabs except pinned ones "
 "· /logout · /quit"
@@ -295,7 +291,7 @@ msgstr ""
 "/part — sekmeyi kapat · /closeall — sabitlenenler hariç tüm sekmeleri "
 "kapat · /logout · /quit"
 
-#: src/lib/commands.ts:25
+#: src/lib/commands.ts:26
 msgid ""
 "/pin · /unpin — pin or unpin the current chat · /archive · /unarchive "
 "· /archived"
@@ -303,11 +299,11 @@ msgstr ""
 "/pin · /unpin — geçerli sohbeti sabitle veya sabitlemeyi kaldır · "
 "/archive · /unarchive · /archived"
 
-#: src/lib/commands.ts:34
+#: src/lib/commands.ts:35
 msgid "/pinmsg · /unpinmsg — pin the last message / unpin the pinned message"
 msgstr "/pinmsg · /unpinmsg — son mesajı sabitle / sabitlenmiş mesajı kaldır"
 
-#: src/lib/commands.ts:33
+#: src/lib/commands.ts:34
 msgid ""
 "/poll [-m] [-o] Question? | option 1 | option 2 — poll (-m: multiple "
 "answers, -o: public, *option: quiz answer)"
@@ -315,19 +311,19 @@ msgstr ""
 "/poll [-m] [-o] Soru? | seçenek 1 | seçenek 2 — anket (-m: çoklu "
 "cevap, -o: herkese açık, *seçenek: test cevabı)"
 
-#: src/lib/commands.ts:14
+#: src/lib/commands.ts:15
 msgid "/query <name|@user> [text] — open a private conversation (alias /msg)"
 msgstr "/query <ad|@user> [metin] — özel bir konuşma aç (takma ad /msg)"
 
-#: src/lib/commands.ts:18
+#: src/lib/commands.ts:19
 msgid "/reply <text> — reply to the last message from someone else"
 msgstr "/reply <metin> — başka birinin son mesajına yanıt ver"
 
-#: src/lib/commands.ts:28
+#: src/lib/commands.ts:29
 msgid "/save — save the conversation as a text file (Ctrl+S)"
 msgstr "/save — konuşmayı metin dosyası olarak kaydet (Ctrl+S)"
 
-#: src/lib/commands.ts:32
+#: src/lib/commands.ts:33
 msgid ""
 "/schedule <time> <text> — send later (18:30, +30m, tomorrow 9:00, "
 "24/12 18:00) · /scheduled — the list"
@@ -335,11 +331,11 @@ msgstr ""
 "/schedule <saat> <metin> — sonra gönder (18:30, +30m, tomorrow 9:00, "
 "24/12 18:00) · /scheduled — liste"
 
-#: src/lib/commands.ts:37
+#: src/lib/commands.ts:38
 msgid "/search <text> — search in all your chats (Ctrl+Shift+F)"
 msgstr "/search <metin> — tüm sohbetlerinizde ara (Ctrl+Shift+F)"
 
-#: src/lib/commands.ts:45
+#: src/lib/commands.ts:46
 msgid ""
 "/sessions — active sessions (devices) · /privacy — who may see what "
 "of you"
@@ -347,11 +343,11 @@ msgstr ""
 "/sessions — etkin oturumlar (cihazlar) · /privacy — kim sizin "
 "neyinizi görebilir"
 
-#: src/lib/commands.ts:31
+#: src/lib/commands.ts:32
 msgid "/silent <text> — send without a notification for the recipient"
 msgstr "/silent <metin> — alıcıya bildirim gitmeden gönder"
 
-#: src/lib/commands.ts:49
+#: src/lib/commands.ts:50
 msgid ""
 "/stalk [word] · /unstalk <word> — keywords: messages with that word "
 "are highlighted and notify you"
@@ -359,7 +355,7 @@ msgstr ""
 "/stalk [kelime] · /unstalk <kelime> — anahtar kelimeler: o kelimeyi "
 "içeren mesajlar vurgulanır ve size bildirilir"
 
-#: src/lib/commands.ts:46
+#: src/lib/commands.ts:47
 msgid ""
 "/sticker · /gif — choose an emoji, sticker or GIF (Ctrl+E) · /record "
 "— record a voice message (Ctrl+R)"
@@ -367,7 +363,7 @@ msgstr ""
 "/sticker · /gif — emoji, çıkartma veya GIF seç (Ctrl+E) · /record — "
 "sesli mesaj kaydet (Ctrl+R)"
 
-#: src/lib/commands.ts:48
+#: src/lib/commands.ts:49
 msgid ""
 "/stories — stories of your contacts · /account [name] — your Telegram "
 "accounts (and the page of one)"
@@ -375,7 +371,15 @@ msgstr ""
 "/stories — kişilerinizin hikâyeleri · /account [ad] — Telegram "
 "hesaplarınız (ve birinin sayfası)"
 
-#: src/lib/commands.ts:42
+#: src/lib/commands.ts:25
+msgid ""
+"/theme <name> — colours: default, dark, light or a theme of your own "
+"(also /motif) · /nick <name> — change your name"
+msgstr ""
+"/theme <ad> — renkler: default, dark, light veya kendi temam (ayrıca "
+"/motif) · /nick <ad> — adını değiştir"
+
+#: src/lib/commands.ts:43
 msgid ""
 "/title <name> · /topic <description> · /link — name, description or "
 "invite link of the group"
@@ -383,7 +387,7 @@ msgstr ""
 "/title <ad> · /topic <açıklama> · /link — grubun adı, açıklaması veya "
 "davet bağlantısı"
 
-#: src/lib/commands.ts:47
+#: src/lib/commands.ts:48
 msgid ""
 "/topics — topics of a forum group · click “💬 comments” under a "
 "channel post to comment"
@@ -391,187 +395,167 @@ msgstr ""
 "/topics — forum grubunun konuları · yorum yapmak için kanal "
 "gönderisinin altındaki “💬 yorumlar”a tıklayın"
 
-#: src/lib/commands.ts:21
+#: src/lib/commands.ts:22
 msgid "/whois <name|@user> — info about someone · /names — member list"
 msgstr "/whois <ad|@user> — biri hakkında bilgi · /names — üye listesi"
 
-#: src/App.svelte:269 src/components/Menubar.svelte:133
+#: src/App.svelte:276 src/components/Menubar.svelte:112
 msgid "&About {app}"
 msgstr "{app} &hakkında"
 
-#: src/components/Menubar.svelte:49
+#: src/components/Menubar.svelte:45
 msgid "&Accounts…"
 msgstr "&Hesaplar…"
 
-#: src/components/Prefs.svelte:347
+#: src/components/Prefs.svelte:458
 msgid "&Add account…"
 msgstr "Hesap &ekle…"
 
-#: src/components/Menubar.svelte:76
+#: src/components/Menubar.svelte:73
 msgid "&Archive"
 msgstr "&Arşivle"
 
-#: src/components/Menubar.svelte:124 src/components/Tabs.svelte:86
+#: src/components/Menubar.svelte:103 src/components/Tabs.svelte:96
 msgid "&Close tab"
 msgstr "Sekmeyi &kapat"
 
-#: src/components/Menubar.svelte:95 src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:317
 msgid "&Collapse consecutive messages"
 msgstr "Ardışık mesajları &birleştir"
 
-#: src/components/Menubar.svelte:128
+#: src/components/Menubar.svelte:107
 msgid "&Commands and keys"
 msgstr "&Komutlar ve tuşlar"
 
-#: src/components/Menubar.svelte:81 src/lib/contextmenu.svelte.ts:50 src/lib/contextmenu.svelte.ts:78
+#: src/components/Menubar.svelte:78 src/lib/contextmenu.svelte.ts:50 src/lib/contextmenu.svelte.ts:89
 msgid "&Copy"
 msgstr "&Kopyala"
 
-#: src/components/Menubar.svelte:78
+#: src/components/Menubar.svelte:75
 msgid "&Delete or leave…"
 msgstr "&Sil veya ayrıl…"
 
-#: src/components/Menubar.svelte:80
+#: src/components/Menubar.svelte:77
 msgid "&Edit"
 msgstr "&Düzen"
 
-#: src/components/Menubar.svelte:65
+#: src/components/Menubar.svelte:62
 msgid "&Emoji, stickers and GIFs…"
 msgstr "&Emoji, çıkartmalar ve GIF'ler…"
 
-#: src/components/Menubar.svelte:84
+#: src/components/Menubar.svelte:81
 msgid "&Find in this chat…"
 msgstr "Bu sohbette &bul…"
 
-#: src/components/Wizard.svelte:131
+#: src/components/Wizard.svelte:132
 msgid "&Finish"
 msgstr "&Bitir"
 
-#: src/components/Prefs.svelte:194
+#: src/components/Prefs.svelte:295
 msgid "&Font"
 msgstr "&Yazı tipi"
 
-#: src/components/Menubar.svelte:89
+#: src/components/Prefs.svelte:341
+msgid "&Frequent chats in the MultiZilla tab"
+msgstr "MultiZilla sekmesinde sık kullanılan sohbe&tler"
+
+#: src/components/Menubar.svelte:86
 msgid "&Friends map"
 msgstr "&Arkadaş haritası"
 
-#: src/components/Menubar.svelte:127
+#: src/components/Menubar.svelte:106
 msgid "&Help"
 msgstr "&Yardım"
 
-#: src/components/Menubar.svelte:88
+#: src/components/Menubar.svelte:85
 msgid "&Import Google Contacts…"
 msgstr "Google Kişilerini &içe aktar…"
 
-#: src/App.svelte:205 src/components/Menubar.svelte:58 src/components/OpenChat.svelte:49
+#: src/App.svelte:206 src/components/Menubar.svelte:55 src/components/OpenChat.svelte:49
 msgid "&Join a group or channel…"
 msgstr "Bir gruba veya kanala &katıl…"
 
-#: src/components/Menubar.svelte:90
+#: src/components/Menubar.svelte:87
 msgid "&Keywords and notify when online…"
 msgstr "&Anahtar kelimeler ve çevrimiçi bildirimi…"
 
-#: src/components/Menubar.svelte:106
-msgid "&Larger text"
-msgstr "Metni &büyüt"
-
-#: src/components/Prefs.svelte:366
+#: src/components/Prefs.svelte:477
 msgid "&Log in…"
 msgstr "&Giriş yap…"
 
-#: src/components/Menubar.svelte:72
+#: src/components/Menubar.svelte:69
 msgid "&Members"
 msgstr "Ü&yeler"
 
-#: src/components/Menubar.svelte:48
+#: src/components/Menubar.svelte:44
 msgid "&MultiZilla"
 msgstr "&MultiZilla"
 
-#: src/components/Menubar.svelte:100
-msgid "&MultiZilla tab"
-msgstr "&MultiZilla sekmesi"
-
-#: src/components/Wizard.svelte:131
+#: src/components/Wizard.svelte:132
 msgid "&Next >"
 msgstr "&İleri >"
 
-#: src/components/Menubar.svelte:115
+#: src/components/Menubar.svelte:94
 msgid "&Next tab"
 msgstr "&Sonraki sekme"
 
-#: src/components/Menubar.svelte:108
-msgid "&Normal text size"
-msgstr "&Normal metin boyutu"
-
-#: src/App.svelte:267 src/components/Menubar.svelte:57 src/components/Sidebar.svelte:138
+#: src/App.svelte:274 src/components/Frequent.svelte:15 src/components/Menubar.svelte:54 src/components/Sidebar.svelte:138
 msgid "&Open chat…"
 msgstr "Sohbet &aç…"
 
-#: src/lib/contextmenu.svelte.ts:79
+#: src/lib/contextmenu.svelte.ts:90
 msgid "&Paste"
 msgstr "&Yapıştır"
 
-#: src/components/Menubar.svelte:98
-msgid "&People and groups apart"
-msgstr "&Kişiler ve gruplar ayrı"
-
-#: src/components/Menubar.svelte:51
+#: src/components/Menubar.svelte:47
 msgid "&Preferences…"
 msgstr "&Tercihler…"
 
-#: src/components/Menubar.svelte:116
+#: src/components/Menubar.svelte:95
 msgid "&Previous tab"
 msgstr "Ö&nceki sekme"
 
-#: src/components/Menubar.svelte:54
+#: src/components/Menubar.svelte:51
 msgid "&Quit"
 msgstr "Çı&k"
 
-#: src/components/Menubar.svelte:66
+#: src/components/Menubar.svelte:63
 msgid "&Record voice message"
 msgstr "Sesli mesaj &kaydet"
 
-#: src/components/Menubar.svelte:74
+#: src/components/Menubar.svelte:71
 msgid "&Save conversation…"
 msgstr "Konuşmayı &kaydet…"
 
-#: src/components/Menubar.svelte:85
+#: src/components/Menubar.svelte:82
 msgid "&Search in all chats…"
 msgstr "Tüm sohbetlerde &ara…"
 
-#: src/components/Menubar.svelte:107
-msgid "&Smaller text"
-msgstr "Metni &küçült"
-
-#: src/components/Menubar.svelte:110
+#: src/components/Menubar.svelte:89
 msgid "&Tabs"
 msgstr "&Sekmeler"
 
-#: src/components/Prefs.svelte:203
+#: src/components/Prefs.svelte:304
 msgid "&Time only  [14:03]"
 msgstr "Yalnızca &saat  [14:03]"
 
-#: src/lib/contextmenu.svelte.ts:75
+#: src/lib/contextmenu.svelte.ts:86
 msgid "&Undo"
 msgstr "&Geri al"
 
-#: src/components/Menubar.svelte:77
+#: src/components/Menubar.svelte:74
 msgid "&Unmute"
 msgstr "&Sesi aç"
 
-#: src/components/Menubar.svelte:92
-msgid "&View"
-msgstr "&Görünüm"
-
-#: src/components/Wizard.svelte:128
+#: src/components/Wizard.svelte:129
 msgid "< &Back"
 msgstr "< &Geri"
 
-#: src/components/AddAccount.svelte:350
+#: src/components/AddAccount.svelte:351
 msgid "< Back"
 msgstr "< Geri"
 
-#: plugins/matrix/src/matrix.rs:1101
+#: plugins/matrix/src/matrix.rs:1235
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -583,7 +567,7 @@ msgstr ""
 msgid "a big public server, rooms from everywhere"
 msgstr "büyük bir genel sunucu, her yerden odalar"
 
-#: src/components/AddAccount.svelte:288
+#: src/components/AddAccount.svelte:289
 msgid ""
 "A Discord window opens: log in there with your e-mail address and "
 "password, or scan the QR code with the Discord app."
@@ -595,7 +579,7 @@ msgstr ""
 msgid "A link to a message"
 msgstr "Bir mesaja bağlantı"
 
-#: src/components/Prefs.svelte:281
+#: src/components/Prefs.svelte:392
 msgid ""
 "A message with one of these words is highlighted like a mention, its "
 "tab turns red and you get a notification (like ChatZilla's stalk "
@@ -605,15 +589,15 @@ msgstr ""
 "sekmesi kırmızı olur ve bildirim alırsınız (ChatZilla'nın stalk "
 "kelimeleri gibi, /stalk)."
 
-#: src/components/Prefs.svelte:447
+#: src/components/Prefs.svelte:568
 msgid ""
-"A plugin adds a chat network. Each plugin is a folder with a "
-"plugin.json in the plugins folder; MultiZilla finds new ones when it "
-"starts."
+"A plugin adds a chat network or extra functionality. Each plugin is a "
+"folder with a plugin.json in the plugins folder; MultiZilla finds new "
+"ones when it starts."
 msgstr ""
-"Bir eklenti bir sohbet ağı ekler. Her eklenti, eklentiler klasöründe "
-"plugin.json içeren bir klasördür; MultiZilla yenilerini başlarken "
-"bulur."
+"Bir eklenti bir sohbet ağı veya ek işlevler ekler. Her eklenti, "
+"eklenti klasöründe plugin.json içeren bir klasördür; MultiZilla "
+"yenilerini açılışta bulur."
 
 #: src/lib/cmdparse.ts:85
 msgid "A poll has 2 to 12 options."
@@ -631,7 +615,17 @@ msgstr "Bir testin tek doğru cevabı vardır (* ile bir seçenek)."
 msgid "a small community server"
 msgstr "küçük bir topluluk sunucusu"
 
-#: src/components/Menubar.svelte:50
+#: src/components/Prefs.svelte:345
+msgid ""
+"A theme sets MultiZilla's colours. Default, Dark and Light are built "
+"in; more go in the themes folder, a folder with a theme.json each "
+"(see docs/themes.md in MultiZilla's source)."
+msgstr ""
+"Tema, MultiZilla'nın renklerini belirler. Varsayılan, Koyu ve Açık "
+"yerleşiktir; diğerleri temalar klasörüne gider, her biri theme.json "
+"içeren bir klasör (MultiZilla kaynak kodunda docs/themes.md'ye bak)."
+
+#: src/components/Menubar.svelte:46
 msgid "A&dd an account…"
 msgstr "Hesap &ekle…"
 
@@ -639,11 +633,11 @@ msgstr "Hesap &ekle…"
 msgid "Accounts"
 msgstr "Hesaplar"
 
-#: src/components/Prefs.svelte:346
+#: src/components/Prefs.svelte:457
 msgid "Accounts on this computer"
 msgstr "Bu bilgisayardaki hesaplar"
 
-#: src/lib/commands.ts:536
+#: src/lib/commands.ts:542
 msgid "Accounts: {list}"
 msgstr "Hesaplar: {list}"
 
@@ -651,11 +645,11 @@ msgstr "Hesaplar: {list}"
 msgid "Acquaintances"
 msgstr "Tanıdıklar"
 
-#: src/components/Prefs.svelte:419 src/lib/store.svelte.ts:943
+#: src/components/Prefs.svelte:540 src/lib/store.svelte.ts:1101
 msgid "Activate"
 msgstr "Etkinleştir"
 
-#: src/lib/store.svelte.ts:942
+#: src/lib/store.svelte.ts:1100
 msgid "Activate and add an account"
 msgstr "Etkinleştir ve hesap ekle"
 
@@ -667,7 +661,7 @@ msgstr "Etkin oturumlar"
 msgid "Activities"
 msgstr "Etkinlikler"
 
-#: src/components/Manage.svelte:46 src/components/Prefs.svelte:283 src/components/Prefs.svelte:289
+#: src/components/Manage.svelte:46 src/components/Members.svelte:87 src/components/Prefs.svelte:394 src/components/Prefs.svelte:400
 msgid "Add"
 msgstr "Ekle"
 
@@ -675,37 +669,45 @@ msgstr "Ekle"
 msgid "Add “{word}” to dictionary"
 msgstr "“{word}” sözlüğe ekle"
 
-#: src/components/Menubar.svelte:61
+#: src/components/Menubar.svelte:58
 msgid "Add &contact…"
 msgstr "&Kişi ekle…"
 
-#: src/components/Prefs.svelte:399
+#: src/components/Prefs.svelte:513
 msgid "Add a server…"
 msgstr "Sunucu ekle…"
 
-#: src/components/Prefs.svelte:319
+#: src/components/Prefs.svelte:430
 msgid "Add a Telegram account"
 msgstr "Telegram hesabı ekle"
 
-#: src/App.svelte:204
+#: src/App.svelte:205
 msgid "Add an account"
 msgstr "Hesap ekle"
 
-#: src/components/Prefs.svelte:309 src/components/Rooms.svelte:144
+#: src/components/Prefs.svelte:420 src/components/Rooms.svelte:144
 msgid "Add an account…"
 msgstr "Hesap ekle…"
 
-#: src/components/Wizard.svelte:60 plugins/irc/src/irc.rs:760 plugins/irc/src/irc.rs:772
+#: src/components/Wizard.svelte:61 plugins/irc/src/irc.rs:760 plugins/irc/src/irc.rs:772
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "Önce bir IRC sunucusu ekleyin: Tercihler › Ağlar ve hesaplar › IRC."
 
-#: src/components/AddAccount.svelte:317
+#: src/components/AddAccount.svelte:318
 msgid "Add one more account"
 msgstr "Bir hesap daha ekle"
 
 #: src/components/Manage.svelte:46
 msgid "Add people (names or @usernames, separated by commas)"
 msgstr "Kişi ekle (adlar veya @kullanıcı adları, virgülle ayrılmış)"
+
+#: src/components/Members.svelte:80
+msgid "Add someone"
+msgstr "Birini ekle"
+
+#: src/components/Members.svelte:47
+msgid "Added: {list}"
+msgstr "Eklendi: {list}"
 
 #: src/lib/actions.ts:45
 msgid "Adding a contact"
@@ -723,7 +725,7 @@ msgstr "Hesap ekleme"
 msgid "Address"
 msgstr "Adres"
 
-#: src/lib/commands.ts:487
+#: src/lib/commands.ts:493
 msgid "Address not found: {text}"
 msgstr "Adres bulunamadı: {text}"
 
@@ -743,9 +745,13 @@ msgstr "Yöneticiler"
 msgid "All chats"
 msgstr "Tüm sohbetler"
 
-#: src/components/Prefs.svelte:237
+#: src/components/Prefs.svelte:331
 msgid "Alphabetically"
 msgstr "Alfabetik"
+
+#: src/components/Members.svelte:44
+msgid "Already in the group: {list}"
+msgstr "Zaten grupta: {list}"
 
 #: src/components/OpenChat.svelte:39
 msgid "Also archived chats"
@@ -759,27 +765,31 @@ msgstr "Bir davet bağlantısı"
 msgid "Animals and nature"
 msgstr "Hayvanlar ve doğa"
 
-#: src/components/AddAccount.svelte:297
+#: src/components/AddAccount.svelte:298
 msgid "Another IRC server"
 msgstr "Başka bir IRC sunucusu"
 
-#: src/components/AddAccount.svelte:261
+#: src/components/AddAccount.svelte:262
 msgid "Another IRC server…"
 msgstr "Başka bir IRC sunucusu…"
 
-#: src/components/Prefs.svelte:400
+#: src/components/Prefs.svelte:514
 msgid "Another server (fill in yourself)"
 msgstr "Başka bir sunucu (kendiniz doldurun)"
 
-#: src/components/TgLogin.svelte:86
+#: src/components/TgLogin.svelte:88
 msgid "API key"
 msgstr "API anahtarı"
 
-#: src/components/TgLogin.svelte:36
+#: src/components/TgLogin.svelte:38
 msgid "api_id is a number and api_hash has 32 characters."
 msgstr "api_id bir sayıdır ve api_hash 32 karakterdir."
 
-#: src/components/Wizard.svelte:33
+#: src/components/Menubar.svelte:48
+msgid "Appea&rance…"
+msgstr "&Görünüm…"
+
+#: src/components/Prefs.svelte:19 src/components/Prefs.svelte:288 src/components/Wizard.svelte:34
 msgid "Appearance"
 msgstr "Görünüm"
 
@@ -799,7 +809,7 @@ msgstr "Arşiv ({n})"
 msgid "Archiving a chat"
 msgstr "Sohbet arşivleme"
 
-#: src/components/Wizard.svelte:120
+#: src/components/Wizard.svelte:121
 msgid ""
 "As in ChatZilla, every conversation has its own tab at the bottom. "
 "Middle-clicking a tab closes it."
@@ -807,7 +817,7 @@ msgstr ""
 "ChatZilla'daki gibi her konuşmanın altta kendi sekmesi vardır. Bir "
 "sekmeye orta tıklamak onu kapatır."
 
-#: src/lib/store.svelte.ts:945
+#: src/lib/store.svelte.ts:1103
 msgid "asked again next time"
 msgstr "bir dahaki sefere yeniden sorulur"
 
@@ -819,7 +829,7 @@ msgstr "Sunucudan kanal listesi isteniyor…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "Dosya ekle… (veya sürükleyin ya da Ctrl+V ile yapıştırın)"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:464 plugins/matrix/src/matrix.rs:1088
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:478 plugins/matrix/src/matrix.rs:1222
 msgid "audio"
 msgstr "ses"
 
@@ -827,7 +837,7 @@ msgstr "ses"
 msgid "Automatic"
 msgstr "Otomatik"
 
-#: src/components/Manage.svelte:55 src/components/Members.svelte:42
+#: src/components/Manage.svelte:55 src/components/Members.svelte:67
 msgid "Ban"
 msgstr "Yasakla"
 
@@ -847,11 +857,11 @@ msgstr "Biyografi"
 msgid "Birthday"
 msgstr "Doğum günü"
 
-#: src/components/Sidebar.svelte:159 src/lib/commands.ts:372
+#: src/components/Sidebar.svelte:159 src/lib/commands.ts:378
 msgid "Block"
 msgstr "Engelle"
 
-#: src/components/Sidebar.svelte:159 src/lib/commands.ts:371
+#: src/components/Sidebar.svelte:159 src/lib/commands.ts:377
 msgid "Block {name}? They can no longer send you messages."
 msgstr "{name} engellensin mi? Artık size mesaj gönderemez."
 
@@ -879,7 +889,7 @@ msgstr "bot"
 msgid "Bot buttons"
 msgstr "Bot düğmeleri"
 
-#: src/lib/commands.ts:52
+#: src/lib/commands.ts:53
 msgid ""
 "Bot commands (/start, …) that MultiZilla doesn't know go to the chat "
 "in bot conversations and groups"
@@ -887,19 +897,19 @@ msgstr ""
 "MultiZilla'nın bilmediği bot komutları (/start, …) bot konuşmalarında "
 "ve gruplarda sohbete gider"
 
-#: src/components/AddAccount.svelte:318
+#: src/components/AddAccount.svelte:319
 msgid "Both stay logged in; their rooms sit side by side."
 msgstr "İkisi de oturumda kalır; odaları yan yana durur."
 
-#: src/components/Prefs.svelte:451
+#: src/components/Prefs.svelte:163 src/components/Prefs.svelte:164 src/components/Prefs.svelte:165 src/components/Prefs.svelte:581
 msgid "built in"
 msgstr "yerleşik"
 
-#: src/App.svelte:275
+#: src/App.svelte:282
 msgid "Built on {time}"
 msgstr "Derleme: {time}"
 
-#: src/components/Menubar.svelte:87
+#: src/components/Menubar.svelte:84
 msgid "C&ontacts"
 msgstr "K&işiler"
 
@@ -915,7 +925,7 @@ msgstr "Arama"
 msgid "Calls"
 msgstr "Aramalar"
 
-#: src/lib/commands.ts:360
+#: src/lib/commands.ts:366
 msgid ""
 "Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
 "library doesn't do the sound and video itself."
@@ -923,19 +933,19 @@ msgstr ""
 "Telegram aramaları MultiZilla'da henüz mümkün değil: Telegram'ın "
 "kütüphanesi sesi ve görüntüyü kendisi işlemiyor."
 
-#: src/lib/store.svelte.ts:946
+#: src/lib/store.svelte.ts:1104
 msgid "can be switched on later in Preferences"
 msgstr "daha sonra Tercihler'den açılabilir"
 
-#: src/components/AddAccount.svelte:352 src/components/AskBar.svelte:23 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:321 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:130
+#: src/components/AddAccount.svelte:353 src/components/AskBar.svelte:23 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:432 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:131
 msgid "Cancel"
 msgstr "İptal"
 
-#: src/components/Menubar.svelte:56
+#: src/components/Menubar.svelte:53
 msgid "Ch&at"
 msgstr "S&ohbet"
 
-#: src/lib/commands.ts:212
+#: src/lib/commands.ts:218
 msgid "Change"
 msgstr "Değiştir"
 
@@ -943,7 +953,7 @@ msgstr "Değiştir"
 msgid "Change photo…"
 msgstr "Fotoğrafı değiştir…"
 
-#: src/lib/commands.ts:212
+#: src/lib/commands.ts:218
 msgid "Change your {net} name to “{name}”? Everyone sees the new name."
 msgstr "{net} adınız “{name}” olarak değiştirilsin mi? Herkes yeni adı görür."
 
@@ -979,17 +989,13 @@ msgstr "kanal"
 msgid "Channel"
 msgstr "Kanal"
 
-#: src/components/Prefs.svelte:388 src/components/Rooms.svelte:174
+#: src/components/Prefs.svelte:502 src/components/Rooms.svelte:174
 msgid "Channels"
 msgstr "Kanallar"
 
-#: src/components/AddAccount.svelte:302
+#: src/components/AddAccount.svelte:303
 msgid "Channels (optional)"
 msgstr "Kanallar (isteğe bağlı)"
-
-#: src/components/Menubar.svelte:101
-msgid "Chat &header"
-msgstr "Sohbet &başlığı"
 
 #: src/components/Sidebar.svelte:176
 msgid "Chat folder"
@@ -999,15 +1005,19 @@ msgstr "Sohbet klasörü"
 msgid "Chat information"
 msgstr "Sohbet bilgileri"
 
-#: src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:321
+msgid "Chat list"
+msgstr "Sohbet listesi"
+
+#: src/components/Prefs.svelte:256
 msgid "Check spelling while typing"
 msgstr "Yazarken yazımı denetle"
 
-#: src/components/AddAccount.svelte:189
+#: src/components/AddAccount.svelte:190
 msgid "Choose a nickname."
 msgstr "Bir takma ad seçin."
 
-#: src/components/Wizard.svelte:37
+#: src/components/Wizard.svelte:38
 msgid "Choose at least one network."
 msgstr "En az bir ağ seçin."
 
@@ -1015,7 +1025,7 @@ msgstr "En az bir ağ seçin."
 msgid "Clear (Esc)"
 msgstr "Temizle (Esc)"
 
-#: src/components/Tabs.svelte:77
+#: src/components/Tabs.svelte:87
 msgid "Clear the selection"
 msgstr "Seçimi temizle"
 
@@ -1023,7 +1033,7 @@ msgstr "Seçimi temizle"
 msgid "Click ● again to send, Esc cancels"
 msgstr "Göndermek için ●'a tekrar tıklayın, Esc iptal eder"
 
-#: src/components/Wizard.svelte:124
+#: src/components/Wizard.svelte:125
 msgid ""
 "Click Finish to apply the settings.\n"
 "\n"
@@ -1041,65 +1051,69 @@ msgstr ""
 "•  Ctrl+S geçerli konuşmayı metin dosyası olarak kaydeder.\n"
 "•  Tüm komutlar için giriş alanına /help yazın."
 
-#: src/components/AddAccount.svelte:352 src/components/Prefs.svelte:321
+#: src/components/AddAccount.svelte:353 src/components/Prefs.svelte:432
 msgid "Close"
 msgstr "Kapat"
 
-#: src/components/Tabs.svelte:70
+#: src/components/Tabs.svelte:80
 msgid "Close {n} tabs"
 msgstr "{n} sekmeyi kapat"
 
-#: src/components/Prefs.svelte:215
+#: src/components/Prefs.svelte:250
 msgid "Close a tab you haven't looked at for … minutes (0: never)"
 msgstr "… dakikadır bakmadığınız bir sekmeyi kapat (0: asla)"
 
-#: src/components/Prefs.svelte:212
+#: src/components/Prefs.svelte:247
 msgid "Close a tab you opened and did nothing in after … minutes (0: never)"
 msgstr ""
 "Açtığınız ve hiçbir şey yapmadığınız bir sekmeyi … dakika sonra kapat "
 "(0: asla)"
 
-#: src/components/Menubar.svelte:125 src/components/Tabs.svelte:89
+#: src/components/Menubar.svelte:104 src/components/Tabs.svelte:99
 msgid "Close a&ll tabs"
 msgstr "Tüm sekmeleri ka&pat"
 
-#: src/components/Prefs.svelte:209
+#: src/components/Prefs.svelte:244
 msgid "Close tab"
 msgstr "Sekmeyi kapat"
 
-#: src/components/Tabs.svelte:87
+#: src/components/Tabs.svelte:97
 msgid "Close the other tabs"
 msgstr "Diğer sekmeleri kapat"
 
-#: src/components/Tabs.svelte:88
+#: src/components/Tabs.svelte:98
 msgid "Close the tabs to the right"
 msgstr "Sağdaki sekmeleri kapat"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "closed"
 msgstr "kapalı"
 
-#: src/components/Prefs.svelte:276
+#: src/components/Prefs.svelte:387
 msgid "Closing (X) sends MultiZilla to the system tray"
 msgstr "Kapatmak (X) MultiZilla'yı sistem tepsisine gönderir"
 
-#: src/components/Prefs.svelte:338
+#: src/components/Prefs.svelte:449
 msgid "Co&nnect / log in…"
 msgstr "&Bağlan / giriş yap…"
 
-#: src/components/TgLogin.svelte:105
+#: src/components/TgLogin.svelte:110
 msgid "Code"
 msgstr "Kod"
 
-#: src/components/Prefs.svelte:186 src/components/Wizard.svelte:112
+#: src/components/Prefs.svelte:289 src/components/Wizard.svelte:113
 msgid "Colour sc&heme"
 msgstr "&Renk düzeni"
 
-#: src/lib/commands.ts:13
+#: src/components/Prefs.svelte:531
+msgid "Commands"
+msgstr "Komutlar"
+
+#: src/lib/commands.ts:14
 msgid "Commands:"
 msgstr "Komutlar:"
 
-#: src/components/MessageList.svelte:294 src/components/MessageList.svelte:509
+#: src/components/MessageList.svelte:308 src/components/MessageList.svelte:525
 msgid "comments"
 msgstr "yorumlar"
 
@@ -1107,11 +1121,15 @@ msgstr "yorumlar"
 msgid "Comments"
 msgstr "Yorumlar"
 
-#: src/components/AddAccount.svelte:353
+#: src/components/AddAccount.svelte:354
 msgid "Connect"
 msgstr "Bağlan"
 
-#: src/components/TgLogin.svelte:118 plugins/telegram/src/telegram.rs:473 plugins/telegram/src/telegram.rs:899 plugins/discord/src/discord.rs:562 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:909 plugins/matrix/src/matrix.rs:912
+#: src/components/Prefs.svelte:483
+msgid "Connect directly, without the Discord web app (experimental)"
+msgstr "Doğrudan bağlan, Discord web uygulaması olmadan (deneysel)"
+
+#: src/components/TgLogin.svelte:123 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895 plugins/discord/src/discord.rs:756 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:1043 plugins/matrix/src/matrix.rs:1046
 msgid "connected"
 msgstr "bağlı"
 
@@ -1119,13 +1137,17 @@ msgstr "bağlı"
 msgid "Connecting to IRC"
 msgstr "IRC'ye bağlanılıyor"
 
-#: src/components/Prefs.svelte:80
+#: src/components/Prefs.svelte:93
 msgid "Connecting to IRC…"
 msgstr "IRC'ye bağlanılıyor…"
 
-#: src/components/TgLogin.svelte:84 plugins/telegram/src/telegram.rs:288 plugins/telegram/src/telegram.rs:896 plugins/discord/src/discord.rs:291 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:872 plugins/matrix/src/matrix.rs:926
+#: src/components/TgLogin.svelte:86 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892 plugins/discord/src/discord.rs:357 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:1005 plugins/matrix/src/matrix.rs:1060
 msgid "connecting…"
 msgstr "bağlanılıyor…"
+
+#: src/components/Prefs.svelte:482
+msgid "Connection"
+msgstr "Bağlantı"
 
 #: src/components/Whois.svelte:51
 msgid "Contact"
@@ -1144,11 +1166,11 @@ msgstr ""
 msgid "Conversation with {name}"
 msgstr "{name} ile konuşma"
 
-#: src/components/Wizard.svelte:33
+#: src/components/Wizard.svelte:34
 msgid "Conversations"
 msgstr "Konuşmalar"
 
-#: src/components/MessageList.svelte:340
+#: src/components/MessageList.svelte:354
 msgid "Copied: {text}"
 msgstr "Kopyalandı: {text}"
 
@@ -1156,47 +1178,51 @@ msgstr "Kopyalandı: {text}"
 msgid "Copy"
 msgstr "Kopyala"
 
-#: src/components/MessageList.svelte:306
+#: src/components/MessageList.svelte:320
 msgid "Copy link"
 msgstr "Bağlantıyı kopyala"
 
-#: src/components/MessageList.svelte:305
+#: src/components/MessageList.svelte:319
 msgid "Copy text"
 msgstr "Metni kopyala"
 
-#: src/lib/store.svelte.ts:623
+#: src/lib/store.svelte.ts:737
 msgid "Couldn't load the messages: {error}"
 msgstr "Mesajlar yüklenemedi: {error}"
+
+#: src/components/MessageList.svelte:235
+msgid "Couldn't open {name}: {error}"
+msgstr "{name} açılamadı: {error}"
 
 #: src/components/NewGroup.svelte:48
 msgid "Create"
 msgstr "Oluştur"
 
-#: src/components/TgLogin.svelte:87
+#: src/components/TgLogin.svelte:89
 msgid ""
-"Create an app at my.telegram.org/apps (platform: Desktop) and enter "
-"its api_id and api_hash."
+"Create an app at {link} (platform: Desktop) and enter its api_id and "
+"api_hash."
 msgstr ""
-"my.telegram.org/apps adresinde bir uygulama oluşturun (platform: "
-"Desktop) ve api_id ile api_hash değerlerini girin."
+"{link} adresinde bir uygulama oluşturun (platform: Desktop) ve api_id "
+"ile api_hash değerlerini girin."
 
-#: src/lib/contextmenu.svelte.ts:77
+#: src/lib/contextmenu.svelte.ts:88
 msgid "Cu&t"
 msgstr "&Kes"
 
-#: src/components/Prefs.svelte:188 src/components/Wizard.svelte:114
+#: src/components/Prefs.svelte:164 src/components/Wizard.svelte:115
 msgid "Dark"
 msgstr "Koyu"
 
-#: src/components/Prefs.svelte:202
+#: src/components/Prefs.svelte:303
 msgid "Date and &time  [06/12 14:03]"
 msgstr "Tarih ve &saat  [06/12 14:03]"
 
-#: src/components/Prefs.svelte:188 src/components/Prefs.svelte:196 src/components/Wizard.svelte:114
+#: src/components/Prefs.svelte:163 src/components/Prefs.svelte:297 src/components/Wizard.svelte:115
 msgid "Default"
 msgstr "Varsayılan"
 
-#: src/components/MessageList.svelte:317 src/components/Scheduled.svelte:29 src/lib/commands.ts:272
+#: src/components/MessageList.svelte:331 src/components/Scheduled.svelte:29 src/lib/commands.ts:278
 msgid "Delete"
 msgstr "Sil"
 
@@ -1204,15 +1230,15 @@ msgstr "Sil"
 msgid "Delete chat…"
 msgstr "Sohbeti sil…"
 
-#: src/components/Sidebar.svelte:167 src/lib/commands.ts:271
+#: src/components/Sidebar.svelte:167 src/lib/commands.ts:277
 msgid "Delete the whole conversation with {name}? This can't be undone."
 msgstr "{name} ile tüm konuşma silinsin mi? Bu geri alınamaz."
 
-#: src/components/MessageList.svelte:317
+#: src/components/MessageList.svelte:331
 msgid "Delete this message for everyone?"
 msgstr "Bu mesaj herkes için silinsin mi?"
 
-#: src/components/MessageList.svelte:497
+#: src/components/MessageList.svelte:513
 msgid "deleted"
 msgstr "silindi"
 
@@ -1224,11 +1250,11 @@ msgstr "Sohbet silme"
 msgid "Deleting a message"
 msgstr "Mesaj silme"
 
-#: src/App.svelte:229
+#: src/App.svelte:230
 msgid "demo mode: made-up chats"
 msgstr "demo modu: uydurma sohbetler"
 
-#: src/lib/store.svelte.ts:173
+#: src/lib/store.svelte.ts:197
 msgid "Demo mode: made-up chats, nothing is sent anywhere."
 msgstr "Demo modu: uydurma sohbetler, hiçbir yere bir şey gönderilmez."
 
@@ -1240,7 +1266,7 @@ msgstr "Açıklama"
 msgid "Description (optional)"
 msgstr "Açıklama (isteğe bağlı)"
 
-#: src/lib/store.svelte.ts:467
+#: src/lib/store.svelte.ts:528
 msgid ""
 "Details: Help › Open log file, and crash-stderr.log in the settings "
 "folder."
@@ -1248,11 +1274,11 @@ msgstr ""
 "Ayrıntılar: Yardım › Günlük dosyasını aç, ve ayarlar klasöründeki "
 "crash-stderr.log."
 
-#: src/components/Prefs.svelte:404 src/components/Prefs.svelte:436
+#: src/components/Prefs.svelte:518 src/components/Prefs.svelte:557
 msgid "Disconnect"
 msgstr "Bağlantıyı kes"
 
-#: src/components/Prefs.svelte:310
+#: src/components/Prefs.svelte:421
 msgid ""
 "Disconnecting is for a while: everything stays. Removing an account "
 "logs it out and forgets it on this computer."
@@ -1260,11 +1286,15 @@ msgstr ""
 "Bağlantıyı kesmek geçicidir: her şey kalır. Bir hesabı kaldırmak "
 "oturumunu kapatır ve onu bu bilgisayarda unutur."
 
-#: plugins/discord/src/discord.rs:379
+#: plugins/discord/src/native.rs:158
+msgid "Discord asks to slow down: try again in a moment."
+msgstr "Discord yavaşlamanı istiyor: birazdan yeniden dene."
+
+#: plugins/discord/src/discord.rs:479
 msgid "Discord changed: live updates don't work"
 msgstr "Discord değişti: canlı güncellemeler çalışmıyor"
 
-#: src/components/Wizard.svelte:102
+#: src/components/Wizard.svelte:103
 msgid ""
 "Discord doesn't allow other programs to use your account and can "
 "block it for that. Only choose Discord if you accept that risk."
@@ -1277,23 +1307,27 @@ msgstr ""
 msgid "Discord doesn't give member lists of servers to other apps."
 msgstr "Discord, sunucuların üye listelerini başka uygulamalara vermez."
 
-#: plugins/discord/src/discord.rs:382
+#: plugins/discord/src/discord.rs:483
 msgid "Discord ended the session: log in again"
 msgstr "Discord oturumu sonlandırdı: yeniden giriş yapın"
 
-#: src/lib/store.svelte.ts:270
+#: src/lib/store.svelte.ts:297
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr ""
 "Discord oturumu sonlandırdı. MultiZilla › Hesaplar… üzerinden yeniden "
 "giriş yapın."
 
-#: plugins/discord/src/more.rs:452
+#: plugins/discord/src/more.rs:463
 msgid "Discord has no scheduled messages."
 msgstr "Discord'da zamanlanmış mesaj yok."
 
-#: src/components/AddAccount.svelte:286
+#: src/components/AddAccount.svelte:287
 msgid "Discord in Preferences…"
 msgstr "Tercihler'de Discord…"
+
+#: plugins/discord/src/native.rs:403
+msgid "Discord refused the connection"
+msgstr "Discord bağlantıyı reddetti"
 
 #: src/components/Rooms.svelte:165
 msgid "Discord servers can only be joined with an invite."
@@ -1303,7 +1337,7 @@ msgstr "Discord sunucularına yalnızca davetle katılınabilir."
 msgid "Discord through its own web app, in a hidden window."
 msgstr "Discord, kendi web uygulamasıyla, gizli bir pencerede."
 
-#: src/components/Prefs.svelte:371
+#: src/components/Prefs.svelte:485
 msgid "Discord window"
 msgstr "Discord penceresi"
 
@@ -1319,7 +1353,7 @@ msgstr "Discord: doğrudan mesajlar"
 msgid "Discord's own window"
 msgstr "Discord'un kendi penceresi"
 
-#: src/lib/commands.ts:358
+#: src/lib/commands.ts:364
 msgid ""
 "Discord's window shows this conversation: start the call with its "
 "phone or camera button."
@@ -1331,7 +1365,7 @@ msgstr ""
 msgid "Display name"
 msgstr "Görünen ad"
 
-#: src/lib/store.svelte.ts:946
+#: src/lib/store.svelte.ts:1104
 msgid "Don't activate"
 msgstr "Etkinleştirme"
 
@@ -1339,23 +1373,23 @@ msgstr "Etkinleştirme"
 msgid "Don't notify when online"
 msgstr "Çevrimiçi olunca bildirme"
 
-#: src/components/AddAccount.svelte:276 src/components/Wizard.svelte:33
+#: src/components/AddAccount.svelte:277 src/components/Wizard.svelte:34
 msgid "Done"
 msgstr "Tamam"
 
-#: src/lib/commands.ts:442
+#: src/lib/commands.ts:448
 msgid "Done: /{cmd} {name}"
 msgstr "Yapıldı: /{cmd} {name}"
 
-#: src/components/Prefs.svelte:207
+#: src/components/Prefs.svelte:242
 msgid "Double-click on a tab:"
 msgstr "Bir sekmeye çift tıklama:"
 
-#: src/components/MessageList.svelte:221
+#: src/components/MessageList.svelte:224
 msgid "Downloading {name}…"
 msgstr "{name} indiriliyor…"
 
-#: src/App.svelte:248
+#: src/App.svelte:255
 msgid "Drop to send to {chat}"
 msgstr "{chat} sohbetine göndermek için bırakın"
 
@@ -1363,23 +1397,23 @@ msgstr "{chat} sohbetine göndermek için bırakın"
 msgid "E-mail"
 msgstr "E-posta"
 
-#: src/components/Prefs.svelte:360
+#: src/components/Prefs.svelte:471
 msgid "E-mail address"
 msgstr "E-posta adresi"
 
-#: src/components/TgLogin.svelte:102
+#: src/components/TgLogin.svelte:107
 msgid "e.g. +32 470 12 34 56"
 msgstr "ör. +32 470 12 34 56"
 
-#: src/components/TgLogin.svelte:108
+#: src/components/TgLogin.svelte:113
 msgid "e.g. 12345"
 msgstr "ör. 12345"
 
-#: src/components/MessageList.svelte:302
+#: src/components/MessageList.svelte:316
 msgid "Edit"
 msgstr "Düzenle"
 
-#: src/components/MessageList.svelte:496
+#: src/components/MessageList.svelte:512
 msgid "edited"
 msgstr "düzenlendi"
 
@@ -1391,7 +1425,7 @@ msgstr "Düzenleniyor"
 msgid "Editing a message"
 msgstr "Mesaj düzenleme"
 
-#: src/components/Prefs.svelte:227
+#: src/components/Prefs.svelte:313
 msgid "emesene (classic smileys)"
 msgstr "emesene (klasik suratlar)"
 
@@ -1399,7 +1433,7 @@ msgstr "emesene (klasik suratlar)"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: src/App.svelte:194
+#: src/App.svelte:195
 msgid "Emoji, stickers and GIFs"
 msgstr "Emoji, çıkartmalar ve GIF'ler"
 
@@ -1407,17 +1441,9 @@ msgstr "Emoji, çıkartmalar ve GIF'ler"
 msgid "Emoji, stickers and GIFs (Ctrl+E)"
 msgstr "Emoji, çıkartmalar ve GIF'ler (Ctrl+E)"
 
-#: src/components/Prefs.svelte:225
+#: src/components/Prefs.svelte:311
 msgid "Emoticons"
 msgstr "İfadeler"
-
-#: src/components/Menubar.svelte:104
-msgid "Emoticons: &emesene (classic smileys)"
-msgstr "İfadeler: &emesene (klasik suratlar)"
-
-#: src/components/Menubar.svelte:103
-msgid "Emoticons: &system emoji"
-msgstr "İfadeler: &sistem emojileri"
 
 #: src/components/AccountExtras.svelte:101
 msgid "End"
@@ -1437,7 +1463,7 @@ msgstr ""
 msgid "Ending a session"
 msgstr "Oturum sonlandırma"
 
-#: src/components/TgLogin.svelte:99
+#: src/components/TgLogin.svelte:104
 msgid ""
 "Enter the phone number of the Telegram account you want to add, in "
 "international format. Telegram then sends you a code."
@@ -1445,7 +1471,7 @@ msgstr ""
 "Eklemek istediğiniz Telegram hesabının telefon numarasını "
 "uluslararası biçimde girin. Telegram size bir kod gönderir."
 
-#: src/components/TgLogin.svelte:100
+#: src/components/TgLogin.svelte:105
 msgid ""
 "Enter your phone number in international format. Telegram then sends "
 "you a code."
@@ -1453,11 +1479,11 @@ msgstr ""
 "Telefon numaranızı uluslararası biçimde girin. Telegram size bir kod "
 "gönderir."
 
-#: src/components/Prefs.svelte:259 src/components/Prefs.svelte:264
+#: src/components/Prefs.svelte:370 src/components/Prefs.svelte:375
 msgid "Every message"
 msgstr "Her mesaj"
 
-#: src/components/Prefs.svelte:348
+#: src/components/Prefs.svelte:459
 msgid ""
 "Every Telegram account on this computer is connected at the same "
 "time. Each has its own page here."
@@ -1477,11 +1503,15 @@ msgstr "Telegram uygulamasında belirlediğiniz istisnalar olduğu gibi kalır."
 msgid "External"
 msgstr "Harici"
 
+#: src/components/Prefs.svelte:570
+msgid "Extra functionality"
+msgstr "Ek işlevler"
+
 #: src/lib/matrixservers.ts:11
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1089
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1223
 msgid "file"
 msgstr "dosya"
 
@@ -1489,15 +1519,15 @@ msgstr "dosya"
 msgid "Files"
 msgstr "Dosyalar"
 
-#: src/components/AddAccount.svelte:261
+#: src/components/AddAccount.svelte:262
 msgid "fill in the address yourself"
 msgstr "adresi kendiniz doldurun"
 
-#: src/components/AddAccount.svelte:188
+#: src/components/AddAccount.svelte:189
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "Sunucuyu girin, örneğin irc.libera.chat."
 
-#: plugins/matrix/src/matrix.rs:778
+#: plugins/matrix/src/matrix.rs:911
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
@@ -1505,7 +1535,7 @@ msgstr ""
 "Matrix kimliğinizi ve parolanızı Tercihler › Ağlar ve hesaplar › "
 "Matrix'e girin."
 
-#: plugins/matrix/src/matrix.rs:799
+#: plugins/matrix/src/matrix.rs:932
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1513,15 +1543,15 @@ msgstr ""
 "Giriş yapmak için Matrix parolanızı Tercihler › Ağlar ve hesaplar › "
 "Matrix'e girin."
 
-#: src/components/AddAccount.svelte:204
+#: src/components/AddAccount.svelte:205
 msgid "Fill in your password."
 msgstr "Parolanızı girin."
 
-#: src/components/AddAccount.svelte:203 plugins/matrix/src/matrix.rs:781
+#: src/components/AddAccount.svelte:204 plugins/matrix/src/matrix.rs:914
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "Matrix kimliğinizin tamamını girin, örneğin @ad:matrix.org"
 
-#: src/components/Manage.svelte:47 src/components/Members.svelte:56
+#: src/components/Manage.svelte:47 src/components/Members.svelte:90
 msgid "Filter"
 msgstr "Filtre"
 
@@ -1533,7 +1563,7 @@ msgstr "Arkadaş bul"
 msgid "Find a friend or group"
 msgstr "Arkadaş veya grup bul"
 
-#: src/components/AddAccount.svelte:259
+#: src/components/AddAccount.svelte:260
 msgid "Find a network"
 msgstr "Ağ bul"
 
@@ -1553,7 +1583,7 @@ msgstr "Kişi veya grup bulma"
 msgid "Finding someone by phone number"
 msgstr "Telefon numarasıyla birini bulma"
 
-#: src/lib/commands.ts:536
+#: src/lib/commands.ts:542
 msgid "first account"
 msgstr "ilk hesap"
 
@@ -1561,7 +1591,7 @@ msgstr "ilk hesap"
 msgid "First name"
 msgstr "Ad"
 
-#: src/components/Prefs.svelte:197
+#: src/components/Prefs.svelte:298
 msgid "Fixed width"
 msgstr "Sabit genişlik"
 
@@ -1569,7 +1599,7 @@ msgstr "Sabit genişlik"
 msgid "Flags"
 msgstr "Bayraklar"
 
-#: src/components/Prefs.svelte:418 src/lib/store.svelte.ts:938
+#: src/components/Prefs.svelte:539 src/lib/store.svelte.ts:1096
 msgid "Folder: {path}"
 msgstr "Klasör: {path}"
 
@@ -1577,7 +1607,7 @@ msgstr "Klasör: {path}"
 msgid "Food and drink"
 msgstr "Yiyecek ve içecek"
 
-#: src/components/AddAccount.svelte:334
+#: src/components/AddAccount.svelte:335
 msgid ""
 "For an account you made with GitHub, Google or another service: your "
 "browser opens the homeserver's login page."
@@ -1589,7 +1619,7 @@ msgstr ""
 msgid "For example matrix.org; empty: found from your Matrix ID"
 msgstr "Örneğin matrix.org; boş: Matrix kimliğinizden bulunur"
 
-#: src/lib/commands.ts:51
+#: src/lib/commands.ts:52
 msgid ""
 "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, "
 "[text](https://link) · // at the start sends a literal /"
@@ -1605,15 +1635,15 @@ msgstr "Forum konuları"
 msgid "Forward"
 msgstr "İlet"
 
-#: src/App.svelte:198
+#: src/App.svelte:199
 msgid "Forward to…"
 msgstr "Şuraya ilet…"
 
-#: src/components/MessageList.svelte:303
+#: src/components/MessageList.svelte:317
 msgid "Forward…"
 msgstr "İlet…"
 
-#: src/components/MessageList.svelte:399
+#: src/components/MessageList.svelte:413
 msgid "forwarded"
 msgstr "iletildi"
 
@@ -1629,23 +1659,27 @@ msgstr "Mesaj iletme"
 msgid "Found"
 msgstr "Bulunan"
 
+#: src/components/Frequent.svelte:24 src/components/Frequent.svelte:25
+msgid "Frequent chats"
+msgstr "Sık kullanılan sohbetler"
+
 #: src/components/Sidebar.svelte:220 src/components/Sidebar.svelte:232
 msgid "Friends"
 msgstr "Arkadaşlar"
 
-#: src/components/Menubar.svelte:96 src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:335
 msgid "Friends and groups on the &right"
 msgstr "Arkadaşlar ve gruplar &sağda"
 
-#: src/App.svelte:203 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1206
+#: src/App.svelte:204 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1391
 msgid "Friends map"
 msgstr "Arkadaş haritası"
 
-#: src/components/Prefs.svelte:218
+#: src/components/Prefs.svelte:253
 msgid "Friends: people you sent something in the last … days"
 msgstr "Arkadaşlar: son … gün içinde bir şey gönderdiğiniz kişiler"
 
-#: src/components/Prefs.svelte:17 src/components/Prefs.svelte:180
+#: src/components/Prefs.svelte:18 src/components/Prefs.svelte:236
 msgid "General"
 msgstr "Genel"
 
@@ -1657,7 +1691,7 @@ msgstr "gif"
 msgid "GIFs"
 msgstr "GIF'ler"
 
-#: src/lib/commands.ts:346
+#: src/lib/commands.ts:352
 msgid "Give a text after the time."
 msgstr "Saatten sonra bir metin yazın."
 
@@ -1669,11 +1703,11 @@ msgstr "Bir saat verin, ör. 18:30, +30m veya 24/12 9:00."
 msgid "GNOME desktop and apps"
 msgstr "GNOME masaüstü ve uygulamaları"
 
-#: src/components/Menubar.svelte:111
+#: src/components/Menubar.svelte:90 src/components/Tabs.svelte:164
 msgid "Go &back"
 msgstr "&Geri"
 
-#: src/components/Menubar.svelte:112
+#: src/components/Menubar.svelte:91 src/components/Tabs.svelte:165
 msgid "Go &forward"
 msgstr "İ&leri"
 
@@ -1684,7 +1718,7 @@ msgstr ""
 "contacts.google.com adresine gidin, Dışa aktar'ı ve ardından Google "
 "CSV veya vCard'ı seçin."
 
-#: src/App.svelte:202
+#: src/App.svelte:203
 msgid "Google Contacts"
 msgstr "Google Kişiler"
 
@@ -1708,15 +1742,19 @@ msgstr "Grup"
 msgid "Groups"
 msgstr "Gruplar"
 
-#: src/components/Prefs.svelte:256
+#: src/components/Prefs.svelte:367
 msgid "Groups and channels"
 msgstr "Gruplar ve kanallar"
 
-#: src/components/Tabs.svelte:82
+#: src/components/Frequent.svelte:18
+msgid "Hide frequent chats"
+msgstr "Sık kullanılan sohbetleri gizle"
+
+#: src/components/Tabs.svelte:92
 msgid "Hide this tab"
 msgstr "Bu sekmeyi gizle"
 
-#: src/components/TgLogin.svelte:112
+#: src/components/TgLogin.svelte:117
 msgid "Hint: {hint}"
 msgstr "İpucu: {hint}"
 
@@ -1724,7 +1762,7 @@ msgstr "İpucu: {hint}"
 msgid "Home"
 msgstr "Ana sayfa"
 
-#: src/components/AddAccount.svelte:332
+#: src/components/AddAccount.svelte:333
 msgid "Homeserver"
 msgstr "Ana sunucu"
 
@@ -1732,7 +1770,7 @@ msgstr "Ana sunucu"
 msgid "Homeserver (optional)"
 msgstr "Ana sunucu (isteğe bağlı)"
 
-#: src/components/Wizard.svelte:111
+#: src/components/Wizard.svelte:112
 msgid ""
 "How MultiZilla looks. A dark scheme is easy on the eyes in the "
 "evening."
@@ -1742,7 +1780,7 @@ msgstr "MultiZilla'nın görünümü. Koyu bir düzen akşamları gözü yormaz.
 msgid "Ignore"
 msgstr "Yok say"
 
-#: plugins/matrix/src/matrix.rs:1086
+#: plugins/matrix/src/matrix.rs:1220
 msgid "image"
 msgstr "görsel"
 
@@ -1768,7 +1806,7 @@ msgstr ""
 msgid "In a group everyone can write. Use it to chat together."
 msgstr "Bir grupta herkes yazabilir. Birlikte sohbet etmek için kullanın."
 
-#: src/components/Prefs.svelte:409
+#: src/components/Prefs.svelte:523
 msgid ""
 "In an IRC chat: /join #channel, /part, /nick name, /msg nick text, "
 "/me does something, /quote sends a raw line."
@@ -1780,7 +1818,7 @@ msgstr ""
 msgid "In common"
 msgstr "Ortak"
 
-#: src/components/AddAccount.svelte:246
+#: src/components/AddAccount.svelte:247
 msgid "in Discord's own login window"
 msgstr "Discord'un kendi giriş penceresinde"
 
@@ -1800,7 +1838,7 @@ msgstr "Davetler"
 msgid "Invite link"
 msgstr "Davet bağlantısı"
 
-#: src/lib/commands.ts:458
+#: src/lib/commands.ts:464
 msgid "Invite link (copied): {link}"
 msgstr "Davet bağlantısı (kopyalandı): {link}"
 
@@ -1808,19 +1846,23 @@ msgstr "Davet bağlantısı (kopyalandı): {link}"
 msgid "Invite link (discord.gg/…)"
 msgstr "Davet bağlantısı (discord.gg/…)"
 
-#: src/lib/commands.ts:433
+#: src/components/Members.svelte:47 src/lib/commands.ts:439
 msgid "Invited: {list}"
 msgstr "Davet edildi: {list}"
+
+#: plugins/irc/src/irc.rs:822
+msgid "Inviting is only possible in a channel."
+msgstr "Davet yalnızca bir kanalda yapılabilir."
 
 #: src/lib/actions.ts:41
 msgid "Inviting someone"
 msgstr "Birini davet etme"
 
-#: src/components/Prefs.svelte:80
+#: src/components/Prefs.svelte:93
 msgid "IRC is off."
 msgstr "IRC kapalı."
 
-#: src/components/Wizard.svelte:104
+#: src/components/Wizard.svelte:105
 msgid ""
 "IRC needs no account: after this wizard you add a server (such as "
 "Libera.Chat) with your nickname and the channels to join."
@@ -1836,23 +1878,23 @@ msgstr "IRC: {server}"
 msgid "IRC: all servers"
 msgstr "IRC: tüm sunucular"
 
-#: src/lib/store.svelte.ts:466
+#: src/lib/store.svelte.ts:527
 msgid "Its last message: {text}"
 msgstr "Son mesajı: {text}"
 
-#: src/lib/commands.ts:177
+#: src/lib/commands.ts:181
 msgid "Join"
 msgstr "Katıl"
 
-#: src/components/MessageList.svelte:408 src/components/Rooms.svelte:177
+#: src/components/MessageList.svelte:422 src/components/Rooms.svelte:177
 msgid "Join {chat}"
 msgstr "{chat} sohbetine katıl"
 
-#: src/lib/commands.ts:177
+#: src/lib/commands.ts:181
 msgid "Join {chat}?"
 msgstr "{chat} sohbetine katılınsın mı?"
 
-#: src/components/MessageList.svelte:410 src/components/Rooms.svelte:183 src/lib/save.ts:14
+#: src/components/MessageList.svelte:424 src/components/Rooms.svelte:183 src/lib/save.ts:14
 msgid "joined"
 msgstr "katıldı"
 
@@ -1860,7 +1902,7 @@ msgstr "katıldı"
 msgid "Joining a group or channel"
 msgstr "Bir gruba veya kanala katılma"
 
-#: src/components/Prefs.svelte:233
+#: src/components/Prefs.svelte:259
 msgid ""
 "Keep IRC and Matrix messages on this computer (the last 500 of each "
 "chat)"
@@ -1868,7 +1910,7 @@ msgstr ""
 "IRC ve Matrix mesajlarını bu bilgisayarda sakla (her sohbetin son "
 "500'ü)"
 
-#: src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:256
 msgid "Keep messages others delete, in light grey"
 msgstr "Başkalarının sildiği mesajları açık gri olarak tut"
 
@@ -1876,7 +1918,7 @@ msgstr "Başkalarının sildiği mesajları açık gri olarak tut"
 msgid "Keeping a draft"
 msgstr "Taslak saklama"
 
-#: src/lib/commands.ts:53
+#: src/lib/commands.ts:54
 msgid ""
 "Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · "
 "Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels "
@@ -1886,37 +1928,33 @@ msgstr ""
 "taşır · Ctrl+Shift+U sonraki okunmamış · Ctrl+F bu sohbette ara · Esc "
 "yanıtı/düzenlemeyi iptal eder"
 
-#: src/lib/commands.ts:553
+#: src/lib/commands.ts:559
 msgid "Keyword added: {word}"
 msgstr "Anahtar kelime eklendi: {word}"
 
-#: src/lib/commands.ts:559
+#: src/lib/commands.ts:565
 msgid "Keyword removed: {word}"
 msgstr "Anahtar kelime kaldırıldı: {word}"
 
-#: src/components/Prefs.svelte:19 src/components/Prefs.svelte:280
+#: src/components/Prefs.svelte:22 src/components/Prefs.svelte:391
 msgid "Keywords"
 msgstr "Anahtar kelimeler"
 
-#: src/lib/commands.ts:548
+#: src/lib/commands.ts:554
 msgid "Keywords: {list}"
 msgstr "Anahtar kelimeler: {list}"
 
-#: src/components/Prefs.svelte:267
+#: src/components/Prefs.svelte:378
 msgid "Kind of notification"
 msgstr "Bildirim türü"
 
-#: src/components/Prefs.svelte:181
+#: src/components/Prefs.svelte:237
 msgid "Language"
 msgstr "Dil"
 
-#: src/components/Wizard.svelte:94
+#: src/components/Wizard.svelte:95
 msgid "Language:"
 msgstr "Dil:"
-
-#: src/components/Menubar.svelte:97
-msgid "Last messa&ge in the list"
-msgstr "Listede son &mesaj"
 
 #: src/components/AccountExtras.svelte:71
 msgid "Last name"
@@ -1926,19 +1964,19 @@ msgstr "Soyad"
 msgid "Last seen and online"
 msgstr "Son görülme ve çevrimiçi"
 
-#: src/components/Prefs.svelte:236
+#: src/components/Prefs.svelte:330
 msgid "Last used first"
 msgstr "Son kullanılanlar önce"
 
-#: src/lib/commands.ts:272
+#: src/lib/commands.ts:278
 msgid "Leave"
 msgstr "Ayrıl"
 
-#: src/components/Sidebar.svelte:167 src/lib/commands.ts:272
+#: src/components/Sidebar.svelte:167 src/lib/commands.ts:278
 msgid "Leave {name}?"
 msgstr "{name} grubundan ayrılınsın mı?"
 
-#: plugins/discord/src/more.rs:348
+#: plugins/discord/src/more.rs:359
 msgid "Leave the server instead (/leave)."
 msgstr "Bunun yerine sunucudan ayrılın (/leave)."
 
@@ -1950,11 +1988,11 @@ msgstr "Ayrıl…"
 msgid "Leaving a chat"
 msgstr "Sohbetten ayrılma"
 
-#: src/components/MessageList.svelte:410 src/lib/save.ts:15
+#: src/components/MessageList.svelte:424 src/lib/save.ts:15
 msgid "left"
 msgstr "ayrıldı"
 
-#: src/components/Prefs.svelte:188 src/components/Wizard.svelte:114
+#: src/components/Prefs.svelte:165 src/components/Wizard.svelte:115
 msgid "Light"
 msgstr "Açık"
 
@@ -1962,7 +2000,7 @@ msgstr "Açık"
 msgid "link"
 msgstr "bağlantı"
 
-#: src/components/MessageList.svelte:288
+#: src/components/MessageList.svelte:302
 msgid "Link copied: {link}"
 msgstr "Bağlantı kopyalandı: {link}"
 
@@ -1986,7 +2024,7 @@ msgstr "Eski mesajlar yükleniyor"
 msgid "Loading the whole history…"
 msgstr "Tüm geçmiş yükleniyor…"
 
-#: src/components/MessageList.svelte:370 src/components/Picker.svelte:106 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:92
+#: src/components/MessageList.svelte:384 src/components/Picker.svelte:106 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:98
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
@@ -1994,47 +2032,47 @@ msgstr "Yükleniyor…"
 msgid "location"
 msgstr "konum"
 
-#: src/components/AddAccount.svelte:354
+#: src/components/AddAccount.svelte:355
 msgid "Log in"
 msgstr "Giriş yap"
 
-#: src/components/Prefs.svelte:366
+#: src/components/Prefs.svelte:477
 msgid "Log in &again…"
 msgstr "&Yeniden giriş yap…"
 
-#: plugins/matrix/src/matrix.rs:844
+#: plugins/matrix/src/matrix.rs:977
 msgid "Log in in your browser; MultiZilla waits for it (5 minutes)."
 msgstr "Tarayıcınızda giriş yapın; MultiZilla bekliyor (5 dakika)."
 
-#: src/components/Wizard.svelte:79
+#: src/components/Wizard.svelte:80
 msgid "Log in to your plugins in Preferences › Networks & accounts."
 msgstr "Eklentilerinize Tercihler › Ağlar ve hesaplar'dan giriş yapın."
 
-#: src/components/AddAccount.svelte:333 plugins/matrix/plugin.json
+#: src/components/AddAccount.svelte:334 plugins/matrix/plugin.json
 msgid "Log in via the browser (GitHub, Google, Apple, …)"
 msgstr "Tarayıcıyla giriş yap (GitHub, Google, Apple, …)"
 
-#: src/components/AddAccount.svelte:355
+#: src/components/AddAccount.svelte:356
 msgid "Log in with password"
 msgstr "Parolayla giriş yap"
 
-#: src/components/TgLogin.svelte:127
+#: src/components/TgLogin.svelte:132
 msgid "Log in with phone number instead"
 msgstr "Bunun yerine telefon numarasıyla giriş yap"
 
-#: src/components/TgLogin.svelte:133
+#: src/components/TgLogin.svelte:138
 msgid "Log in with QR code instead"
 msgstr "Bunun yerine QR koduyla giriş yap"
 
-#: plugins/matrix/src/matrix.rs:1143
+#: plugins/matrix/src/matrix.rs:1277
 msgid "Logged in"
 msgstr "Giriş yapıldı"
 
-#: src/components/Prefs.svelte:326 src/components/Prefs.svelte:356
+#: src/components/Prefs.svelte:437 src/components/Prefs.svelte:467
 msgid "Logged in as"
 msgstr "Giriş yapılan hesap"
 
-#: src/components/AddAccount.svelte:284
+#: src/components/AddAccount.svelte:285
 msgid "Logged in as {name}."
 msgstr "{name} olarak giriş yapıldı."
 
@@ -2042,23 +2080,27 @@ msgstr "{name} olarak giriş yapıldı."
 msgid "Logging out"
 msgstr "Çıkış yapma"
 
-#: src/components/Prefs.svelte:333 src/components/Prefs.svelte:364
+#: src/components/Prefs.svelte:444 src/components/Prefs.svelte:475
 msgid "Login"
 msgstr "Giriş"
 
-#: plugins/matrix/src/matrix.rs:850
+#: plugins/matrix/src/matrix.rs:983
 msgid "Login via the browser stopped."
 msgstr "Tarayıcıyla giriş durduruldu."
 
-#: src/components/Prefs.svelte:221
+#: src/components/Prefs.svelte:308
 msgid "Longest line in a conversation, in characters (0: the full width)"
 msgstr "Bir konuşmadaki en uzun satır, karakter olarak (0: tam genişlik)"
 
-#: src/lib/commands.ts:484
+#: src/components/Prefs.svelte:361
+msgid "Look for new themes"
+msgstr "Yeni temaları ara"
+
+#: src/lib/commands.ts:490
 msgid "Look up"
 msgstr "Ara"
 
-#: src/lib/commands.ts:484
+#: src/lib/commands.ts:490
 msgid ""
 "Look up “{address}” on OpenStreetMap? The address is sent to their "
 "server."
@@ -2074,15 +2116,15 @@ msgstr "Birini arama"
 msgid "Looking up addresses on OpenStreetMap: {n} of {total}…"
 msgstr "Adresler OpenStreetMap'te aranıyor: {n} / {total}…"
 
-#: src/components/Menubar.svelte:77
+#: src/components/Menubar.svelte:74
 msgid "M&ute for 8 hours"
 msgstr "8 saat &sessize al"
 
-#: src/App.svelte:279
+#: src/App.svelte:287
 msgid "Made by {author}"
 msgstr "Yapan: {author}"
 
-#: src/components/Manage.svelte:53 src/components/Members.svelte:42
+#: src/components/Manage.svelte:53 src/components/Members.svelte:67
 msgid "Make admin"
 msgstr "Yönetici yap"
 
@@ -2094,15 +2136,15 @@ msgstr "Grup veya kanal oluşturma"
 msgid "Making someone an admin"
 msgstr "Birini yönetici yapma"
 
-#: src/components/Menubar.svelte:73
+#: src/components/Menubar.svelte:70
 msgid "Mana&ge…"
 msgstr "&Yönet…"
 
-#: src/components/ChatHeader.svelte:69 src/components/Prefs.svelte:302
+#: src/components/ChatHeader.svelte:69 src/components/Prefs.svelte:413
 msgid "Manage"
 msgstr "Yönet"
 
-#: src/App.svelte:201
+#: src/App.svelte:202
 msgid "Manage {chat}"
 msgstr "{chat} yönet"
 
@@ -2110,11 +2152,11 @@ msgstr "{chat} yönet"
 msgid "Manage…"
 msgstr "Yönet…"
 
-#: src/components/Tabs.svelte:75
+#: src/components/Tabs.svelte:85
 msgid "Mark {n} tabs as read"
 msgstr "{n} sekmeyi okundu işaretle"
 
-#: src/components/Prefs.svelte:209 src/components/Sidebar.svelte:149
+#: src/components/Prefs.svelte:244 src/components/Sidebar.svelte:149
 msgid "Mark as read"
 msgstr "Okundu işaretle"
 
@@ -2122,11 +2164,11 @@ msgstr "Okundu işaretle"
 msgid "Marking mentions as read"
 msgstr "Bahsetmeleri okundu olarak işaretleme"
 
-#: src/components/AddAccount.svelte:336 plugins/matrix/plugin.json
+#: src/components/AddAccount.svelte:337 plugins/matrix/plugin.json
 msgid "Matrix ID"
 msgstr "Matrix kimliği"
 
-#: src/components/AddAccount.svelte:249
+#: src/components/AddAccount.svelte:250
 msgid "Matrix ID and password, or GitHub, Google … via the browser"
 msgstr "Matrix kimliği ve parola ya da tarayıcıyla GitHub, Google …"
 
@@ -2142,31 +2184,31 @@ msgstr ""
 "Matrix: Element, matrix.org ve diğer tüm ana sunucular. Uçtan uca "
 "şifrelemesiz odalar."
 
-#: src/components/AddAccount.svelte:331
+#: src/components/AddAccount.svelte:332
 msgid "Matrix: one more account"
 msgstr "Matrix: bir hesap daha"
 
-#: src/components/ChatHeader.svelte:41 src/components/ChatHeader.svelte:68 src/components/Manage.svelte:47 src/components/Members.svelte:53 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:163
+#: src/components/ChatHeader.svelte:41 src/components/ChatHeader.svelte:68 src/components/Manage.svelte:47 src/components/Members.svelte:78 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:163
 msgid "Members"
 msgstr "Üyeler"
 
-#: src/lib/commands.ts:242
+#: src/lib/commands.ts:248
 msgid "Members of {name}: {list}"
 msgstr "{name} üyeleri: {list}"
 
-#: src/components/Prefs.svelte:275
+#: src/components/Prefs.svelte:386
 msgid "Minimising sends MultiZilla to the system tray"
 msgstr "Simge durumuna küçültmek MultiZilla'yı sistem tepsisine gönderir"
 
-#: src/components/MessageList.svelte:524 src/components/SharedMedia.svelte:86
+#: src/components/MessageList.svelte:540 src/components/SharedMedia.svelte:86
 msgid "More"
 msgstr "Daha fazla"
 
-#: src/components/AddAccount.svelte:268
+#: src/components/AddAccount.svelte:269
 msgid "More IRC networks and their busiest channels:"
 msgstr "Daha fazla IRC ağı ve en etkin kanalları:"
 
-#: src/lib/commands.ts:54
+#: src/lib/commands.ts:55
 msgid ""
 "More keys: Alt+1…9 go to a tab · F6 between the list, the "
 "conversation and the input line · Ctrl+O the input line · PgUp/PgDn "
@@ -2178,7 +2220,7 @@ msgstr ""
 "kaydırır · Alt+harf veya F10 menüleri açar · Arkadaş listesinde ↑/↓ · "
 "Esc bir alanı boşaltır"
 
-#: src/components/Prefs.svelte:406
+#: src/components/Prefs.svelte:520
 msgid ""
 "More networks, with how many people use them and their busiest "
 "channels:"
@@ -2188,7 +2230,7 @@ msgstr "Daha fazla ağ, kaç kişinin kullandığı ve en etkin kanallarıyla:"
 msgid "More results"
 msgstr "Daha fazla sonuç"
 
-#: src/components/AddAccount.svelte:304
+#: src/components/AddAccount.svelte:305
 msgid "More settings"
 msgstr "Daha fazla ayar"
 
@@ -2196,11 +2238,11 @@ msgstr "Daha fazla ayar"
 msgid "More…"
 msgstr "Daha fazla…"
 
-#: src/components/Menubar.svelte:119
+#: src/components/Menubar.svelte:98
 msgid "Move tab &left"
 msgstr "Sekmeyi &sola taşı"
 
-#: src/components/Menubar.svelte:120
+#: src/components/Menubar.svelte:99
 msgid "Move tab &right"
 msgstr "Sekmeyi s&ağa taşı"
 
@@ -2208,11 +2250,11 @@ msgstr "Sekmeyi s&ağa taşı"
 msgid "Mozilla: Firefox, Thunderbird and more"
 msgstr "Mozilla: Firefox, Thunderbird ve daha fazlası"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "multiple answers"
 msgstr "çoklu cevap"
 
-#: src/App.svelte:88
+#: src/App.svelte:89
 msgid "MultiZilla – {n} unread chats"
 msgstr "MultiZilla – {n} okunmamış sohbet"
 
@@ -2225,11 +2267,19 @@ msgstr ""
 "mesajlarını bu bilgisayarda unutur. Diğer IRC sunucularınız yeniden "
 "bağlanır."
 
-#: src/App.svelte:258
+#: src/App.svelte:265
 msgid "MultiZilla is not answering while starting."
 msgstr "MultiZilla başlarken yanıt vermiyor."
 
-#: src/components/AddAccount.svelte:338
+#: src/components/TgLogin.svelte:92
+msgid ""
+"MultiZilla keeps the key in the environment variables {id} and "
+"{hash}, not in its settings."
+msgstr ""
+"MultiZilla anahtarı ayarlarında değil, {id} ve {hash} ortam "
+"değişkenlerinde saklar."
+
+#: src/components/AddAccount.svelte:339
 msgid ""
 "MultiZilla logs in once and then keeps a session, not your password. "
 "Encrypted rooms can't be read yet."
@@ -2246,7 +2296,7 @@ msgstr ""
 "ayarlarını bu bilgisayarda unutur. Hesabın kendisi {network} üzerinde "
 "kalır."
 
-#: src/lib/store.svelte.ts:463
+#: src/lib/store.svelte.ts:524
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}) and was started "
 "again."
@@ -2254,7 +2304,7 @@ msgstr ""
 "MultiZilla {when} saatinde beklenmedik şekilde durdu ({what}) ve "
 "yeniden başlatıldı."
 
-#: src/lib/store.svelte.ts:464
+#: src/lib/store.svelte.ts:525
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}), {n} times within "
 "10 minutes, and was not started again."
@@ -2262,7 +2312,7 @@ msgstr ""
 "MultiZilla {when} saatinde beklenmedik şekilde durdu ({what}), 10 "
 "dakika içinde {n} kez, ve yeniden başlatılmadı."
 
-#: src/components/AddAccount.svelte:285
+#: src/components/AddAccount.svelte:286
 msgid ""
 "MultiZilla uses one Discord account at a time. For another one, log "
 "out first in Preferences › Networks & accounts › Discord."
@@ -2270,7 +2320,7 @@ msgstr ""
 "MultiZilla aynı anda tek bir Discord hesabı kullanır. Başka biri için "
 "önce Tercihler › Ağlar ve hesaplar › Discord'dan çıkış yapın."
 
-#: src/components/Prefs.svelte:370
+#: src/components/Prefs.svelte:481
 msgid ""
 "MultiZilla uses the real Discord web app for this. Discord doesn't "
 "allow that and can block your account for it."
@@ -2278,7 +2328,7 @@ msgstr ""
 "MultiZilla bunun için gerçek Discord web uygulamasını kullanır. "
 "Discord buna izin vermez ve bu yüzden hesabınızı engelleyebilir."
 
-#: src/components/Prefs.svelte:270
+#: src/components/Prefs.svelte:381
 msgid "MultiZilla's own (a small window in the corner)"
 msgstr "MultiZilla'nın kendi bildirimleri (köşede küçük bir pencere)"
 
@@ -2306,7 +2356,7 @@ msgstr "Süresiz sessize al"
 msgid "muted"
 msgstr "sessiz"
 
-#: src/lib/commands.ts:328
+#: src/lib/commands.ts:334
 msgid "Muted: {chat}"
 msgstr "Sessize alındı: {chat}"
 
@@ -2318,11 +2368,11 @@ msgstr "Sohbeti sessize alma"
 msgid "My contacts"
 msgstr "Kişilerim"
 
-#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:328 src/components/Prefs.svelte:358 src/components/Prefs.svelte:382
+#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:439 src/components/Prefs.svelte:469 src/components/Prefs.svelte:496
 msgid "Name"
 msgstr "Ad"
 
-#: src/components/Prefs.svelte:289
+#: src/components/Prefs.svelte:400
 msgid "Name of a friend"
 msgstr "Bir arkadaşın adı"
 
@@ -2334,31 +2384,35 @@ msgstr "Bir arkadaşın, grubun veya kanalın adı"
 msgid "Name, @name or t.me link"
 msgstr "Ad, @ad veya t.me bağlantısı"
 
+#: src/components/Members.svelte:86
+msgid "Names or @usernames, separated by commas"
+msgstr "Adlar veya @kullanıcı adları, virgülle ayrılmış"
+
 #: src/components/ChatHeader.svelte:40 src/components/Rooms.svelte:147
 msgid "Network"
 msgstr "Ağ"
 
-#: src/components/Prefs.svelte:401 src/components/Wizard.svelte:33
+#: src/components/Prefs.svelte:515 src/components/Prefs.svelte:570 src/components/Wizard.svelte:34
 msgid "Networks"
 msgstr "Ağlar"
 
-#: src/components/Prefs.svelte:20 src/components/Prefs.svelte:295
+#: src/components/Prefs.svelte:23 src/components/Prefs.svelte:406
 msgid "Networks & accounts"
 msgstr "Ağlar ve hesaplar"
 
-#: src/components/Menubar.svelte:59
+#: src/components/Menubar.svelte:56
 msgid "New &group…"
 msgstr "Yeni &grup…"
 
-#: src/components/Menubar.svelte:60
+#: src/components/Menubar.svelte:57
 msgid "New c&hannel…"
 msgstr "Yeni &kanal…"
 
-#: src/App.svelte:200
+#: src/App.svelte:201
 msgid "New group or channel"
 msgstr "Yeni grup veya kanal"
 
-#: src/components/Prefs.svelte:283
+#: src/components/Prefs.svelte:394
 msgid "New keyword"
 msgstr "Yeni anahtar kelime"
 
@@ -2366,51 +2420,51 @@ msgstr "Yeni anahtar kelime"
 msgid "New link"
 msgstr "Yeni bağlantı"
 
-#: src/components/MessageList.svelte:375
+#: src/components/MessageList.svelte:389
 msgid "new messages"
 msgstr "yeni mesajlar"
 
-#: src/components/Manage.svelte:19 src/lib/commands.ts:447
+#: src/components/Manage.svelte:19 src/lib/commands.ts:453
 msgid "New name: {name}"
 msgstr "Yeni ad: {name}"
 
-#: src/lib/store.svelte.ts:948
+#: src/lib/store.svelte.ts:1106
 msgid "New plugin found: {name}"
 msgstr "Yeni eklenti bulundu: {name}"
 
-#: src/components/Prefs.svelte:381
+#: src/components/Prefs.svelte:495
 msgid "New server"
 msgstr "Yeni sunucu"
 
-#: src/components/Prefs.svelte:451
+#: src/components/Prefs.svelte:581
 msgid "new, not activated yet"
 msgstr "yeni, henüz etkinleştirilmedi"
 
-#: src/components/Prefs.svelte:417
+#: src/components/Prefs.svelte:538
 msgid "New: not activated yet."
 msgstr "Yeni: henüz etkinleştirilmedi."
 
-#: src/components/TgLogin.svelte:138
+#: src/components/TgLogin.svelte:143
 msgid "Next"
 msgstr "İleri"
 
-#: src/components/Menubar.svelte:117
+#: src/components/Menubar.svelte:96
 msgid "Next &unread tab"
 msgstr "Sonraki &okunmamış sekme"
 
-#: src/components/AddAccount.svelte:301 src/components/Prefs.svelte:386
+#: src/components/AddAccount.svelte:302 src/components/Prefs.svelte:500
 msgid "Nickname"
 msgstr "Takma ad"
 
-#: src/lib/commands.ts:540
+#: src/lib/commands.ts:546
 msgid "No account “{name}”."
 msgstr "“{name}” adlı hesap yok."
 
-#: src/components/AddAccount.svelte:254
+#: src/components/AddAccount.svelte:255
 msgid "no account: choose a network and a nickname"
 msgstr "hesap yok: bir ağ ve takma ad seçin"
 
-#: src/components/Prefs.svelte:307
+#: src/components/Prefs.svelte:418
 msgid "No accounts yet."
 msgstr "Henüz hesap yok."
 
@@ -2430,19 +2484,19 @@ msgstr "Bu dosyada kişi yok."
 msgid "No group or channel found with that name."
 msgstr "Bu adla grup veya kanal bulunamadı."
 
-#: src/lib/commands.ts:548
+#: src/lib/commands.ts:554
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "Henüz anahtar kelime yok. /stalk <kelime> bir tane ekler."
 
-#: plugins/matrix/src/matrix.rs:861
+#: plugins/matrix/src/matrix.rs:994
 msgid "No login came back from the browser within 5 minutes."
 msgstr "5 dakika içinde tarayıcıdan giriş gelmedi."
 
-#: plugins/matrix/src/matrix.rs:1145
+#: plugins/matrix/src/matrix.rs:1279
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "Giriş belirteci gelmedi. MultiZilla'da yeniden deneyin."
 
-#: src/lib/commands.ts:243
+#: src/lib/commands.ts:249
 msgid "No member list available for {name}."
 msgstr "{name} için üye listesi yok."
 
@@ -2450,11 +2504,11 @@ msgstr "{name} için üye listesi yok."
 msgid "No microphone: {error}"
 msgstr "Mikrofon yok: {error}"
 
-#: src/lib/commands.ts:575
+#: src/lib/commands.ts:581
 msgid "No more notifications for {name}."
 msgstr "{name} için artık bildirim yok."
 
-#: src-tauri/src/plugins.rs:532
+#: src-tauri/src/plugins.rs:736
 msgid "no more than one account"
 msgstr "birden fazla hesap değil"
 
@@ -2462,17 +2516,17 @@ msgstr "birden fazla hesap değil"
 msgid "No network is connected yet."
 msgstr "Henüz bağlı ağ yok."
 
-#: src/components/Prefs.svelte:455
+#: src/components/Prefs.svelte:586
 msgid "No plugins found."
 msgstr "Eklenti bulunamadı."
 
-#: src/lib/commands.ts:149
+#: src/lib/commands.ts:153
 msgid ""
 "No room {room} found. Give the whole name, for example "
 "#addons:mozilla.org"
 msgstr "{room} odası bulunamadı. Tam adı verin, örneğin #addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:631
+#: plugins/matrix/src/matrix.rs:667
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2496,7 +2550,7 @@ msgstr ""
 msgid "No stories right now."
 msgstr "Şu anda hikâye yok."
 
-#: src-tauri/src/lib.rs:125
+#: src-tauri/src/lib.rs:159
 msgid "no such server"
 msgstr "böyle bir sunucu yok"
 
@@ -2504,7 +2558,7 @@ msgstr "böyle bir sunucu yok"
 msgid "Nobody"
 msgstr "Hiç kimse"
 
-#: src/lib/commands.ts:504 crates/mz-core/src/actions.rs:23
+#: src/lib/commands.ts:510 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "“{text}” için kimse bulunamadı."
 
@@ -2512,11 +2566,19 @@ msgstr "“{text}” için kimse bulunamadı."
 msgid "Nobody is blocked."
 msgstr "Kimse engellenmedi."
 
-#: src/lib/commands.ts:566
+#: src/lib/commands.ts:572
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "Listede kimse yok. /notify <ad> birini ekler."
 
-#: src-tauri/src/plugins.rs:973 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:248 plugins/telegram/src/telegram.rs:304 plugins/telegram/src/telegram.rs:549 plugins/discord/src/discord.rs:314 plugins/irc/src/irc.rs:307 plugins/irc/src/irc.rs:689 plugins/irc/src/irc.rs:690 plugins/irc/src/irc.rs:799 plugins/irc/src/irc.rs:818 plugins/irc/src/irc.rs:823 plugins/irc/src/irc.rs:829 plugins/matrix/src/matrix.rs:875 plugins/matrix/src/matrix.rs:921
+#: src/components/Prefs.svelte:586
+msgid ""
+"None yet: a plugin with “type”: “feature” in its plugin.json adds "
+"commands or reacts to new messages."
+msgstr ""
+"Henüz yok: plugin.json dosyasında “type”: “feature” olan bir eklenti "
+"komut ekler veya yeni mesajlara tepki verir."
+
+#: src-tauri/src/plugins.rs:1237 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545 plugins/discord/src/discord.rs:391 plugins/irc/src/irc.rs:307 plugins/irc/src/irc.rs:689 plugins/irc/src/irc.rs:690 plugins/irc/src/irc.rs:799 plugins/irc/src/irc.rs:839 plugins/irc/src/irc.rs:844 plugins/irc/src/irc.rs:850 plugins/matrix/src/matrix.rs:1008 plugins/matrix/src/matrix.rs:1055
 msgid "not connected"
 msgstr "bağlı değil"
 
@@ -2524,7 +2586,7 @@ msgstr "bağlı değil"
 msgid "not logged in"
 msgstr "giriş yapılmadı"
 
-#: plugins/matrix/src/matrix.rs:1145
+#: plugins/matrix/src/matrix.rs:1279
 msgid "Not logged in"
 msgstr "Giriş yapılmadı"
 
@@ -2532,15 +2594,15 @@ msgstr "Giriş yapılmadı"
 msgid "not logged in yet"
 msgstr "henüz giriş yapılmadı"
 
-#: src/lib/store.svelte.ts:945
+#: src/lib/store.svelte.ts:1103
 msgid "Not now"
 msgstr "Şimdi değil"
 
-#: src-tauri/src/plugins.rs:835
+#: src-tauri/src/plugins.rs:1099
 msgid "not responding"
 msgstr "yanıt vermiyor"
 
-#: src/components/Prefs.svelte:209
+#: src/components/Prefs.svelte:244
 msgid "Nothing (like ChatZilla)"
 msgstr "Hiçbir şey (ChatZilla gibi)"
 
@@ -2552,11 +2614,11 @@ msgstr "Hiçbir şey bulunamadı."
 msgid "Nothing here yet."
 msgstr "Burada henüz bir şey yok."
 
-#: src/components/Prefs.svelte:18 src/components/Prefs.svelte:254
+#: src/components/Prefs.svelte:21 src/components/Prefs.svelte:365
 msgid "Notifications"
 msgstr "Bildirimler"
 
-#: src/components/Prefs.svelte:255
+#: src/components/Prefs.svelte:366
 msgid "Notifications for private messages and mentions"
 msgstr "Özel mesajlar ve bahsetmeler için bildirimler"
 
@@ -2568,19 +2630,37 @@ msgstr "Her mesajda bildir"
 msgid "Notify only when mentioned"
 msgstr "Yalnızca bahsedildiğimde bildir"
 
-#: src/components/Prefs.svelte:286 src/components/Sidebar.svelte:154
+#: src/components/Prefs.svelte:397 src/components/Sidebar.svelte:154
 msgid "Notify when online"
 msgstr "Çevrimiçi olunca bildir"
 
-#: src/lib/commands.ts:566
+#: src/lib/commands.ts:572
 msgid "Notify when online: {list}"
 msgstr "Çevrimiçi olunca bildir: {list}"
+
+#: src/components/Prefs.svelte:284
+msgid ""
+"Now: {engine}. Another engine counts from the next start. Servo uses "
+"more memory and can't play video or sound itself (they open in your "
+"own player)."
+msgstr ""
+"Şimdi: {engine}. Başka bir motor bir sonraki başlatmadan itibaren "
+"geçerli olur. Servo daha fazla bellek kullanır ve video ya da sesi "
+"kendisi oynatamaz (kendi oynatıcında açılırlar)."
 
 #: src/components/Picker.svelte:25
 msgid "Objects"
 msgstr "Nesneler"
 
-#: src/components/Prefs.svelte:422
+#: src/components/Prefs.svelte:582
+msgid "Off"
+msgstr "Kapalı"
+
+#: src/components/Prefs.svelte:576
+msgid "Off: click to switch it on"
+msgstr ""
+
+#: src/components/Prefs.svelte:543 src/components/Prefs.svelte:582
 msgid "On"
 msgstr "Açık"
 
@@ -2588,15 +2668,23 @@ msgstr "Açık"
 msgid "On Discord, roles are given in the server settings."
 msgstr "Discord'da roller sunucu ayarlarından verilir."
 
-#: src/components/TgLogin.svelte:138
+#: src/components/Prefs.svelte:576
+msgid "On: click to switch it off"
+msgstr ""
+
+#: src/components/Prefs.svelte:325
+msgid "One list"
+msgstr "Tek liste"
+
+#: src/components/TgLogin.svelte:143
 msgid "One moment…"
 msgstr "Bir dakika…"
 
-#: src/components/AddAccount.svelte:243
+#: src/components/AddAccount.svelte:244
 msgid "one more account, next to the one you use"
 msgstr "kullandığınız hesabın yanında bir hesap daha"
 
-#: src/components/AddAccount.svelte:273
+#: src/components/AddAccount.svelte:274
 msgid ""
 "One more Telegram account, connected at the same time as the one you "
 "use now. Its chats join the others in the list."
@@ -2612,7 +2700,7 @@ msgstr "çevrimiçi"
 msgid "Online"
 msgstr "Çevrimiçi"
 
-#: src/components/Prefs.svelte:417 src/lib/store.svelte.ts:939
+#: src/components/Prefs.svelte:538 src/lib/store.svelte.ts:1097
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -2620,27 +2708,31 @@ msgstr ""
 "Yalnızca güvendiğiniz eklentileri etkinleştirin. Eklenti, bu "
 "bilgisayarda sizin yapabildiğiniz her şeyi yapabilen bir programdır."
 
+#: src/lib/actions.ts:126
+msgid "Only an admin of this group can do that."
+msgstr "Bunu yalnızca bu grubun bir yöneticisi yapabilir."
+
 #: plugins/discord/src/more.rs:301
 msgid "Only in a server."
 msgstr "Yalnızca bir sunucuda."
 
-#: src/components/Prefs.svelte:258 src/components/Prefs.svelte:264
+#: src/components/Prefs.svelte:369 src/components/Prefs.svelte:375
 msgid "Only when you are mentioned"
 msgstr "Yalnızca sizden bahsedildiğinde"
 
-#: src/components/MessageList.svelte:241 src/components/MessageList.svelte:339 src/lib/store.svelte.ts:1069
+#: src/components/MessageList.svelte:254 src/components/MessageList.svelte:353 src/lib/store.svelte.ts:1227
 msgid "Open"
 msgstr "Aç"
 
-#: src/components/MessageList.svelte:404
+#: src/components/MessageList.svelte:418
 msgid "Open {chat}"
 msgstr "{chat} aç"
 
-#: src/components/Menubar.svelte:129
+#: src/components/Menubar.svelte:108
 msgid "Open &log file"
 msgstr "&Günlük dosyasını aç"
 
-#: src/components/Menubar.svelte:131
+#: src/components/Menubar.svelte:110
 msgid "Open &settings folder"
 msgstr "&Ayarlar klasörünü aç"
 
@@ -2648,7 +2740,7 @@ msgstr "&Ayarlar klasörünü aç"
 msgid "Open a chat first: this only works in a chat."
 msgstr "Önce bir sohbet açın: bu yalnızca bir sohbette çalışır."
 
-#: src/lib/commands.ts:84
+#: src/lib/commands.ts:85
 msgid "Open a chat first."
 msgstr "Önce bir sohbet açın."
 
@@ -2656,23 +2748,23 @@ msgstr "Önce bir sohbet açın."
 msgid "Open chat"
 msgstr "Sohbet aç"
 
-#: src/components/MessageList.svelte:428
+#: src/components/MessageList.svelte:442
 msgid "Open in the viewer"
 msgstr "Görüntüleyicide aç"
 
-#: src/components/AddAccount.svelte:295
+#: src/components/AddAccount.svelte:296
 msgid "Open its settings…"
 msgstr "Ayarlarını aç…"
 
-#: src/components/Prefs.svelte:230 src/components/Wizard.svelte:121
+#: src/components/Prefs.svelte:256 src/components/Wizard.svelte:122
 msgid "Open new private conversations in a tab automatically"
 msgstr "Yeni özel konuşmaları otomatik olarak bir sekmede aç"
 
-#: src/components/Menubar.svelte:130
+#: src/components/Menubar.svelte:109
 msgid "Open se&ttings file"
 msgstr "Ayarlar &dosyasını aç"
 
-#: src/components/TgLogin.svelte:92
+#: src/components/TgLogin.svelte:97
 msgid ""
 "Open Telegram on your phone, go to Settings › Devices › Link Desktop "
 "Device and point the camera at this code."
@@ -2680,11 +2772,15 @@ msgstr ""
 "Telefonunuzda Telegram'ı açın, Ayarlar › Cihazlar › Masaüstü Cihaz "
 "Bağla'ya gidin ve kamerayı bu koda tutun."
 
-#: src/components/Prefs.svelte:458
+#: src/components/Prefs.svelte:590
 msgid "Open the plugins folder"
 msgstr "Eklentiler klasörünü aç"
 
-#: src/components/MessageList.svelte:339 src/lib/store.svelte.ts:1069
+#: src/components/Prefs.svelte:360
+msgid "Open the themes folder"
+msgstr "Temalar klasörünü aç"
+
+#: src/components/MessageList.svelte:353 src/lib/store.svelte.ts:1227
 msgid "Open this link? {url}"
 msgstr "Bu bağlantı açılsın mı? {url}"
 
@@ -2700,7 +2796,7 @@ msgstr "Özel sohbet açma"
 msgid "openSUSE Linux"
 msgstr "openSUSE Linux"
 
-#: src/components/AddAccount.svelte:335
+#: src/components/AddAccount.svelte:336
 msgid "or with a password"
 msgstr "veya parolayla"
 
@@ -2712,7 +2808,7 @@ msgstr "Diğer kişiler"
 msgid "owner"
 msgstr "sahip"
 
-#: src/components/AddAccount.svelte:337 src/components/TgLogin.svelte:110
+#: src/components/AddAccount.svelte:338 src/components/TgLogin.svelte:115
 msgid "Password"
 msgstr "Parola"
 
@@ -2720,7 +2816,7 @@ msgstr "Parola"
 msgid "Password (only to log in)"
 msgstr "Parola (yalnızca giriş için)"
 
-#: src/components/AddAccount.svelte:308 src/components/Prefs.svelte:387
+#: src/components/AddAccount.svelte:309 src/components/Prefs.svelte:501
 msgid "Password (SASL, optional)"
 msgstr "Parola (SASL, isteğe bağlı)"
 
@@ -2728,11 +2824,15 @@ msgstr "Parola (SASL, isteğe bağlı)"
 msgid "People and body"
 msgstr "İnsanlar ve vücut"
 
+#: src/components/Prefs.svelte:322
+msgid "People and groups"
+msgstr "Kişiler ve gruplar"
+
 #: src/components/ChatHeader.svelte:44
 msgid "Phone"
 msgstr "Telefon"
 
-#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:330 src/components/Prefs.svelte:361 src/components/TgLogin.svelte:97 src/components/Whois.svelte:36
+#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:441 src/components/Prefs.svelte:472 src/components/TgLogin.svelte:102 src/components/Whois.svelte:36
 msgid "Phone number"
 msgstr "Telefon numarası"
 
@@ -2752,23 +2852,23 @@ msgstr "Bu sohbetin fotoğrafları, videoları, dosyaları ve bağlantıları"
 msgid "Pick a time in the future."
 msgstr "Gelecekte bir saat seçin."
 
-#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:389
+#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:395
 msgid "Pictures"
 msgstr "Resimler"
 
-#: src/components/MessageList.svelte:307 src/components/Sidebar.svelte:139
+#: src/components/MessageList.svelte:321 src/components/Sidebar.svelte:139
 msgid "Pin"
 msgstr "Sabitle"
 
-#: src/components/Tabs.svelte:71
+#: src/components/Tabs.svelte:81
 msgid "Pin {n} tabs"
 msgstr "{n} sekmeyi sabitle"
 
-#: src/components/Tabs.svelte:83
+#: src/components/Tabs.svelte:93
 msgid "Pin tab"
 msgstr "Sekmeyi sabitle"
 
-#: src/components/MessageList.svelte:499
+#: src/components/MessageList.svelte:515
 msgid "Pinned"
 msgstr "Sabitlenmiş"
 
@@ -2780,23 +2880,27 @@ msgstr "Sohbet sabitleme"
 msgid "Pinning a message"
 msgstr "Mesaj sabitleme"
 
-#: src/components/Prefs.svelte:224
+#: src/components/Prefs.svelte:318
 msgid "Play GIFs by themselves"
 msgstr "GIF'leri kendiliğinden oynat"
+
+#: src/components/Viewer.svelte:90
+msgid "Play in your own player"
+msgstr "Kendi oynatıcında oynat"
 
 #: src/lib/actions.ts:49
 msgid "Playing a video while it downloads"
 msgstr "Video inerken oynatma"
 
-#: src/components/AddAccount.svelte:252
+#: src/components/AddAccount.svelte:253
 msgid "plugin"
 msgstr "eklenti"
 
-#: src/lib/store.svelte.ts:140
+#: src/lib/store.svelte.ts:158
 msgid "Plugin not loaded: {problem}"
 msgstr "Eklenti yüklenmedi: {problem}"
 
-#: src/components/Prefs.svelte:26 src/components/Prefs.svelte:446
+#: src/components/Prefs.svelte:29 src/components/Prefs.svelte:567
 msgid "Plugins"
 msgstr "Eklentiler"
 
@@ -2804,7 +2908,7 @@ msgstr "Eklentiler"
 msgid "Polls"
 msgstr "Anketler"
 
-#: src/components/AddAccount.svelte:306 src/components/Prefs.svelte:384
+#: src/components/AddAccount.svelte:307 src/components/Prefs.svelte:498
 msgid "Port"
 msgstr "Bağlantı noktası"
 
@@ -2812,7 +2916,7 @@ msgstr "Bağlantı noktası"
 msgid "Position"
 msgstr "Pozisyon"
 
-#: src/lib/store.svelte.ts:1207
+#: src/lib/store.svelte.ts:1392
 msgid "Preferences"
 msgstr "Tercihler"
 
@@ -2828,7 +2932,7 @@ msgstr "Gizlilik ayarları"
 msgid "private"
 msgstr "özel"
 
-#: src/components/Members.svelte:35 src/components/Whois.svelte:55
+#: src/components/Members.svelte:60 src/components/Whois.svelte:55
 msgid "Private chat"
 msgstr "Özel sohbet"
 
@@ -2840,19 +2944,19 @@ msgstr "Profil"
 msgid "Profile photo"
 msgstr "Profil fotoğrafı"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "public"
 msgstr "herkese açık"
 
-#: src/components/TgLogin.svelte:93
+#: src/components/TgLogin.svelte:98
 msgid "QR code"
 msgstr "QR kodu"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "quiz"
 msgstr "test"
 
-#: src/components/MessageList.svelte:522
+#: src/components/MessageList.svelte:538
 msgid "React"
 msgstr "Tepki ver"
 
@@ -2860,7 +2964,11 @@ msgstr "Tepki ver"
 msgid "Reacting with an emoji"
 msgstr "Emojiyle tepki verme"
 
-#: src/components/Menubar.svelte:113
+#: src/components/Prefs.svelte:529
+msgid "Reads every new message, on every network."
+msgstr "Her ağdaki her yeni mesajı okur."
+
+#: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
 msgstr "Son: {chat}"
 
@@ -2872,23 +2980,27 @@ msgstr "Son kullanılanlar"
 msgid "Recording…"
 msgstr "Kaydediliyor…"
 
-#: src/components/Contacts.svelte:30 src/components/Manage.svelte:54 src/components/Prefs.svelte:264 src/components/Prefs.svelte:285 src/components/Prefs.svelte:292 src/components/Prefs.svelte:394 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:320
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:54 src/components/Prefs.svelte:375 src/components/Prefs.svelte:396 src/components/Prefs.svelte:403 src/components/Prefs.svelte:508 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:326
 msgid "Remove"
 msgstr "Kaldır"
 
-#: src/components/AddAccount.svelte:322
+#: src/components/AddAccount.svelte:323
 msgid "Remove {who} and start over"
 msgstr "{who} hesabını kaldır ve baştan başla"
 
-#: src/components/Prefs.svelte:340 src/components/Prefs.svelte:367 src/components/Prefs.svelte:438
+#: src/components/Prefs.svelte:451 src/components/Prefs.svelte:478 src/components/Prefs.svelte:559
 msgid "Remove account…"
 msgstr "Hesabı kaldır…"
 
-#: src/components/Manage.svelte:53 src/components/Members.svelte:42
+#: src/components/Manage.svelte:53 src/components/Members.svelte:67
 msgid "Remove as admin"
 msgstr "Yöneticilikten çıkar"
 
-#: src/components/Manage.svelte:54 src/components/Members.svelte:42
+#: src/components/Frequent.svelte:16
+msgid "Remove from frequent chats"
+msgstr "Sık kullanılanlardan çıkar"
+
+#: src/components/Manage.svelte:54 src/components/Members.svelte:67
 msgid "Remove from group"
 msgstr "Gruptan çıkar"
 
@@ -2896,7 +3008,7 @@ msgstr "Gruptan çıkar"
 msgid "Remove imported contacts…"
 msgstr "İçe aktarılan kişileri kaldır…"
 
-#: src/components/Prefs.svelte:391
+#: src/components/Prefs.svelte:505
 msgid "Remove server…"
 msgstr "Sunucuyu kaldır…"
 
@@ -2916,7 +3028,7 @@ msgstr ""
 "İçe aktarılan kişiler MultiZilla'dan kaldırılsın mı? Google hesabınız "
 "değişmez."
 
-#: src/components/Prefs.svelte:303
+#: src/components/Prefs.svelte:414
 msgid "Remove…"
 msgstr "Kaldır…"
 
@@ -2960,7 +3072,7 @@ msgstr "Kaldırılıyor…"
 msgid "Renaming a group"
 msgstr "Grubu yeniden adlandırma"
 
-#: src/components/MessageList.svelte:301 src/components/MessageList.svelte:391 src/components/MessageList.svelte:523
+#: src/components/MessageList.svelte:315 src/components/MessageList.svelte:405 src/components/MessageList.svelte:539
 msgid "Reply"
 msgstr "Yanıtla"
 
@@ -2968,15 +3080,19 @@ msgstr "Yanıtla"
 msgid "Reply to {name}"
 msgstr "{name} yanıtla"
 
+#: src/components/Prefs.svelte:281
+msgid "Restart now"
+msgstr "Şimdi yeniden başlat"
+
 #: src/components/Members.svelte:17
 msgid "restricted"
 msgstr "kısıtlı"
 
-#: src/components/MessageList.svelte:310
+#: src/components/MessageList.svelte:324
 msgid "Retract vote"
 msgstr "Oyu geri çek"
 
-#: src/components/Prefs.svelte:287
+#: src/components/Prefs.svelte:398
 msgid "Right-click a friend › Notify when online, or /notify name."
 msgstr "Bir arkadaşa sağ tıklayın › Çevrimiçi olunca bildir, veya /notify ad."
 
@@ -2984,27 +3100,27 @@ msgstr "Bir arkadaşa sağ tıklayın › Çevrimiçi olunca bildir, veya /notif
 msgid "Rooms of another server (optional)"
 msgstr "Başka bir sunucunun odaları (isteğe bağlı)"
 
-#: src/components/Menubar.svelte:62
+#: src/components/Menubar.svelte:59
 msgid "S&tories"
 msgstr "&Hikâyeler"
 
-#: src/components/Prefs.svelte:197
+#: src/components/Prefs.svelte:298
 msgid "Sans serif"
 msgstr "Tırnaksız"
 
-#: src/components/Manage.svelte:43 src/components/Manage.svelte:44 src/components/Prefs.svelte:435
+#: src/components/Manage.svelte:43 src/components/Manage.svelte:44 src/components/Prefs.svelte:556
 msgid "Save"
 msgstr "Kaydet"
 
-#: src/components/MessageList.svelte:309
+#: src/components/MessageList.svelte:323
 msgid "Save {name} as…"
 msgstr "{name} farklı kaydet…"
 
-#: src/components/Prefs.svelte:435
+#: src/components/Prefs.svelte:556
 msgid "Save and (re)start"
 msgstr "Kaydet ve (yeniden) başlat"
 
-#: src/components/Prefs.svelte:403
+#: src/components/Prefs.svelte:517
 msgid "Save and connect"
 msgstr "Kaydet ve bağlan"
 
@@ -3032,11 +3148,11 @@ msgstr "Kullanıcı adını kaydet"
 msgid "Save…"
 msgstr "Kaydet…"
 
-#: src/lib/store.svelte.ts:322
+#: src/lib/store.svelte.ts:351
 msgid "Saved Messages"
 msgstr "Kayıtlı Mesajlar"
 
-#: src/components/MessageList.svelte:254 src/components/Viewer.svelte:59 src/lib/save.ts:30
+#: src/components/MessageList.svelte:267 src/components/Viewer.svelte:59 src/lib/save.ts:30
 msgid "Saved: {file}"
 msgstr "Kaydedildi: {file}"
 
@@ -3044,7 +3160,7 @@ msgstr "Kaydedildi: {file}"
 msgid "Saving a file"
 msgstr "Dosya kaydetme"
 
-#: src/components/TgLogin.svelte:94
+#: src/components/TgLogin.svelte:99
 msgid ""
 "Scan it with the phone of the account you want to add. The account "
 "you are using now stays connected while you do this."
@@ -3052,7 +3168,7 @@ msgstr ""
 "Eklemek istediğiniz hesabın telefonuyla tarayın. Şu an kullandığınız "
 "hesap bu sırada bağlı kalır."
 
-#: src/components/TgLogin.svelte:91
+#: src/components/TgLogin.svelte:96
 msgid "Scan the QR code"
 msgstr "QR kodunu tarayın"
 
@@ -3060,25 +3176,21 @@ msgstr "QR kodunu tarayın"
 msgid "Schedule"
 msgstr "Zamanla"
 
-#: src/components/Menubar.svelte:68
+#: src/components/Menubar.svelte:65
 msgid "Scheduled &messages"
 msgstr "Zamanlanmış &mesajlar"
 
-#: src/components/InputLine.svelte:188 src/lib/commands.ts:348
+#: src/components/InputLine.svelte:188 src/lib/commands.ts:354
 msgid "Scheduled for {when}: {text}"
 msgstr "{when} için zamanlandı: {text}"
 
-#: src/App.svelte:197 src/lib/actions.ts:34
+#: src/App.svelte:198 src/lib/actions.ts:34
 msgid "Scheduled messages"
 msgstr "Zamanlanmış mesajlar"
 
 #: src/lib/actions.ts:33
 msgid "Scheduling a message"
 msgstr "Mesaj zamanlama"
-
-#: src/lib/commands.ts:203
-msgid "Schemes: default, dark, light"
-msgstr "Düzenler: default, dark, light"
 
 #: src/components/Search.svelte:60
 msgid "Search"
@@ -3092,11 +3204,11 @@ msgstr "Ada veya konuya göre ara"
 msgid "Search emoji"
 msgstr "Emoji ara"
 
-#: src/App.svelte:192 src/components/Search.svelte:59
+#: src/App.svelte:193 src/components/Search.svelte:59
 msgid "Search in {chat}"
 msgstr "{chat} içinde ara"
 
-#: src/App.svelte:192 src/components/Search.svelte:59
+#: src/App.svelte:193 src/components/Search.svelte:59
 msgid "Search in all chats"
 msgstr "Tüm sohbetlerde ara"
 
@@ -3112,7 +3224,7 @@ msgstr "Mesajlarda arama"
 msgid "Searching…"
 msgstr "Aranıyor…"
 
-#: src/components/AddAccount.svelte:307 src/components/Prefs.svelte:385
+#: src/components/AddAccount.svelte:308 src/components/Prefs.svelte:499
 msgid "Secure connection (TLS)"
 msgstr "Güvenli bağlantı (TLS)"
 
@@ -3120,15 +3232,15 @@ msgstr "Güvenli bağlantı (TLS)"
 msgid "Seeing who reacted"
 msgstr "Kimin tepki verdiğini görme"
 
-#: src/components/Menubar.svelte:82 src/lib/contextmenu.svelte.ts:81
+#: src/components/Menubar.svelte:79 src/lib/contextmenu.svelte.ts:92
 msgid "Select &all"
 msgstr "&Tümünü seç"
 
-#: src/components/Menubar.svelte:64
+#: src/components/Menubar.svelte:61
 msgid "Send &file…"
 msgstr "&Dosya gönder…"
 
-#: src/components/Menubar.svelte:67
+#: src/components/Menubar.svelte:64
 msgid "Send &later…"
 msgstr "&Sonra gönder…"
 
@@ -3144,7 +3256,7 @@ msgstr "Sonra gönder…"
 msgid "Send now"
 msgstr "Şimdi gönder"
 
-#: src/lib/store.svelte.ts:1039
+#: src/lib/store.svelte.ts:1197
 msgid "Sending {n} file(s)…"
 msgstr "{n} dosya gönderiliyor…"
 
@@ -3172,23 +3284,27 @@ msgstr "Sunucuya ham satır gönderme"
 msgid "Sending a scheduled message now"
 msgstr "Zamanlanmış mesajı şimdi gönderme"
 
-#: src/components/Prefs.svelte:196
+#: src/components/Prefs.svelte:297
 msgid "Serif"
 msgstr "Tırnaklı"
 
-#: src/components/AddAccount.svelte:299 src/components/AddAccount.svelte:305 src/components/ChatHeader.svelte:39 src/components/Prefs.svelte:383
+#: src/components/AddAccount.svelte:300 src/components/AddAccount.svelte:306 src/components/ChatHeader.svelte:39 src/components/Prefs.svelte:497
 msgid "Server"
 msgstr "Sunucu"
 
-#: src/components/Menubar.svelte:52
+#: src/components/Prefs.svelte:278
+msgid "Servo (experimental)"
+msgstr "Servo (deneysel)"
+
+#: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
 msgstr "Ayar &sihirbazı…"
 
-#: src/App.svelte:282
+#: src/App.svelte:290
 msgid "Settings and session: {folder}"
 msgstr "Ayarlar ve oturum: {folder}"
 
-#: src/components/Prefs.svelte:266
+#: src/components/Prefs.svelte:377
 msgid ""
 "Several messages in a row from one chat come as one notification, "
 "with the messages in it. Muted and archived chats stay quiet."
@@ -3197,7 +3313,7 @@ msgstr ""
 "bildirim olarak gelir. Sessize alınmış ve arşivlenmiş sohbetler "
 "sessiz kalır."
 
-#: src/components/Menubar.svelte:70
+#: src/components/Menubar.svelte:67
 msgid "Shared &media"
 msgstr "Paylaşılan &medya"
 
@@ -3205,7 +3321,7 @@ msgstr "Paylaşılan &medya"
 msgid "Shared media"
 msgstr "Paylaşılan medya"
 
-#: src/App.svelte:193
+#: src/App.svelte:194
 msgid "Shared media of {chat}"
 msgstr "{chat} paylaşılan medyası"
 
@@ -3213,43 +3329,55 @@ msgstr "{chat} paylaşılan medyası"
 msgid "Show"
 msgstr "Göster"
 
-#: src/components/Menubar.svelte:93
-msgid "Show &archived chats"
-msgstr "&Arşivlenmiş sohbetleri göster"
-
-#: src/components/Menubar.svelte:94
-msgid "Show &timestamps"
-msgstr "&Zaman damgalarını göster"
-
-#: src/components/Wizard.svelte:122
+#: src/components/Wizard.svelte:123
 msgid "Show a notification for private messages and when someone mentions me"
 msgstr "Özel mesajlar için ve biri benden bahsettiğinde bildirim göster"
 
-#: src/components/Prefs.svelte:372
+#: src/components/Prefs.svelte:336
+msgid "Show archived chats (Ctrl+Shift+A)"
+msgstr "Arşivlenmiş sohbetleri göster (Ctrl+Shift+A)"
+
+#: src/components/Prefs.svelte:275
+msgid "Show MultiZilla with"
+msgstr "MultiZilla'yı şunla göster"
+
+#: src/components/Prefs.svelte:319
+msgid "Show the chat header (name, topic and buttons above the conversation)"
+msgstr "Sohbet başlığını göster (ad, konu ve konuşmanın üstündeki düğmeler)"
+
+#: src/components/Prefs.svelte:486
 msgid "Show the Discord &window"
 msgstr "Discord &penceresini göster"
 
-#: src/components/Prefs.svelte:230 src/components/Wizard.svelte:118
+#: src/components/Prefs.svelte:334
+msgid "Show the last message under each chat"
+msgstr "Her sohbetin altında son mesajı göster"
+
+#: src/components/Prefs.svelte:340
+msgid "Show the MultiZilla tab"
+msgstr "MultiZilla sekmesini göster"
+
+#: src/components/Prefs.svelte:316 src/components/Wizard.svelte:119
 msgid "Show timestamps with every message"
 msgstr "Her mesajda zaman damgası göster"
 
-#: src/components/Prefs.svelte:408
+#: src/components/Prefs.svelte:522
 msgid "Show who joins and leaves a channel"
 msgstr "Bir kanala kimin girip çıktığını göster"
+
+#: src/App.svelte:283
+msgid "Shown with {engine}"
+msgstr "{engine} ile gösteriliyor"
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
 msgstr "Suratlar ve duygular"
 
-#: src/components/Menubar.svelte:99
-msgid "Sort alpha&betically"
-msgstr "Alfabetik sı&rala"
-
-#: src/components/Prefs.svelte:234
+#: src/components/Prefs.svelte:328
 msgid "Sort friends and groups"
 msgstr "Arkadaşları ve grupları sırala"
 
-#: src/components/Prefs.svelte:250
+#: src/components/Prefs.svelte:270
 msgid ""
 "Spelling is checked by the system's own spell checker, in the "
 "languages of your system."
@@ -3257,11 +3385,11 @@ msgstr ""
 "Yazım, sistemin kendi yazım denetleyicisi tarafından, sisteminizin "
 "dillerinde denetlenir."
 
-#: src/components/Prefs.svelte:242
+#: src/components/Prefs.svelte:262
 msgid "Spelling languages"
 msgstr "Yazım dilleri"
 
-#: src/components/Prefs.svelte:103
+#: src/components/Prefs.svelte:116
 msgid "Starting {name}…"
 msgstr "{name} başlatılıyor…"
 
@@ -3269,7 +3397,7 @@ msgstr "{name} başlatılıyor…"
 msgid "Starting a plugin"
 msgstr "Eklenti başlatma"
 
-#: src-tauri/src/plugins.rs:782
+#: src-tauri/src/plugins.rs:1042
 msgid "starting…"
 msgstr "başlatılıyor…"
 
@@ -3289,15 +3417,15 @@ msgstr "Çıkartmalar"
 msgid "Still receiving the list: {n} channels so far…"
 msgstr "Liste hâlâ geliyor: şimdiye kadar {n} kanal…"
 
-#: src/components/MessageList.svelte:311
+#: src/components/MessageList.svelte:325
 msgid "Stop poll"
 msgstr "Anketi bitir"
 
-#: src-tauri/src/plugins.rs:935
+#: src-tauri/src/plugins.rs:1199
 msgid "stopped (exit code {code})"
 msgstr "durdu (çıkış kodu {code})"
 
-#: src-tauri/src/plugins.rs:933
+#: src-tauri/src/plugins.rs:1197
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
@@ -3305,7 +3433,7 @@ msgstr ""
 "durdu (çıkış kodu {code}), on dakikada {n} kez: kapalı kalıyor. "
 "Tercihler › Ağlar ve hesaplar'dan yeniden başlatın."
 
-#: src-tauri/src/plugins.rs:940
+#: src-tauri/src/plugins.rs:1204
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "durdu (çıkış kodu {code}); yeniden başlatılıyor…"
 
@@ -3313,7 +3441,7 @@ msgstr "durdu (çıkış kodu {code}); yeniden başlatılıyor…"
 msgid "Stopping a poll"
 msgstr "Anketi bitirme"
 
-#: src/App.svelte:196 src/lib/actions.ts:50 src/lib/actions.ts:51
+#: src/App.svelte:197 src/lib/actions.ts:50 src/lib/actions.ts:51
 msgid "Stories"
 msgstr "Hikâyeler"
 
@@ -3325,23 +3453,27 @@ msgstr "Eklenecek aboneler (isteğe bağlı)"
 msgid "Symbols"
 msgstr "Semboller"
 
-#: src/components/Prefs.svelte:227
+#: src/components/Prefs.svelte:313
 msgid "System emoji"
 msgstr "Sistem emojileri"
 
-#: src/components/Prefs.svelte:274
+#: src/components/Prefs.svelte:385
 msgid "System tray"
 msgstr "Sistem tepsisi"
 
-#: src/components/Menubar.svelte:122
+#: src/components/Prefs.svelte:338
+msgid "Tabs"
+msgstr "Sekmeler"
+
+#: src/components/Menubar.svelte:101 src/components/Prefs.svelte:339
 msgid "Tabs at the &top"
 msgstr "Sekmeler &üstte"
 
-#: src/components/Tabs.svelte:91
+#: src/components/Tabs.svelte:101
 msgid "Tabs at the bottom"
 msgstr "Sekmeler altta"
 
-#: src/components/Tabs.svelte:91
+#: src/components/Tabs.svelte:101
 msgid "Tabs at the top"
 msgstr "Sekmeler üstte"
 
@@ -3349,7 +3481,7 @@ msgstr "Sekmeler üstte"
 msgid "Taking admin rights away"
 msgstr "Yönetici haklarını alma"
 
-#: src/components/TgLogin.svelte:116
+#: src/components/TgLogin.svelte:121
 msgid ""
 "Telegram asks for an e-mail address for this account. Set it up in "
 "the Telegram app first, then try again."
@@ -3357,7 +3489,17 @@ msgstr ""
 "Telegram bu hesap için bir e-posta adresi istiyor. Önce Telegram "
 "uygulamasında ayarlayın, sonra tekrar deneyin."
 
-#: src/lib/actions.ts:140
+#: src/components/TgLogin.svelte:91
+msgid ""
+"Telegram asks this of every program that logs in, and only once. "
+"After this you log in with a QR code from the Telegram app on your "
+"phone."
+msgstr ""
+"Telegram bunu oturum açan her programdan ister, yalnızca bir kez. "
+"Ardından telefonunuzdaki Telegram uygulamasından bir QR koduyla "
+"oturum açarsınız."
+
+#: src/lib/actions.ts:152
 msgid "Telegram asks to wait {n} seconds before trying again."
 msgstr "Telegram yeniden denemeden önce {n} saniye beklemenizi istiyor."
 
@@ -3365,17 +3507,9 @@ msgstr "Telegram yeniden denemeden önce {n} saniye beklemenizi istiyor."
 msgid "Telegram friends"
 msgstr "Telegram arkadaşları"
 
-#: src-tauri/src/lib.rs:336
+#: src-tauri/src/lib.rs:404
 msgid "Telegram is not installed (plugins\\telegram is missing)"
 msgstr "Telegram kurulu değil (plugins\\telegram eksik)"
-
-#: src/lib/store.svelte.ts:179
-msgid ""
-"Telegram needs an API key: see Preferences › Networks & accounts › "
-"Telegram."
-msgstr ""
-"Telegram bir API anahtarı istiyor: bkz. Tercihler › Ağlar ve hesaplar "
-"› Telegram."
 
 #: src/lib/actions.ts:118
 msgid ""
@@ -3387,11 +3521,19 @@ msgstr ""
 "oturum açık kaldıktan sonra izin verir. MultiZilla oturumu daha yeni: "
 "daha sonra yeniden deneyin veya oturumu telefonunuzdan sonlandırın."
 
-#: src/components/TgLogin.svelte:78
+#: src/lib/actions.ts:122
+msgid ""
+"Telegram only lets you add someone who has you in their contacts too. "
+"Send them an invite link instead."
+msgstr ""
+"Telegram yalnızca seni de kişilerinde bulunduran birini eklemene izin "
+"verir. Bunun yerine bir davet bağlantısı gönder."
+
+#: src/components/TgLogin.svelte:80
 msgid "Telegram sent a code by text message to {phone}."
 msgstr "Telegram, {phone} numarasına SMS ile bir kod gönderdi."
 
-#: src/components/TgLogin.svelte:77
+#: src/components/TgLogin.svelte:79
 msgid ""
 "Telegram sent a code to the Telegram app on your other devices (a "
 "message from “Telegram”), for {phone}."
@@ -3399,11 +3541,19 @@ msgstr ""
 "Telegram, {phone} için diğer cihazlarınızdaki Telegram uygulamasına "
 "bir kod gönderdi (“Telegram”dan bir mesaj)."
 
+#: src/lib/actions.ts:128
+msgid ""
+"Telegram temporarily limits what this account can do (too many "
+"requests to people you don't know). Try again later."
+msgstr ""
+"Telegram bu hesabın yapabileceklerini geçici olarak sınırlıyor "
+"(tanımadığın kişilere çok fazla istek). Daha sonra yeniden dene."
+
 #: plugins/telegram/plugin.json
 msgid "Telegram through TDLib, every account in one program."
 msgstr "TDLib üzerinden Telegram, tüm hesaplar tek programda."
 
-#: src/App.svelte:278
+#: src/App.svelte:286
 msgid ""
 "Telegram, Discord, Matrix and IRC side by side, in the style of "
 "ChatZilla."
@@ -3413,17 +3563,21 @@ msgstr "Telegram, Discord, Matrix ve IRC yan yana, ChatZilla tarzında."
 msgid "Text"
 msgstr "Metin"
 
-#: src/components/Prefs.svelte:191 src/components/Wizard.svelte:117
+#: src/components/Prefs.svelte:292
+msgid "Text size (10 = normal; Ctrl++, Ctrl+- and Ctrl+0):"
+msgstr "Metin boyutu (10 = normal; Ctrl++, Ctrl+- ve Ctrl+0):"
+
+#: src/components/Wizard.svelte:118
 msgid "Text size (10 = normal):"
 msgstr "Metin boyutu (10 = normal):"
 
-#: src-tauri/src/plugins.rs:1119
+#: src-tauri/src/plugins.rs:1413
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
 msgstr "Bu hesap zaten MultiZilla'da; ikincisi yeniden kaldırılıyor."
 
-#: src/components/TgLogin.svelte:40
+#: src/components/TgLogin.svelte:42
 msgid ""
 "That doesn't look like a phone number. Start with + and the country "
 "code."
@@ -3433,7 +3587,7 @@ msgstr "Bu bir telefon numarasına benzemiyor. + ve ülke koduyla başlayın."
 msgid "That IRC server is no longer in your settings."
 msgstr "Bu IRC sunucusu artık ayarlarınızda yok."
 
-#: plugins/discord/src/more.rs:365 plugins/discord/src/more.rs:373
+#: plugins/discord/src/more.rs:376 plugins/discord/src/more.rs:384
 msgid "That is not a Discord invite."
 msgstr "Bu bir Discord daveti değil."
 
@@ -3441,7 +3595,7 @@ msgstr "Bu bir Discord daveti değil."
 msgid "That is not a group or channel. /query opens a private conversation."
 msgstr "Bu bir grup veya kanal değil. /query özel bir sohbet açar."
 
-#: plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319 plugins/discord/src/more.rs:384 plugins/discord/src/more.rs:401
+#: plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319 plugins/discord/src/more.rs:395 plugins/discord/src/more.rs:412
 msgid "That is not a person."
 msgstr "Bu bir kişi değil."
 
@@ -3457,18 +3611,38 @@ msgstr "Bu mesaj artık yok."
 msgid "That number isn't on Telegram."
 msgstr "Bu numara Telegram'da değil."
 
-#: plugins/telegram/src/telegram.rs:629
+#: src/lib/actions.ts:120
+msgid "That person is already in the group."
+msgstr "Bu kişi zaten grupta."
+
+#: src/lib/actions.ts:123
+msgid "That person is already in too many groups and channels."
+msgstr "Bu kişi zaten çok fazla grup ve kanalda."
+
+#: src/lib/actions.ts:125
+msgid "That person was removed from the group: unban them first."
+msgstr "Bu kişi gruptan çıkarıldı: önce yasağını kaldır."
+
+#: src/lib/actions.ts:121
+msgid ""
+"That person's privacy settings don't allow others to add them to "
+"groups. Send them an invite link instead."
+msgstr ""
+"Bu kişinin gizlilik ayarları başkalarının onu gruplara eklemesine "
+"izin vermiyor. Bunun yerine bir davet bağlantısı gönder."
+
+#: plugins/telegram/src/telegram.rs:625
 msgid ""
 "That Telegram account is already in MultiZilla. Log in with another "
 "one."
 msgstr ""
 "Bu Telegram hesabı zaten MultiZilla'da. Başka bir hesapla giriş yapın."
 
-#: src/components/TgLogin.svelte:103
+#: src/components/TgLogin.svelte:108
 msgid "The account you are using now stays connected while you do this."
 msgstr "Şu an kullandığınız hesap bu sırada bağlı kalır."
 
-#: src/components/TgLogin.svelte:95
+#: src/components/TgLogin.svelte:100
 msgid "The code changes now and then; that's normal."
 msgstr "Kod ara sıra değişir; bu normaldir."
 
@@ -3480,11 +3654,11 @@ msgstr "bağlantı kapandı"
 msgid "The contact list"
 msgstr "Kişi listesi"
 
-#: src/components/Manage.svelte:22 src/lib/commands.ts:451
+#: src/components/Manage.svelte:22 src/lib/commands.ts:457
 msgid "The description is changed."
 msgstr "Açıklama değiştirildi."
 
-#: src/components/Prefs.svelte:373
+#: src/components/Prefs.svelte:487
 msgid ""
 "The Discord page MultiZilla runs in the background, for a captcha or "
 "a warning from Discord."
@@ -3492,11 +3666,15 @@ msgstr ""
 "MultiZilla'nın arka planda çalıştırdığı Discord sayfası; captcha veya "
 "Discord'dan bir uyarı için."
 
-#: src-tauri/src/plugins.rs:1753
+#: src-tauri/src/plugins.rs:2003
 msgid "the file is not in the plugin's own folder"
 msgstr "dosya eklentinin kendi klasöründe değil"
 
-#: src/App.svelte:259
+#: src/lib/actions.ts:124
+msgid "The group is full."
+msgstr "Grup dolu."
+
+#: src/App.svelte:266
 msgid ""
 "The interface is waiting for MultiZilla's core. Its log says where it "
 "stopped: multizilla.log in {folder}."
@@ -3512,7 +3690,7 @@ msgstr "Engellenen kişilerin listesi"
 msgid "The list of sessions"
 msgstr "Oturumların listesi"
 
-#: plugins/matrix/src/matrix.rs:920
+#: plugins/matrix/src/matrix.rs:1054
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -3524,11 +3702,11 @@ msgstr ""
 msgid "The member list"
 msgstr "Üye listesi"
 
-#: src/lib/store.svelte.ts:765
+#: src/lib/store.svelte.ts:883
 msgid "The message wasn't sent: {error}"
 msgstr "Mesaj gönderilmedi: {error}"
 
-#: src/components/Prefs.svelte:378
+#: src/components/Prefs.svelte:492
 msgid ""
 "The network ChatZilla was made for. Add a server with your nickname "
 "and the channels to join; a password logs in with SASL (Libera.Chat, "
@@ -3538,19 +3716,19 @@ msgstr ""
 "bir sunucu ekleyin; parola SASL ile giriş yapar (Libera.Chat, OFTC, "
 "…)."
 
-#: src-tauri/src/plugins.rs:1045
+#: src-tauri/src/plugins.rs:1309
 msgid "the plugin did not answer"
 msgstr "eklenti yanıt vermedi"
 
-#: src-tauri/src/plugins.rs:1029 src-tauri/src/plugins.rs:1034
+#: src-tauri/src/plugins.rs:1293 src-tauri/src/plugins.rs:1298
 msgid "The plugin is not running."
 msgstr "Eklenti çalışmıyor."
 
-#: src-tauri/src/plugins.rs:971 src-tauri/src/plugins.rs:1039
+#: src-tauri/src/plugins.rs:1235 src-tauri/src/plugins.rs:1303
 msgid "The plugin stopped."
 msgstr "Eklenti durdu."
 
-#: src/components/Prefs.svelte:269
+#: src/components/Prefs.svelte:380
 msgid "The system's own"
 msgstr "Sistemin kendi bildirimleri"
 
@@ -3558,7 +3736,7 @@ msgstr "Sistemin kendi bildirimleri"
 msgid "The text in the input line goes out then."
 msgstr "O zaman giriş satırındaki metin gönderilir."
 
-#: src/components/Prefs.svelte:277
+#: src/components/Prefs.svelte:388
 msgid ""
 "The tray icon gets a red dot when there are unread messages. Click it "
 "to bring MultiZilla back; right-click for the next unread chat, "
@@ -3568,24 +3746,40 @@ msgstr ""
 "MultiZilla'yı geri getirmek için tıklayın; sonraki okunmamış sohbet, "
 "bildirimler ve çıkış için sağ tıklayın."
 
-#: src/lib/store.svelte.ts:942
+#: src/components/Prefs.svelte:358
+msgid "Theme not loaded: {problem}"
+msgstr "Tema yüklenmedi: {problem}"
+
+#: src/components/Prefs.svelte:20 src/components/Prefs.svelte:344
+msgid "Themes"
+msgstr "Temalar"
+
+#: src/lib/commands.ts:209
+msgid "Themes: {list}"
+msgstr "Temalar: {list}"
+
+#: src/components/Prefs.svelte:290
+msgid "Themes…"
+msgstr "Temalar…"
+
+#: src/lib/store.svelte.ts:1100
 msgid "then log in on its page"
 msgstr "ardından sayfasında giriş yapın"
 
-#: src/components/AddAccount.svelte:323
+#: src/components/AddAccount.svelte:324
 msgid "Then you log in with another account."
 msgstr "Ardından başka bir hesapla giriş yaparsınız."
 
-#: src/lib/commands.ts:156
+#: src/lib/commands.ts:160
 msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "{room} odası birden fazla sunucuda var. Hangisini kastediyorsunuz?"
 
-#: src/components/Prefs.svelte:263
+#: src/components/Prefs.svelte:374
 msgid "These differ (right-click a group in the list to change):"
 msgstr "Bunlar farklı (değiştirmek için listedeki bir gruba sağ tıklayın):"
 
-#: src/components/TgLogin.svelte:111
+#: src/components/TgLogin.svelte:116
 msgid ""
 "This account has two-step verification. Enter its Telegram password "
 "(not the code, and not the password of your e-mail)."
@@ -3593,7 +3787,7 @@ msgstr ""
 "Bu hesapta iki adımlı doğrulama var. Telegram parolasını girin (kodu "
 "değil, e-postanızın parolasını da değil)."
 
-#: src/components/Prefs.svelte:335
+#: src/components/Prefs.svelte:446
 msgid "This account is logged out. Remove it and add it again to log in."
 msgstr ""
 "Bu hesabın oturumu kapalı. Giriş yapmak için kaldırıp yeniden ekleyin."
@@ -3606,7 +3800,7 @@ msgstr "bu cihaz"
 msgid "This group has no topics."
 msgstr "Bu grubun konusu yok."
 
-#: plugins/matrix/src/matrix.rs:836
+#: plugins/matrix/src/matrix.rs:969
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -3614,7 +3808,7 @@ msgstr ""
 "Bu ana sunucuda tarayıcıyla giriş yok: Matrix kimliğinizi ve "
 "parolanızı girin."
 
-#: src/components/Prefs.svelte:272
+#: src/components/Prefs.svelte:383
 msgid ""
 "This is how a notification looks.\n"
 "A second line, as from a second message."
@@ -3622,23 +3816,23 @@ msgstr ""
 "Bir bildirim böyle görünür.\n"
 "İkinci bir mesajdan gelmiş gibi ikinci bir satır."
 
-#: src/components/AddAccount.svelte:294
+#: src/components/AddAccount.svelte:295
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "Bu eklenti Tercihler'de, kendi sayfasında ayarlanır."
 
-#: plugins/matrix/src/matrix.rs:729
+#: plugins/matrix/src/matrix.rs:862
 msgid "This server doesn't share its list of rooms."
 msgstr "Bu sunucu oda listesini paylaşmıyor."
 
-#: src/components/Prefs.svelte:204
+#: src/components/Prefs.svelte:305
 msgid "Time with &seconds  [14:03:27]"
 msgstr "Saniyeli &saat  [14:03:27]"
 
-#: src/components/Prefs.svelte:200
+#: src/components/Prefs.svelte:301
 msgid "Time&stamp"
 msgstr "&Zaman damgası"
 
-#: src/components/Menubar.svelte:71
+#: src/components/Menubar.svelte:68
 msgid "To&pics"
 msgstr "&Konular"
 
@@ -3646,7 +3840,7 @@ msgstr "&Konular"
 msgid "Topics"
 msgstr "Konular"
 
-#: src/App.svelte:195
+#: src/App.svelte:196
 msgid "Topics of {chat}"
 msgstr "{chat} konuları"
 
@@ -3654,11 +3848,15 @@ msgstr "{chat} konuları"
 msgid "Travel and places"
 msgstr "Seyahat ve yerler"
 
-#: src/components/Prefs.svelte:272
+#: src/components/Prefs.svelte:383
 msgid "Try"
 msgstr "Dene"
 
-#: src/components/Menubar.svelte:61
+#: src/components/Prefs.svelte:324
+msgid "Two lists, each with its own scroll bar"
+msgstr "İki liste, her birinin kendi kaydırma çubuğu var"
+
+#: src/components/Menubar.svelte:58
 msgid "Type /add +32470… First name Last name"
 msgstr "/add +32470… Ad Soyad yazın"
 
@@ -3682,7 +3880,7 @@ msgstr ""
 msgid "Type the message first."
 msgstr "Önce mesajı yazın."
 
-#: src/components/Menubar.svelte:76
+#: src/components/Menubar.svelte:73
 msgid "Un&archive"
 msgstr "Arşivden &çıkar"
 
@@ -3694,15 +3892,15 @@ msgstr "Arşivden çıkar"
 msgid "Unbanning someone"
 msgstr "Birinin yasağını kaldırma"
 
-#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:372
+#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:378
 msgid "Unblock"
 msgstr "Engeli kaldır"
 
-#: src/lib/commands.ts:371
+#: src/lib/commands.ts:377
 msgid "Unblock {name}?"
 msgstr "{name} engeli kaldırılsın mı?"
 
-#: src/lib/commands.ts:581
+#: src/lib/commands.ts:602
 msgid ""
 "Unknown command or missing argument: /{command}. Try /help, or type "
 "//{line} to send it literally."
@@ -3724,27 +3922,27 @@ msgstr ""
 msgid "Unmute"
 msgstr "Sesi aç"
 
-#: src/components/MessageList.svelte:307 src/components/Sidebar.svelte:139
+#: src/components/MessageList.svelte:321 src/components/Sidebar.svelte:139
 msgid "Unpin"
 msgstr "Sabitlemeyi kaldır"
 
-#: src/components/Tabs.svelte:71
+#: src/components/Tabs.svelte:81
 msgid "Unpin {n} tabs"
 msgstr "{n} sekmenin sabitlemesini kaldır"
 
-#: src/components/Tabs.svelte:83
+#: src/components/Tabs.svelte:93
 msgid "Unpin tab"
 msgstr "Sekme sabitlemesini kaldır"
 
-#: src-tauri/src/plugins.rs:692
+#: src-tauri/src/plugins.rs:942
 msgid "updated: {old} → {new}"
 msgstr "güncellendi: {old} → {new}"
 
-#: plugins/telegram/src/telegram.rs:898
+#: plugins/telegram/src/telegram.rs:894
 msgid "updating…"
 msgstr "güncelleniyor…"
 
-#: src/lib/commands.ts:465
+#: src/lib/commands.ts:471
 msgid "Usage: /add +32470… First name [Last name]"
 msgstr "Kullanım: /add +32470… Ad [Soyad]"
 
@@ -3752,15 +3950,26 @@ msgstr "Kullanım: /add +32470… Ad [Soyad]"
 msgid "Usage: /poll Question? | option 1 | option 2 [| …]"
 msgstr "Kullanım: /poll Soru? | seçenek 1 | seçenek 2 [| …]"
 
-#: src/components/TgLogin.svelte:136
+#: src/components/TgLogin.svelte:141
 msgid "Use another phone number"
 msgstr "Başka bir telefon numarası kullan"
 
-#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:329 src/components/Prefs.svelte:359 src/components/Whois.svelte:35
+#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:440 src/components/Prefs.svelte:470 src/components/Whois.svelte:35
 msgid "Username"
 msgstr "Kullanıcı adı"
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1087
+#: src/components/Prefs.svelte:484
+msgid ""
+"Uses far less memory: the Discord page only opens to log in, for a "
+"captcha or for a call. Discord may notice sooner that this isn't its "
+"own app, and ask for a captcha or verification, or block the account."
+msgstr ""
+"Çok daha az bellek kullanır: Discord sayfası yalnızca giriş, captcha "
+"veya arama için açılır. Discord bunun kendi uygulaması olmadığını "
+"daha erken fark edebilir ve captcha ya da doğrulama isteyebilir veya "
+"hesabı engelleyebilir."
+
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1221
 msgid "video"
 msgstr "video"
 
@@ -3788,7 +3997,7 @@ msgstr "Sesli mesajlar"
 msgid "Voice or video call, in Discord's own window"
 msgstr "Sesli veya görüntülü arama, Discord'un kendi penceresinde"
 
-#: src/components/MessageList.svelte:491
+#: src/components/MessageList.svelte:505
 msgid "vote"
 msgstr "oy"
 
@@ -3796,19 +4005,23 @@ msgstr "oy"
 msgid "Voting in a poll"
 msgstr "Ankette oy verme"
 
-#: plugins/telegram/src/telegram.rs:894
+#: plugins/telegram/src/telegram.rs:890
 msgid "waiting for network…"
 msgstr "ağ bekleniyor…"
 
-#: plugins/matrix/src/matrix.rs:845
+#: plugins/matrix/src/matrix.rs:978
 msgid "waiting for the browser…"
 msgstr "tarayıcı bekleniyor…"
 
-#: src/components/Wizard.svelte:93
+#: src/components/Prefs.svelte:274
+msgid "Web engine"
+msgstr "Web motoru"
+
+#: src/components/Wizard.svelte:94
 msgid "Welcome to {app}"
 msgstr "{app} uygulamasına hoş geldiniz"
 
-#: src/components/AddAccount.svelte:240
+#: src/components/AddAccount.svelte:241
 msgid ""
 "What kind of account? IRC needs no account: you only choose a "
 "nickname."
@@ -3816,7 +4029,7 @@ msgstr ""
 "Ne tür bir hesap? IRC hesap gerektirmez: yalnızca bir takma ad "
 "seçersiniz."
 
-#: src/components/Wizard.svelte:99
+#: src/components/Wizard.svelte:100
 msgid ""
 "Which networks do you want to use in {app}? You can choose more than "
 "one: their chats then sit side by side in the same window. You log in "
@@ -3826,19 +4039,19 @@ msgstr ""
 "seçebilirsiniz: sohbetleri aynı pencerede yan yana durur. Telegram ve "
 "Discord'a bu sihirbazdan hemen sonra giriş yaparsınız."
 
-#: src/lib/commands.ts:156
+#: src/lib/commands.ts:160
 msgid "Which room?"
 msgstr "Hangi oda?"
 
-#: plugins/matrix/src/matrix.rs:604
+#: plugins/matrix/src/matrix.rs:640
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "Hangi oda? Örneğin #matrix:matrix.org"
 
-#: src/components/Members.svelte:36 src/components/MessageList.svelte:312 src/components/Sidebar.svelte:155
+#: src/components/Members.svelte:61 src/components/MessageList.svelte:326 src/components/Sidebar.svelte:155
 msgid "Who is {name}?"
 msgstr "{name} kim?"
 
-#: src/App.svelte:199
+#: src/App.svelte:200
 msgid "Who is it?"
 msgstr "Bu kim?"
 
@@ -3850,7 +4063,7 @@ msgstr "Sizi gruplara kimler ekleyebilir"
 msgid "Whole history"
 msgstr "Tüm geçmiş"
 
-#: src/components/Prefs.svelte:243
+#: src/components/Prefs.svelte:263
 msgid ""
 "Windows checks spelling in the languages you tick; each message gets "
 "the language with the fewest errors. More languages: Windows Settings "
@@ -3860,7 +4073,7 @@ msgstr ""
 "hatalı dili alır. Daha fazla dil: Windows Ayarları › Saat ve dil › "
 "Dil."
 
-#: src/components/AddAccount.svelte:243
+#: src/components/AddAccount.svelte:244
 msgid "with your phone number"
 msgstr "telefon numaranızla"
 
@@ -3868,7 +4081,7 @@ msgstr "telefon numaranızla"
 msgid "Work"
 msgstr "İş"
 
-#: src/components/Prefs.svelte:460
+#: src/components/Prefs.svelte:592
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -3879,7 +4092,7 @@ msgstr ""
 "yazılmış, MultiZilla ile JSON satırlarıyla konuşan ayrı bir "
 "programdır."
 
-#: src/components/Manage.svelte:36 src/components/Members.svelte:43 src/components/Sidebar.svelte:168 src/lib/commands.ts:441
+#: src/components/Manage.svelte:36 src/components/Members.svelte:68 src/components/Sidebar.svelte:168 src/lib/commands.ts:447
 msgid "Yes"
 msgstr "Evet"
 
@@ -3887,15 +4100,15 @@ msgstr "Evet"
 msgid "you"
 msgstr "siz"
 
-#: src/components/AddAccount.svelte:314
+#: src/components/AddAccount.svelte:315
 msgid "You already have {n} Matrix accounts. What do you want to do?"
 msgstr "Zaten {n} Matrix hesabınız var. Ne yapmak istiyorsunuz?"
 
-#: src/components/AddAccount.svelte:313
+#: src/components/AddAccount.svelte:314
 msgid "You already have a Matrix account: {who}. What do you want to do?"
 msgstr "Zaten bir Matrix hesabınız var: {who}. Ne yapmak istiyorsunuz?"
 
-#: plugins/matrix/src/matrix.rs:1143
+#: plugins/matrix/src/matrix.rs:1277
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
@@ -3903,25 +4116,29 @@ msgstr ""
 "Matrix'e giriş yaptınız. Bu sekmeyi kapatıp MultiZilla'ya "
 "dönebilirsiniz."
 
-#: src/components/TgLogin.svelte:118
+#: src/components/TgLogin.svelte:123
 msgid "You are now logged in as {who}."
 msgstr "Artık {who} olarak giriş yaptınız."
 
-#: src/lib/commands.ts:575
+#: src/lib/actions.ts:127
+msgid "You can't write in this chat."
+msgstr "Bu sohbete yazamazsın."
+
+#: src/lib/commands.ts:581
 msgid "You get a notification when {name} comes online."
 msgstr "{name} çevrimiçi olunca bildirim alacaksınız."
 
-#: src/components/Wizard.svelte:107
+#: src/components/Wizard.svelte:108
 msgid "You log in after this wizard, in Preferences › Networks & accounts."
 msgstr ""
 "Bu sihirbazdan sonra Tercihler › Ağlar ve hesaplar'dan giriş "
 "yaparsınız."
 
-#: src/lib/commands.ts:381
+#: src/lib/commands.ts:387
 msgid "Your bio is changed."
 msgstr "Biyografiniz değiştirildi."
 
-#: src/lib/commands.ts:216
+#: src/lib/commands.ts:222
 msgid "Your name is now {name}"
 msgstr "Adınız artık {name}"
 
@@ -3933,13 +4150,20 @@ msgstr "kendi sunucunuz"
 msgid "Your profile"
 msgstr "Profiliniz"
 
-#: src/lib/commands.ts:390
+#: src/lib/commands.ts:396
 msgid "Your profile photo is changed."
 msgstr "Profil fotoğrafınız değiştirildi."
 
-#: src/lib/commands.ts:385
+#: src/lib/commands.ts:391
 msgid "Your username is now @{name}."
 msgstr "Kullanıcı adınız artık @{name}."
+
+#~ msgid ""
+#~ "{name} stays off. You can switch it on in Preferences › Networks & "
+#~ "accounts."
+#~ msgstr ""
+#~ "{name} kapalı kalıyor. Tercihler › Ağlar ve hesaplar'dan "
+#~ "açabilirsiniz."
 
 #~ msgid ""
 #~ "/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
@@ -3948,6 +4172,9 @@ msgstr "Kullanıcı adınız artık @{name}."
 #~ "/join <ad|@kanal|t.me veya discord.gg bağlantısı> — bir sohbeti aç "
 #~ "veya katıl; argümansız: sohbet seçici (Ctrl+J)"
 
+#~ msgid "/motif default|dark|light · /nick <name> — change your name"
+#~ msgstr "/motif default|dark|light · /nick <ad> — adınızı değiştirin"
+
 #~ msgid ""
 #~ "/stories — stories of your contacts · /account [name] — switch "
 #~ "Telegram account"
@@ -3955,11 +4182,38 @@ msgstr "Kullanıcı adınız artık @{name}."
 #~ "/stories — kişilerinizin hikâyeleri · /account [ad] — Telegram hesabı "
 #~ "değiştir"
 
+#~ msgid "&Larger text"
+#~ msgstr "Metni &büyüt"
+
 #~ msgid "&Log out…"
 #~ msgstr "&Çıkış yap…"
 
+#~ msgid "&MultiZilla tab"
+#~ msgstr "&MultiZilla sekmesi"
+
+#~ msgid "&Normal text size"
+#~ msgstr "&Normal metin boyutu"
+
+#~ msgid "&People and groups apart"
+#~ msgstr "&Kişiler ve gruplar ayrı"
+
+#~ msgid "&Smaller text"
+#~ msgstr "Metni &küçült"
+
 #~ msgid "&Switch now"
 #~ msgstr "Şimdi &geç"
+
+#~ msgid "&View"
+#~ msgstr "&Görünüm"
+
+#~ msgid ""
+#~ "A plugin adds a chat network. Each plugin is a folder with a "
+#~ "plugin.json in the plugins folder; MultiZilla finds new ones when it "
+#~ "starts."
+#~ msgstr ""
+#~ "Bir eklenti bir sohbet ağı ekler. Her eklenti, eklentiler klasöründe "
+#~ "plugin.json içeren bir klasördür; MultiZilla yenilerini başlarken "
+#~ "bulur."
 
 #~ msgid "Add a server"
 #~ msgstr "Sunucu ekle"
@@ -3969,6 +4223,9 @@ msgstr "Kullanıcı adınız artık @{name}."
 
 #~ msgid "Another account on this computer is removed in Networks & accounts."
 #~ msgstr "Bu bilgisayardaki başka bir hesap Ağlar ve hesaplar'dan kaldırılır."
+
+#~ msgid "Chat &header"
+#~ msgstr "Sohbet &başlığı"
 
 #~ msgid ""
 #~ "Choose a network on the left to log in or out, or to manage its "
@@ -3982,6 +4239,22 @@ msgstr "Kullanıcı adınız artık @{name}."
 
 #~ msgid "connection error: {error}"
 #~ msgstr "bağlantı hatası: {error}"
+
+#~ msgid ""
+#~ "Create an app at my.telegram.org/apps (platform: Desktop) and enter "
+#~ "its api_id and api_hash."
+#~ msgstr ""
+#~ "my.telegram.org/apps adresinde bir uygulama oluşturun (platform: "
+#~ "Desktop) ve api_id ile api_hash değerlerini girin."
+
+#~ msgid "Emoticons: &emesene (classic smileys)"
+#~ msgstr "İfadeler: &emesene (klasik suratlar)"
+
+#~ msgid "Emoticons: &system emoji"
+#~ msgstr "İfadeler: &sistem emojileri"
+
+#~ msgid "Last messa&ge in the list"
+#~ msgstr "Listede son &mesaj"
 
 #~ msgid "loading chats…"
 #~ msgstr "sohbetler yükleniyor…"
@@ -4017,6 +4290,18 @@ msgstr "Kullanıcı adınız artık @{name}."
 #~ msgid "Really log out? Click again"
 #~ msgstr "Gerçekten çıkış yapılsın mı? Tekrar tıklayın"
 
+#~ msgid "Schemes: default, dark, light"
+#~ msgstr "Düzenler: default, dark, light"
+
+#~ msgid "Show &archived chats"
+#~ msgstr "&Arşivlenmiş sohbetleri göster"
+
+#~ msgid "Show &timestamps"
+#~ msgstr "&Zaman damgalarını göster"
+
+#~ msgid "Sort alpha&betically"
+#~ msgstr "Alfabetik sı&rala"
+
 #~ msgid "Telegram and Discord side by side, in the style of ChatZilla."
 #~ msgstr "Telegram ve Discord yan yana, ChatZilla tarzında."
 
@@ -4024,6 +4309,13 @@ msgstr "Kullanıcı adınız artık @{name}."
 #~ msgstr ""
 #~ "Telegram bir API anahtarı gerektiriyor: bkz. Tercihler › Hesaplar › "
 #~ "Telegram."
+
+#~ msgid ""
+#~ "Telegram needs an API key: see Preferences › Networks & accounts › "
+#~ "Telegram."
+#~ msgstr ""
+#~ "Telegram bir API anahtarı istiyor: bkz. Tercihler › Ağlar ve hesaplar "
+#~ "› Telegram."
 
 #~ msgid "This isn't possible in Discord chats."
 #~ msgstr "Bu, Discord sohbetlerinde mümkün değil."

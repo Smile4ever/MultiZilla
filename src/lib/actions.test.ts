@@ -16,6 +16,8 @@ describe("errors that say what could not be done", () => {
     expect(errText("Error: Not logged in.")).toBe("Not logged in.");
     expect(errText("{not json")).toBe("{not json");
     expect(errText("FRESH_RESET_AUTHORISATION_FORBIDDEN")).toMatch(/24 hours/);
+    expect(errText("USER_ALREADY_PARTICIPANT")).toBe("That person is already in the group.");
+    expect(errText("Error: 400: USER_ALREADY_PARTICIPANT")).toBe("That person is already in the group.");
     expect(errText("Too Many Requests: retry after 42")).toBe("Telegram asks to wait 42 seconds before trying again.");
   });
 

@@ -8,7 +8,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import type { Media, Message, Reaction } from "../lib/api";
   import { api, netName } from "../lib/api";
-  import { picture, saveOptions } from "../lib/media";
+  import { enginePlaysMedia, picture, saveOptions } from "../lib/media";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { nickColour, size, stamp } from "../lib/time";
@@ -31,7 +31,7 @@
   const showTime = $derived(store.config.show_time !== false);
   const format = $derived(String(store.config.time_format ?? "datum"));
   const collapse = $derived(store.config.collapse_msgs !== false);
-  const emo = $derived(store.config.emoticons === "emesene");
+  const emo = $derived((store.config.emoticons ?? "emesene") === "emesene");
   const QUICK = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
   // photos of one album are shown together, in the first message of the album
@@ -160,6 +160,8 @@
     if (bottom) atBottom = true;
     else if (dragging || Date.now() - userScroll < 800) atBottom = false;
     else toBottom();
+    // scrolled down to the newest message: the chat is read
+    store.setAtBottom(chat, atBottom);
     if (box.scrollTop < 60 && store.more[chat] && !store.loading[chat]) {
       const before = box.scrollHeight;
       await store.loadOlder(chat);
@@ -210,6 +212,7 @@
   let inline = $state<{ key: string; src: string } | null>(null);
   const mediaKey = (md: Media) => md.file ?? md.path ?? "";
   function playInline(md: Media) {
+    if (!enginePlaysMedia) return inPlayer(md);
     const src = md.path && !/^https?:/.test(md.path) ? convertFileSrc(md.path) : store.streamUrl(md);
     if (!src) return openMedia(md);
     inline = { key: mediaKey(md), src };
@@ -224,7 +227,17 @@
     return path;
   }
 
+  /** Video and sound in the system's player, for a web engine that can't play them. */
+  async function inPlayer(md: Media) {
+    const path = await localPath(md);
+    if (!path) return;
+    if (/^https?:/.test(path)) return openUrl(path);
+    await openPath(path).catch((e) => store.error(t("Couldn't open {name}: {error}", { name: md.name || md.kind, error: String(e) })));
+  }
+
   async function openMedia(md: Media) {
+    const media = ["video", "gif", "voice", "audio"].includes(md.kind);
+    if (media && !enginePlaysMedia) return inPlayer(md);
     if (["photo", "video", "gif", "sticker"].includes(md.kind) || md.mime === "application/pdf") {
       store.openViewer(chat, md);
       return;
@@ -258,6 +271,7 @@
   }
 
   async function play(md: Media) {
+    if (!enginePlaysMedia) return inPlayer(md);
     const key = `${md.file ?? md.path}`;
     if (store.player?.key === key) {
       window.dispatchEvent(new CustomEvent("mz-play-toggle"));
@@ -493,11 +507,13 @@
             </div>
           {/if}
           {#if m.html && !m.poll}<span class="text" class:big={onlyEmoji(m.text) && !m.media.length}>{@html html(m)}</span>{/if}
-          {#if m.edited}<span class="small muted"> ({t("edited")})</span>{/if}
-          {#if m.deleted}<span class="small muted"> ({t("deleted")})</span>{/if}
-          {#if m.scheduled}<span class="small muted"> ⏰ {stamp(m.scheduled, "datum")}</span>{/if}
-          {#if m.pinned}<span class="small" title={t("Pinned")}> 📌</span>{/if}
-          {#if m.out && m.chat.startsWith("tg:")}<span class="small muted"> {m.read ? "✓✓" : "✓"}</span>{/if}
+          <!-- markers after the text are drawn by CSS (data-mark): they show, but selecting
+               and copying a message gives its text only -->
+          {#if m.edited}<span class="small muted mark" data-mark={` (${t("edited")})`}></span>{/if}
+          {#if m.deleted}<span class="small muted mark" data-mark={` (${t("deleted")})`}></span>{/if}
+          {#if m.scheduled}<span class="small muted mark" data-mark={` ⏰ ${stamp(m.scheduled, "datum")}`}></span>{/if}
+          {#if m.pinned}<span class="small mark" title={t("Pinned")} data-mark=" 📌"></span>{/if}
+          {#if m.out && m.chat.startsWith("tg:")}<span class="small muted mark" data-mark={m.read ? " ✓✓" : " ✓"}></span>{/if}
           {#if m.buttons.length}
             <div class="buttons">
               {#each m.buttons as row}
@@ -573,7 +589,7 @@
   .expand { position: absolute; right: 4px; top: 4px; padding: 0 6px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, 0.55); border: 0; border-radius: 3px; opacity: 0; }
   .media.playing:hover .expand, .expand:focus-visible { opacity: 1; }
   .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 28px; text-shadow: 0 0 6px #000; }
-  .dur { position: absolute; right: 4px; bottom: 4px; color: #fff; background: rgba(0, 0, 0, 0.55); font-size: 11px; padding: 0 4px; border-radius: 3px; }
+  .dur { position: absolute; right: 4px; bottom: 4px; color: #fff; background: rgba(0, 0, 0, 0.55); font-size: 0.85rem; padding: 0 4px; border-radius: 3px; }
   .file { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0; font-size: 0.95em; }
   .bar { width: 60px; height: 4px; background: var(--sep); border-radius: 2px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--accent); }
@@ -605,7 +621,8 @@
   .hoverbar { position: absolute; right: 8px; top: -14px; display: flex; gap: 1px; background: var(--panel); border: 1px solid var(--sep); border-radius: 6px; padding: 1px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); z-index: 5; }
   .hoverbar button { border: 0; background: none; padding: 1px 6px; }
   .hoverbar button:hover { background: var(--select) !important; }
-  .newline { display: flex; align-items: center; color: var(--activity); font-size: 11px; margin: 4px 0; }
+  .newline { display: flex; align-items: center; color: var(--activity); font-size: 0.85rem; margin: 4px 0; }
+  .mark::before { content: attr(data-mark); white-space: pre; }
   .newline::before, .newline::after { content: ""; flex: 1; border-top: 1px solid var(--activity); }
   .newline span { padding: 0 8px; }
   .typing, .note { padding: 4px 166px; font-style: italic; }

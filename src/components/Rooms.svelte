@@ -200,15 +200,15 @@
   .row { display: flex; gap: 8px; align-items: center; }
   .row input { flex: 1; }
   .servers { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
-  .servers button { font-size: 12px; padding: 1px 8px; border-radius: 10px; }
+  .servers button { font-size: 0.92rem; padding: 1px 8px; border-radius: 10px; }
   .servers button.on { background: var(--select); font-weight: 600; }
   .status { margin: 0; min-height: 1.2em; }
   .list { height: 55vh; overflow-y: auto; border: 1px solid var(--sep); border-radius: 4px; }
   .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 4px 8px; }
   .item.sel { background: var(--select); }
   .name, .topic { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .topic { grid-column: 1 / -1; font-size: 12px; }
-  .count { font-size: 12px; white-space: nowrap; }
+  .topic { grid-column: 1 / -1; font-size: 0.92rem; }
+  .count { font-size: 0.92rem; white-space: nowrap; }
   .empty { padding: 8px; }
   .more { margin: 6px auto; display: block; }
 </style>

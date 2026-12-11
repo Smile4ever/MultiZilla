@@ -9,7 +9,7 @@
   --tabbar: #c9ced6; --tab: #e4e7ec; --tab-sel: #ffffff; --tab-fg: #222222;
   --activity: #b00000; --attention: #f3c54a; --panel: #d9dde3; --strip: #eef1f5;
   --list-bg: #ffffff; --list-fg: #000000; --list-off: #9a9a9a;
-  --input-bg: #ffffff; --input-fg: #000000; --accent: #3a6ad0; --select: #cfe0ff;
+  --input-bg: #ffffff; --input-fg: #000000; --accent: #3a6ad0; --select: #cfe0ff; --selection: #b3d4fc;
   --p0: #b03a2e; --p1: #1f618d; --p2: #117a65; --p3: #7d3c98; --p4: #a04000;
   --p5: #2e4053; --p6: #196f3d; --p7: #943126; --p8: #1a5276;
   color-scheme: light;
@@ -22,7 +22,7 @@
   --tabbar: #1a1c1f; --tab: #2a2d33; --tab-sel: #3d424b; --tab-fg: #e0e0e0;
   --activity: #ff7070; --attention: #8a6a10; --panel: #202226; --strip: #24272c;
   --list-bg: #17191c; --list-fg: #d4d4d4; --list-off: #666a70;
-  --input-bg: #1a1c1f; --input-fg: #e0e0e0; --accent: #7fa8ff; --select: #2c3a55;
+  --input-bg: #1a1c1f; --input-fg: #e0e0e0; --accent: #7fa8ff; --select: #2c3a55; --selection: #264f78;
   --p0: #ff8a80; --p1: #82b1ff; --p2: #69f0ae; --p3: #ea80fc; --p4: #ffd180;
   --p5: #80d8ff; --p6: #b9f6ca; --p7: #ff9e80; --p8: #a7c0ff;
   color-scheme: dark;
@@ -35,11 +35,15 @@
   --tabbar: #ebebeb; --tab: #f6f6f6; --tab-sel: #ffffff; --tab-fg: #303030;
   --activity: #a04020; --attention: #f0d070; --panel: #f5f5f5; --strip: #f6f6f6;
   --list-bg: #ffffff; --list-fg: #202020; --list-off: #a0a0a0;
-  --input-bg: #ffffff; --input-fg: #202020; --accent: #305090; --select: #e3ebf7;
+  --input-bg: #ffffff; --input-fg: #202020; --accent: #305090; --select: #e3ebf7; --selection: #b3d4fc;
   --p0: #7a4a3a; --p1: #3a5a7a; --p2: #3a6a5a; --p3: #6a4a7a; --p4: #7a5a2a;
   --p5: #4a4a5a; --p6: #4a6a3a; --p7: #7a3a4a; --p8: #3a4a7a;
   color-scheme: light;
 }
+
+/* Selected text: the same colour in every web engine. Without this rule Servo draws every
+   selection in its grey "window not active" colour, which makes the text hard to read. */
+::selection { background-color: var(--selection); }
 
 /* Emoji in colour, also the ones that text fonts have as a black sign (❤ ♥ ☺ ✌ ☀ …):
    the colour emoji font first, but only for emoji (letters, arrows and ✓ ✕ ❚ keep the text font). */
@@ -55,9 +59,12 @@
 [data-font="mono"] { --chat-font: "MZ Emoji", Consolas, "DejaVu Sans Mono", monospace; }
 
 * { box-sizing: border-box; }
+/* The text size of the preferences (--font-size, set by the store) is the root size: every
+   size in rem (tabs, sidebar, status bar, headings, …) grows and shrinks with it. */
+html { font-size: var(--font-size); }
 html, body, #app { height: 100%; margin: 0; overflow: hidden; }
 body {
-  font: 13px var(--ui-font);
+  font: 1rem var(--ui-font);
   color: var(--fg);
   background: var(--panel);
   overflow: hidden;

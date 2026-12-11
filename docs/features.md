@@ -8,9 +8,10 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Settings wizard: language, which networks (Telegram, Discord, Matrix, IRC, or more than one), look, friends
 - *MultiZilla › Add an account…*: every kind of account in one dialog (Telegram, Discord, Matrix, IRC, plugins), connected at once
 - Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a bar in the window
-- Telegram login inside Preferences: API key, then a QR code to scan with your phone (or phone number, code and two-step password)
+- Telegram login inside Preferences: a QR code to scan with your phone (MultiZilla's API key built in; a build without it asks for your own key first) (or phone number, code and two-step password)
 - Several Telegram accounts, all connected at the same time: their chats share the list, each has its own page in Preferences (also `/account`); remove one (logged out at Telegram too)
 - Discord login through the real discord.com window; token kept in `plugin-data\dc`
+- Discord directly, without the web app once logged in (experimental, on by default; Preferences › Discord): far less memory
 - Matrix login via the browser (single sign-on) or with Matrix ID and password; more than one Matrix account side by side
 - IRC servers in Preferences: host, port, TLS, nickname, channels, SASL password; several servers, reconnecting by itself
 - Account pages show name, @username, phone number or e-mail, and live connection state
@@ -22,16 +23,19 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Menu bar: MultiZilla, Chat, Edit, Contacts, View, Tabs, Help; everything reachable from the keyboard
 - Sidebar: friends, acquaintances, groups; network tag; sidebar left or right; draggable divider; stories ring
 - Chat folders: Telegram's own folders (per account), Discord DMs, each Discord server, each IRC server, and every Matrix account or plugin
-- Tabs: activity colours, middle-click, double-click action, pin tab, close others / to the right / all, move, select several, next unread, closing tabs you haven't looked at for a while
+- The chats you use most at the top of the *MultiZilla* tab (opening and writing count; recent use more than old)
+- Tabs: activity colours, middle-click, double-click action, pin tab (a pinned one closes from its menu), close others / to the right / all, move, select several, next unread, closing tabs you haven't looked at for a while
+- Back and forward through the tabs you looked at, as in a browser: buttons left of the tabs (right-click one for the list of steps, to jump several at once), Alt+← / Alt+→, the mouse's side buttons
 - Drafts per tab, synced with your other Telegram apps
-- Colour schemes (Default, Dark, Light), text size, font, timestamp format, chat header on or off
+- Colour schemes (Default, Dark, Light) and themes of your own in Preferences › Themes ([themes.md](themes.md)); text size for the whole window, font, timestamp format, chat header on or off in Preferences › Appearance
 - Eleven languages (English, Dutch, German, French, Spanish, Italian, Portuguese, Polish, Russian, Turkish, Chinese), switched without restart
 - System tray icon with a red dot for unread messages, unread count on the taskbar button; minimise or close to the tray; menu with next unread, notifications, quit
 - Notifications for private messages and mentions (for groups and channels optionally every message, also per group), bundled per chat, with the sender's photo; clicking one opens the chat. Windows' own notifications or MultiZilla's own small window
 - Keywords (`/stalk`, `/unstalk`, Preferences › Keywords); notify when someone comes online (`/notify`)
-- emesene emoticons (View › Emoticons), large emoji-only messages
+- emesene emoticons (Preferences › Appearance), large emoji-only messages
 - Tab completion of names in the input line
 - Spell checking: on Windows the Windows spell checker (a language per message, suggestions, add to dictionary), on macOS and Linux the WebView's own
+- Web engine on Windows: WebView2, or Servo (experimental; Preferences › General › Web engine, restart from there)
 - Demo mode (`--demo`)
 - Log file (Help › Open log file)
 
@@ -96,13 +100,15 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Rooms among the groups, direct chats among the friends; history, replies, editing, deleting, reactions, read receipts, typing
 - Photos and stickers in the conversation (downloaded by themselves up to 10 MB); videos, voice messages, audio and files open with a click
 - Member list and room topic in the header; `/whois`
+- Mute and unmute rooms (a push rule, so Element and other apps see it too); a mention still comes through
 - More than one Matrix account side by side (`matrix`, `matrix-2`, …)
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
 - `/join #room:server`; invitations in the *MultiZilla* tab
 
 ## Plugins
 
-- Other networks as separate programs that speak JSON lines ([plugins/README.md](plugins/README.md)); Discord, IRC and Matrix use the same protocol (built in)
+- Other networks as separate programs that speak JSON lines ([plugins/README.md](plugins/README.md)); Telegram, Discord, IRC and Matrix use the same protocol (built in)
+- Feature plugins (`"type": "feature"`): commands for the input line, a look at new messages on every network, lines in a chat only you see, notifications
 
 ## Packaging
 

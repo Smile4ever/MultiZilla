@@ -2,7 +2,7 @@
   // Tabs at the bottom, as in ChatZilla (or at the top: View menu). They change colour on
   // activity and mentions; middle-click closes; the mouse wheel steps through them; drag
   // one to move it; Ctrl+click selects several (close or pin them together); right-click:
-  // close all / others / to the right, pin.
+  // close (a pinned one too) / all / others / to the right, pin.
   import { store, HOME, MAP, PREFS } from "../lib/store.svelte";
   import { label, t } from "../lib/i18n.svelte";
   import { menu, type MenuItem } from "../lib/contextmenu.svelte";
@@ -55,6 +55,16 @@
   }
   let backTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // right-click on Back or Forward: the steps it goes through, as in a browser
+  function steps(e: MouseEvent, forward: boolean) {
+    const items: MenuItem[] = store.historySteps(forward).map(({ key, index }) => ({
+      text: store.title(key),
+      run: () => store.goToStep(forward, index),
+    }));
+    if (items.length) menu(e, items);
+    else e.preventDefault();
+  }
+
   function dblclick(key: string) {
     clearTimeout(backTimer);
     const what = store.config.tab_dblclick;
@@ -67,7 +77,7 @@
       const many = [...selected];
       const allPinned = many.every((k) => pinned.includes(k));
       menu(e, [
-        { text: t("Close {n} tabs", { n: many.length }), run: () => { for (const k of many) store.closeTab(k); selected = []; } },
+        { text: t("Close {n} tabs", { n: many.length }), run: () => { for (const k of many) store.closeTab(k, true); selected = []; } },
         { text: allPinned ? t("Unpin {n} tabs", { n: many.length }) : t("Pin {n} tabs", { n: many.length }), run: () => {
           for (const k of many) if (pinned.includes(k) === allPinned) store.togglePinTab(k);
           selected = [];
@@ -83,7 +93,7 @@
       : [{ text: pinned.includes(key) ? t("Unpin tab") : t("Pin tab"), run: () => store.togglePinTab(key) }, "-"];
     menu(e, [
       ...own,
-      { text: label("&Close tab"), run: () => store.closeTab(key), disabled: key === HOME || pinned.includes(key) },
+      { text: label("&Close tab"), run: () => store.closeTab(key, true), disabled: key === HOME },
       { text: t("Close the other tabs"), run: () => store.closeTabs("others", key) },
       { text: t("Close the tabs to the right"), run: () => store.closeTabs("right", key) },
       { text: label("Close a&ll tabs"), run: () => store.closeTabs("all") },
@@ -148,6 +158,12 @@
   }
 </script>
 
+<div class="tabbar" class:top>
+<!-- Back and Forward, as in a browser (also Alt+← / Alt+→ and the mouse's side buttons); right-click: the list of steps -->
+<div class="nav">
+  <button class="go" disabled={!store.canGoBack()} onclick={() => store.goBack()} oncontextmenu={(e) => steps(e, false)} title={`${label("Go &back")} (Alt+←)`} aria-label={label("Go &back")}>←</button>
+  <button class="go" disabled={!store.canGoForward()} onclick={() => store.goForward()} oncontextmenu={(e) => steps(e, true)} title={`${label("Go &forward")} (Alt+→)`} aria-label={label("Go &forward")}>→</button>
+</div>
 <div class="tabs" class:top role="tablist" bind:this={bar} onwheel={wheel}>
   {#each shown as key (key)}
     <button
@@ -172,13 +188,25 @@
     </button>
   {/each}
 </div>
+</div>
 
 <style>
-  .tabs { display: flex; gap: 2px; padding: 2px 4px 0; background: var(--tabbar); overflow-x: auto; border-top: 1px solid var(--sep); }
-  .tabs.top { padding: 2px 4px 0; border-top: 0; border-bottom: 1px solid var(--sep); align-items: flex-end; }
+  /* the buttons stay put while the tabs scroll */
+  .tabbar { display: flex; background: var(--tabbar); border-top: 1px solid var(--sep); min-width: 0; }
+  .tabbar.top { border-top: 0; border-bottom: 1px solid var(--sep); align-items: flex-end; }
+  .nav { display: flex; gap: 1px; padding: 2px 2px 0 4px; flex: none; align-items: flex-start; }
+  .top .nav { align-items: flex-end; padding: 2px 2px 2px 4px; }
+  .go {
+    border: 1px solid var(--sep); border-radius: 4px; background: var(--tab); color: var(--tab-fg);
+    padding: 1px 7px; line-height: 1.3; font-size: 1.05em;
+  }
+  .go:hover:not(:disabled) { background: var(--tab-sel); }
+  .go:disabled { opacity: 0.4; }
+  .tabs { display: flex; gap: 2px; padding: 2px 4px 0; overflow-x: auto; flex: 1; min-width: 0; }
+  .tabs.top { padding: 2px 4px 0; align-items: flex-end; }
   .tab {
     border: 1px solid var(--sep); border-top: 0; border-radius: 0 0 4px 4px; background: var(--tab); color: var(--tab-fg);
-    padding: 3px 10px; max-width: 220px; display: flex; gap: 5px; align-items: center; white-space: nowrap; touch-action: none;
+    padding: 3px 10px; max-width: 17em; display: flex; gap: 5px; align-items: center; white-space: nowrap; touch-action: none;
   }
   .top .tab { border-top: 1px solid var(--sep); border-bottom: 0; border-radius: 4px 4px 0 0; }
   /* the current tab is underlined; the thicker border eats padding so its height stays put */

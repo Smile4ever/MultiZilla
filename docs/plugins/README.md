@@ -1,4 +1,4 @@
-# Plugins: more chat networks
+# Plugins: more chat networks, and more functionality
 
 Every network of MultiZilla is a plugin program: Telegram, Discord, IRC and Matrix come with
 it, in the `plugins` folder next to `multizilla.exe` (`plugins\telegram`, `plugins\discord`,
@@ -48,7 +48,7 @@ MultiZilla's own plugins next to `multizilla.exe` may do:
   interface as the event `name` with that payload, as when the code was part of MultiZilla.
   Only a fixed list of names, and only about the plugin's own networks and chats.
 - **`config`**: `{"event": "config", "values": {…}}` writes the plugin's own settings into
-  `config.json` (Telegram: `api_id`, `api_hash`, `accounts`, `tg_nets`, …); MultiZilla sends
+  its settings file (Telegram: `accounts`, `tg_nets`, …); MultiZilla sends
   them with `start`, and again with `config` when they change in Preferences.
   `{"event": "network", "net": "tg", "on": true}` switches the network on in `networks`.
 - **`stream_mime`**: the type of a file that MultiZilla's video stream serves.
@@ -77,9 +77,26 @@ MultiZilla asks *New plugin found: Echo 1.0*, with the plugin's description and 
 its page), *Not now* (asked again at the next start) or *Don't activate* (not asked again; it
 can still be switched on on its page). The first-start wizard lists every plugin instead, and
 what is ticked there is the answer. Plugins next to `multizilla.exe` were put there by the
-installer and start without a question. MultiZilla stores the answer as
-`plugins.<id>.enabled` in `config.json`, and the version it last ran under `plugin_versions`,
-so that it can say in its own tab when a plugin was updated.
+installer and start without a question.
+
+Each plugin's settings are a file of their own, `plugin-data\<id>\config.json` in the
+settings folder (`config.json` in the settings folder itself holds only MultiZilla's own).
+MultiZilla writes it, never the plugin:
+
+```json
+{
+  "enabled": true,
+  "settings": { "nick": "Me", "shout": false },
+  "version_seen": "1.0"
+}
+```
+
+`enabled` is the answer above (missing: nobody decided yet), `settings` the values of the
+fields below, and `version_seen` the version it last ran, so that MultiZilla can say in its
+own tab when a plugin was updated. One more account of a plugin (`matrix-2`) also has
+`"account_of": "matrix"`. MultiZilla's own plugins keep their own settings there too:
+Telegram its accounts (its API key is in environment variables, never in the settings), IRC its `servers` and `joins`. A `config.json` of
+MultiZilla 0.5 or older is split up this way at the first start.
 
 To try the example, copy `plugins/echo` to `%APPDATA%\MultiZilla\plugins\echo`, restart
 MultiZilla and choose *Activate*. Python must be installed and available as `python`.
@@ -111,7 +128,7 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   does for `python` or `node`. On Windows the program gets no console window.
 - **`settings`**: the fields on the plugin's page in Preferences › Networks & accounts. A field's `type` is `text`
   (the default), `password`, `number` or `checkbox`. `help` is an optional tooltip.
-  MultiZilla stores the values in `config.json` under `plugins.<id>.settings` and passes them
+  MultiZilla stores the values under `settings` in `plugin-data\<id>\config.json` and passes them
   to the plugin with `start`. If a setting is secret, such as a token, the plugin can keep it
   in its own data folder instead.
 - **`webview`** (optional): the web pages the plugin may open in a window of its own, as
@@ -120,6 +137,10 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
 - **`full_model`** (optional): see above; only honoured next to `multizilla.exe`.
 - **`multi_net`** (optional): a network per account, see above; only with `full_model`, next
   to `multizilla.exe`.
+- **`type`** (optional): `"network"` (the default) for a chat network, or `"feature"` for a
+  plugin that adds functionality instead: see *Feature plugins* below. *Preferences › Plugins*
+  lists the two kinds apart.
+- **`commands`** and **`watch`**: for feature plugins only, see below.
 
 ## The protocol
 
@@ -146,7 +167,7 @@ always the plugin's own chat id, without the `<id>:` prefix.
 
 | Method | Params | Answer |
 |---|---|---|
-| `start` | `settings`, `data_dir` (a folder of the plugin's own, for sessions and tokens), `language`, `version` | `null`. Connect, then report with events. |
+| `start` | `settings`, `data_dir` (a folder of the plugin's own, for sessions and tokens; `config.json` in it is MultiZilla's, don't use that name), `language`, `version` | `null`. Connect, then report with events. |
 | `stop` (notification) | | Disconnect and exit. Stdin closes right after this message. A plugin that is still running 3 seconds later is ended. |
 | `open_chat` | `chat` | `{"messages": [...], "more": bool}` with the plugin's own history, or `null`, in which case MultiZilla shows the messages it kept from this session. |
 | `load_older` | `chat`, `before` (a message id) | `{"messages": [...], "more": bool}` or `null`. |
@@ -319,6 +340,69 @@ MultiZilla's own plugins show the way: IRC turns mIRC's bold, italics, underline
 monospace codes into entities and back (`irc_entities` and `irc_codes` in `format.rs` of `crates/mz-core`), and
 Matrix turns its `formatted_body` HTML into entities and sends `formatted_body` made from
 `plain` and `entities` (`html_entities` and `matrix_html`).
+
+## Feature plugins
+
+A plugin with `"type": "feature"` has no network: no chats, no account, nothing in the
+status bar or the chat list. It adds functionality on top of all networks, with the same
+program model and the same protocol as above: MultiZilla starts it (once it is switched on
+in *Preferences › Plugins*, and once you said yes to it, as for every plugin from the
+settings folder), sends it `start` with its `settings` and `data_dir`, and `stop` at the end.
+
+```json
+{
+  "id": "weather",
+  "name": "Weather",
+  "version": "1.0",
+  "type": "feature",
+  "command": ["python", "-u", "weather.py"],
+  "commands": [{ "name": "weather", "help": "/weather <city> — the weather there" }],
+  "watch": ["messages"]
+}
+```
+
+- **`commands`**: commands for the input line. `name` is lowercase letters, digits, `-` and
+  `_`, without the slash. MultiZilla's own commands go first; `/help` lists a plugin's
+  commands after its own. When you type `/weather Ghent`, the plugin gets a request:
+
+  ```json
+  → {"id": 3, "method": "command", "params": {"name": "weather", "args": "Ghent", "chat": "tg:123", "network": "tg", "chat_title": "Ann"}}
+  ← {"id": 3, "result": {"say": "Ghent: 12 °C, rain"}}
+  ```
+
+  `chat` is the whole chat key of the tab you typed it in (`home` for MultiZilla's own tab).
+  The answer says what happens: `{"say": text}` sends the text in that chat as if you typed
+  it, `{"info": text}` shows it in that chat for you only, and `null` does nothing. An
+  `error` is shown to you.
+- **`watch`: `["messages"]`**: every new message, on every network, goes to the plugin too,
+  as a notification (no answer):
+
+  ```json
+  → {"method": "message", "params": {"chat": "dc:42", "network": "dc", "chat_title": "general", "message": {"id": "9", "sender": "Ann", "sender_id": "u1", "text": "hi", "out": false, "date": 1765400000, "kind": "msg", "mentioned": false}}}
+  ```
+
+  That means the plugin reads all your messages: its page in Preferences says so. Ask for
+  it only when the plugin needs it.
+
+What a feature plugin may report:
+
+```json
+{"event": "info", "chat": "dc:42", "text": "Translated: hello"}
+{"event": "info", "text": "Weather: no city given"}
+{"event": "notify", "title": "Reminder", "body": "Call Ann", "chat": "tg:123"}
+{"event": "status", "text": "ready", "connected": true}
+{"event": "log", "text": "only for the log file"}
+{"event": "open_url", "url": "https://example.com"}
+```
+
+- **`info`** with a `chat`: a line in that chat that only you see (it is not sent);
+  without one, a line in MultiZilla's own tab.
+- **`notify`**: a notification, as for a message; a click opens `chat` when there is one.
+- **`status`**: shown on the plugin's page.
+
+Chats and messages (`chat`, `message` and the like) are ignored and logged: a feature plugin
+can't add them. It can't send a message by itself either, only as the answer to a command
+you typed.
 
 ## A plugin for libpurple
 

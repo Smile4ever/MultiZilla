@@ -51,6 +51,10 @@ struct State {
     media: HashMap<String, (String, String)>,
     /// pictures being downloaded by themselves
     fetching: HashSet<String>,
+    /// rooms that don't notify (push rules), and until when a mute set here lasts (unix
+    /// seconds; Matrix itself has no end to a mute, so the plugin unmutes then)
+    muted: HashSet<String>,
+    mute_until: HashMap<String, i64>,
 }
 
 pub struct Matrix {
@@ -63,6 +67,28 @@ pub struct Matrix {
 
 /// pictures up to this size are downloaded by themselves, to show in the chat
 const AUTO_DOWNLOAD: i64 = 10 * 1024 * 1024;
+
+/// a mute this long or longer has no end ("Mute forever" asks for 366 days)
+const MUTE_FOREVER: i64 = 366 * 86400;
+
+/// Whether a push rule's actions leave a room quiet: no "notify" in them (`[]`, or the old
+/// `["dont_notify"]`).
+fn quiet(rule: &Value) -> bool {
+    rule["enabled"].as_bool() != Some(false)
+        && rule["actions"].as_array().is_some_and(|a| !a.iter().any(|x| x == "notify" || x.get("set_tweak").is_some()))
+}
+
+/// The rooms the push rules keep quiet: a room rule (Element's "Mentions & keywords", which
+/// MultiZilla sets) or an override rule for just that room (Element's "Mute").
+fn muted_rooms(rules: &Value) -> HashSet<String> {
+    let g = &rules["global"];
+    let rooms = g["room"].as_array().into_iter().flatten().filter(|r| quiet(r)).filter_map(|r| r["rule_id"].as_str());
+    let overrides = g["override"].as_array().into_iter().flatten().filter(|r| quiet(r)).filter_map(|r| match r["conditions"].as_array()?.as_slice() {
+        [c] if c["kind"] == "event_match" && c["key"] == "room_id" => c["pattern"].as_str(),
+        _ => None,
+    });
+    rooms.chain(overrides).filter(|id| id.starts_with('!')).map(String::from).collect()
+}
 
 pub fn spawn(out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String> {
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
@@ -209,6 +235,15 @@ fn strip_reply_fallback(body: &str) -> String {
         Some("") | None => lines.collect::<Vec<_>>().join("\n"),
         Some(first) => std::iter::once(first).chain(lines).collect::<Vec<_>>().join("\n"),
     }
+}
+
+/// A room as a chat for MultiZilla: what the room's state and the push rules say.
+fn room_chat(st: &State, id: &str, rm: &Room, direct: bool) -> Value {
+    let mut chat = json!({"id": id, "title": rm.title(id), "kind": if direct { "private" } else { "group" }, "muted": st.muted.contains(id)});
+    if let Some(a) = &rm.alias {
+        chat["username"] = json!(a);
+    }
+    chat
 }
 
 impl Room {
@@ -369,6 +404,7 @@ impl Matrix {
                 self.put_event(&chat, "m.reaction", content).await.map(|_| Value::Null)
             }
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
+            "set_muted" => self.set_muted(&chat, p["seconds"].as_i64().unwrap_or(0)).await.map(|_| Value::Null),
             "download" => self.fetch(&s("file")).await.map(|p| json!(p.to_string_lossy())),
             "react" => Err(crate::actions::not_possible("Matrix", "unreact")),
             _ => Err(crate::actions::not_possible("Matrix", method)),
@@ -695,6 +731,103 @@ impl Matrix {
         }
     }
 
+    // ------------------------------------------------------------ muting
+
+    fn mutes_file(&self) -> PathBuf {
+        self.st.lock().unwrap().data.join("mutes.json")
+    }
+
+    fn save_mutes(&self) {
+        let (path, until) = (self.mutes_file(), self.st.lock().unwrap().mute_until.clone());
+        if let Err(e) = std::fs::write(&path, json!(until).to_string()) {
+            log::warn!("matrix: {}: {e}", path.display());
+        }
+    }
+
+    /// Mutes a room for so many seconds (0: unmutes it). Matrix's own mute is a push rule
+    /// without an end: a shorter mute is undone here when its time is up.
+    async fn set_muted(&self, room: &str, seconds: i64) -> R<()> {
+        if seconds > 0 {
+            self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "pushrules", "global", "room", room], &[], Some(json!({"actions": []}))).await?;
+        } else {
+            // a mute from another app can be an override rule for the room as well
+            for kind in ["room", "override"] {
+                match self.api(reqwest::Method::DELETE, &["_matrix", "client", "v3", "pushrules", "global", kind, room], &[], None).await {
+                    Err(e) if !e.contains("M_NOT_FOUND") => return Err(e),
+                    _ => {}
+                }
+            }
+        }
+        let until = (seconds > 0 && seconds < MUTE_FOREVER).then(|| chrono::Utc::now().timestamp() + seconds);
+        let chat = {
+            let mut st = self.st.lock().unwrap();
+            match until {
+                Some(u) => st.mute_until.insert(room.to_string(), u),
+                None => st.mute_until.remove(room),
+            };
+            if seconds > 0 { st.muted.insert(room.to_string()) } else { st.muted.remove(room) };
+            st.rooms.get(room).map(|rm| room_chat(&st, room, rm, st.direct.contains(room)))
+        };
+        self.save_mutes();
+        if let Some(chat) = chat {
+            self.event("chat", json!({"chat": chat}));
+        }
+        if let Some(u) = until {
+            self.unmute_at(room, u);
+        }
+        Ok(())
+    }
+
+    /// Unmutes a room at `until`, if that is still when its mute ends then.
+    fn unmute_at(&self, room: &str, until: i64) {
+        let Some(me) = self.this.upgrade() else { return };
+        let (room, generation) = (room.to_string(), self.st.lock().unwrap().generation);
+        tokio::spawn(async move {
+            let wait = (until - chrono::Utc::now().timestamp()).max(0) as u64;
+            tokio::time::sleep(Duration::from_secs(wait)).await;
+            if me.current(generation) && me.st.lock().unwrap().mute_until.get(&room) == Some(&until) {
+                if let Err(e) = me.set_muted(&room, 0).await {
+                    log::warn!("matrix: unmuting {room}: {e}");
+                }
+            }
+        });
+    }
+
+    /// The push rules, from a sync: which rooms are muted now. A room unmuted (or muted
+    /// forever) in another app loses the end set here.
+    fn on_push_rules(&self, rules: &Value, first: bool) {
+        let now = muted_rooms(rules);
+        let (changed, forgot) = {
+            let mut st = self.st.lock().unwrap();
+            let changed: Vec<String> = now.symmetric_difference(&st.muted).cloned().collect();
+            st.muted = now;
+            let before = st.mute_until.len();
+            let muted = st.muted.clone();
+            st.mute_until.retain(|r, _| muted.contains(r));
+            let chats: Vec<Value> = if first {
+                vec![] // the rooms come after this, with their mute
+            } else {
+                changed.iter().filter_map(|id| st.rooms.get(id).map(|rm| room_chat(&st, id, rm, st.direct.contains(id)))).collect()
+            };
+            (chats, st.mute_until.len() != before)
+        };
+        for chat in changed {
+            self.event("chat", json!({"chat": chat}));
+        }
+        if forgot {
+            self.save_mutes();
+        }
+    }
+
+    /// After logging in: the ends of mutes set before, from mutes.json.
+    fn load_mutes(&self) {
+        let until: HashMap<String, i64> = std::fs::read_to_string(self.mutes_file()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        self.st.lock().unwrap().mute_until = until.clone();
+        for (room, u) in until {
+            self.unmute_at(&room, u);
+        }
+    }
+
     // ------------------------------------------------------------ logging in and syncing
 
     fn session_file(&self) -> PathBuf {
@@ -884,6 +1017,7 @@ impl Matrix {
             .unwrap_or_else(|| localpart(&me));
         self.st.lock().unwrap().my_name = name.clone();
         self.event("identity", json!({"name": name, "username": me, "id": me}));
+        self.load_mutes();
 
         let mut since: Option<String> = None;
         let mut delay = 2u64;
@@ -892,7 +1026,7 @@ impl Matrix {
             let filter = json!({
                 "room": {"state": {"lazy_load_members": true}, "timeline": {"limit": if since.is_some() { 50 } else { 1 }, "lazy_load_members": true}},
                 "presence": {"types": []},
-                "account_data": {"types": ["m.direct"]},
+                "account_data": {"types": ["m.direct", "m.push_rules"]},
             });
             let mut q = vec![("filter", filter.to_string()), ("timeout", if since.is_some() { "30000" } else { "0" }.to_string())];
             if let Some(s) = &since {
@@ -937,6 +1071,9 @@ impl Matrix {
             if ev["type"] == "m.direct" {
                 let rooms: HashSet<String> = ev["content"].as_object().into_iter().flat_map(|m| m.values()).filter_map(Value::as_array).flatten().filter_map(Value::as_str).map(String::from).collect();
                 self.st.lock().unwrap().direct = rooms;
+            }
+            if ev["type"] == "m.push_rules" {
+                self.on_push_rules(&ev["content"], first);
             }
         }
         if let Some(joined) = r["rooms"]["join"].as_object() {
@@ -983,11 +1120,8 @@ impl Matrix {
             if first {
                 rm.older = room["timeline"]["prev_batch"].as_str().map(String::from);
             }
-            let mut chat = json!({"id": id, "title": rm.title(id), "kind": if direct { "private" } else { "group" }});
-            if let Some(a) = &rm.alias {
-                chat["username"] = json!(a);
-            }
-            chat
+            let rm = rm.clone();
+            room_chat(&st, id, &rm, direct)
         };
         let mut chat = chat;
         if first {
@@ -1196,6 +1330,26 @@ mod tests {
         assert!(media_json("m.image", &json!({"file": {"url": "mxc://a.b/c"}})).is_none());
         assert!(mxc_parts("mxc://a.b/../x").is_none() && mxc_parts("https://a.b/c").is_none());
         assert_eq!((ext_for("cat.PNG", ""), ext_for("", "image/jpeg"), ext_for("x", "odd/type")), ("png".into(), "jpg".into(), "bin".into()));
+    }
+
+    #[test]
+    fn muted_by_push_rules() {
+        let rules = json!({"global": {
+            "room": [
+                {"rule_id": "!a:x", "enabled": true, "actions": []},
+                {"rule_id": "!b:x", "enabled": true, "actions": ["notify"]},
+                {"rule_id": "!c:x", "enabled": false, "actions": []},
+            ],
+            "override": [
+                {"rule_id": "!d:x", "enabled": true, "actions": ["dont_notify"], "conditions": [{"kind": "event_match", "key": "room_id", "pattern": "!d:x"}]},
+                {"rule_id": ".m.rule.master", "enabled": false, "actions": [], "conditions": []},
+                {"rule_id": ".m.rule.suppress_notices", "enabled": true, "actions": [], "conditions": [{"kind": "event_match", "key": "content.msgtype", "pattern": "m.notice"}]},
+            ],
+        }});
+        let mut m: Vec<String> = muted_rooms(&rules).into_iter().collect();
+        m.sort();
+        assert_eq!(m, ["!a:x", "!d:x"]);
+        assert!(muted_rooms(&Value::Null).is_empty());
     }
 
     #[test]

@@ -81,7 +81,7 @@
   .list { max-height: 60vh; overflow-y: auto; }
   .hit { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--sep); border-radius: 0; background: none; padding: 6px 4px; }
   .hit:hover { background: var(--strip); }
-  .where { display: block; font-size: 12px; }
+  .where { display: block; font-size: 0.92rem; }
   .snip { display: block; overflow: hidden; text-overflow: ellipsis; }
   .snip :global(mark) { background: var(--hilite); color: inherit; }
   .more { margin: 8px auto; display: block; }

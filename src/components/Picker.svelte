@@ -113,7 +113,7 @@
   nav input { flex: 1; }
   nav button.on { background: var(--select); border-color: var(--accent); }
   .body { height: 52vh; overflow-y: auto; overflow-x: hidden; padding: 4px 8px 8px; }
-  h4 { margin: 8px 0 4px; font-size: 12px; color: var(--info); }
+  h4 { margin: 8px 0 4px; font-size: 0.92rem; color: var(--info); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
   .e { font-size: 22px; padding: 2px; border: 0; background: none; line-height: 1.2; }
   .e:hover { background: var(--select); }

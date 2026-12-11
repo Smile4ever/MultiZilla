@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The menu bar, as in ChatZilla: MultiZilla, Chat, Edit, View, Tabs, Help. Accounts live
-  // in Preferences (MultiZilla › Accounts…), so there is no menu per network.
+  // The menu bar, as in ChatZilla: MultiZilla, Chat, Edit, Contacts, Tabs, Help. Accounts live
+  // in Preferences (MultiZilla › Accounts…), so there is no menu per network; what the View
+  // menu held is in Preferences › Appearance.
   import { store, HOME, MAP, isChat } from "../lib/store.svelte";
   import { label as plainLabel, t } from "../lib/i18n.svelte";
   import { api } from "../lib/api";
   import { command, HELP } from "../lib/commands";
   import { saveConversation } from "../lib/save";
-  import { loadSmileys } from "../lib/emoticons";
 
   type Item = { text: string; key?: string; run?: () => void; check?: boolean; disabled?: boolean } | "-";
   let open = $state<string | null>(null);
@@ -39,16 +39,13 @@
   const tg = $derived(store.active.startsWith("tg:"));
   const panel = (p: typeof store.panel) => () => (store.panel = p);
   const openOwn = (what: "log" | "settings" | "settings_dir") => () => api.openOwn(what).catch((e) => store.error(String(e)));
-  function emoticons(style: string) {
-    store.setConfig({ emoticons: style });
-    if (style === "emesene") loadSmileys();
-  }
 
   const menus = $derived<[string, Item[]][]>([
     [label("&MultiZilla"), [
       { text: label("&Accounts…"), key: "Ctrl+Shift+Y", run: () => prefs("accounts") },
       { text: label("A&dd an account…"), run: () => store.openAddAccount() },
       { text: label("&Preferences…"), key: "Ctrl+,", run: () => prefs() },
+      { text: label("Appea&rance…"), run: () => prefs("look") },
       { text: label("Settings &wizard…"), run: () => (store.panel = "wizard") },
       "-",
       { text: label("&Quit"), key: "Ctrl+Q", run: () => api.quit() },
@@ -89,27 +86,9 @@
       { text: label("&Friends map"), key: "Ctrl+Shift+K", disabled: !store.contacts.length, run: () => store.addTab(MAP) },
       { text: label("&Keywords and notify when online…"), run: () => prefs("watch") },
     ]],
-    [label("&View"), [
-      { text: label("Show &archived chats"), key: "Ctrl+Shift+A", check: store.showArchived, run: () => (store.showArchived = !store.showArchived) },
-      { text: label("Show &timestamps"), check: cfg("show_time"), run: () => toggle("show_time") },
-      { text: label("&Collapse consecutive messages"), check: cfg("collapse_msgs"), run: () => toggle("collapse_msgs") },
-      { text: label("Friends and groups on the &right"), check: cfg("sidebar_right"), run: () => toggle("sidebar_right") },
-      { text: label("Last messa&ge in the list"), check: store.config.sidebar_preview !== false, run: () => store.setConfig({ sidebar_preview: store.config.sidebar_preview === false }) },
-      { text: label("&People and groups apart"), check: store.config.sidebar_split !== false, run: () => store.setConfig({ sidebar_split: store.config.sidebar_split === false }) },
-      { text: label("Sort alpha&betically"), check: store.config.sidebar_sort === "alpha", run: () => store.setConfig({ sidebar_sort: store.config.sidebar_sort === "alpha" ? "recent" : "alpha" }) },
-      { text: label("&MultiZilla tab"), check: !store.config.hide_home_tab, run: () => store.setConfig({ hide_home_tab: !store.config.hide_home_tab }) },
-      { text: label("Chat &header"), check: store.config.show_header !== false, run: () => store.setConfig({ show_header: store.config.show_header === false }) },
-      "-",
-      { text: label("Emoticons: &system emoji"), check: store.config.emoticons !== "emesene", run: () => emoticons("system") },
-      { text: label("Emoticons: &emesene (classic smileys)"), check: store.config.emoticons === "emesene", run: () => emoticons("emesene") },
-      "-",
-      { text: label("&Larger text"), key: "Ctrl++", run: () => store.setConfig({ font_size: Math.min(20, Number(store.config.font_size ?? 10) + 1) }) },
-      { text: label("&Smaller text"), key: "Ctrl+-", run: () => store.setConfig({ font_size: Math.max(7, Number(store.config.font_size ?? 10) - 1) }) },
-      { text: label("&Normal text size"), key: "Ctrl+0", run: () => store.setConfig({ font_size: 10 }) },
-    ]],
     [label("&Tabs"), [
-      { text: label("Go &back"), key: "Alt+←", disabled: !store.backStack.some((k) => k !== store.active && store.tabs.includes(k)), run: () => store.goBack() },
-      { text: label("Go &forward"), key: "Alt+→", disabled: !store.forwardStack.some((k) => k !== store.active && store.tabs.includes(k)), run: () => store.goForward() },
+      { text: label("Go &back"), key: "Alt+←", disabled: !store.canGoBack(), run: () => store.goBack() },
+      { text: label("Go &forward"), key: "Alt+→", disabled: !store.canGoForward(), run: () => store.goForward() },
       ...store.recentTabs().map((k) => ({ text: t("Recent: {chat}", { chat: store.title(k) }), run: () => store.activate(k) })),
       "-",
       { text: label("&Next tab"), key: "Ctrl+PgDn", run: () => store.step(1) },

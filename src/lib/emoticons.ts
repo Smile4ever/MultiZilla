@@ -1,4 +1,4 @@
-// emesene emoticons (View › Emoticons): emoji and text smileys such as :) and :D become
+// emesene emoticons (Preferences › Appearance): emoji and text smileys such as :) and :D become
 // the classic emesene pictures; emoji without one stay system emoji. Also: a message of
 // only 1 to 3 emoji is shown large.
 

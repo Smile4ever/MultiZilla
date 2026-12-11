@@ -5,6 +5,7 @@
 //! the project folder: the sessions give full access to your accounts.
 
 use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -23,8 +24,6 @@ fn config_path() -> PathBuf {
 /// The defaults.
 pub fn defaults() -> Map<String, Value> {
     let v = json!({
-        "api_id": null,
-        "api_hash": null,
         "language": "en",
         "scheme": "Standaard",
         "font_size": 10,
@@ -35,9 +34,16 @@ pub fn defaults() -> Map<String, Value> {
         "window": null,
         "sash": 170,
         "notify": true,
+        // "own": MultiZilla's notification window in the corner; "system": Windows' own
+        "notify_style": "own",
+        // "emesene": the classic smileys; "system": the system's emoji
+        "emoticons": "emesene",
         "friend_days": 14,
         "tray": true,
         "minimize_to_tray": false,
+        // the web engine of the interface: "webview" (the system's) or "servo" (Windows,
+        // experimental); read at the start
+        "engine": "webview",
         "close_to_tray": false,
         "auto_open_private": false,
         "keep_deleted": false,
@@ -45,7 +51,7 @@ pub fn defaults() -> Map<String, Value> {
         "map_only_telegram": false,
         "spell_check": true,
         "stalk_words": [],
-        "notify_online": {},
+        "notify_online": [],
         "collapse_msgs": true,
         "font_face": "standaard",
         "time_format": "datum",
@@ -62,28 +68,199 @@ pub fn defaults() -> Map<String, Value> {
     v.as_object().cloned().unwrap_or_default()
 }
 
+// ------------------------------------------------------------------ one file per plugin
+//
+// In memory (and for the interface) the settings are one map, as they always were: the
+// plugins' blocks under "plugins", Telegram's and IRC's keys among MultiZilla's own. On disk
+// config.json keeps only MultiZilla's own settings; each plugin's part goes to
+// plugin-data/<id>/config.json: its block ("enabled", "settings"), its own keys below, the
+// version it last ran ("version_seen") and, for one more account of a plugin, "account_of".
+
+/// Settings that belong to one plugin: (key in the settings map, plugin, key in its file).
+/// "api_id" and "api_hash" only to read settings of 0.6 and older: tgkeys takes them out.
+const PLUGIN_KEYS: &[(&str, &str, &str)] = &[
+    ("api_id", "tg", "api_id"),
+    ("api_hash", "tg", "api_hash"),
+    ("account", "tg", "account"),
+    ("accounts", "tg", "accounts"),
+    ("account_labels", "tg", "account_labels"),
+    ("account_users", "tg", "account_users"),
+    ("tg_nets", "tg", "nets"),
+    ("irc_servers", "irc", "servers"),
+    ("irc_joins", "irc", "joins"),
+];
+
+/// A plugin's file name in its data folder (plugins must not use it themselves).
+const PLUGIN_FILE: &str = "config.json";
+
+fn plugin_file(id: &str) -> PathBuf {
+    app_dir().join("plugin-data").join(id).join(PLUGIN_FILE)
+}
+
+/// A plugin id that can be a folder name (and nothing else, such as "..").
+fn valid_id(id: &str) -> bool {
+    !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// The settings map split in MultiZilla's own part and one part per plugin. A plugin key
+/// that still has its default stays out, so a plugin you don't use gets no file.
+fn split(values: &Map<String, Value>) -> (Map<String, Value>, BTreeMap<String, Map<String, Value>>) {
+    let defaults = defaults();
+    let mut app = values.clone();
+    let mut per: BTreeMap<String, Map<String, Value>> = BTreeMap::new();
+    if let Some(Value::Object(blocks)) = app.remove("plugins") {
+        for (id, block) in blocks {
+            if let Value::Object(b) = block {
+                per.entry(id).or_default().extend(b);
+            }
+        }
+    }
+    for (key, id, name) in PLUGIN_KEYS {
+        if let Some(v) = app.remove(*key) {
+            if defaults.get(*key).unwrap_or(&Value::Null) != &v {
+                per.entry(id.to_string()).or_default().insert(name.to_string(), v);
+            }
+        }
+    }
+    if let Some(Value::Object(seen)) = app.remove("plugin_versions") {
+        for (id, v) in seen {
+            per.entry(id).or_default().insert("version_seen".into(), v);
+        }
+    }
+    if let Some(Value::Array(accounts)) = app.remove("plugin_accounts") {
+        for a in accounts {
+            if let (Some(id), Some(of)) = (a["id"].as_str(), a["of"].as_str()) {
+                per.entry(id.to_string()).or_default().insert("account_of".into(), json!(of));
+            }
+        }
+    }
+    (app, per)
+}
+
+/// The plugins' parts back into the settings map (the reverse of split).
+fn join(values: &mut Map<String, Value>, per: BTreeMap<String, Map<String, Value>>) {
+    let mut blocks = Map::new();
+    let mut seen = Map::new();
+    let mut accounts = Vec::new();
+    for (id, mut part) in per {
+        for (key, of, name) in PLUGIN_KEYS {
+            if *of == id {
+                if let Some(v) = part.remove(*name) {
+                    values.insert(key.to_string(), v);
+                }
+            }
+        }
+        if let Some(v) = part.remove("version_seen") {
+            seen.insert(id.clone(), v);
+        }
+        if let Some(of) = part.remove("account_of") {
+            accounts.push(json!({"id": id, "of": of}));
+        }
+        if !part.is_empty() {
+            blocks.insert(id, Value::Object(part));
+        }
+    }
+    for (key, v) in [("plugins", Value::Object(blocks)), ("plugin_versions", Value::Object(seen)), ("plugin_accounts", Value::Array(accounts))] {
+        if v.as_object().is_some_and(|o| !o.is_empty()) || v.as_array().is_some_and(|a| !a.is_empty()) {
+            values.insert(key.into(), v);
+        }
+    }
+}
+
+/// The plugins' files in plugin-data: id → its part.
+fn read_plugin_files() -> BTreeMap<String, Map<String, Value>> {
+    let mut out = BTreeMap::new();
+    let Ok(entries) = fs::read_dir(app_dir().join("plugin-data")) else { return out };
+    for e in entries.flatten() {
+        let id = e.file_name().to_string_lossy().to_string();
+        let path = e.path().join(PLUGIN_FILE);
+        if !valid_id(&id) || !path.is_file() {
+            continue;
+        }
+        match fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string())) {
+            Ok(Value::Object(part)) => {
+                out.insert(id, part);
+            }
+            Ok(_) => log::warn!("settings of {id}: {} is not a JSON object", path.display()),
+            Err(e) => log::warn!("settings of {id}: {}: {e}", path.display()),
+        }
+    }
+    out
+}
+
 pub struct Config {
     pub values: Map<String, Value>,
     pub is_new: bool,
+    /// The plugins whose file the last load or save saw: a plugin that is gone from the
+    /// settings since then loses its file.
+    files: BTreeSet<String>,
+    /// config.json still had plugin settings of its own (MultiZilla 0.5 and older).
+    moved: bool,
 }
 
 impl Config {
     pub fn load() -> Config {
         let path = config_path();
-        let mut values = defaults();
         let is_new = !path.exists();
+        let mut per = read_plugin_files();
+        let files = per.keys().cloned().collect();
+        let mut app = Map::new();
+        let mut moved = false;
         if let Ok(text) = fs::read_to_string(&path) {
             if let Ok(Value::Object(saved)) = serde_json::from_str::<Value>(&text) {
-                for (k, v) in saved {
-                    values.insert(k, v);
+                // plugin settings still in config.json win over the files: an older
+                // MultiZilla wrote them after this one did
+                let (own, old) = split(&saved);
+                moved = !old.is_empty();
+                for (id, part) in old {
+                    per.entry(id).or_default().extend(part);
                 }
+                app = own;
             }
         }
-        Config { values, is_new }
+        let mut values = defaults();
+        values.extend(app);
+        join(&mut values, per);
+        Config { values, is_new, files, moved }
     }
 
-    pub fn save(&self) -> std::io::Result<()> {
-        write_atomic(&config_path(), serde_json::to_string_pretty(&self.values)?.as_bytes())
+    /// Settings that came from an older config.json are written into the plugins' own
+    /// files now, once (only MultiZilla itself does this, not the guard).
+    pub fn save_if_moved(&mut self) {
+        if !self.moved {
+            return;
+        }
+        match self.save() {
+            Ok(()) => log::info!("settings: each plugin's part moved from config.json to plugin-data/<id>/{PLUGIN_FILE}"),
+            Err(e) => log::warn!("settings: plugin parts not moved: {e}"),
+        }
+    }
+
+    /// config.json, then each plugin's file (only the ones that changed).
+    pub fn save(&mut self) -> std::io::Result<()> {
+        let (app, per) = split(&self.values);
+        write_atomic(&config_path(), serde_json::to_string_pretty(&app)?.as_bytes())?;
+        for (id, part) in &per {
+            if !valid_id(id) {
+                log::warn!("settings of \"{id}\" not saved: not a valid plugin id");
+                continue;
+            }
+            let path = plugin_file(id);
+            let text = serde_json::to_string_pretty(part)?;
+            if fs::read_to_string(&path).is_ok_and(|t| t == text) {
+                continue;
+            }
+            if let Some(dir) = path.parent() {
+                fs::create_dir_all(dir)?;
+            }
+            write_atomic(&path, text.as_bytes())?;
+        }
+        for id in self.files.iter().filter(|id| !per.contains_key(*id)) {
+            let _ = fs::remove_file(plugin_file(id));
+        }
+        self.files = per.keys().filter(|id| valid_id(id)).cloned().collect();
+        self.moved = false;
+        Ok(())
     }
 
     /// The networks you use; settings without that choice (older ones): Telegram.
@@ -161,7 +338,7 @@ mod tests {
 
     #[test]
     fn removes_an_irc_server_by_its_id() {
-        let mut cfg = Config { values: serde_json::Map::new(), is_new: false };
+        let mut cfg = Config { values: serde_json::Map::new(), is_new: false, files: BTreeSet::new(), moved: false };
         assert!(!cfg.has_irc_servers());
         cfg.values.insert(
             "irc_servers".into(),
@@ -173,6 +350,57 @@ mod tests {
         assert!(cfg.remove_irc_server("libera-chat"));
         assert_eq!(cfg.values["irc_servers"], json!([]));
         assert!(!cfg.has_irc_servers());
+    }
+
+    /// A config.json of MultiZilla 0.5: everything in one map.
+    fn old_style() -> Map<String, Value> {
+        json!({
+            "language": "nl",
+            "networks": ["tg", "irc"],
+            "api_id": 123,
+            "api_hash": "0123456789abcdef0123456789abcdef",
+            "accounts": [""],
+            "tg_nets": {"work": "tg-2"},
+            "irc_servers": [{"name": "Libera", "host": "irc.libera.chat"}],
+            "irc_joins": true,
+            "plugins": {"matrix": {"enabled": true, "settings": {"homeserver": "matrix.org"}}, "matrix-2": {"enabled": false, "settings": {}}},
+            "plugin_versions": {"weather": "1.2"},
+            "plugin_accounts": [{"id": "matrix-2", "of": "matrix"}],
+        })
+        .as_object()
+        .cloned()
+        .unwrap()
+    }
+
+    #[test]
+    fn each_plugin_gets_its_own_part() {
+        let (app, per) = split(&old_style());
+        assert_eq!(Value::Object(app), json!({"language": "nl", "networks": ["tg", "irc"]}));
+        // "accounts" still has its default: it stays out
+        assert_eq!(
+            Value::Object(per["tg"].clone()),
+            json!({"api_id": 123, "api_hash": "0123456789abcdef0123456789abcdef", "nets": {"work": "tg-2"}})
+        );
+        assert_eq!(Value::Object(per["irc"].clone()), json!({"servers": [{"name": "Libera", "host": "irc.libera.chat"}], "joins": true}));
+        assert_eq!(Value::Object(per["matrix-2"].clone()), json!({"enabled": false, "settings": {}, "account_of": "matrix"}));
+        assert_eq!(Value::Object(per["weather"].clone()), json!({"version_seen": "1.2"}));
+    }
+
+    #[test]
+    fn the_parts_join_into_the_same_settings() {
+        let old = old_style();
+        let (app, per) = split(&old);
+        let mut values = app;
+        join(&mut values, per);
+        let mut expected = old;
+        expected.remove("accounts"); // a default: on load it comes from defaults()
+        assert_eq!(Value::Object(values), Value::Object(expected));
+    }
+
+    #[test]
+    fn a_plugin_id_is_a_plain_folder_name() {
+        assert!(valid_id("matrix-2") && valid_id("tg") && valid_id("my_plugin"));
+        assert!(!valid_id("") && !valid_id("..") && !valid_id("a/b") && !valid_id("a\\b"));
     }
 }
 

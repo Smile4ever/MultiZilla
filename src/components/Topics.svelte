@@ -33,5 +33,5 @@
   .row:hover { background: var(--strip); }
   .name { font-weight: 600; white-space: nowrap; }
   .last { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .badge { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; }
+  .badge { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 0.85rem; }
 </style>

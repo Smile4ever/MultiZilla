@@ -24,9 +24,8 @@ plus the privileges of MultiZilla's own plugins described there: `full_model`, `
 
 ## Settings and data
 
-MultiZilla is the only one that writes `config.json`. The Telegram settings in it
-(`api_id`, `api_hash`, `accounts`, `account_labels`, `tg_nets`, …; the list is `KEYS` in
-`host.rs`) go to the plugin with `start`, and again with `config` when they change in
+MultiZilla is the only one that writes the settings. The Telegram settings (`accounts`, `account_labels`, `tg_nets`, …; the list is `KEYS` in `host.rs`) are
+saved in `plugin-data\tg\config.json` (`tg_nets` as `nets`) and go to the plugin with `start`, and again with `config` when they change in
 Preferences. What the plugin changes, such as a new account, it sends back as a `config`
 event.
 
@@ -37,8 +36,14 @@ folder itself, not in `plugin-data\tg`. Nobody had to log in again for the move.
 ## Logging in
 
 The login runs inside Preferences (`TgLogin.svelte`), driven by `tg-auth` events from the
-plugin: first the API key from my.telegram.org, then a QR code to scan with the Telegram app
-on a phone. Phone number, code and two-step password remain as the other way. Adding an
+plugin: a QR code to scan with the Telegram app on a phone. The API key comes first, and
+is never in the settings: the environment variables `MZ_TELEGRAM_API_ID` and
+`MZ_TELEGRAM_API_HASH` if they are set (MultiZilla passes them on; on Windows it reads them
+from the registry too, `src-tauri/src/tgkeys.rs`), otherwise the key built in at compile time
+(the same names, read with `option_env!` in `telegram.rs`). Only without either does the
+login ask for a key from my.telegram.org. MultiZilla saves that key as user variables
+(Windows; elsewhere it says to set them) and sends it to the running plugin (`set_keys`),
+which keeps it in memory. Phone number, code and two-step password remain as the other way. Adding an
 account starts the same login for a new network while the others stay connected.
 
 ## Crashes

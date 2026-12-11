@@ -7,6 +7,7 @@
   import TgLogin from "./TgLogin.svelte";
   import AccountExtras from "./AccountExtras.svelte";
   import DropList from "./DropList.svelte";
+  import NumberField from "./NumberField.svelte";
   import RemoveAccount from "./RemoveAccount.svelte";
   import { accountRows, ircId, tgAccount, type AccountRow } from "../lib/accounts";
   import { loadSmileys } from "../lib/emoticons";
@@ -15,6 +16,8 @@
 
   const pages = $derived<[string, string, number][]>([
     ["general", t("General"), 0],
+    ["look", t("Appearance"), 0],
+    ["themes", t("Themes"), 0],
     ["notify", t("Notifications"), 0],
     ["watch", t("Keywords"), 0],
     ["accounts", t("Networks & accounts"), 0],
@@ -24,10 +27,20 @@
     ["irc", "IRC", 1],
     ...store.extraPlugins.map((p): [string, string, number] => [`plugin:${p.id}`, p.name, 1]),
     ["plugins", t("Plugins"), 0],
+    ...store.featurePlugins.map((p): [string, string, number] => [`plugin:${p.id}`, p.name, 1]),
   ]);
+  /** the plugin of a "plugin:<id>" page: a network (Matrix, …) or a feature plugin */
+  const pagePlugin = $derived(store.prefsPage.startsWith("plugin:") ? [...store.extraPlugins, ...store.featurePlugins].find((x) => `plugin:${x.id}` === store.prefsPage) : undefined);
   let adding = $state(false);
   const cfg = store.config;
   const set = (k: string, v: unknown) => store.setConfig({ [k]: v });
+
+  /** The Preferences page of a plugin: Telegram, Discord and IRC have their own. */
+  function pluginPage(id: string): string {
+    if (isTg(id)) return store.tgNets()[0] ?? "tg";
+    if (id === "dc" || id === "irc") return id;
+    return [...store.extraPlugins, ...store.featurePlugins].some((x) => x.id === id) ? `plugin:${id}` : "accounts";
+  }
 
   const loggingIn = $derived(store.auth && !["ready", "closed"].includes(store.auth.step));
 
@@ -110,6 +123,23 @@
   // (RemoveAccount), the same on the overview and on the network's own page
   const rows = $derived(accountRows());
   const rowOf = (key: string) => rows.find((r) => r.key === key);
+
+  // Discord without its web app once logged in (the plugin's setting "direct", experimental,
+  // on unless switched off): saved, and Discord reconnects at once if it is connected
+  const dcDirect = $derived(((store.config.plugins as Record<string, { settings?: Record<string, unknown> }> | undefined)?.dc?.settings ?? {}).direct !== false);
+  async function setDcDirect(on: boolean) {
+    const all = { ...((store.config.plugins as Record<string, Record<string, unknown>>) ?? {}) };
+    const dc = all.dc ?? {};
+    all.dc = { ...dc, settings: { ...((dc.settings as Record<string, unknown>) ?? {}), direct: on } };
+    await store.setConfig({ plugins: all });
+    if (store.netState.dc.connected) {
+      try {
+        await api.pluginStart("dc");
+      } catch (e) {
+        store.error(String(e));
+      }
+    }
+  }
   let confirming = $state<string | null>(null);
   /** after a removal: this page forgets it too */
   function removed(row: AccountRow) {
@@ -128,6 +158,32 @@
   const savedIrc = (s: { name: string; host: string }) => rowOf(`irc:${ircId(s.name, s.host)}`);
   /** "plugin:matrix" -> "matrix"; "tg" stays "tg" */
   const netOfPage = (key: string) => (key.startsWith("plugin:") ? key.slice(7) : key);
+  /** The built-in schemes and the themes of the themes folders, for the Themes page. */
+  const themeChoices = $derived([
+    { value: "Standaard", name: t("Default"), base: "default", style: "", note: t("built in") },
+    { value: "Donker", name: t("Dark"), base: "dark", style: "", note: t("built in") },
+    { value: "Licht", name: t("Light"), base: "light", style: "", note: t("built in") },
+    ...store.themes.map((th) => ({
+      value: `theme:${th.id}`,
+      name: th.name,
+      base: th.base,
+      style: Object.entries(th.colors).map(([k, v]) => `--${k}: ${v}`).join("; "),
+      note: [th.version, th.author].filter(Boolean).join(" · "),
+    })),
+  ]);
+
+  function themeName(scheme: string): string {
+    return themeChoices.find((x) => x.value === scheme)?.name ?? scheme;
+  }
+
+  async function openThemesFolder() {
+    try {
+      await openPath(await api.themesFolder());
+    } catch (e) {
+      store.error(String(e));
+    }
+  }
+
   async function openPluginFolder() {
     try {
       await openPath(await api.pluginsFolder());
@@ -161,7 +217,7 @@
     who = "";
   }
   const words = $derived<string[]>((store.config.stalk_words as string[]) ?? []);
-  const online = $derived<string[]>((store.config.notify_online as string[]) ?? []);
+  const online = $derived<string[]>(store.notifyOnline());
   // groups whose notifications differ from the general choice
   const groupExceptions = $derived(Object.entries((store.config.notify_chat as Record<string, string> | undefined) ?? {}));
 </script>
@@ -183,13 +239,58 @@
           {#each languages as [code, name]}<option value={code}>{code === "auto" ? t(name) : name}</option>{/each}
         </select>
       </label>
-      <label class="row">{label("Colour sc&heme")}
-        <select value={cfg.scheme ?? "Standaard"} onchange={(e) => set("scheme", e.currentTarget.value)}>
-          <option value="Standaard">{t("Default")}</option><option value="Donker">{t("Dark")}</option><option value="Licht">{t("Light")}</option>
+      <label class="row">{t("Double-click on a tab:")}
+        <select value={cfg.tab_dblclick ?? "none"} onchange={(e) => set("tab_dblclick", e.currentTarget.value)}>
+          <option value="none">{t("Nothing (like ChatZilla)")}</option><option value="close">{t("Close tab")}</option><option value="read">{t("Mark as read")}</option>
         </select>
       </label>
-      <label class="row">{t("Text size (10 = normal):")}
-        <input type="number" min="7" max="20" value={cfg.font_size ?? 10} onchange={(e) => set("font_size", Number(e.currentTarget.value))} />
+      <label class="row">{t("Close a tab you opened and did nothing in after … minutes (0: never)")}
+        <NumberField min="0" max="1440" value={cfg.tab_untouched_minutes ?? 10} onchange={(e) => set("tab_untouched_minutes", Number(e.currentTarget.value))} />
+      </label>
+      <label class="row">{t("Close a tab you haven't looked at for … minutes (0: never)")}
+        <NumberField min="0" max="10080" value={cfg.tab_idle_minutes ?? 60} onchange={(e) => set("tab_idle_minutes", Number(e.currentTarget.value))} />
+      </label>
+      <label class="row">{t("Friends: people you sent something in the last … days")}
+        <NumberField min="1" max="365" value={cfg.friend_days ?? 14} onchange={(e) => set("friend_days", Number(e.currentTarget.value))} />
+      </label>
+      {#each [["keep_deleted", /* i18n */ "Keep messages others delete, in light grey"], ["auto_open_private", /* i18n */ "Open new private conversations in a tab automatically"], ["spell_check", /* i18n */ "Check spelling while typing"]] as [k, text]}
+        <label class="check"><input type="checkbox" checked={Boolean(cfg[k])} onchange={(e) => set(k, e.currentTarget.checked)} /> {label(text)}</label>
+      {/each}
+      <label class="check"><input type="checkbox" checked={cfg.keep_history !== false} onchange={(e) => set("keep_history", e.currentTarget.checked)} /> {t("Keep IRC and Matrix messages on this computer (the last 500 of each chat)")}</label>
+
+      {#if store.spellAvailable.length}
+        <h3>{t("Spelling languages")}</h3>
+        <p class="muted">{t("Windows checks spelling in the languages you tick; each message gets the language with the fewest errors. More languages: Windows Settings › Time & language › Language.")}</p>
+        <div class="grid">
+          {#each store.spellAvailable as tag}
+            <label class="check"><input type="checkbox" checked={spellNow.includes(tag)} onchange={(e) => toggleSpell(tag, e.currentTarget.checked)} /> {langName(tag)}</label>
+          {/each}
+        </div>
+      {:else}
+        <p class="muted">{t("Spelling is checked by the system's own spell checker, in the languages of your system.")}</p>
+      {/if}
+
+      {#if store.servoPossible}
+        <h3>{t("Web engine")}</h3>
+        <label class="row">{t("Show MultiZilla with")}
+          <select value={cfg.engine ?? "webview"} onchange={(e) => set("engine", e.currentTarget.value)}>
+            <option value="webview">WebView2</option>
+            <option value="servo">{t("Servo (experimental)")}</option>
+          </select>
+          {#if (cfg.engine === "servo") !== (store.engine === "Servo")}
+            <button onclick={() => api.restart().catch((e) => store.error(String(e)))}>{t("Restart now")}</button>
+          {/if}
+        </label>
+        <p class="muted">{t("Now: {engine}. Another engine counts from the next start. Servo uses more memory and can't play video or sound itself (they open in your own player).", { engine: store.engine })}</p>
+      {/if}
+
+    {:else if store.prefsPage === "look"}
+      <h2>{t("Appearance")}</h2>
+      <label class="row">{label("Colour sc&heme")}
+        <button onclick={() => (store.prefsPage = "themes")}>{themeName(String(cfg.scheme ?? "Standaard"))} — {t("Themes…")}</button>
+      </label>
+      <label class="row">{t("Text size (10 = normal; Ctrl++, Ctrl+- and Ctrl+0):")}
+        <NumberField min="7" max="20" value={cfg.font_size ?? 10} onchange={(e) => set("font_size", Number(e.currentTarget.value))} />
       </label>
       <label class="row">{label("&Font")}
         <select value={cfg.font_face ?? "standaard"} onchange={(e) => set("font_face", e.currentTarget.value)}>
@@ -204,51 +305,61 @@
           <option value="seconden">{label("Time with &seconds  [14:03:27]")}</option>
         </select>
       </label>
-      <label class="row">{t("Double-click on a tab:")}
-        <select value={cfg.tab_dblclick ?? "none"} onchange={(e) => set("tab_dblclick", e.currentTarget.value)}>
-          <option value="none">{t("Nothing (like ChatZilla)")}</option><option value="close">{t("Close tab")}</option><option value="read">{t("Mark as read")}</option>
-        </select>
-      </label>
-      <label class="row">{t("Close a tab you opened and did nothing in after … minutes (0: never)")}
-        <input type="number" min="0" max="1440" value={cfg.tab_untouched_minutes ?? 10} onchange={(e) => set("tab_untouched_minutes", Number(e.currentTarget.value))} />
-      </label>
-      <label class="row">{t("Close a tab you haven't looked at for … minutes (0: never)")}
-        <input type="number" min="0" max="10080" value={cfg.tab_idle_minutes ?? 60} onchange={(e) => set("tab_idle_minutes", Number(e.currentTarget.value))} />
-      </label>
-      <label class="row">{t("Friends: people you sent something in the last … days")}
-        <input type="number" min="1" max="365" value={cfg.friend_days ?? 14} onchange={(e) => set("friend_days", Number(e.currentTarget.value))} />
-      </label>
       <label class="row">{t("Longest line in a conversation, in characters (0: the full width)")}
-        <input type="number" min="0" max="400" value={cfg.wrap_chars ?? 80} onchange={(e) => set("wrap_chars", Number(e.currentTarget.value))} />
+        <NumberField min="0" max="400" value={cfg.wrap_chars ?? 80} onchange={(e) => set("wrap_chars", Number(e.currentTarget.value))} />
       </label>
-      <label class="check"><input type="checkbox" checked={cfg.gif_autoplay !== false} onchange={(e) => set("gif_autoplay", e.currentTarget.checked)} /> {t("Play GIFs by themselves")}</label>
       <label class="row">{t("Emoticons")}
-        <select value={cfg.emoticons ?? "system"} onchange={(e) => { set("emoticons", e.currentTarget.value); if (e.currentTarget.value === "emesene") loadSmileys(); }}>
+        <select value={cfg.emoticons ?? "emesene"} onchange={(e) => { set("emoticons", e.currentTarget.value); if (e.currentTarget.value === "emesene") loadSmileys(); }}>
           <option value="system">{t("System emoji")}</option><option value="emesene">{t("emesene (classic smileys)")}</option>
         </select>
       </label>
-      {#each [["show_time", /* i18n */ "Show timestamps with every message"], ["collapse_msgs", /* i18n */ "&Collapse consecutive messages"], ["keep_deleted", /* i18n */ "Keep messages others delete, in light grey"], ["auto_open_private", /* i18n */ "Open new private conversations in a tab automatically"], ["spell_check", /* i18n */ "Check spelling while typing"], ["sidebar_right", /* i18n */ "Friends and groups on the &right"]] as [k, text]}
-        <label class="check"><input type="checkbox" checked={Boolean(cfg[k] ?? (k === "show_time" || k === "collapse_msgs"))} onchange={(e) => set(k, e.currentTarget.checked)} /> {label(text)}</label>
-      {/each}
-      <label class="check"><input type="checkbox" checked={cfg.keep_history !== false} onchange={(e) => set("keep_history", e.currentTarget.checked)} /> {t("Keep IRC and Matrix messages on this computer (the last 500 of each chat)")}</label>
+      <label class="check"><input type="checkbox" checked={cfg.show_time !== false} onchange={(e) => set("show_time", e.currentTarget.checked)} /> {t("Show timestamps with every message")}</label>
+      <label class="check"><input type="checkbox" checked={cfg.collapse_msgs !== false} onchange={(e) => set("collapse_msgs", e.currentTarget.checked)} /> {label("&Collapse consecutive messages")}</label>
+      <label class="check"><input type="checkbox" checked={cfg.gif_autoplay !== false} onchange={(e) => set("gif_autoplay", e.currentTarget.checked)} /> {t("Play GIFs by themselves")}</label>
+      <label class="check"><input type="checkbox" checked={cfg.show_header !== false} onchange={(e) => set("show_header", e.currentTarget.checked)} /> {t("Show the chat header (name, topic and buttons above the conversation)")}</label>
+
+      <h3>{t("Chat list")}</h3>
+      <label class="row">{t("People and groups")}
+        <select value={cfg.sidebar_split === false ? "one" : "split"} onchange={(e) => set("sidebar_split", e.currentTarget.value === "split")}>
+          <option value="split">{t("Two lists, each with its own scroll bar")}</option>
+          <option value="one">{t("One list")}</option>
+        </select>
+      </label>
       <label class="row">{t("Sort friends and groups")}
         <select value={cfg.sidebar_sort === "alpha" ? "alpha" : "recent"} onchange={(e) => set("sidebar_sort", e.currentTarget.value)}>
           <option value="recent">{t("Last used first")}</option>
           <option value="alpha">{t("Alphabetically")}</option>
         </select>
       </label>
+      <label class="check"><input type="checkbox" checked={cfg.sidebar_preview !== false} onchange={(e) => set("sidebar_preview", e.currentTarget.checked)} /> {t("Show the last message under each chat")}</label>
+      <label class="check"><input type="checkbox" checked={Boolean(cfg.sidebar_right)} onchange={(e) => set("sidebar_right", e.currentTarget.checked)} /> {label("Friends and groups on the &right")}</label>
+      <label class="check"><input type="checkbox" checked={store.showArchived} onchange={(e) => (store.showArchived = e.currentTarget.checked)} /> {t("Show archived chats (Ctrl+Shift+A)")}</label>
 
-      {#if store.spellAvailable.length}
-        <h3>{t("Spelling languages")}</h3>
-        <p class="muted">{t("Windows checks spelling in the languages you tick; each message gets the language with the fewest errors. More languages: Windows Settings › Time & language › Language.")}</p>
-        <div class="grid">
-          {#each store.spellAvailable as tag}
-            <label class="check"><input type="checkbox" checked={spellNow.includes(tag)} onchange={(e) => toggleSpell(tag, e.currentTarget.checked)} /> {langName(tag)}</label>
-          {/each}
-        </div>
-      {:else}
-        <p class="muted">{t("Spelling is checked by the system's own spell checker, in the languages of your system.")}</p>
-      {/if}
+      <h3>{t("Tabs")}</h3>
+      <label class="check"><input type="checkbox" checked={Boolean(cfg.tabs_top)} onchange={(e) => set("tabs_top", e.currentTarget.checked)} /> {label("Tabs at the &top")}</label>
+      <label class="check"><input type="checkbox" checked={!cfg.hide_home_tab} onchange={(e) => set("hide_home_tab", !e.currentTarget.checked)} /> {t("Show the MultiZilla tab")}</label>
+      <label class="check"><input type="checkbox" checked={cfg.home_frequent !== false} onchange={(e) => set("home_frequent", e.currentTarget.checked)} /> {label("&Frequent chats in the MultiZilla tab")}</label>
+
+    {:else if store.prefsPage === "themes"}
+      <h2>{t("Themes")}</h2>
+      <p class="muted">{t("A theme sets MultiZilla's colours. Default, Dark and Light are built in; more go in the themes folder, a folder with a theme.json each (see docs/themes.md in MultiZilla's source).")}</p>
+      <div class="themes">
+        {#each themeChoices as th (th.value)}
+          <button class="theme" class:active={(cfg.scheme ?? "Standaard") === th.value} onclick={() => set("scheme", th.value)}>
+            <span class="swatch" data-scheme={th.base} style={th.style}>
+              <span class="s-tabs"></span>
+              <span class="s-body"><span class="s-list"></span><span class="s-text">Aa <i>Bb</i> <b style="color: var(--accent)">●</b> <b style="color: var(--link)">link</b></span></span>
+            </span>
+            <span class="t-name">{th.name}</span>
+            {#if th.note}<span class="muted t-note">{th.note}</span>{/if}
+          </button>
+        {/each}
+      </div>
+      {#each store.themeProblems as problem}<p class="warn">{t("Theme not loaded: {problem}", { problem })}</p>{/each}
+      <div class="grid">
+        <button onclick={openThemesFolder}>{t("Open the themes folder")}</button>
+        <button onclick={() => store.loadThemes()}>{t("Look for new themes")}</button>
+      </div>
 
     {:else if store.prefsPage === "notify"}
       <h2>{t("Notifications")}</h2>
@@ -265,7 +376,7 @@
       {/if}
       <p class="muted">{t("Several messages in a row from one chat come as one notification, with the messages in it. Muted and archived chats stay quiet.")}</p>
       <label class="row">{t("Kind of notification")}
-        <select value={cfg.notify_style ?? "system"} onchange={(e) => set("notify_style", e.currentTarget.value)}>
+        <select value={cfg.notify_style ?? "own"} onchange={(e) => set("notify_style", e.currentTarget.value)}>
           <option value="system">{t("The system's own")}</option>
           <option value="own">{t("MultiZilla's own (a small window in the corner)")}</option>
         </select>
@@ -368,6 +479,9 @@
       </div>
       {#if confirming === "dc" && rowOf("dc")}<RemoveAccount row={rowOf("dc")!} onclose={() => (confirming = null)} />{/if}
       <p class="muted">{t("MultiZilla uses the real Discord web app for this. Discord doesn't allow that and can block your account for it.")}</p>
+      <h3>{t("Connection")}</h3>
+      <label class="check"><input type="checkbox" checked={dcDirect} onchange={(e) => setDcDirect(e.currentTarget.checked)} /> {t("Connect directly, without the Discord web app (experimental)")}</label>
+      <p class="muted">{t("Uses far less memory: the Discord page only opens to log in, for a captcha or for a call. Discord may notice sooner that this isn't its own app, and ask for a captcha or verification, or block the account.")}</p>
       <h3>{t("Discord window")}</h3>
       <button onclick={() => api.dcShow()}>{label("Show the Discord &window")}</button>
       <p class="muted">{t("The Discord page MultiZilla runs in the background, for a captcha or a warning from Discord.")}</p>
@@ -381,7 +495,7 @@
           <legend>{s.name || s.host || t("New server")}</legend>
           <label class="row">{t("Name")}<input bind:value={s.name} placeholder="Libera" /></label>
           <label class="row">{t("Server")}<input bind:value={s.host} placeholder="irc.libera.chat" /></label>
-          <label class="row">{t("Port")}<input type="number" min="1" max="65535" bind:value={s.port} /></label>
+          <label class="row">{t("Port")}<NumberField min="1" max="65535" bind:value={s.port} /></label>
           <label class="check"><input type="checkbox" bind:checked={s.tls} onchange={() => (s.port = s.tls ? 6697 : 6667)} /> {t("Secure connection (TLS)")}</label>
           <label class="row">{t("Nickname")}<input bind:value={s.nick} /></label>
           <label class="row">{t("Password (SASL, optional)")}<input type="password" bind:value={s.password} autocomplete="off" /></label>
@@ -407,10 +521,17 @@
         <a href={IRC_DIRECTORY} onclick={(e) => { e.preventDefault(); openUrl(IRC_DIRECTORY).catch((err) => store.error(String(err))); }}>irc.dbase.in.rs</a></p>
       <label class="check"><input type="checkbox" checked={Boolean(cfg.irc_joins)} onchange={(e) => set("irc_joins", e.currentTarget.checked)} /> {t("Show who joins and leaves a channel")}</label>
       <p class="muted">{t("In an IRC chat: /join #channel, /part, /nick name, /msg nick text, /me does something, /quote sends a raw line.")}</p>
-    {:else if store.prefsPage.startsWith("plugin:") && store.extraPlugins.some((x) => `plugin:${x.id}` === store.prefsPage)}
-      {@const p = store.extraPlugins.find((x) => `plugin:${x.id}` === store.prefsPage)!}
+    {:else if pagePlugin}
+      {@const p = pagePlugin}
       <h2>{p.name}{p.version && !p.builtin ? ` ${p.version}` : ""}</h2>
       {#if p.description}<p>{t(p.description)}</p>{/if}
+      {#if p.type === "feature"}
+        {#if p.watch_messages}<p class="warn">{t("Reads every new message, on every network.")}</p>{/if}
+        {#if p.commands.length}
+          <h3>{t("Commands")}</h3>
+          {#each p.commands as c (c.name)}<div><code>/{c.name}</code>{#if c.help} — {c.help}{/if}</div>{/each}
+        {/if}
+      {/if}
       <p class="muted">{t(store.netState[p.id]?.text || "not connected", store.netState[p.id]?.vars)}{#if store.identity[p.id]} · {store.identity[p.id]?.name}{/if}</p>
       {#if p.new}
         <div class="new">
@@ -444,15 +565,26 @@
       {/if}
     {:else if store.prefsPage === "plugins"}
       <h2>{t("Plugins")}</h2>
-      <p class="muted">{t("A plugin adds a chat network. Each plugin is a folder with a plugin.json in the plugins folder; MultiZilla finds new ones when it starts.")}</p>
-      {#each store.extraPlugins as p (p.id)}
-        <button class="overview" onclick={() => (store.prefsPage = `plugin:${p.id}`)}>
-          <span class="dot" class:on={store.netState[p.id]?.connected}></span>
-          <b>{p.name}</b>{#if p.builtin}<span class="muted">{t("built in")}</span>{:else if p.new}<span class="muted">{t("new, not activated yet")}</span>{/if}
-          <span>{t(store.netState[p.id]?.text || "not connected")}</span>
-        </button>
-      {:else}
-        <p>{t("No plugins found.")}</p>
+      <p class="muted">{t("A plugin adds a chat network or extra functionality. Each plugin is a folder with a plugin.json in the plugins folder; MultiZilla finds new ones when it starts.")}</p>
+      <!-- every network is a plugin: Telegram, Discord and IRC have pages of their own -->
+      {#each [["network", t("Networks")], ["feature", t("Extra functionality")]] as [kind, heading] (kind)}
+        {@const list = store.plugins.filter((x) => !x.account_of && (x.type ?? "network") === kind)}
+        <h3>{heading}</h3>
+        {#each list as p (p.id)}
+          <div class="plugrow">
+          <!-- every plugin can be switched off, the built-in ones too: it then doesn't start -->
+          <input type="checkbox" checked={p.enabled} title={p.enabled ? t("On: click to switch it off") : t("Off: click to switch it on")}
+            aria-label={t("{name} on", { name: p.name })}
+            onchange={async (e) => { const on = e.currentTarget.checked; await store.decidePlugin(p, on); pluginOn[p.id] = p.enabled; }} />
+          <button class="overview" onclick={() => (store.prefsPage = pluginPage(p.id))}>
+            <span class="dot" class:on={kind === "feature" ? p.running : store.netState[p.id]?.connected}></span>
+            <b>{p.name}</b>{#if p.origin !== "user"}<span class="muted">{t("built in")}</span>{:else if p.new}<span class="muted">{t("new, not activated yet")}</span>{:else if p.version}<span class="muted">{p.version}</span>{/if}
+            <span>{!p.enabled ? t("Off") : kind === "feature" ? t("On") : t(store.netState[p.id]?.text || "not connected", store.netState[p.id]?.vars)}</span>
+          </button>
+          </div>
+        {:else}
+          <p class="muted">{kind === "feature" ? t("None yet: a plugin with “type”: “feature” in its plugin.json adds commands or reacts to new messages.") : t("No plugins found.")}</p>
+        {/each}
       {/each}
       <div class="grid">
         <button onclick={openPluginFolder}>{t("Open the plugins folder")}</button>
@@ -470,7 +602,18 @@
   .tree button.active { background: var(--select); font-weight: 600; }
   .page { padding: 8px 18px 16px; overflow-y: auto; min-height: 0; }
   h2 { margin: 6px 0 12px; }
-  h3 { margin: 16px 0 6px; font-size: 13px; border-bottom: 1px solid var(--sep); padding-bottom: 3px; }
+  h3 { margin: 16px 0 6px; font-size: 1rem; border-bottom: 1px solid var(--sep); padding-bottom: 3px; }
+  /* Themes: a small picture of each, in its own colours */
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+  .theme { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; text-align: left; }
+  .theme.active { outline: 2px solid var(--accent); }
+  .swatch { display: flex; flex-direction: column; height: 70px; border: 1px solid var(--sep); background: var(--bg); color: var(--fg); overflow: hidden; }
+  .s-tabs { height: 12px; background: var(--tabbar); border-bottom: 1px solid var(--sep); }
+  .s-body { flex: 1; display: flex; }
+  .s-list { width: 34%; background: var(--list-bg); border-right: 1px solid var(--sep); }
+  .s-text { flex: 1; padding: 6px; font-size: 0.85em; }
+  .t-name { font-weight: 600; }
+  .t-note { font-size: 0.85em; }
   .row { display: grid; grid-template-columns: 1fr 230px; align-items: center; gap: 10px; margin: 6px 0; }
   .check { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
@@ -480,6 +623,7 @@
   .account .state { white-space: nowrap; }
   .account button { padding: 2px 10px; }
   /* a plugin that nobody activated yet: hard to miss, above its settings */
+  .warn { color: var(--error); }
   .new { border: 1px solid var(--attention); background: var(--strip); border-radius: 4px; padding: 4px 10px 8px; margin: 6px 0; }
   .new p { margin: 4px 0; }
   .buttons { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
@@ -496,5 +640,7 @@
   .irc { border: 1px solid var(--sep); border-radius: 4px; margin: 8px 0; padding: 4px 10px 8px; }
   .irc legend { font-weight: 600; padding: 0 4px; }
   .item { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--sep); }
+  .plugrow { display: flex; gap: 6px; align-items: center; }
+  .plugrow .overview { flex: 1; min-width: 0; }
   .overview { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; margin: 6px 0; padding: 8px 10px; }
 </style>

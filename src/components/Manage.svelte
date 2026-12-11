@@ -64,9 +64,9 @@
   label { display: flex; flex-direction: column; gap: 3px; }
   .row { display: flex; gap: 4px; }
   .row input, .row textarea { flex: 1; }
-  h3 { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 0; font-size: 13px; }
+  h3 { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 0; font-size: 1rem; }
   .list { max-height: 34vh; overflow-y: auto; }
   .m { display: flex; gap: 4px; align-items: center; padding: 2px 0; border-bottom: 1px solid var(--sep); }
   .m .name { flex: 1; }
-  .m button { padding: 0 8px; font-size: 12px; }
+  .m button { padding: 0 8px; font-size: 0.92rem; }
 </style>

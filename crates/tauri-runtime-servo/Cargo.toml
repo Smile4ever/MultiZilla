@@ -1,0 +1,64 @@
+[package]
+name = "tauri-runtime-servo"
+version = "0.1.0"
+edition = "2021"
+description = "Experimental Tauri 2 runtime that renders with the Servo web engine instead of the system WebView"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+# Tauri's runtime interface; tauri pins it to its own minor version
+tauri-runtime = "~2.13.0"
+tauri-utils = "~2.11.0"
+http = "1"
+url = "2.5"
+raw-window-handle = "0.6"
+log = "0.4"
+
+servo = "0.9"
+# What servo's own API needs but doesn't re-export: reading a request body in a protocol
+# handler (net-traits, ipc-channel) and building keyboard events (keyboard-types).
+net_traits = { package = "servo-net-traits", version = "=0.9.0" }
+# The callback type of Servo::create_memory_report
+servo_base = { package = "servo-base", version = "=0.9.0" }
+ipc-channel = "0.23"
+keyboard-types = "0.8"
+euclid = "0.22"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
+tokio = { version = "1", default-features = false, features = ["sync", "rt-multi-thread"] }
+# Downloads Servo's own network code cuts off (see fetcher.rs); the version src-tauri uses
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2", "gzip", "brotli", "deflate", "zstd"] }
+winit = "0.30"
+
+[target.'cfg(windows)'.dependencies]
+# HWND in Tauri's window builder (the version tauri-runtime uses); the <select> popup menu
+windows = { version = "0.62", default-features = false, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[features]
+# Must follow tauri-runtime's feature of the same name (it adds trait methods)
+devtools = ["tauri-runtime/devtools"]
+
+[[example]]
+name = "servo_window"
+
+# Same as src-tauri's, for building this crate on its own in the quick build's folder
+# (profiles only count in the crate cargo is run in).
+[profile.release]
+lto = "thin"
+opt-level = "s"
+strip = true
+
+[profile.quick]
+inherits = "release"
+opt-level = 0
+lto = false
+codegen-units = 256
+incremental = true
+strip = false
+
+[profile.quick.package."*"]
+opt-level = 2
+incremental = false

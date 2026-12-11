@@ -21,22 +21,23 @@ const out = process.env.OUT ?? join(root, "docs", "screenshots");
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const lang = arg("--lang", "en");
 const only = arg("--only", "")?.split(",").filter(Boolean) ?? [];
+const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 
 // --------------------------------------------------------------- the stand-in for Rust
 
 // Runs in the page before MultiZilla starts: answers every command, so the interface comes
 // up in demo mode. Window, tray and notification commands just do nothing.
-function TAURI({ lang }) {
+function TAURI({ lang, version }) {
   const callbacks = {};
   let next = 1;
   const state = {
     config: { language: lang, scheme: "Standaard", font_size: 10, emoticons: "emesene", show_header: true, notify: true, show_members: false },
     is_new: false, networks: ["tg", "dc"], has_token: true, has_keys: true,
     identity: { tg: null, dc: null }, chats: [], settings_dir: "C:\\Users\\me\\AppData\\Roaming\\MultiZilla",
-    demo: true, stream_port: null, language_arg: lang, version: "0.5.0", build_time: "2026-12-07 12:00",
+    demo: true, stream_port: null, language_arg: lang, version, build_time: "2026-12-07 12:00", engine: "WebView2",
     // the plugins MultiZilla finds next to itself (the wizard offers Matrix from this list)
     plugins: { folder: "C:\\Users\\me\\AppData\\Roaming\\MultiZilla\\plugins", problems: [], plugins: [{
-      id: "matrix", name: "Matrix", version: "0.5.0", builtin: false, origin: "installed", dir: "", account_of: null,
+      id: "matrix", name: "Matrix", version, builtin: false, origin: "installed", dir: "", account_of: null,
       description: "Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption.",
       settings: [
         { key: "user", label: "Matrix ID", type: "text", default: "", help: "@name:matrix.org" },
@@ -133,7 +134,7 @@ try {
     if (only.length && !only.includes(name)) continue;
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     page.on("pageerror", (e) => console.warn(`  ${name}: ${e.message}`));
-    await page.addInitScript(TAURI, { lang });
+    await page.addInitScript(TAURI, { lang, version });
     await page.goto(url);
     await page.locator(".sidebar").waitFor();
     try {

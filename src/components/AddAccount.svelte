@@ -4,6 +4,7 @@
   // what it needs, connected at once. The dialog stays until it is connected, and shows
   // what goes wrong in the dialog itself.
   import { onDestroy } from "svelte";
+  import NumberField from "./NumberField.svelte";
   import { api, netName, type NetId, type PluginInfo } from "../lib/api";
   import { store, HOME } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
@@ -19,7 +20,7 @@
   let find = $state("");
   const matrix = store.plugins.find((p) => p.id === "matrix");
   // plugins from the plugins folder: their settings are in Preferences
-  const others = store.plugins.filter((p) => !p.builtin && p.id !== "dc");
+  const others = store.plugins.filter((p) => !p.builtin && p.id !== "dc" && p.type !== "feature");
   const found = (name: string) => !find.trim() || name.toLowerCase().includes(find.trim().toLowerCase());
 
   const servers = () => (store.config.irc_servers as Record<string, unknown>[]) ?? [];
@@ -303,7 +304,7 @@
     <details>
       <summary>{t("More settings")}</summary>
       {#if choice.net}<label class="row">{t("Server")}<input bind:value={host} /></label>{/if}
-      <label class="row">{t("Port")}<input type="number" min="1" max="65535" bind:value={port} /></label>
+      <label class="row">{t("Port")}<NumberField min="1" max="65535" bind:value={port} /></label>
       <label class="check"><input type="checkbox" bind:checked={tls} onchange={() => (port = tls ? 6697 : 6667)} /> {t("Secure connection (TLS)")}</label>
       <label class="row">{t("Password (SASL, optional)")}<input type="password" bind:value={password} autocomplete="off" /></label>
     </details>
@@ -368,12 +369,12 @@
   .list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--sep); border-radius: 4px; }
   .item { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 5px 10px; }
   .item:hover { background: var(--select); }
-  .users { margin-left: auto; font-size: 11px; }
+  .users { margin-left: auto; font-size: 0.85rem; }
   .row { display: grid; grid-template-columns: 1fr 260px; align-items: center; gap: 10px; margin: 4px 0; }
   .check { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
   details { margin: 4px 0; }
   summary { cursor: pointer; color: var(--info); }
-  .small { font-size: 12px; margin: 2px 0; }
+  .small { font-size: 0.92rem; margin: 2px 0; }
   .progress { border-top: 1px solid var(--sep); padding-top: 6px; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--list-off); }
   .dot.on { background: #2ea043; }

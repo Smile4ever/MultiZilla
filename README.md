@@ -31,11 +31,16 @@ Everything else is in *MultiZilla › Preferences…* (Ctrl+,).
 
 ### Telegram
 
-1. Create an app at <https://my.telegram.org/apps>. Platform: Desktop; you choose the name and short name.
-2. In *Preferences › Networks & accounts › Telegram*, enter the `api_id` and `api_hash`.
-3. Scan the QR code with the Telegram app on your phone (*Settings › Devices › Link Desktop Device*).
+Scan the QR code in *Preferences › Networks & accounts › Telegram* with the Telegram app on your phone (*Settings › Devices › Link Desktop Device*).
 
-**Never share your `api_hash` and never put it in a repository.**
+The released packages have MultiZilla's own API key built in. A copy you build yourself without one asks for a key of your own first:
+
+1. Create an app at <https://my.telegram.org/apps>. Platform: Desktop; you choose the name and short name.
+2. Enter its `api_id` and `api_hash` when MultiZilla asks for them; then scan the QR code.
+
+MultiZilla keeps that key in the environment variables `MZ_TELEGRAM_API_ID` and `MZ_TELEGRAM_API_HASH`, never in its settings. On Windows the login sets them as user variables; on macOS and Linux, set them yourself (for example in `~/.profile`) and start MultiZilla again. A key in these variables goes before the built-in one.
+
+**Never share your `api_hash` and never put it in a repository.** To build a key into your own copy, see [development.md](docs/development.md#building).
 
 More accounts: *Add account* on the Telegram page, or *MultiZilla › Add an account… › Telegram*. All your Telegram accounts are connected at the same time: their chats share the list, and each account has its own page in *Preferences* (profile, privacy, sessions). `/account` lists them.
 
@@ -100,13 +105,14 @@ Other networks can be added as plugins: programs of their own, in any language, 
 | macOS | `~/Library/Application Support/MultiZilla` |
 | Linux | `~/.config/MultiZilla` |
 
-- `config.json`: your settings, including your IRC servers and their passwords.
+- `config.json`: MultiZilla's own settings.
+- `plugin-data\<network>\config.json`: the settings of each network or plugin, such as your IRC servers and their passwords (`plugin-data\irc`) and the Telegram accounts (`plugin-data\tg`).
 - `contacts.json`, `geocache.json`: imported Google contacts and the addresses found on the map.
 - `tdlib/` (and `tdlib-<account>/` for more accounts): the Telegram session, messages cache and downloaded files.
 - `plugin-data\dc`: the Discord session (`discord.token`) and your pinned Discord chats.
 - `plugin-data\matrix`: the Matrix sessions (not your password).
 
-**`tdlib/`, `plugin-data\dc` and `plugin-data\matrix` give full access to your accounts, and `config.json` holds your IRC passwords. Never share them and don't put them in Dropbox.**
+**`tdlib/`, `plugin-data\dc` and `plugin-data\matrix` give full access to your accounts, and `plugin-data\irc\config.json` holds your IRC passwords. Never share them and don't put them in Dropbox.**
 *Remove account…* (in *Preferences › Networks & accounts*, on a network's page, or `/logout` in a chat) ends the session on the service's side as well, also for a Telegram account that is not in use, and removes its files. *Disconnect* only stops for a while and keeps everything.
 
 Coming from 0.3: settings, API key and Discord login carry over. You log in to Telegram once more, because TDLib can't read the old `telegram.session`.
@@ -122,8 +128,8 @@ Try everything without an account first: `multizilla --demo` starts with made-up
   Right-click a chat to pin, mute, archive, block, get notified when someone comes online, or leave.
 - **Header.** Photo, name and kind of chat; members, online, admins and the link; the pinned message (click to jump to it) and the description (click to read it all). Buttons for *Shared media*, *Topics* (forum groups), *Members* and *Manage*.
 - **Message window.** Time and name in columns, the markers `===`, `-->|` and `|<--` as in ChatZilla, and a *new messages* line where you left off. Scroll up for older messages.
-- **Tabs at the bottom** (or at the top: *View › Tabs at the top*). They change colour on activity and mentions. Middle-click closes; right-click to pin, hide the *MultiZilla* tab, or close the other tabs. Drag a tab to move it, Ctrl+click to select several (then close, pin or mark them read together), and turn the mouse wheel over the tabs to switch. Tabs you haven't looked at for a while can close by themselves (set in *Preferences*). Half-typed messages are kept per tab, and for Telegram also in your other apps.
-- **Look.** Colour schemes Default, Dark and Light, text size (Ctrl++ and Ctrl+-), font and timestamp format in *Preferences*; emesene emoticons in *View*.
+- **Tabs at the bottom** (or at the top: *Tabs › Tabs at the top*, or *Preferences › Appearance*). They change colour on activity and mentions. Middle-click closes; right-click to pin, hide the *MultiZilla* tab, or close the other tabs. Drag a tab to move it, Ctrl+click to select several (then close, pin or mark them read together), and turn the mouse wheel over the tabs to switch. Tabs you haven't looked at for a while can close by themselves (set in *Preferences*). Half-typed messages are kept per tab, and for Telegram also in your other apps.
+- **Look.** Colour schemes Default, Dark and Light, text size (Ctrl++ and Ctrl+-), font, timestamp format and emesene emoticons in *Preferences › Appearance*.
 - **System tray.** A red dot when there are unread messages, and the taskbar button shows how many chats are unread. Clicking the tray icon shows or hides MultiZilla. In *Preferences › Notifications* you choose whether minimising or closing sends MultiZilla there. The taskbar button works as for any program: a click shows MultiZilla, the next one minimises it to the taskbar (never to the tray).
 - **About.** *Help › About MultiZilla* shows the version and when it was built.
 

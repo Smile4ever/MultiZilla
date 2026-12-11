@@ -15,6 +15,7 @@
   import Sidebar from "./components/Sidebar.svelte";
   import ChatHeader from "./components/ChatHeader.svelte";
   import MessageList from "./components/MessageList.svelte";
+  import Frequent from "./components/Frequent.svelte";
   import InputLine from "./components/InputLine.svelte";
   import Tabs from "./components/Tabs.svelte";
   import StatusBar from "./components/StatusBar.svelte";
@@ -24,7 +25,7 @@
   import OpenChat from "./components/OpenChat.svelte";
   import Rooms from "./components/Rooms.svelte";
   import ContextMenu from "./components/ContextMenu.svelte";
-  import { fallbackMenu } from "./lib/contextmenu.svelte";
+  import { fallbackMenu, trimCopy } from "./lib/contextmenu.svelte";
   import Members from "./components/Members.svelte";
   import Viewer from "./components/Viewer.svelte";
   import Player from "./components/Player.svelte";
@@ -206,7 +207,7 @@
   });
 </script>
 
-<svelte:window onkeydown={keys} oncontextmenu={fallbackMenu} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
+<svelte:window onkeydown={keys} oncontextmenu={fallbackMenu} oncopy={trimCopy} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
 
 <div class="app">
   <Menubar />
@@ -234,6 +235,12 @@
           <FriendsMap />
         {:else if store.active === PREFS}
           {#if started}<Prefs />{/if}
+        {:else if store.active === HOME}
+          <!-- MultiZilla's own tab: the chats you use most, above its info lines -->
+          <div class="homebody">
+            {#if started && store.config.home_frequent !== false}<Frequent />{/if}
+            <MessageList chat={HOME} />
+          </div>
         {:else}
           {#key store.active}
             <MessageList chat={store.active} />
@@ -273,6 +280,7 @@
         <div>
           <h2>MultiZilla {store.version}</h2>
           <div class="muted selectable">{t("Built on {time}", { time: store.buildTime })}</div>
+          {#if store.engine}<div class="muted selectable">{t("Shown with {engine}", { engine: store.engine })}</div>{/if}
         </div>
       </div>
       <p>{t("Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla.")}</p>
@@ -314,6 +322,8 @@
   .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); position: relative; }
   .body { flex: 1; display: flex; min-height: 0; }
   .body > :global(.messages) { flex: 1; }
+  .homebody { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .homebody > :global(.messages) { flex: 1; min-height: 0; }
   .home { padding: 8px 12px; background: var(--header-bg); border-bottom: 1px solid var(--sep); display: flex; gap: 8px; flex-wrap: wrap; }
   .demo { background: var(--attention); padding: 0 6px; border-radius: 3px; }
   .about { padding: 6px 24px 18px; max-width: 460px; }

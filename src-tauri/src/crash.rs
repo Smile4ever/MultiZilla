@@ -20,6 +20,8 @@ use std::time::{Duration, Instant};
 
 /// the argument that makes a copy MultiZilla itself instead of the guard
 const SUPERVISED: &str = "--supervised";
+/// MultiZilla's exit code for "start me again" (another engine chosen): no crash
+pub const RESTART: i32 = 75;
 /// at most this many crashes within WINDOW are started again
 const MAX_CRASHES: usize = 3;
 const WINDOW: Duration = Duration::from_secs(600);
@@ -35,8 +37,7 @@ fn stderr_path() -> PathBuf {
 /// The guard, when this process is it: runs MultiZilla until it ends without a crash, then
 /// ends the process with its exit code. Returns only in MultiZilla itself.
 pub fn guard() {
-    let me = std::env::args().any(|a| a == SUPERVISED);
-    if me || cfg!(debug_assertions) || std::env::var_os("MZ_NO_GUARD").is_some_and(|v| v == "1") {
+    if supervised() || cfg!(debug_assertions) || std::env::var_os("MZ_NO_GUARD").is_some_and(|v| v == "1") {
         return;
     }
     let Ok(exe) = std::env::current_exe() else { return };
@@ -49,6 +50,9 @@ pub fn guard() {
             // the guard can't start it: then without the guard, as before
             Err(_) => return,
         };
+        if status.code() == Some(RESTART) {
+            continue;
+        }
         let Some(what) = crash_kind(&status) else {
             std::process::exit(status.code().unwrap_or(0));
         };
@@ -61,6 +65,11 @@ pub fn guard() {
             std::process::exit(status.code().unwrap_or(1));
         }
     }
+}
+
+/// Whether this process is MultiZilla under the guard (which starts it again on RESTART).
+pub fn supervised() -> bool {
+    std::env::args().any(|a| a == SUPERVISED)
 }
 
 /// What kind of crash an exit was, or None for a normal end (also a forced one).

@@ -91,7 +91,7 @@
   /* fills its tab */
   .map { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .leaflet { flex: 1; }
-  .foot { display: flex; justify-content: space-between; padding: 4px 10px; font-size: 12px; }
+  .foot { display: flex; justify-content: space-between; padding: 4px 10px; font-size: 0.92rem; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; }
   .blue { background: #1f5fbf; }
   .grey { background: #777; }

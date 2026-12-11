@@ -234,7 +234,7 @@ The interface turns the answer into actions in one place: `runResult()` in a new
   automatically.
 - **Submenus.** `"items": [ … ]` instead of an `id` makes a submenu. `ContextMenu.svelte` and
   `Menubar.svelte` get one level of nesting. That is enough, and deeper menus are refused.
-- **The *Plugins* menu.** It appears in the menu bar between *View* and *Tabs* as soon as one item
+- **The *Plugins* menu.** It appears in the menu bar between *Contacts* and *Tabs* as soon as one item
   names `"menu": "plugins"` or a plugin has views. It also gets an entry per plugin with views
   (*Translate › Statistics*) and a last item *Manage plugins…* (Preferences › Plugins).
 - **Access keys** (`&`) work as in `Menubar.svelte:20`. A plugin's `&` is ignored if it clashes with
@@ -647,7 +647,7 @@ was found in (`folders()`, `plugins.rs:135`):
 | `installed` | `plugins` next to `multizilla.exe` (the installer puts them there; under Program Files only an administrator can add to it) | **on** | no |
 | `user` | `%APPDATA%\MultiZilla\plugins` | **off** | **yes** |
 
-**What counts as new.** A `user` plugin whose `plugins.<id>` in `config.json` has no `enabled`
+**What counts as new.** A `user` plugin whose `plugin-data\<id>\config.json` has no `enabled`
 yet: nobody has decided about it. A plugin that was already on or off keeps that. After the
 update, a plugin that someone already used without a decision (the `echo` example, say) is asked
 about once. That is intended.
@@ -729,7 +729,7 @@ MultiZilla asks first, and then offers to add an account."
   `plugin.json` triggers the same rescan (debounced 1 s). A running plugin keeps running, and its
   page says "Changed: restart to use the new version."
 - **Removing.** A plugin whose folder is gone stops and is removed from the list. Its settings
-  stay in `config.json`, so putting the folder back restores it.
+  stay in `plugin-data\<id>\config.json`, so putting the folder back restores it.
 - **On and off.** Already per plugin. Off means: not started, and contributions hidden. A plugin
   that has stopped or crashed keeps its static contributions visible but disabled, with the
   tooltip "Translate is not running."
@@ -780,7 +780,7 @@ Activating stores them in `plugins.<id>.granted`. A version that asks for more d
 until the user allows it (10.1, *An update of a plugin*). Plugins placed by the installer get
 their permissions without a question, as they start without one.
 
-**What never goes to a plugin:** tokens, sessions, `config.json` other than its own settings,
+**What never goes to a plugin:** tokens, sessions, MultiZilla's settings other than its own,
 the other plugins' settings, and file paths outside what the user chose.
 
 **What a plugin can never put in the window:** HTML, scripts, CSS (except through themes,
@@ -1021,8 +1021,8 @@ other spacing). `css` allows that, with rules:
   and `Emoticons.plist`, emesene's Adium-style list of text smileys such as `:)`).
 - Which emoji get which picture is written in the code: `FILES` in `src/lib/emoticons.ts`.
   The text smileys come from the plist, loaded once by `loadSmileys()`.
-- `emoticons` in config.json is `system` or `emesene`, chosen in View › Emoticons
-  (`Menubar.svelte:103-104`) and Preferences (`Prefs.svelte:226`).
+- `emoticons` in config.json is `system` or `emesene`, chosen in Preferences ›
+  Appearance (`Prefs.svelte`).
 - Emoji without a picture in the set stay system emoji. A message of only 1 to 3 emoji is shown
   large, with pictures or without.
 
@@ -1116,8 +1116,7 @@ when it reads the set (`emoticons.rs`, 14.5), so the interface only ever gets a 
 
 - `emoticons` in config.json takes the set's id. `system` (no pictures) and `emesene` keep
   their meaning, so nothing changes for people who already chose one.
-- View › Emoticons becomes a submenu with *System emoji* and then every set, by name. The
-  choice in Preferences › General lists the same, each with five of its pictures as preview,
+- The choice in Preferences › Appearance lists *System emoji* and then every set, by name, each with five of its pictures as preview,
   and *Open the emoticons folder*.
 - When the chosen set is gone (removed, or its plugin is off), MultiZilla shows system emoji
   and says so in Preferences; the setting stays, so the set comes back with its plugin.

@@ -3,6 +3,7 @@ rem Builds MultiZilla on Windows. One script, two ways:
 rem   tools\build.bat           quick build of your own copy: replaces the installed program
 rem                             (%LOCALAPPDATA%\MultiZilla) and starts it. Use this to test.
 rem   tools\build.bat release   checks and tests first, then the installer (NSIS)
+rem The Servo engine is in every Windows build: the setting "engine" chooses it at the start.
 rem No "dev" (npm run tauri dev): it needs a debug build of its own (~30 GB, ~15 min) and
 rem saves little over the half minute of a quick build.
 rem Both ways build MultiZilla's own plugin programs (Telegram, Discord, IRC, Matrix) first:
@@ -27,12 +28,18 @@ for %%d in (node_modules dist src-tauri\target plugins\target) do if not exist %
 powershell -NoProfile -Command "foreach ($d in 'node_modules','dist','src-tauri\target','plugins\target') { Set-Content -Path $d -Stream com.dropbox.ignored -Value 1 }" >nul 2>&1
 rem every build carries its date and time (About, log); build.rs reads MZ_BUILD_TIME
 for /f "delims=" %%t in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'"') do set MZ_BUILD_TIME=%%t
+rem MultiZilla's Telegram API key, built into the Telegram plugin (plugins\telegram, option_env!).
+rem A Windows user variable: read from the registry too, for a window opened before setx.
+for %%v in (MZ_TELEGRAM_API_ID MZ_TELEGRAM_API_HASH) do if not defined %%v for /f "tokens=2,*" %%a in ('reg query HKCU\Environment /v %%v 2^>nul ^| findstr /b /c:"    %%v"') do set "%%v=%%b"
+if not defined MZ_TELEGRAM_API_HASH echo No MZ_TELEGRAM_API_ID/MZ_TELEGRAM_API_HASH: Telegram asks for an API key at the first start.
 rem new packages after a pull: npm install only when package.json or package-lock.json is
 rem newer than what the last install left (node_modules\.package-lock.json)
 set NPMI=1
 if exist node_modules\.package-lock.json for /f %%a in ('powershell -NoProfile -Command "$i = (Get-Item node_modules\.package-lock.json).LastWriteTime; [int]((Get-Item package.json).LastWriteTime -gt $i -or (Get-Item package-lock.json).LastWriteTime -gt $i)"') do set NPMI=%%a
 if "%NPMI%"=="1" call npm install --legacy-peer-deps --no-audit --no-fund --loglevel=error || goto :fail
 if /i "%~1"=="release" goto :release
+rem "servo" was a build of its own until Servo became a setting: now the quick build
+if /i "%~1"=="servo" goto :quick
 if not "%~1"=="" (
   echo Unknown: %1. Use nothing or "release".
   exit /b 1

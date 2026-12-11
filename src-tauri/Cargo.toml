@@ -1,6 +1,6 @@
 [package]
 name = "multizilla"
-version = "0.5.0"
+version = "0.6.0"
 description = "Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla"
 authors = ["Geoffrey De Belie"]
 license = "GPL-3.0-or-later"
@@ -39,6 +39,11 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 
 # Installers (tools\build.bat). codegen-units stays at the default 16: 1 made the build
 # several times slower for a few percent of size.
+# Servo's script crate with one fix (empty text fields showed their placeholder as selected,
+# without a caret); see crates/servo-script/MULTIZILLA.md
+[patch.crates-io]
+servo-script = { path = "../crates/servo-script" }
+
 [profile.release]
 lto = "thin"
 opt-level = "s"
@@ -68,6 +73,11 @@ incremental = false
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", default-features = false, features = ["Win32_Globalization", "Win32_System_Com", "UI_Notifications", "Data_Xml_Dom", "Foundation"] }
 webview2-com = "0.39"
+# Telegram's API key as user variables (HKCU\Environment, see tgkeys.rs); already in the tree
+winreg = "0.56"
+# The Servo engine instead of WebView2, when the setting "engine" is "servo" (experimental;
+# see docs/servo.md and crates/tauri-runtime-servo)
+tauri-runtime-servo = { path = "../crates/tauri-runtime-servo" }
 
 # Linux: the tray icon needs (ayatana-)appindicator; without it MultiZilla runs without one
 [target.'cfg(target_os = "linux")'.dependencies]

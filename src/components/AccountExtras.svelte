@@ -112,7 +112,7 @@
 {/if}
 
 <style>
-  h3 { margin: 16px 0 6px; font-size: 13px; border-bottom: 1px solid var(--sep); padding-bottom: 3px; }
+  h3 { margin: 16px 0 6px; font-size: 1rem; border-bottom: 1px solid var(--sep); padding-bottom: 3px; }
   .row { display: grid; grid-template-columns: 1fr 260px; align-items: center; gap: 10px; margin: 5px 0; }
   .save { display: flex; justify-content: flex-end; }
   .profile { display: flex; gap: 10px; align-items: center; }

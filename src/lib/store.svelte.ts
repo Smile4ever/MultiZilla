@@ -2,12 +2,13 @@
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
 import { fileArrived } from "./media";
-import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type Theme, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
 import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
+import { bump, frequent, pruned, type Use } from "./frequent";
 import * as demo from "./demo";
 import { needsAccount, pending, pluginsConfig } from "./newplugins";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
@@ -46,6 +47,8 @@ class Store {
   settingsDir = $state("");
   version = $state("");
   buildTime = $state("");
+  engine = $state("");
+  servoPossible = $state(false);
   networks = $state<NetId[]>([]);
   identity = $state<Record<NetId, Identity | null>>({ tg: null, dc: null, irc: null });
   netState = $state<Record<NetId, { text: string; vars?: Record<string, string | number>; connected: boolean }>>({
@@ -59,13 +62,28 @@ class Store {
   /** the plugins for Preferences › Plugins and the status bar: programs of their own and
    *  built-in ones with a login there (Matrix); not IRC and not Discord (a program of
    *  MultiZilla's own), which have their own places */
+  /** The networks that are plugins of their own beyond Telegram, Discord and IRC (Matrix, …). */
   get extraPlugins(): PluginInfo[] {
-    return this.plugins.filter((p) => p.id !== "dc" && (!p.builtin || p.settings.length > 0));
+    return this.plugins.filter((p) => p.type !== "feature" && p.id !== "dc" && (!p.builtin || p.settings.length > 0));
   }
+  /** Plugins that add functionality instead of a network. */
+  get featurePlugins(): PluginInfo[] {
+    return this.plugins.filter((p) => p.type === "feature" && !p.account_of);
+  }
+  /** The feature plugin (switched on) that has this /command. */
+  featureCommand(name: string): PluginInfo | undefined {
+    return this.featurePlugins.find((p) => p.enabled && p.commands.some((c) => c.name === name));
+  }
+  /** themes from the themes folders (docs/themes.md); the built-in schemes are not in it */
+  themes = $state<Theme[]>([]);
+  themeProblems = $state<string[]>([]);
+  themesFolder = $state("");
   auth = $state<AuthEvent | null>(null);
   authAdding = $state<AuthEvent | null>(null);
 
   chats = $state<Record<string, Chat>>({});
+  /** how much you use each chat, for the most used ones in MultiZilla's tab (usage.json) */
+  usage = $state<Record<string, Use>>({});
   tabs = $state<string[]>([HOME]);
   active = $state<string>(HOME);
   messages = $state<Record<string, Message[]>>({ [HOME]: [] });
@@ -141,19 +159,25 @@ class Store {
     this.settingsDir = s.settings_dir;
     this.version = s.version;
     this.buildTime = s.build_time;
+    this.engine = s.engine ?? "";
+    this.servoPossible = Boolean(s.servo_possible);
     if (s.crash) this.crashed(s.crash);
     this.demo = s.demo;
     this.streamPort = s.stream_port;
     this.showMembers = s.config.show_members !== false;
     // waited for: the panels only show once started, so never in English first
     await setLanguage(s.language_arg ?? s.config.language ?? "en");
-    if (s.config.emoticons === "emesene") loadSmileys();
+    if ((s.config.emoticons ?? "emesene") === "emesene") loadSmileys();
     api.spellLanguages().then((l) => (this.spellAvailable = l ?? [])).catch(() => {});
+    void this.loadThemes();
     api.storeGet<Contact[]>("contacts").then((c) => { if (Array.isArray(c)) this.contacts = c; }).catch(() => {});
     api.storeGet<Record<string, number>>("sent").then((m) => {
       if (!m || typeof m !== "object") return;
       this.sentKept = { ...m, ...this.sentKept };
       for (const c of Object.values(this.chats)) c.sent = Math.max(c.sent ?? 0, this.sentKept[c.key] ?? 0);
+    }).catch(() => {});
+    api.storeGet<Record<string, Use>>("usage").then((u) => {
+      if (u && typeof u === "object") this.usage = { ...u, ...this.usage };
     }).catch(() => {});
     for (const c of s.chats) this.chats[c.key] = this.named(c);
     // listen first, so no login step or status from the networks gets lost
@@ -176,7 +200,6 @@ class Store {
     } else {
       // not awaited: a network that hangs or fails must never block the window
       api.startNetworks().catch((e) => this.error(String(e)));
-      if (!s.has_keys && this.networks.includes("tg")) this.info(t("Telegram needs an API key: see Preferences › Networks & accounts › Telegram."));
       this.askNewPlugins();
     }
     setInterval(() => this.expireTyping(), 1000);
@@ -198,10 +221,10 @@ class Store {
     await on<{ id: string; done: number; size: number }>("file-progress", (p) => {
       this.progress[p.id] = { done: p.done, size: p.size };
     });
-    // back in MultiZilla: what came in meanwhile in the open chat has now been seen
-    window.addEventListener("focus", () => {
-      if (isChat(this.active)) this.markRead(this.active);
-    });
+    // MultiZilla shows again (restored, back from the tray): what came in meanwhile at the
+    // bottom of the open chat has now been seen
+    document.addEventListener("visibilitychange", () => this.readIfSeen(this.active));
+    window.addEventListener("focus", () => this.readIfSeen(this.active));
     // a notification was clicked: that chat
     await on<{ chat: string }>("open-chat", ({ chat }) => {
       if (chat) this.addTab(chat);
@@ -214,8 +237,7 @@ class Store {
     await on<{ chat: string }>("chat-gone", ({ chat }) => {
       const title = this.chats[chat]?.title;
       for (const key of this.tabs.filter((k) => k === chat || k.startsWith(chat + "~"))) {
-        if (this.pinnedTabs().includes(key)) this.setConfig({ pinned_tabs: this.pinnedTabs().filter((k) => k !== key) });
-        this.closeTab(key);
+        this.closeTab(key, true);
       }
       delete this.chats[chat];
       if (title) this.info(t("{chat} is gone: deleted, or you are no longer in it.", { chat: title }));
@@ -266,6 +288,11 @@ class Store {
     });
     // IRC: what the server says (message of the day aside), errors
     await on<{ name: string; text: string; vars?: Record<string, string | number> | null }>("irc-info", ({ name, text, vars }) => this.info(`${name}: ${t(text, vars ?? undefined)}`));
+    // feature plugins: a line in a chat for you only, and notifications
+    await on<{ chat: string; name: string; text: string }>("plugin-info", ({ chat, name, text }) => this.chatInfo(chat, `${name}: ${text}`));
+    await on<{ name: string; title: string; body: string; chat: string | null }>("plugin-notify", ({ name, title, body, chat }) => {
+      void this.notify(title || name, body, chat ?? "");
+    });
     await on<Record<string, never>>("dc-unauthorized", () => {
       this.info(t("Discord ended the session. Log in again via MultiZilla › Accounts…."), "error");
     });
@@ -307,6 +334,8 @@ class Store {
     });
     await on<{ chat: string; unread: number }>("read", ({ chat, unread }) => {
       if (this.chats[chat]) this.chats[chat].unread = unread;
+      // the network counted a message we already see (it came in just before our "read")
+      if (unread > 0) this.readIfSeen(chat);
     });
     await on<{ chat: string; upto: string }>("read-out", ({ chat, upto }) => {
       for (const m of this.messages[chat] ?? []) if (m.out && BigInt(m.id) <= BigInt(upto)) m.read = true;
@@ -338,6 +367,31 @@ class Store {
     }, 5000);
   }
 
+  // You used a chat (opened it, sent something): it counts towards the most used ones.
+  private usageTimer: ReturnType<typeof setTimeout> | null = null;
+  private used(key: string) {
+    const base = key.split("~")[0];
+    if (!isChat(base)) return;
+    this.usage[base] = bump(this.usage[base], Date.now());
+    if (this.usageTimer || this.demo) return;
+    this.usageTimer = setTimeout(() => {
+      this.usageTimer = null;
+      this.usage = pruned(this.usage, Date.now());
+      api.storeSet("usage", $state.snapshot(this.usage)).catch((e) => console.warn("usage", e));
+    }, 5000);
+  }
+
+  /** The chats you use most, for MultiZilla's own tab. */
+  frequentChats(n: number): Chat[] {
+    return frequent(Object.values(this.chats), this.usage, n, Date.now());
+  }
+
+  /** Takes a chat out of the most used ones (until you use it again). */
+  forgetUsage(key: string) {
+    this.usage[key] = { score: 0, at: Date.now(), hidden: true };
+    if (!this.demo) api.storeSet("usage", $state.snapshot(this.usage)).catch((e) => this.error(String(e)));
+  }
+
   // ------------------------------------------------------------ messages
 
   private onMessage(msg: Message) {
@@ -361,11 +415,12 @@ class Store {
       if (msg.out) {
         chat.sent = Math.max(chat.sent ?? 0, msg.date);
         this.keepSent(msg.chat, msg.date);
+        this.used(msg.chat);
       }
       chat.last_text = msg.text || msg.media[0]?.kind || "";
     }
-    // the open chat: read right away while the window has focus
-    if (msg.chat === this.active && document.hasFocus() && !msg.out) this.markRead(msg.chat);
+    // the open chat: read right away while you see its newest messages
+    if (!msg.out) this.readIfSeen(msg.chat);
     // a new private chat opens in a tab by itself (preference)
     if (!list && !msg.out && chat?.kind === "private" && this.config.auto_open_private) this.addTab(msg.chat, false);
   }
@@ -428,7 +483,7 @@ class Store {
   }
 
   async notify(title: string, body: string, chat = "", icon: string | null = null) {
-    const own = this.config.notify_style === "own";
+    const own = (this.config.notify_style ?? "own") === "own";
     try {
       await api.notify({ chat, title, body: body.slice(0, 400), icon }, own);
       return;
@@ -444,9 +499,15 @@ class Store {
     }
   }
 
+  /** Chats to notify about when they come online. Older configs can hold `{}` here
+   *  (the old default), which counts as an empty list. */
+  notifyOnline(): string[] {
+    const list = this.config.notify_online;
+    return Array.isArray(list) ? (list as string[]) : [];
+  }
+
   private cameOnline(c: Chat) {
-    const list = (this.config.notify_online as string[]) ?? [];
-    if (!list.includes(c.key)) return;
+    if (!this.notifyOnline().includes(c.key)) return;
     this.info(t("{name} is online now.", { name: c.title }));
     this.notify(c.title, t("{name} is online now.", { name: c.title }), c.key, c.photo);
   }
@@ -465,6 +526,18 @@ class Store {
     const last = c.stderr.find((l) => /panicked|overflowed|abort/i.test(l)) ?? c.stderr.at(-1);
     if (last) this.info(t("Its last message: {text}", { text: last }));
     this.info(t("Details: Help › Open log file, and crash-stderr.log in the settings folder."));
+  }
+
+  /** A line in a chat that only you see (a feature plugin's answer); MultiZilla's tab when
+   *  that chat isn't open. */
+  chatInfo(chat: string, text: string) {
+    if (!this.messages[chat] || chat === HOME) return this.info(text);
+    this.messages[chat].push({
+      chat, id: `i${Date.now()}${Math.random()}`, date: Math.floor(Date.now() / 1000), sender_id: null,
+      sender: "===", out: false, kind: "info", html: "", text, media: [], reply: null, reactions: [], edited: false,
+      pinned: false, mentioned: false, forwarded: null, read: false, album: null, poll: null, buttons: [],
+      comments: null, scheduled: null, thread: null,
+    });
   }
 
   info(text: string, kind: "info" | "error" = "info", links?: Message["links"]) {
@@ -540,6 +613,15 @@ class Store {
     if (!this.messages[key] && isChat(key)) await this.load(key);
   }
 
+  /** Whether Back / Forward has an open tab to go to. */
+  canGoBack(): boolean {
+    return this.backStack.some((k) => k !== this.active && this.tabs.includes(k));
+  }
+
+  canGoForward(): boolean {
+    return this.forwardStack.some((k) => k !== this.active && this.tabs.includes(k));
+  }
+
   /** Back: the tab you looked at before (also: a click on the tab you are in). */
   goBack() {
     const k = this.takeFrom(this.backStack);
@@ -552,6 +634,35 @@ class Store {
     const k = this.takeFrom(this.forwardStack);
     if (!k) return;
     this.backStack = [...this.backStack, this.active];
+    this.activate(k, "history");
+  }
+
+  /** The steps Back (or Forward) goes through, nearest first, with their place in the
+   *  stack (for the right-click menu of the buttons); closed tabs left out. */
+  historySteps(forward: boolean, n = 15): { key: string; index: number }[] {
+    const stack = forward ? this.forwardStack : this.backStack;
+    const out: { key: string; index: number }[] = [];
+    for (let i = stack.length - 1; i >= 0 && out.length < n; i--) {
+      const k = stack[i];
+      if (k !== this.active && this.tabs.includes(k)) out.push({ key: k, index: i });
+    }
+    return out;
+  }
+
+  /** Several steps Back or Forward at once, as a browser's history menu: the steps in
+   *  between move to the other stack, so the other button goes back through them. */
+  goToStep(forward: boolean, index: number) {
+    const from = forward ? this.forwardStack : this.backStack;
+    const k = from[index];
+    if (!k || !this.tabs.includes(k)) return;
+    const passed = [this.active, ...from.slice(index + 1).reverse()];
+    if (forward) {
+      this.forwardStack = from.slice(0, index);
+      this.backStack = [...this.backStack, ...passed].slice(-100);
+    } else {
+      this.backStack = from.slice(0, index);
+      this.forwardStack = [...this.forwardStack, ...passed];
+    }
     this.activate(k, "history");
   }
 
@@ -582,9 +693,12 @@ class Store {
 
   activate(key: string, how: "go" | "history" = "go") {
     const prev = this.active;
-    // the history of what you looked at: going somewhere new forgets "forward"
+    // the history of what you looked at, as in a browser: every visit is a step (A, B, A
+    // stays A, B, A), and going somewhere new forgets "forward"
+    if (prev !== key) this.used(key);
     if (how === "go" && prev !== key) {
-      this.backStack = [...this.backStack.filter((k) => k !== prev), prev].slice(-50);
+      const last = this.backStack[this.backStack.length - 1];
+      this.backStack = (last === prev ? this.backStack : [...this.backStack, prev]).slice(-100);
       this.forwardStack = [];
     }
     if (prev !== key && prev !== HOME && isTg(netOfKey(prev))) {
@@ -646,14 +760,18 @@ class Store {
   /** An account is gone: its chats leave the list and their tabs close, pinned ones too. */
   dropChats(prefix: string) {
     for (const key of this.tabs.filter((k) => k.startsWith(prefix))) {
-      if (this.pinnedTabs().includes(key)) this.setConfig({ pinned_tabs: this.pinnedTabs().filter((k) => k !== key) });
-      this.closeTab(key);
+      this.closeTab(key, true);
     }
     for (const k of Object.keys(this.chats)) if (k.startsWith(prefix)) delete this.chats[k];
   }
 
-  closeTab(key: string) {
-    if (key === HOME || this.pinnedTabs().includes(key)) return;
+  /** A pinned tab stays open unless `unpin`: then it is unpinned and closed. */
+  closeTab(key: string, unpin = false) {
+    if (key === HOME) return;
+    if (this.pinnedTabs().includes(key)) {
+      if (!unpin) return;
+      this.setConfig({ pinned_tabs: this.pinnedTabs().filter((k) => k !== key) });
+    }
     const i = this.tabs.indexOf(key);
     if (i < 0) return;
     this.tabs.splice(i, 1);
@@ -793,16 +911,56 @@ class Store {
     }
   }
 
+  /** Per chat: whether its message list is scrolled to the bottom (kept by MessageList). */
+  private atBottom: Record<string, boolean> = {};
+  private readTries: Record<string, { last: string; n: number }> = {};
+
+  /** Whether you see the newest messages of a chat: it is the open tab, its list is scrolled
+   *  to the bottom and MultiZilla's window shows (not minimized or in the tray). */
+  seesEnd(key: string): boolean {
+    return key === this.active && this.atBottom[key] !== false && document.visibilityState === "visible";
+  }
+
+  /** MessageList: the list of `key` is (no longer) at the bottom. Arriving there reads the chat. */
+  setAtBottom(key: string, bottom: boolean) {
+    const was = this.atBottom[key];
+    this.atBottom[key] = bottom;
+    if (bottom && was === false) this.readIfSeen(key);
+  }
+
+  /** Mark the chat read when you see its newest messages and it counts unread ones. A few
+   *  tries per newest message: a network that keeps counting it unread can't make a loop. */
+  readIfSeen(key: string) {
+    const chat = this.chats[key];
+    if (!isChat(key) || !chat || chat.unread <= 0 || !this.seesEnd(key)) return;
+    const last = this.messages[key]?.at(-1)?.id ?? "";
+    const tries = this.readTries[key];
+    if (tries?.last === last && tries.n >= 3) return;
+    this.readTries[key] = { last, n: tries?.last === last ? tries.n + 1 : 1 };
+    this.markRead(key);
+  }
+
   markRead(key: string) {
     const chat = this.chats[key];
     const list = this.messages[key];
     if (!chat || !list?.length) return;
-    if (this.demo) { chat.unread = 0; chat.mentions = 0; return; }
+    if (this.demo) { chat.unread = 0; chat.mentions = 0; this.dropNewLine(key); return; }
     if (chat.unread > 0 || chat.net === "dc") {
       api.markRead(key, list.slice(-Math.max(chat.unread, 1)).map((m) => m.id)).catch(() => {});
       chat.unread = 0;
       chat.mentions = 0;
     }
+    this.dropNewLine(key);
+  }
+
+  /** The "new messages" line goes a moment after the chat counts as read: long enough to
+   *  see where the new ones start. */
+  private dropNewLine(key: string) {
+    const from = this.newFrom[key];
+    if (!from) return;
+    setTimeout(() => {
+      if (this.newFrom[key] === from) delete this.newFrom[key];
+    }, 5000);
   }
 
   async setPinned(key: string, pinned: boolean) {
@@ -964,7 +1122,7 @@ class Store {
     all[p.id] = { ...(all[p.id] ?? {}), enabled: enable };
     this.config.plugins = all;
     if (!enable) {
-      this.info(t("{name} stays off. You can switch it on in Preferences › Networks & accounts.", { name: p.name }));
+      this.info(t("{name} is off. You can switch it on again in Preferences › Plugins.", { name: p.name }));
     } else if (needsAccount(p)) {
       this.openPrefs(`plugin:${p.id}`);
     } else {
@@ -1181,11 +1339,38 @@ class Store {
     this.applyLook();
   }
 
-  /** Colours, text size and font from the preferences. */
+  /** The themes in the themes folders (again: after adding one, Preferences › Themes). */
+  async loadThemes() {
+    try {
+      const r = await api.themesList();
+      this.themes = r.themes;
+      this.themeProblems = r.problems;
+      this.themesFolder = r.folder;
+      this.applyLook();
+    } catch (e) {
+      this.themeProblems = [String(e)];
+    }
+  }
+
+  /** the CSS variables the current theme set, to take away when another one comes */
+  private themeVars: string[] = [];
+
+  /** Colours, text size and font from the preferences. `scheme` is a built-in scheme
+   *  (Standaard, Donker, Licht) or "theme:<id>": a theme on top of its base scheme. */
   applyLook() {
     const root = document.documentElement;
     const scheme = String(this.config.scheme ?? "Standaard");
-    root.dataset.scheme = scheme === "Donker" ? "dark" : scheme === "Licht" ? "light" : "default";
+    const theme = scheme.startsWith("theme:") ? this.themes.find((x) => `theme:${x.id}` === scheme) : undefined;
+    root.dataset.scheme = theme ? theme.base : scheme === "Donker" ? "dark" : scheme === "Licht" ? "light" : "default";
+    for (const v of this.themeVars) root.style.removeProperty(`--${v}`);
+    this.themeVars = Object.keys(theme?.colors ?? {});
+    for (const [v, colour] of Object.entries(theme?.colors ?? {})) root.style.setProperty(`--${v}`, colour);
+    let sheet = document.getElementById("mz-theme") as HTMLStyleElement | null;
+    if (theme?.css) {
+      sheet ??= Object.assign(document.createElement("style"), { id: "mz-theme" });
+      sheet.textContent = theme.css;
+      document.head.append(sheet);
+    } else sheet?.remove();
     root.style.setProperty("--font-size", `${Number(this.config.font_size ?? 10) + 3}px`);
     const face = String(this.config.font_face ?? "standaard");
     root.dataset.font = { schreef: "serif", schreefloos: "sans", vast: "mono" }[face] ?? "default";

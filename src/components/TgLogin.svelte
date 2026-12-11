@@ -3,6 +3,7 @@
   // time), phone number, code, and with two-step verification the password. The same
   // steps serve "Add account" (adding): that runs next to the account in use.
   import QRCode from "qrcode";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { api, type AuthEvent } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
   import { errText } from "../lib/actions";
@@ -15,6 +16,7 @@
   let error = $state("");
   let busy = $state(false);
   let lastStep = "";
+  const TG_APPS = "https://my.telegram.org/apps";
 
   $effect(() => {
     // a new step: empty field, no old error (except the one TDLib sends with it)
@@ -84,7 +86,10 @@
     <p class="muted">{t("connecting…")}</p>
   {:else if auth.step === "keys"}
     <h3>{t("API key")}</h3>
-    <p>{t("Create an app at my.telegram.org/apps (platform: Desktop) and enter its api_id and api_hash.")}</p>
+    {@const [before, after = ""] = t("Create an app at {link} (platform: Desktop) and enter its api_id and api_hash.").split("{link}")}
+    <p>{before}<a href={TG_APPS} onclick={(e) => { e.preventDefault(); openUrl(TG_APPS).catch((err) => (error = errText(err))); }}>my.telegram.org/apps</a>{after}</p>
+    <p class="muted">{t("Telegram asks this of every program that logs in, and only once. After this you log in with a QR code from the Telegram app on your phone.")}</p>
+    <p class="muted">{t("MultiZilla keeps the key in the environment variables {id} and {hash}, not in its settings.", { id: "MZ_TELEGRAM_API_ID", hash: "MZ_TELEGRAM_API_HASH" })}</p>
     <label>api_id <input bind:value={apiId} inputmode="numeric" /></label>
     <label>api_hash <input bind:value={apiHash} /></label>
   {:else if auth.step === "qr"}

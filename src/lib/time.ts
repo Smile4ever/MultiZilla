@@ -1,4 +1,4 @@
-// Timestamps as in the Python version (View › Timestamp): date and time, time, or seconds.
+// Timestamps as in the Python version (Preferences › Appearance › Timestamp): date and time, time, or seconds.
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function stamp(unix: number, format: string): string {

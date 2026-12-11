@@ -40,15 +40,15 @@ msgstr "{action} невозможно в {net}."
 msgid "{action} only works in a chat: open one first."
 msgstr "{action} работает только в чате: сначала откройте чат."
 
-#: src/components/Manage.svelte:36 src/components/Members.svelte:43
+#: src/components/Manage.svelte:36 src/components/Members.svelte:68
 msgid "{action}: {name}?"
 msgstr "{action}: {name}?"
 
-#: src/App.svelte:263
+#: src/App.svelte:270
 msgid "{app} – settings wizard"
 msgstr "{app} – мастер настройки"
 
-#: src/lib/store.svelte.ts:221
+#: src/lib/store.svelte.ts:243
 msgid "{chat} is gone: deleted, or you are no longer in it."
 msgstr "{chat} больше нет: удалён, или вы больше в нём не состоите."
 
@@ -56,11 +56,11 @@ msgstr "{chat} больше нет: удалён, или вы больше в н
 msgid "{n} addresses looked up."
 msgstr "Найдено адресов: {n}."
 
-#: src/lib/commands.ts:258
+#: src/lib/commands.ts:264
 msgid "{n} chats: {list}"
 msgstr "Чаты ({n}): {list}"
 
-#: src/components/MessageList.svelte:509
+#: src/components/MessageList.svelte:525
 msgid "{n} comments"
 msgstr "Комментарии: {n}"
 
@@ -80,7 +80,7 @@ msgstr "Найдено: {n}"
 msgid "{n} groups"
 msgstr "Группы: {n}"
 
-#: src/lib/commands.ts:176
+#: src/lib/commands.ts:180
 msgid "{n} members"
 msgstr "Участники: {n}"
 
@@ -92,11 +92,11 @@ msgstr "Реакции: {n}"
 msgid "{n} stories"
 msgstr "Истории: {n}"
 
-#: src/components/AddAccount.svelte:264 src/components/Rooms.svelte:183
+#: src/components/AddAccount.svelte:265 src/components/Rooms.svelte:183
 msgid "{n} users"
 msgstr "Пользователей: {n}"
 
-#: src/components/MessageList.svelte:490
+#: src/components/MessageList.svelte:504
 msgid "{n} votes"
 msgstr "Голоса: {n}"
 
@@ -104,35 +104,39 @@ msgstr "Голоса: {n}"
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} не отвечает. Нажмите, чтобы остановить или перезапустить."
 
-#: src/lib/commands.ts:373
+#: src/lib/commands.ts:379
 msgid "{name} is blocked."
 msgstr "{name} заблокирован."
 
-#: src/components/AddAccount.svelte:165
+#: src/components/AddAccount.svelte:166
 msgid "{name} is connected."
 msgstr "{name} подключён."
 
-#: src/components/Prefs.svelte:103
+#: src/components/Prefs.svelte:116
 msgid "{name} is off."
 msgstr "{name} выключен."
 
-#: src/lib/store.svelte.ts:971
+#: src/lib/store.svelte.ts:1125
+msgid "{name} is off. You can switch it on again in Preferences › Plugins."
+msgstr ""
+
+#: src/lib/store.svelte.ts:1129
 msgid "{name} is on."
 msgstr "{name} включён."
 
-#: src/lib/store.svelte.ts:450 src/lib/store.svelte.ts:451
+#: src/lib/store.svelte.ts:511 src/lib/store.svelte.ts:512
 msgid "{name} is online now."
 msgstr "{name} сейчас в сети."
 
-#: src/components/MessageList.svelte:531
+#: src/components/MessageList.svelte:547
 msgid "{name} is typing…"
 msgstr "{name} печатает…"
 
-#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:373
+#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:379
 msgid "{name} is unblocked."
 msgstr "{name} разблокирован."
 
-#: src/components/MessageList.svelte:241
+#: src/components/MessageList.svelte:254
 msgid ""
 "{name} may be a program or script. Open it anyway? Only do this if "
 "you trust the sender."
@@ -140,13 +144,9 @@ msgstr ""
 "{name} может быть программой или скриптом. Всё равно открыть? Делайте "
 "это, только если доверяете отправителю."
 
-#: src/lib/store.svelte.ts:967
-msgid ""
-"{name} stays off. You can switch it on in Preferences › Networks & "
-"accounts."
+#: src/components/Prefs.svelte:577
+msgid "{name} on"
 msgstr ""
-"{name} остаётся выключенным. Включить его можно в Настройки › Сети и "
-"аккаунты."
 
 #: src/components/MessageList.svelte:112
 msgid "{names} and {n} more"
@@ -156,17 +156,17 @@ msgstr "{names} и ещё {n}"
 msgid "{net}: all chats"
 msgstr "{net}: все чаты"
 
-#: src/lib/commands.ts:133
+#: src/lib/commands.ts:137
 msgid "{room} is an IRC or Matrix name: connect IRC or Matrix first."
 msgstr ""
 "{room} — это имя IRC или Matrix: сначала подключитесь к IRC или "
 "Matrix."
 
-#: src/lib/commands.ts:441
+#: src/lib/commands.ts:447
 msgid "/{cmd} {name} in {chat}?"
 msgstr "/{cmd} {name} в {chat}?"
 
-#: src/lib/commands.ts:43
+#: src/lib/commands.ts:44
 msgid ""
 "/add +32470… First name [Last name] — add a phone number as a contact "
 "and open the chat"
@@ -174,11 +174,11 @@ msgstr ""
 "/add +32470… Имя [Фамилия] — добавить номер телефона в контакты и "
 "открыть чат"
 
-#: src/lib/commands.ts:36
+#: src/lib/commands.ts:37
 msgid "/bio <text> · /username <name> · /photo — change your profile"
 msgstr "/bio <текст> · /username <имя> · /photo — изменить профиль"
 
-#: src/lib/commands.ts:35
+#: src/lib/commands.ts:36
 msgid ""
 "/block · /unblock [name] — block or unblock someone · /blocked — "
 "blocked people"
@@ -186,20 +186,20 @@ msgstr ""
 "/block · /unblock [имя] — заблокировать или разблокировать · /blocked "
 "— заблокированные"
 
-#: src/lib/commands.ts:38
+#: src/lib/commands.ts:39
 msgid "/call — voice or video call (Discord: in Discord's own window)"
 msgstr ""
 "/call — голосовой или видеозвонок (Discord: в собственном окне "
 "Discord)"
 
-#: src/lib/commands.ts:17
+#: src/lib/commands.ts:18
 msgid ""
 "/channels [search] — find a group or channel to join, on every network"
 msgstr ""
 "/channels [поиск] — найти группу или канал, чтобы вступить, во всех "
 "сетях"
 
-#: src/lib/commands.ts:26
+#: src/lib/commands.ts:27
 msgid ""
 "/delete — delete the current chat (groups and channels: leave), after "
 "asking"
@@ -207,23 +207,23 @@ msgstr ""
 "/delete — удалить текущий чат (группы и каналы: выйти), после "
 "подтверждения"
 
-#: src/lib/commands.ts:19
+#: src/lib/commands.ts:20
 msgid "/edit <text> — edit your last message (or: ↑ in an empty line)"
 msgstr "/edit <текст> — изменить последнее сообщение (или: ↑ в пустой строке)"
 
-#: src/lib/commands.ts:22
+#: src/lib/commands.ts:23
 msgid "/file — send a file (also: drag it in or paste with Ctrl+V)"
 msgstr "/file — отправить файл (также: перетащите его или вставьте Ctrl+V)"
 
-#: src/lib/commands.ts:27
+#: src/lib/commands.ts:28
 msgid "/files — shared photos, videos, files and links of this chat"
 msgstr "/files — фото, видео, файлы и ссылки этого чата"
 
-#: src/lib/commands.ts:40
+#: src/lib/commands.ts:41
 msgid "/invite <name, @user, …> — add members"
 msgstr "/invite <имя, @user, …> — добавить участников"
 
-#: src/lib/commands.ts:15
+#: src/lib/commands.ts:16
 msgid ""
 "/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
 "without an argument: find a group or channel to join"
@@ -231,7 +231,7 @@ msgstr ""
 "/join <имя|@канал|ссылка t.me или discord.gg> — открыть чат или "
 "вступить в него; без аргумента: найти группу или канал, чтобы вступить"
 
-#: src/lib/commands.ts:41
+#: src/lib/commands.ts:42
 msgid ""
 "/kick · /ban · /unban · /op · /deop <name> — remove, ban, make admin "
 "or not"
@@ -239,11 +239,11 @@ msgstr ""
 "/kick · /ban · /unban · /op · /deop <имя> — удалить, забанить, "
 "назначить или снять админа"
 
-#: src/lib/commands.ts:16
+#: src/lib/commands.ts:17
 msgid "/list [filter] — show all chats"
 msgstr "/list [фильтр] — показать все чаты"
 
-#: src/lib/commands.ts:44
+#: src/lib/commands.ts:45
 msgid ""
 "/location <lat, lon | address> — send a location · /contact <name> — "
 "send a contact card"
@@ -251,15 +251,11 @@ msgstr ""
 "/location <шир., долг. | адрес> — отправить место · /contact <имя> — "
 "отправить контакт"
 
-#: src/lib/commands.ts:20
+#: src/lib/commands.ts:21
 msgid "/me <action> — italic message"
 msgstr "/me <действие> — сообщение курсивом"
 
-#: src/lib/commands.ts:24
-msgid "/motif default|dark|light · /nick <name> — change your name"
-msgstr "/motif default|dark|light · /nick <имя> — сменить имя"
-
-#: src/lib/commands.ts:30
+#: src/lib/commands.ts:31
 msgid ""
 "/mute [1h|8h|2d|forever] · /unmute — mute the current chat or unmute "
 "it"
@@ -267,11 +263,11 @@ msgstr ""
 "/mute [1h|8h|2d|forever] · /unmute — отключить или включить звук "
 "текущего чата"
 
-#: src/lib/commands.ts:39
+#: src/lib/commands.ts:40
 msgid "/newgroup [name] · /newchannel [name] — new group or new channel"
 msgstr "/newgroup [имя] · /newchannel [имя] — новая группа или канал"
 
-#: src/lib/commands.ts:50
+#: src/lib/commands.ts:51
 msgid ""
 "/notify [name] · /unnotify <name> — notify when someone comes online "
 "(without a name: the list)"
@@ -279,11 +275,11 @@ msgstr ""
 "/notify [имя] · /unnotify <имя> — сообщить, когда кто-то появится в "
 "сети (без имени: список)"
 
-#: src/lib/commands.ts:23
+#: src/lib/commands.ts:24
 msgid "/older — load older messages · /clear — clear the window"
 msgstr "/older — загрузить более старые сообщения · /clear — очистить окно"
 
-#: src/lib/commands.ts:29
+#: src/lib/commands.ts:30
 msgid ""
 "/part — close the tab · /closeall — close all tabs except pinned ones "
 "· /logout · /quit"
@@ -291,7 +287,7 @@ msgstr ""
 "/part — закрыть вкладку · /closeall — закрыть все вкладки, кроме "
 "закреплённых · /logout · /quit"
 
-#: src/lib/commands.ts:25
+#: src/lib/commands.ts:26
 msgid ""
 "/pin · /unpin — pin or unpin the current chat · /archive · /unarchive "
 "· /archived"
@@ -299,13 +295,13 @@ msgstr ""
 "/pin · /unpin — закрепить или открепить текущий чат · /archive · "
 "/unarchive · /archived"
 
-#: src/lib/commands.ts:34
+#: src/lib/commands.ts:35
 msgid "/pinmsg · /unpinmsg — pin the last message / unpin the pinned message"
 msgstr ""
 "/pinmsg · /unpinmsg — закрепить последнее сообщение / открепить "
 "закреплённое"
 
-#: src/lib/commands.ts:33
+#: src/lib/commands.ts:34
 msgid ""
 "/poll [-m] [-o] Question? | option 1 | option 2 — poll (-m: multiple "
 "answers, -o: public, *option: quiz answer)"
@@ -313,20 +309,20 @@ msgstr ""
 "/poll [-m] [-o] Вопрос? | вариант 1 | вариант 2 — опрос (-m: "
 "несколько ответов, -o: открытый, *вариант: ответ викторины)"
 
-#: src/lib/commands.ts:14
+#: src/lib/commands.ts:15
 msgid "/query <name|@user> [text] — open a private conversation (alias /msg)"
 msgstr ""
 "/query <имя|@user> [текст] — открыть личную переписку (псевдоним /msg)"
 
-#: src/lib/commands.ts:18
+#: src/lib/commands.ts:19
 msgid "/reply <text> — reply to the last message from someone else"
 msgstr "/reply <текст> — ответить на последнее сообщение другого человека"
 
-#: src/lib/commands.ts:28
+#: src/lib/commands.ts:29
 msgid "/save — save the conversation as a text file (Ctrl+S)"
 msgstr "/save — сохранить переписку в текстовый файл (Ctrl+S)"
 
-#: src/lib/commands.ts:32
+#: src/lib/commands.ts:33
 msgid ""
 "/schedule <time> <text> — send later (18:30, +30m, tomorrow 9:00, "
 "24/12 18:00) · /scheduled — the list"
@@ -334,11 +330,11 @@ msgstr ""
 "/schedule <время> <текст> — отправить позже (18:30, +30m, tomorrow "
 "9:00, 24/12 18:00) · /scheduled — список"
 
-#: src/lib/commands.ts:37
+#: src/lib/commands.ts:38
 msgid "/search <text> — search in all your chats (Ctrl+Shift+F)"
 msgstr "/search <текст> — искать во всех чатах (Ctrl+Shift+F)"
 
-#: src/lib/commands.ts:45
+#: src/lib/commands.ts:46
 msgid ""
 "/sessions — active sessions (devices) · /privacy — who may see what "
 "of you"
@@ -346,11 +342,11 @@ msgstr ""
 "/sessions — активные сеансы (устройства) · /privacy — кто что может "
 "видеть о вас"
 
-#: src/lib/commands.ts:31
+#: src/lib/commands.ts:32
 msgid "/silent <text> — send without a notification for the recipient"
 msgstr "/silent <текст> — отправить без уведомления для получателя"
 
-#: src/lib/commands.ts:49
+#: src/lib/commands.ts:50
 msgid ""
 "/stalk [word] · /unstalk <word> — keywords: messages with that word "
 "are highlighted and notify you"
@@ -358,7 +354,7 @@ msgstr ""
 "/stalk [слово] · /unstalk <слово> — ключевые слова: сообщения с этим "
 "словом выделяются и вызывают уведомление"
 
-#: src/lib/commands.ts:46
+#: src/lib/commands.ts:47
 msgid ""
 "/sticker · /gif — choose an emoji, sticker or GIF (Ctrl+E) · /record "
 "— record a voice message (Ctrl+R)"
@@ -366,7 +362,7 @@ msgstr ""
 "/sticker · /gif — выбрать эмодзи, стикер или GIF (Ctrl+E) · /record — "
 "записать голосовое сообщение (Ctrl+R)"
 
-#: src/lib/commands.ts:48
+#: src/lib/commands.ts:49
 msgid ""
 "/stories — stories of your contacts · /account [name] — your Telegram "
 "accounts (and the page of one)"
@@ -374,7 +370,15 @@ msgstr ""
 "/stories — истории ваших контактов · /account [имя] — ваши аккаунты "
 "Telegram (и страница одного из них)"
 
-#: src/lib/commands.ts:42
+#: src/lib/commands.ts:25
+msgid ""
+"/theme <name> — colours: default, dark, light or a theme of your own "
+"(also /motif) · /nick <name> — change your name"
+msgstr ""
+"/theme <имя> — цвета: default, dark, light или своя тема (также "
+"/motif) · /nick <имя> — сменить имя"
+
+#: src/lib/commands.ts:43
 msgid ""
 "/title <name> · /topic <description> · /link — name, description or "
 "invite link of the group"
@@ -382,7 +386,7 @@ msgstr ""
 "/title <имя> · /topic <описание> · /link — название, описание или "
 "ссылка-приглашение группы"
 
-#: src/lib/commands.ts:47
+#: src/lib/commands.ts:48
 msgid ""
 "/topics — topics of a forum group · click “💬 comments” under a "
 "channel post to comment"
@@ -390,187 +394,167 @@ msgstr ""
 "/topics — темы группы-форума · нажмите «💬 комментарии» под постом "
 "канала, чтобы прокомментировать"
 
-#: src/lib/commands.ts:21
+#: src/lib/commands.ts:22
 msgid "/whois <name|@user> — info about someone · /names — member list"
 msgstr "/whois <имя|@user> — сведения о ком-то · /names — список участников"
 
-#: src/App.svelte:269 src/components/Menubar.svelte:133
+#: src/App.svelte:276 src/components/Menubar.svelte:112
 msgid "&About {app}"
 msgstr "&О программе {app}"
 
-#: src/components/Menubar.svelte:49
+#: src/components/Menubar.svelte:45
 msgid "&Accounts…"
 msgstr "&Аккаунты…"
 
-#: src/components/Prefs.svelte:347
+#: src/components/Prefs.svelte:458
 msgid "&Add account…"
 msgstr "&Добавить аккаунт…"
 
-#: src/components/Menubar.svelte:76
+#: src/components/Menubar.svelte:73
 msgid "&Archive"
 msgstr "&Архивировать"
 
-#: src/components/Menubar.svelte:124 src/components/Tabs.svelte:86
+#: src/components/Menubar.svelte:103 src/components/Tabs.svelte:96
 msgid "&Close tab"
 msgstr "&Закрыть вкладку"
 
-#: src/components/Menubar.svelte:95 src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:317
 msgid "&Collapse consecutive messages"
 msgstr "&Сворачивать подряд идущие сообщения"
 
-#: src/components/Menubar.svelte:128
+#: src/components/Menubar.svelte:107
 msgid "&Commands and keys"
 msgstr "&Команды и клавиши"
 
-#: src/components/Menubar.svelte:81 src/lib/contextmenu.svelte.ts:50 src/lib/contextmenu.svelte.ts:78
+#: src/components/Menubar.svelte:78 src/lib/contextmenu.svelte.ts:50 src/lib/contextmenu.svelte.ts:89
 msgid "&Copy"
 msgstr "&Копировать"
 
-#: src/components/Menubar.svelte:78
+#: src/components/Menubar.svelte:75
 msgid "&Delete or leave…"
 msgstr "&Удалить или выйти…"
 
-#: src/components/Menubar.svelte:80
+#: src/components/Menubar.svelte:77
 msgid "&Edit"
 msgstr "&Правка"
 
-#: src/components/Menubar.svelte:65
+#: src/components/Menubar.svelte:62
 msgid "&Emoji, stickers and GIFs…"
 msgstr "&Эмодзи, стикеры и GIF…"
 
-#: src/components/Menubar.svelte:84
+#: src/components/Menubar.svelte:81
 msgid "&Find in this chat…"
 msgstr "&Найти в этом чате…"
 
-#: src/components/Wizard.svelte:131
+#: src/components/Wizard.svelte:132
 msgid "&Finish"
 msgstr "&Готово"
 
-#: src/components/Prefs.svelte:194
+#: src/components/Prefs.svelte:295
 msgid "&Font"
 msgstr "&Шрифт"
 
-#: src/components/Menubar.svelte:89
+#: src/components/Prefs.svelte:341
+msgid "&Frequent chats in the MultiZilla tab"
+msgstr "&Частые чаты во вкладке MultiZilla"
+
+#: src/components/Menubar.svelte:86
 msgid "&Friends map"
 msgstr "&Карта друзей"
 
-#: src/components/Menubar.svelte:127
+#: src/components/Menubar.svelte:106
 msgid "&Help"
 msgstr "&Справка"
 
-#: src/components/Menubar.svelte:88
+#: src/components/Menubar.svelte:85
 msgid "&Import Google Contacts…"
 msgstr "&Импорт контактов Google…"
 
-#: src/App.svelte:205 src/components/Menubar.svelte:58 src/components/OpenChat.svelte:49
+#: src/App.svelte:206 src/components/Menubar.svelte:55 src/components/OpenChat.svelte:49
 msgid "&Join a group or channel…"
 msgstr "&Вступить в группу или канал…"
 
-#: src/components/Menubar.svelte:90
+#: src/components/Menubar.svelte:87
 msgid "&Keywords and notify when online…"
 msgstr "&Ключевые слова и уведомления о входе…"
 
-#: src/components/Menubar.svelte:106
-msgid "&Larger text"
-msgstr "&Крупнее текст"
-
-#: src/components/Prefs.svelte:366
+#: src/components/Prefs.svelte:477
 msgid "&Log in…"
 msgstr "&Войти…"
 
-#: src/components/Menubar.svelte:72
+#: src/components/Menubar.svelte:69
 msgid "&Members"
 msgstr "&Участники"
 
-#: src/components/Menubar.svelte:48
+#: src/components/Menubar.svelte:44
 msgid "&MultiZilla"
 msgstr "&MultiZilla"
 
-#: src/components/Menubar.svelte:100
-msgid "&MultiZilla tab"
-msgstr "Вкладка &MultiZilla"
-
-#: src/components/Wizard.svelte:131
+#: src/components/Wizard.svelte:132
 msgid "&Next >"
 msgstr "&Далее >"
 
-#: src/components/Menubar.svelte:115
+#: src/components/Menubar.svelte:94
 msgid "&Next tab"
 msgstr "&Следующая вкладка"
 
-#: src/components/Menubar.svelte:108
-msgid "&Normal text size"
-msgstr "&Обычный размер текста"
-
-#: src/App.svelte:267 src/components/Menubar.svelte:57 src/components/Sidebar.svelte:138
+#: src/App.svelte:274 src/components/Frequent.svelte:15 src/components/Menubar.svelte:54 src/components/Sidebar.svelte:138
 msgid "&Open chat…"
 msgstr "&Открыть чат…"
 
-#: src/lib/contextmenu.svelte.ts:79
+#: src/lib/contextmenu.svelte.ts:90
 msgid "&Paste"
 msgstr "Вст&авить"
 
-#: src/components/Menubar.svelte:98
-msgid "&People and groups apart"
-msgstr "&Люди и группы отдельно"
-
-#: src/components/Menubar.svelte:51
+#: src/components/Menubar.svelte:47
 msgid "&Preferences…"
 msgstr "&Настройки…"
 
-#: src/components/Menubar.svelte:116
+#: src/components/Menubar.svelte:95
 msgid "&Previous tab"
 msgstr "&Предыдущая вкладка"
 
-#: src/components/Menubar.svelte:54
+#: src/components/Menubar.svelte:51
 msgid "&Quit"
 msgstr "&Выход"
 
-#: src/components/Menubar.svelte:66
+#: src/components/Menubar.svelte:63
 msgid "&Record voice message"
 msgstr "&Записать голосовое сообщение"
 
-#: src/components/Menubar.svelte:74
+#: src/components/Menubar.svelte:71
 msgid "&Save conversation…"
 msgstr "&Сохранить переписку…"
 
-#: src/components/Menubar.svelte:85
+#: src/components/Menubar.svelte:82
 msgid "&Search in all chats…"
 msgstr "&Искать во всех чатах…"
 
-#: src/components/Menubar.svelte:107
-msgid "&Smaller text"
-msgstr "&Мельче текст"
-
-#: src/components/Menubar.svelte:110
+#: src/components/Menubar.svelte:89
 msgid "&Tabs"
 msgstr "&Вкладки"
 
-#: src/components/Prefs.svelte:203
+#: src/components/Prefs.svelte:304
 msgid "&Time only  [14:03]"
 msgstr "Только &время  [14:03]"
 
-#: src/lib/contextmenu.svelte.ts:75
+#: src/lib/contextmenu.svelte.ts:86
 msgid "&Undo"
 msgstr "&Отменить"
 
-#: src/components/Menubar.svelte:77
+#: src/components/Menubar.svelte:74
 msgid "&Unmute"
 msgstr "&Включить звук"
 
-#: src/components/Menubar.svelte:92
-msgid "&View"
-msgstr "&Вид"
-
-#: src/components/Wizard.svelte:128
+#: src/components/Wizard.svelte:129
 msgid "< &Back"
 msgstr "< &Назад"
 
-#: src/components/AddAccount.svelte:350
+#: src/components/AddAccount.svelte:351
 msgid "< Back"
 msgstr "< Назад"
 
-#: plugins/matrix/src/matrix.rs:1101
+#: plugins/matrix/src/matrix.rs:1235
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -582,7 +566,7 @@ msgstr ""
 msgid "a big public server, rooms from everywhere"
 msgstr "большой публичный сервер, комнаты отовсюду"
 
-#: src/components/AddAccount.svelte:288
+#: src/components/AddAccount.svelte:289
 msgid ""
 "A Discord window opens: log in there with your e-mail address and "
 "password, or scan the QR code with the Discord app."
@@ -594,7 +578,7 @@ msgstr ""
 msgid "A link to a message"
 msgstr "Ссылка на сообщение"
 
-#: src/components/Prefs.svelte:281
+#: src/components/Prefs.svelte:392
 msgid ""
 "A message with one of these words is highlighted like a mention, its "
 "tab turns red and you get a notification (like ChatZilla's stalk "
@@ -604,14 +588,15 @@ msgstr ""
 "краснеет, и вы получаете уведомление (как слова «stalk» в ChatZilla, "
 "/stalk)."
 
-#: src/components/Prefs.svelte:447
+#: src/components/Prefs.svelte:568
 msgid ""
-"A plugin adds a chat network. Each plugin is a folder with a "
-"plugin.json in the plugins folder; MultiZilla finds new ones when it "
-"starts."
+"A plugin adds a chat network or extra functionality. Each plugin is a "
+"folder with a plugin.json in the plugins folder; MultiZilla finds new "
+"ones when it starts."
 msgstr ""
-"Плагин добавляет сеть для общения. Каждый плагин — это папка с файлом "
-"plugin.json в папке плагинов; MultiZilla находит новые при запуске."
+"Плагин добавляет чат-сеть или дополнительные функции. Каждый плагин — "
+"это папка с plugin.json в папке плагинов; MultiZilla находит новые "
+"при запуске."
 
 #: src/lib/cmdparse.ts:85
 msgid "A poll has 2 to 12 options."
@@ -629,7 +614,17 @@ msgstr "В викторине один правильный ответ (один
 msgid "a small community server"
 msgstr "небольшой сервер сообщества"
 
-#: src/components/Menubar.svelte:50
+#: src/components/Prefs.svelte:345
+msgid ""
+"A theme sets MultiZilla's colours. Default, Dark and Light are built "
+"in; more go in the themes folder, a folder with a theme.json each "
+"(see docs/themes.md in MultiZilla's source)."
+msgstr ""
+"Тема задаёт цвета MultiZilla. По умолчанию, Тёмная и Светлая "
+"встроены; остальные кладутся в папку тем, по папке с theme.json на "
+"тему (см. docs/themes.md в исходном коде MultiZilla)."
+
+#: src/components/Menubar.svelte:46
 msgid "A&dd an account…"
 msgstr "&Добавить аккаунт…"
 
@@ -637,11 +632,11 @@ msgstr "&Добавить аккаунт…"
 msgid "Accounts"
 msgstr "Аккаунты"
 
-#: src/components/Prefs.svelte:346
+#: src/components/Prefs.svelte:457
 msgid "Accounts on this computer"
 msgstr "Аккаунты на этом компьютере"
 
-#: src/lib/commands.ts:536
+#: src/lib/commands.ts:542
 msgid "Accounts: {list}"
 msgstr "Аккаунты: {list}"
 
@@ -649,11 +644,11 @@ msgstr "Аккаунты: {list}"
 msgid "Acquaintances"
 msgstr "Знакомые"
 
-#: src/components/Prefs.svelte:419 src/lib/store.svelte.ts:943
+#: src/components/Prefs.svelte:540 src/lib/store.svelte.ts:1101
 msgid "Activate"
 msgstr "Включить"
 
-#: src/lib/store.svelte.ts:942
+#: src/lib/store.svelte.ts:1100
 msgid "Activate and add an account"
 msgstr "Включить и добавить аккаунт"
 
@@ -665,7 +660,7 @@ msgstr "Активные сеансы"
 msgid "Activities"
 msgstr "Занятия"
 
-#: src/components/Manage.svelte:46 src/components/Prefs.svelte:283 src/components/Prefs.svelte:289
+#: src/components/Manage.svelte:46 src/components/Members.svelte:87 src/components/Prefs.svelte:394 src/components/Prefs.svelte:400
 msgid "Add"
 msgstr "Добавить"
 
@@ -673,37 +668,45 @@ msgstr "Добавить"
 msgid "Add “{word}” to dictionary"
 msgstr "Добавить «{word}» в словарь"
 
-#: src/components/Menubar.svelte:61
+#: src/components/Menubar.svelte:58
 msgid "Add &contact…"
 msgstr "Добавить &контакт…"
 
-#: src/components/Prefs.svelte:399
+#: src/components/Prefs.svelte:513
 msgid "Add a server…"
 msgstr "Добавить сервер…"
 
-#: src/components/Prefs.svelte:319
+#: src/components/Prefs.svelte:430
 msgid "Add a Telegram account"
 msgstr "Добавить аккаунт Telegram"
 
-#: src/App.svelte:204
+#: src/App.svelte:205
 msgid "Add an account"
 msgstr "Добавить аккаунт"
 
-#: src/components/Prefs.svelte:309 src/components/Rooms.svelte:144
+#: src/components/Prefs.svelte:420 src/components/Rooms.svelte:144
 msgid "Add an account…"
 msgstr "Добавить аккаунт…"
 
-#: src/components/Wizard.svelte:60 plugins/irc/src/irc.rs:760 plugins/irc/src/irc.rs:772
+#: src/components/Wizard.svelte:61 plugins/irc/src/irc.rs:760 plugins/irc/src/irc.rs:772
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "Сначала добавьте сервер IRC: Настройки › Сети и аккаунты › IRC."
 
-#: src/components/AddAccount.svelte:317
+#: src/components/AddAccount.svelte:318
 msgid "Add one more account"
 msgstr "Добавить ещё один аккаунт"
 
 #: src/components/Manage.svelte:46
 msgid "Add people (names or @usernames, separated by commas)"
 msgstr "Добавить людей (имена или @имена, через запятую)"
+
+#: src/components/Members.svelte:80
+msgid "Add someone"
+msgstr "Добавить кого-нибудь"
+
+#: src/components/Members.svelte:47
+msgid "Added: {list}"
+msgstr "Добавлены: {list}"
 
 #: src/lib/actions.ts:45
 msgid "Adding a contact"
@@ -721,7 +724,7 @@ msgstr "Добавление аккаунта"
 msgid "Address"
 msgstr "Адрес"
 
-#: src/lib/commands.ts:487
+#: src/lib/commands.ts:493
 msgid "Address not found: {text}"
 msgstr "Адрес не найден: {text}"
 
@@ -741,9 +744,13 @@ msgstr "Админы"
 msgid "All chats"
 msgstr "Все чаты"
 
-#: src/components/Prefs.svelte:237
+#: src/components/Prefs.svelte:331
 msgid "Alphabetically"
 msgstr "По алфавиту"
+
+#: src/components/Members.svelte:44
+msgid "Already in the group: {list}"
+msgstr "Уже в группе: {list}"
 
 #: src/components/OpenChat.svelte:39
 msgid "Also archived chats"
@@ -757,27 +764,31 @@ msgstr "Ссылка-приглашение"
 msgid "Animals and nature"
 msgstr "Животные и природа"
 
-#: src/components/AddAccount.svelte:297
+#: src/components/AddAccount.svelte:298
 msgid "Another IRC server"
 msgstr "Другой сервер IRC"
 
-#: src/components/AddAccount.svelte:261
+#: src/components/AddAccount.svelte:262
 msgid "Another IRC server…"
 msgstr "Другой сервер IRC…"
 
-#: src/components/Prefs.svelte:400
+#: src/components/Prefs.svelte:514
 msgid "Another server (fill in yourself)"
 msgstr "Другой сервер (заполнить вручную)"
 
-#: src/components/TgLogin.svelte:86
+#: src/components/TgLogin.svelte:88
 msgid "API key"
 msgstr "Ключ API"
 
-#: src/components/TgLogin.svelte:36
+#: src/components/TgLogin.svelte:38
 msgid "api_id is a number and api_hash has 32 characters."
 msgstr "api_id — это число, а api_hash содержит 32 символа."
 
-#: src/components/Wizard.svelte:33
+#: src/components/Menubar.svelte:48
+msgid "Appea&rance…"
+msgstr "&Внешний вид…"
+
+#: src/components/Prefs.svelte:19 src/components/Prefs.svelte:288 src/components/Wizard.svelte:34
 msgid "Appearance"
 msgstr "Внешний вид"
 
@@ -797,7 +808,7 @@ msgstr "Архив ({n})"
 msgid "Archiving a chat"
 msgstr "Архивация чата"
 
-#: src/components/Wizard.svelte:120
+#: src/components/Wizard.svelte:121
 msgid ""
 "As in ChatZilla, every conversation has its own tab at the bottom. "
 "Middle-clicking a tab closes it."
@@ -805,7 +816,7 @@ msgstr ""
 "Как в ChatZilla, у каждой переписки своя вкладка внизу. Щелчок "
 "средней кнопкой закрывает вкладку."
 
-#: src/lib/store.svelte.ts:945
+#: src/lib/store.svelte.ts:1103
 msgid "asked again next time"
 msgstr "будет спрошено снова в следующий раз"
 
@@ -817,7 +828,7 @@ msgstr "Запрос списка каналов у сервера…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "Прикрепить файлы… (или перетащите их, или вставьте Ctrl+V)"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:464 plugins/matrix/src/matrix.rs:1088
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:478 plugins/matrix/src/matrix.rs:1222
 msgid "audio"
 msgstr "аудио"
 
@@ -825,7 +836,7 @@ msgstr "аудио"
 msgid "Automatic"
 msgstr "Автоматически"
 
-#: src/components/Manage.svelte:55 src/components/Members.svelte:42
+#: src/components/Manage.svelte:55 src/components/Members.svelte:67
 msgid "Ban"
 msgstr "Забанить"
 
@@ -845,11 +856,11 @@ msgstr "О себе"
 msgid "Birthday"
 msgstr "День рождения"
 
-#: src/components/Sidebar.svelte:159 src/lib/commands.ts:372
+#: src/components/Sidebar.svelte:159 src/lib/commands.ts:378
 msgid "Block"
 msgstr "Заблокировать"
 
-#: src/components/Sidebar.svelte:159 src/lib/commands.ts:371
+#: src/components/Sidebar.svelte:159 src/lib/commands.ts:377
 msgid "Block {name}? They can no longer send you messages."
 msgstr "Заблокировать {name}? Этот человек больше не сможет писать вам."
 
@@ -877,7 +888,7 @@ msgstr "бот"
 msgid "Bot buttons"
 msgstr "Кнопки ботов"
 
-#: src/lib/commands.ts:52
+#: src/lib/commands.ts:53
 msgid ""
 "Bot commands (/start, …) that MultiZilla doesn't know go to the chat "
 "in bot conversations and groups"
@@ -885,19 +896,19 @@ msgstr ""
 "Команды ботов (/start, …), которые MultiZilla не знает, уходят в чат "
 "в переписках с ботами и в группах"
 
-#: src/components/AddAccount.svelte:318
+#: src/components/AddAccount.svelte:319
 msgid "Both stay logged in; their rooms sit side by side."
 msgstr "Оба остаются в сети; их комнаты рядом друг с другом."
 
-#: src/components/Prefs.svelte:451
+#: src/components/Prefs.svelte:163 src/components/Prefs.svelte:164 src/components/Prefs.svelte:165 src/components/Prefs.svelte:581
 msgid "built in"
 msgstr "встроенный"
 
-#: src/App.svelte:275
+#: src/App.svelte:282
 msgid "Built on {time}"
 msgstr "Собрано {time}"
 
-#: src/components/Menubar.svelte:87
+#: src/components/Menubar.svelte:84
 msgid "C&ontacts"
 msgstr "К&онтакты"
 
@@ -913,7 +924,7 @@ msgstr "Звонок"
 msgid "Calls"
 msgstr "Звонки"
 
-#: src/lib/commands.ts:360
+#: src/lib/commands.ts:366
 msgid ""
 "Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
 "library doesn't do the sound and video itself."
@@ -921,19 +932,19 @@ msgstr ""
 "Звонки Telegram в MultiZilla пока невозможны: библиотека Telegram "
 "сама не обрабатывает звук и видео."
 
-#: src/lib/store.svelte.ts:946
+#: src/lib/store.svelte.ts:1104
 msgid "can be switched on later in Preferences"
 msgstr "можно включить позже в Настройках"
 
-#: src/components/AddAccount.svelte:352 src/components/AskBar.svelte:23 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:321 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:130
+#: src/components/AddAccount.svelte:353 src/components/AskBar.svelte:23 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:432 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:131
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/components/Menubar.svelte:56
+#: src/components/Menubar.svelte:53
 msgid "Ch&at"
 msgstr "Ч&ат"
 
-#: src/lib/commands.ts:212
+#: src/lib/commands.ts:218
 msgid "Change"
 msgstr "Изменить"
 
@@ -941,7 +952,7 @@ msgstr "Изменить"
 msgid "Change photo…"
 msgstr "Изменить фото…"
 
-#: src/lib/commands.ts:212
+#: src/lib/commands.ts:218
 msgid "Change your {net} name to “{name}”? Everyone sees the new name."
 msgstr "Изменить ваше имя в {net} на «{name}»? Все увидят новое имя."
 
@@ -977,17 +988,13 @@ msgstr "канал"
 msgid "Channel"
 msgstr "Канал"
 
-#: src/components/Prefs.svelte:388 src/components/Rooms.svelte:174
+#: src/components/Prefs.svelte:502 src/components/Rooms.svelte:174
 msgid "Channels"
 msgstr "Каналы"
 
-#: src/components/AddAccount.svelte:302
+#: src/components/AddAccount.svelte:303
 msgid "Channels (optional)"
 msgstr "Каналы (необязательно)"
-
-#: src/components/Menubar.svelte:101
-msgid "Chat &header"
-msgstr "&Заголовок чата"
 
 #: src/components/Sidebar.svelte:176
 msgid "Chat folder"
@@ -997,15 +1004,19 @@ msgstr "Папка чатов"
 msgid "Chat information"
 msgstr "Сведения о чате"
 
-#: src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:321
+msgid "Chat list"
+msgstr "Список чатов"
+
+#: src/components/Prefs.svelte:256
 msgid "Check spelling while typing"
 msgstr "Проверять орфографию при вводе"
 
-#: src/components/AddAccount.svelte:189
+#: src/components/AddAccount.svelte:190
 msgid "Choose a nickname."
 msgstr "Выберите ник."
 
-#: src/components/Wizard.svelte:37
+#: src/components/Wizard.svelte:38
 msgid "Choose at least one network."
 msgstr "Выберите хотя бы одну сеть."
 
@@ -1013,7 +1024,7 @@ msgstr "Выберите хотя бы одну сеть."
 msgid "Clear (Esc)"
 msgstr "Очистить (Esc)"
 
-#: src/components/Tabs.svelte:77
+#: src/components/Tabs.svelte:87
 msgid "Clear the selection"
 msgstr "Снять выделение"
 
@@ -1021,7 +1032,7 @@ msgstr "Снять выделение"
 msgid "Click ● again to send, Esc cancels"
 msgstr "Нажмите ● ещё раз, чтобы отправить, Esc — отмена"
 
-#: src/components/Wizard.svelte:124
+#: src/components/Wizard.svelte:125
 msgid ""
 "Click Finish to apply the settings.\n"
 "\n"
@@ -1039,65 +1050,69 @@ msgstr ""
 "•  Ctrl+S сохраняет текущую переписку в текстовый файл.\n"
 "•  Введите /help в поле ввода, чтобы увидеть все команды."
 
-#: src/components/AddAccount.svelte:352 src/components/Prefs.svelte:321
+#: src/components/AddAccount.svelte:353 src/components/Prefs.svelte:432
 msgid "Close"
 msgstr "Закрыть"
 
-#: src/components/Tabs.svelte:70
+#: src/components/Tabs.svelte:80
 msgid "Close {n} tabs"
 msgstr "Закрыть вкладки ({n})"
 
-#: src/components/Prefs.svelte:215
+#: src/components/Prefs.svelte:250
 msgid "Close a tab you haven't looked at for … minutes (0: never)"
 msgstr "Закрывать вкладку, которую вы не открывали … минут (0: никогда)"
 
-#: src/components/Prefs.svelte:212
+#: src/components/Prefs.svelte:247
 msgid "Close a tab you opened and did nothing in after … minutes (0: never)"
 msgstr ""
 "Закрывать открытую вкладку, в которой вы ничего не делали, через … "
 "минут (0: никогда)"
 
-#: src/components/Menubar.svelte:125 src/components/Tabs.svelte:89
+#: src/components/Menubar.svelte:104 src/components/Tabs.svelte:99
 msgid "Close a&ll tabs"
 msgstr "Закрыть &все вкладки"
 
-#: src/components/Prefs.svelte:209
+#: src/components/Prefs.svelte:244
 msgid "Close tab"
 msgstr "Закрыть вкладку"
 
-#: src/components/Tabs.svelte:87
+#: src/components/Tabs.svelte:97
 msgid "Close the other tabs"
 msgstr "Закрыть другие вкладки"
 
-#: src/components/Tabs.svelte:88
+#: src/components/Tabs.svelte:98
 msgid "Close the tabs to the right"
 msgstr "Закрыть вкладки справа"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "closed"
 msgstr "закрыт"
 
-#: src/components/Prefs.svelte:276
+#: src/components/Prefs.svelte:387
 msgid "Closing (X) sends MultiZilla to the system tray"
 msgstr "Закрытие (X) убирает MultiZilla в системный трей"
 
-#: src/components/Prefs.svelte:338
+#: src/components/Prefs.svelte:449
 msgid "Co&nnect / log in…"
 msgstr "&Подключиться / войти…"
 
-#: src/components/TgLogin.svelte:105
+#: src/components/TgLogin.svelte:110
 msgid "Code"
 msgstr "Код"
 
-#: src/components/Prefs.svelte:186 src/components/Wizard.svelte:112
+#: src/components/Prefs.svelte:289 src/components/Wizard.svelte:113
 msgid "Colour sc&heme"
 msgstr "&Цветовая схема"
 
-#: src/lib/commands.ts:13
+#: src/components/Prefs.svelte:531
+msgid "Commands"
+msgstr "Команды"
+
+#: src/lib/commands.ts:14
 msgid "Commands:"
 msgstr "Команды:"
 
-#: src/components/MessageList.svelte:294 src/components/MessageList.svelte:509
+#: src/components/MessageList.svelte:308 src/components/MessageList.svelte:525
 msgid "comments"
 msgstr "комментарии"
 
@@ -1105,11 +1120,15 @@ msgstr "комментарии"
 msgid "Comments"
 msgstr "Комментарии"
 
-#: src/components/AddAccount.svelte:353
+#: src/components/AddAccount.svelte:354
 msgid "Connect"
 msgstr "Подключиться"
 
-#: src/components/TgLogin.svelte:118 plugins/telegram/src/telegram.rs:473 plugins/telegram/src/telegram.rs:899 plugins/discord/src/discord.rs:562 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:909 plugins/matrix/src/matrix.rs:912
+#: src/components/Prefs.svelte:483
+msgid "Connect directly, without the Discord web app (experimental)"
+msgstr "Подключаться напрямую, без веб-приложения Discord (экспериментально)"
+
+#: src/components/TgLogin.svelte:123 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895 plugins/discord/src/discord.rs:756 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:1043 plugins/matrix/src/matrix.rs:1046
 msgid "connected"
 msgstr "подключено"
 
@@ -1117,13 +1136,17 @@ msgstr "подключено"
 msgid "Connecting to IRC"
 msgstr "Подключение к IRC"
 
-#: src/components/Prefs.svelte:80
+#: src/components/Prefs.svelte:93
 msgid "Connecting to IRC…"
 msgstr "Подключение к IRC…"
 
-#: src/components/TgLogin.svelte:84 plugins/telegram/src/telegram.rs:288 plugins/telegram/src/telegram.rs:896 plugins/discord/src/discord.rs:291 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:872 plugins/matrix/src/matrix.rs:926
+#: src/components/TgLogin.svelte:86 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892 plugins/discord/src/discord.rs:357 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:307 plugins/matrix/src/matrix.rs:1005 plugins/matrix/src/matrix.rs:1060
 msgid "connecting…"
 msgstr "подключение…"
+
+#: src/components/Prefs.svelte:482
+msgid "Connection"
+msgstr "Подключение"
 
 #: src/components/Whois.svelte:51
 msgid "Contact"
@@ -1143,11 +1166,11 @@ msgstr ""
 msgid "Conversation with {name}"
 msgstr "Переписка с {name}"
 
-#: src/components/Wizard.svelte:33
+#: src/components/Wizard.svelte:34
 msgid "Conversations"
 msgstr "Переписки"
 
-#: src/components/MessageList.svelte:340
+#: src/components/MessageList.svelte:354
 msgid "Copied: {text}"
 msgstr "Скопировано: {text}"
 
@@ -1155,47 +1178,51 @@ msgstr "Скопировано: {text}"
 msgid "Copy"
 msgstr "Копировать"
 
-#: src/components/MessageList.svelte:306
+#: src/components/MessageList.svelte:320
 msgid "Copy link"
 msgstr "Копировать ссылку"
 
-#: src/components/MessageList.svelte:305
+#: src/components/MessageList.svelte:319
 msgid "Copy text"
 msgstr "Копировать текст"
 
-#: src/lib/store.svelte.ts:623
+#: src/lib/store.svelte.ts:737
 msgid "Couldn't load the messages: {error}"
 msgstr "Не удалось загрузить сообщения: {error}"
+
+#: src/components/MessageList.svelte:235
+msgid "Couldn't open {name}: {error}"
+msgstr "Не удалось открыть {name}: {error}"
 
 #: src/components/NewGroup.svelte:48
 msgid "Create"
 msgstr "Создать"
 
-#: src/components/TgLogin.svelte:87
+#: src/components/TgLogin.svelte:89
 msgid ""
-"Create an app at my.telegram.org/apps (platform: Desktop) and enter "
-"its api_id and api_hash."
+"Create an app at {link} (platform: Desktop) and enter its api_id and "
+"api_hash."
 msgstr ""
-"Создайте приложение на my.telegram.org/apps (платформа: Desktop) и "
-"введите его api_id и api_hash."
+"Создайте приложение на {link} (платформа: Desktop) и введите его "
+"api_id и api_hash."
 
-#: src/lib/contextmenu.svelte.ts:77
+#: src/lib/contextmenu.svelte.ts:88
 msgid "Cu&t"
 msgstr "&Вырезать"
 
-#: src/components/Prefs.svelte:188 src/components/Wizard.svelte:114
+#: src/components/Prefs.svelte:164 src/components/Wizard.svelte:115
 msgid "Dark"
 msgstr "Тёмная"
 
-#: src/components/Prefs.svelte:202
+#: src/components/Prefs.svelte:303
 msgid "Date and &time  [06/12 14:03]"
 msgstr "Дата и &время  [06/12 14:03]"
 
-#: src/components/Prefs.svelte:188 src/components/Prefs.svelte:196 src/components/Wizard.svelte:114
+#: src/components/Prefs.svelte:163 src/components/Prefs.svelte:297 src/components/Wizard.svelte:115
 msgid "Default"
 msgstr "По умолчанию"
 
-#: src/components/MessageList.svelte:317 src/components/Scheduled.svelte:29 src/lib/commands.ts:272
+#: src/components/MessageList.svelte:331 src/components/Scheduled.svelte:29 src/lib/commands.ts:278
 msgid "Delete"
 msgstr "Удалить"
 
@@ -1203,15 +1230,15 @@ msgstr "Удалить"
 msgid "Delete chat…"
 msgstr "Удалить чат…"
 
-#: src/components/Sidebar.svelte:167 src/lib/commands.ts:271
+#: src/components/Sidebar.svelte:167 src/lib/commands.ts:277
 msgid "Delete the whole conversation with {name}? This can't be undone."
 msgstr "Удалить всю переписку с {name}? Это нельзя отменить."
 
-#: src/components/MessageList.svelte:317
+#: src/components/MessageList.svelte:331
 msgid "Delete this message for everyone?"
 msgstr "Удалить это сообщение у всех?"
 
-#: src/components/MessageList.svelte:497
+#: src/components/MessageList.svelte:513
 msgid "deleted"
 msgstr "удалено"
 
@@ -1223,11 +1250,11 @@ msgstr "Удаление чата"
 msgid "Deleting a message"
 msgstr "Удаление сообщения"
 
-#: src/App.svelte:229
+#: src/App.svelte:230
 msgid "demo mode: made-up chats"
 msgstr "демо-режим: вымышленные чаты"
 
-#: src/lib/store.svelte.ts:173
+#: src/lib/store.svelte.ts:197
 msgid "Demo mode: made-up chats, nothing is sent anywhere."
 msgstr "Демо-режим: вымышленные чаты, ничего никуда не отправляется."
 
@@ -1239,7 +1266,7 @@ msgstr "Описание"
 msgid "Description (optional)"
 msgstr "Описание (необязательно)"
 
-#: src/lib/store.svelte.ts:467
+#: src/lib/store.svelte.ts:528
 msgid ""
 "Details: Help › Open log file, and crash-stderr.log in the settings "
 "folder."
@@ -1247,11 +1274,11 @@ msgstr ""
 "Подробности: Справка › Открыть журнал, а также crash-stderr.log в "
 "папке настроек."
 
-#: src/components/Prefs.svelte:404 src/components/Prefs.svelte:436
+#: src/components/Prefs.svelte:518 src/components/Prefs.svelte:557
 msgid "Disconnect"
 msgstr "Отключиться"
 
-#: src/components/Prefs.svelte:310
+#: src/components/Prefs.svelte:421
 msgid ""
 "Disconnecting is for a while: everything stays. Removing an account "
 "logs it out and forgets it on this computer."
@@ -1259,11 +1286,15 @@ msgstr ""
 "Отключение — временно: всё сохраняется. Удаление аккаунта выходит из "
 "него и забывает его на этом компьютере."
 
-#: plugins/discord/src/discord.rs:379
+#: plugins/discord/src/native.rs:158
+msgid "Discord asks to slow down: try again in a moment."
+msgstr "Discord просит не спешить: попробуйте ещё раз через минуту."
+
+#: plugins/discord/src/discord.rs:479
 msgid "Discord changed: live updates don't work"
 msgstr "Discord изменился: обновления в реальном времени не работают"
 
-#: src/components/Wizard.svelte:102
+#: src/components/Wizard.svelte:103
 msgid ""
 "Discord doesn't allow other programs to use your account and can "
 "block it for that. Only choose Discord if you accept that risk."
@@ -1276,21 +1307,25 @@ msgstr ""
 msgid "Discord doesn't give member lists of servers to other apps."
 msgstr "Discord не даёт другим приложениям списки участников серверов."
 
-#: plugins/discord/src/discord.rs:382
+#: plugins/discord/src/discord.rs:483
 msgid "Discord ended the session: log in again"
 msgstr "Discord завершил сеанс: войдите снова"
 
-#: src/lib/store.svelte.ts:270
+#: src/lib/store.svelte.ts:297
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr "Discord завершил сеанс. Войдите снова через MultiZilla › Аккаунты…."
 
-#: plugins/discord/src/more.rs:452
+#: plugins/discord/src/more.rs:463
 msgid "Discord has no scheduled messages."
 msgstr "В Discord нет отложенных сообщений."
 
-#: src/components/AddAccount.svelte:286
+#: src/components/AddAccount.svelte:287
 msgid "Discord in Preferences…"
 msgstr "Discord в Настройках…"
+
+#: plugins/discord/src/native.rs:403
+msgid "Discord refused the connection"
+msgstr "Discord отклонил подключение"
 
 #: src/components/Rooms.svelte:165
 msgid "Discord servers can only be joined with an invite."
@@ -1300,7 +1335,7 @@ msgstr "На серверы Discord можно попасть только по 
 msgid "Discord through its own web app, in a hidden window."
 msgstr "Discord через собственное веб-приложение, в скрытом окне."
 
-#: src/components/Prefs.svelte:371
+#: src/components/Prefs.svelte:485
 msgid "Discord window"
 msgstr "Окно Discord"
 
@@ -1316,7 +1351,7 @@ msgstr "Discord: личные сообщения"
 msgid "Discord's own window"
 msgstr "Собственное окно Discord"
 
-#: src/lib/commands.ts:358
+#: src/lib/commands.ts:364
 msgid ""
 "Discord's window shows this conversation: start the call with its "
 "phone or camera button."
@@ -1328,7 +1363,7 @@ msgstr ""
 msgid "Display name"
 msgstr "Отображаемое имя"
 
-#: src/lib/store.svelte.ts:946
+#: src/lib/store.svelte.ts:1104
 msgid "Don't activate"
 msgstr "Не включать"
 
@@ -1336,23 +1371,23 @@ msgstr "Не включать"
 msgid "Don't notify when online"
 msgstr "Не сообщать о входе в сеть"
 
-#: src/components/AddAccount.svelte:276 src/components/Wizard.svelte:33
+#: src/components/AddAccount.svelte:277 src/components/Wizard.svelte:34
 msgid "Done"
 msgstr "Готово"
 
-#: src/lib/commands.ts:442
+#: src/lib/commands.ts:448
 msgid "Done: /{cmd} {name}"
 msgstr "Выполнено: /{cmd} {name}"
 
-#: src/components/Prefs.svelte:207
+#: src/components/Prefs.svelte:242
 msgid "Double-click on a tab:"
 msgstr "Двойной щелчок по вкладке:"
 
-#: src/components/MessageList.svelte:221
+#: src/components/MessageList.svelte:224
 msgid "Downloading {name}…"
 msgstr "Загрузка {name}…"
 
-#: src/App.svelte:248
+#: src/App.svelte:255
 msgid "Drop to send to {chat}"
 msgstr "Отпустите, чтобы отправить в {chat}"
 
@@ -1360,23 +1395,23 @@ msgstr "Отпустите, чтобы отправить в {chat}"
 msgid "E-mail"
 msgstr "Эл. почта"
 
-#: src/components/Prefs.svelte:360
+#: src/components/Prefs.svelte:471
 msgid "E-mail address"
 msgstr "Адрес эл. почты"
 
-#: src/components/TgLogin.svelte:102
+#: src/components/TgLogin.svelte:107
 msgid "e.g. +32 470 12 34 56"
 msgstr "напр. +32 470 12 34 56"
 
-#: src/components/TgLogin.svelte:108
+#: src/components/TgLogin.svelte:113
 msgid "e.g. 12345"
 msgstr "напр. 12345"
 
-#: src/components/MessageList.svelte:302
+#: src/components/MessageList.svelte:316
 msgid "Edit"
 msgstr "Изменить"
 
-#: src/components/MessageList.svelte:496
+#: src/components/MessageList.svelte:512
 msgid "edited"
 msgstr "изменено"
 
@@ -1388,7 +1423,7 @@ msgstr "Редактирование"
 msgid "Editing a message"
 msgstr "Редактирование сообщения"
 
-#: src/components/Prefs.svelte:227
+#: src/components/Prefs.svelte:313
 msgid "emesene (classic smileys)"
 msgstr "emesene (классические смайлики)"
 
@@ -1396,7 +1431,7 @@ msgstr "emesene (классические смайлики)"
 msgid "Emoji"
 msgstr "Эмодзи"
 
-#: src/App.svelte:194
+#: src/App.svelte:195
 msgid "Emoji, stickers and GIFs"
 msgstr "Эмодзи, стикеры и GIF"
 
@@ -1404,17 +1439,9 @@ msgstr "Эмодзи, стикеры и GIF"
 msgid "Emoji, stickers and GIFs (Ctrl+E)"
 msgstr "Эмодзи, стикеры и GIF (Ctrl+E)"
 
-#: src/components/Prefs.svelte:225
+#: src/components/Prefs.svelte:311
 msgid "Emoticons"
 msgstr "Смайлики"
-
-#: src/components/Menubar.svelte:104
-msgid "Emoticons: &emesene (classic smileys)"
-msgstr "Смайлики: &emesene (классические)"
-
-#: src/components/Menubar.svelte:103
-msgid "Emoticons: &system emoji"
-msgstr "Смайлики: &системные эмодзи"
 
 #: src/components/AccountExtras.svelte:101
 msgid "End"
@@ -1432,7 +1459,7 @@ msgstr "Завершить сеанс на {device}? Это устройство
 msgid "Ending a session"
 msgstr "Завершение сеанса"
 
-#: src/components/TgLogin.svelte:99
+#: src/components/TgLogin.svelte:104
 msgid ""
 "Enter the phone number of the Telegram account you want to add, in "
 "international format. Telegram then sends you a code."
@@ -1440,7 +1467,7 @@ msgstr ""
 "Введите номер телефона аккаунта Telegram, который хотите добавить, в "
 "международном формате. Telegram пришлёт вам код."
 
-#: src/components/TgLogin.svelte:100
+#: src/components/TgLogin.svelte:105
 msgid ""
 "Enter your phone number in international format. Telegram then sends "
 "you a code."
@@ -1448,11 +1475,11 @@ msgstr ""
 "Введите свой номер телефона в международном формате. Telegram пришлёт "
 "вам код."
 
-#: src/components/Prefs.svelte:259 src/components/Prefs.svelte:264
+#: src/components/Prefs.svelte:370 src/components/Prefs.svelte:375
 msgid "Every message"
 msgstr "Каждое сообщение"
 
-#: src/components/Prefs.svelte:348
+#: src/components/Prefs.svelte:459
 msgid ""
 "Every Telegram account on this computer is connected at the same "
 "time. Each has its own page here."
@@ -1472,11 +1499,15 @@ msgstr "Исключения, заданные в приложении Telegram,
 msgid "External"
 msgstr "Внешняя программа"
 
+#: src/components/Prefs.svelte:570
+msgid "Extra functionality"
+msgstr "Дополнительные функции"
+
 #: src/lib/matrixservers.ts:11
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1089
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1223
 msgid "file"
 msgstr "файл"
 
@@ -1484,15 +1515,15 @@ msgstr "файл"
 msgid "Files"
 msgstr "Файлы"
 
-#: src/components/AddAccount.svelte:261
+#: src/components/AddAccount.svelte:262
 msgid "fill in the address yourself"
 msgstr "введите адрес сами"
 
-#: src/components/AddAccount.svelte:188
+#: src/components/AddAccount.svelte:189
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "Введите сервер, например irc.libera.chat."
 
-#: plugins/matrix/src/matrix.rs:778
+#: plugins/matrix/src/matrix.rs:911
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
@@ -1500,7 +1531,7 @@ msgstr ""
 "Введите свой Matrix ID и пароль в Настройки › Сети и аккаунты › "
 "Matrix."
 
-#: plugins/matrix/src/matrix.rs:799
+#: plugins/matrix/src/matrix.rs:932
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1508,15 +1539,15 @@ msgstr ""
 "Введите пароль Matrix в Настройки › Сети и аккаунты › Matrix, чтобы "
 "войти."
 
-#: src/components/AddAccount.svelte:204
+#: src/components/AddAccount.svelte:205
 msgid "Fill in your password."
 msgstr "Введите пароль."
 
-#: src/components/AddAccount.svelte:203 plugins/matrix/src/matrix.rs:781
+#: src/components/AddAccount.svelte:204 plugins/matrix/src/matrix.rs:914
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "Введите полный Matrix ID, например @name:matrix.org"
 
-#: src/components/Manage.svelte:47 src/components/Members.svelte:56
+#: src/components/Manage.svelte:47 src/components/Members.svelte:90
 msgid "Filter"
 msgstr "Фильтр"
 
@@ -1528,7 +1559,7 @@ msgstr "Найти друга"
 msgid "Find a friend or group"
 msgstr "Найти друга или группу"
 
-#: src/components/AddAccount.svelte:259
+#: src/components/AddAccount.svelte:260
 msgid "Find a network"
 msgstr "Найти сеть"
 
@@ -1548,7 +1579,7 @@ msgstr "Поиск людей или групп"
 msgid "Finding someone by phone number"
 msgstr "Поиск по номеру телефона"
 
-#: src/lib/commands.ts:536
+#: src/lib/commands.ts:542
 msgid "first account"
 msgstr "первый аккаунт"
 
@@ -1556,7 +1587,7 @@ msgstr "первый аккаунт"
 msgid "First name"
 msgstr "Имя"
 
-#: src/components/Prefs.svelte:197
+#: src/components/Prefs.svelte:298
 msgid "Fixed width"
 msgstr "Моноширинный"
 
@@ -1564,7 +1595,7 @@ msgstr "Моноширинный"
 msgid "Flags"
 msgstr "Флаги"
 
-#: src/components/Prefs.svelte:418 src/lib/store.svelte.ts:938
+#: src/components/Prefs.svelte:539 src/lib/store.svelte.ts:1096
 msgid "Folder: {path}"
 msgstr "Папка: {path}"
 
@@ -1572,7 +1603,7 @@ msgstr "Папка: {path}"
 msgid "Food and drink"
 msgstr "Еда и напитки"
 
-#: src/components/AddAccount.svelte:334
+#: src/components/AddAccount.svelte:335
 msgid ""
 "For an account you made with GitHub, Google or another service: your "
 "browser opens the homeserver's login page."
@@ -1584,7 +1615,7 @@ msgstr ""
 msgid "For example matrix.org; empty: found from your Matrix ID"
 msgstr "Например, matrix.org; пусто: определяется по Matrix ID"
 
-#: src/lib/commands.ts:51
+#: src/lib/commands.ts:52
 msgid ""
 "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, "
 "[text](https://link) · // at the start sends a literal /"
@@ -1600,15 +1631,15 @@ msgstr "Темы форума"
 msgid "Forward"
 msgstr "Переслать"
 
-#: src/App.svelte:198
+#: src/App.svelte:199
 msgid "Forward to…"
 msgstr "Переслать в…"
 
-#: src/components/MessageList.svelte:303
+#: src/components/MessageList.svelte:317
 msgid "Forward…"
 msgstr "Переслать…"
 
-#: src/components/MessageList.svelte:399
+#: src/components/MessageList.svelte:413
 msgid "forwarded"
 msgstr "переслано"
 
@@ -1624,23 +1655,27 @@ msgstr "Пересылка сообщений"
 msgid "Found"
 msgstr "Найдено"
 
+#: src/components/Frequent.svelte:24 src/components/Frequent.svelte:25
+msgid "Frequent chats"
+msgstr "Частые чаты"
+
 #: src/components/Sidebar.svelte:220 src/components/Sidebar.svelte:232
 msgid "Friends"
 msgstr "Друзья"
 
-#: src/components/Menubar.svelte:96 src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:335
 msgid "Friends and groups on the &right"
 msgstr "Друзья и группы &справа"
 
-#: src/App.svelte:203 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1206
+#: src/App.svelte:204 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1391
 msgid "Friends map"
 msgstr "Карта друзей"
 
-#: src/components/Prefs.svelte:218
+#: src/components/Prefs.svelte:253
 msgid "Friends: people you sent something in the last … days"
 msgstr "Друзья: люди, которым вы что-то отправляли за последние … дней"
 
-#: src/components/Prefs.svelte:17 src/components/Prefs.svelte:180
+#: src/components/Prefs.svelte:18 src/components/Prefs.svelte:236
 msgid "General"
 msgstr "Общие"
 
@@ -1652,7 +1687,7 @@ msgstr "gif"
 msgid "GIFs"
 msgstr "GIF"
 
-#: src/lib/commands.ts:346
+#: src/lib/commands.ts:352
 msgid "Give a text after the time."
 msgstr "Укажите текст после времени."
 
@@ -1664,11 +1699,11 @@ msgstr "Укажите время, напр. 18:30, +30m или 24/12 9:00."
 msgid "GNOME desktop and apps"
 msgstr "Рабочий стол и приложения GNOME"
 
-#: src/components/Menubar.svelte:111
+#: src/components/Menubar.svelte:90 src/components/Tabs.svelte:164
 msgid "Go &back"
 msgstr "На&зад"
 
-#: src/components/Menubar.svelte:112
+#: src/components/Menubar.svelte:91 src/components/Tabs.svelte:165
 msgid "Go &forward"
 msgstr "&Вперёд"
 
@@ -1679,7 +1714,7 @@ msgstr ""
 "Откройте contacts.google.com, выберите «Экспортировать», затем Google "
 "CSV или vCard."
 
-#: src/App.svelte:202
+#: src/App.svelte:203
 msgid "Google Contacts"
 msgstr "Контакты Google"
 
@@ -1703,15 +1738,19 @@ msgstr "Группа"
 msgid "Groups"
 msgstr "Группы"
 
-#: src/components/Prefs.svelte:256
+#: src/components/Prefs.svelte:367
 msgid "Groups and channels"
 msgstr "Группы и каналы"
 
-#: src/components/Tabs.svelte:82
+#: src/components/Frequent.svelte:18
+msgid "Hide frequent chats"
+msgstr "Скрыть частые чаты"
+
+#: src/components/Tabs.svelte:92
 msgid "Hide this tab"
 msgstr "Скрыть эту вкладку"
 
-#: src/components/TgLogin.svelte:112
+#: src/components/TgLogin.svelte:117
 msgid "Hint: {hint}"
 msgstr "Подсказка: {hint}"
 
@@ -1719,7 +1758,7 @@ msgstr "Подсказка: {hint}"
 msgid "Home"
 msgstr "Главная"
 
-#: src/components/AddAccount.svelte:332
+#: src/components/AddAccount.svelte:333
 msgid "Homeserver"
 msgstr "Домашний сервер"
 
@@ -1727,7 +1766,7 @@ msgstr "Домашний сервер"
 msgid "Homeserver (optional)"
 msgstr "Домашний сервер (необязательно)"
 
-#: src/components/Wizard.svelte:111
+#: src/components/Wizard.svelte:112
 msgid ""
 "How MultiZilla looks. A dark scheme is easy on the eyes in the "
 "evening."
@@ -1737,7 +1776,7 @@ msgstr "Как выглядит MultiZilla. Тёмная схема бережё
 msgid "Ignore"
 msgstr "Пропустить"
 
-#: plugins/matrix/src/matrix.rs:1086
+#: plugins/matrix/src/matrix.rs:1220
 msgid "image"
 msgstr "изображение"
 
@@ -1762,7 +1801,7 @@ msgstr ""
 msgid "In a group everyone can write. Use it to chat together."
 msgstr "В группе писать могут все. Подходит для общения вместе."
 
-#: src/components/Prefs.svelte:409
+#: src/components/Prefs.svelte:523
 msgid ""
 "In an IRC chat: /join #channel, /part, /nick name, /msg nick text, "
 "/me does something, /quote sends a raw line."
@@ -1774,7 +1813,7 @@ msgstr ""
 msgid "In common"
 msgstr "Общее"
 
-#: src/components/AddAccount.svelte:246
+#: src/components/AddAccount.svelte:247
 msgid "in Discord's own login window"
 msgstr "в собственном окне входа Discord"
 
@@ -1794,7 +1833,7 @@ msgstr "Приглашения"
 msgid "Invite link"
 msgstr "Ссылка-приглашение"
 
-#: src/lib/commands.ts:458
+#: src/lib/commands.ts:464
 msgid "Invite link (copied): {link}"
 msgstr "Ссылка-приглашение (скопирована): {link}"
 
@@ -1802,19 +1841,23 @@ msgstr "Ссылка-приглашение (скопирована): {link}"
 msgid "Invite link (discord.gg/…)"
 msgstr "Ссылка-приглашение (discord.gg/…)"
 
-#: src/lib/commands.ts:433
+#: src/components/Members.svelte:47 src/lib/commands.ts:439
 msgid "Invited: {list}"
 msgstr "Приглашены: {list}"
+
+#: plugins/irc/src/irc.rs:822
+msgid "Inviting is only possible in a channel."
+msgstr "Приглашать можно только в канал."
 
 #: src/lib/actions.ts:41
 msgid "Inviting someone"
 msgstr "Приглашение пользователя"
 
-#: src/components/Prefs.svelte:80
+#: src/components/Prefs.svelte:93
 msgid "IRC is off."
 msgstr "IRC выключен."
 
-#: src/components/Wizard.svelte:104
+#: src/components/Wizard.svelte:105
 msgid ""
 "IRC needs no account: after this wizard you add a server (such as "
 "Libera.Chat) with your nickname and the channels to join."
@@ -1831,23 +1874,23 @@ msgstr "IRC: {server}"
 msgid "IRC: all servers"
 msgstr "IRC: все серверы"
 
-#: src/lib/store.svelte.ts:466
+#: src/lib/store.svelte.ts:527
 msgid "Its last message: {text}"
 msgstr "Последнее сообщение: {text}"
 
-#: src/lib/commands.ts:177
+#: src/lib/commands.ts:181
 msgid "Join"
 msgstr "Вступить"
 
-#: src/components/MessageList.svelte:408 src/components/Rooms.svelte:177
+#: src/components/MessageList.svelte:422 src/components/Rooms.svelte:177
 msgid "Join {chat}"
 msgstr "Вступить в {chat}"
 
-#: src/lib/commands.ts:177
+#: src/lib/commands.ts:181
 msgid "Join {chat}?"
 msgstr "Вступить в {chat}?"
 
-#: src/components/MessageList.svelte:410 src/components/Rooms.svelte:183 src/lib/save.ts:14
+#: src/components/MessageList.svelte:424 src/components/Rooms.svelte:183 src/lib/save.ts:14
 msgid "joined"
 msgstr "вошёл"
 
@@ -1855,7 +1898,7 @@ msgstr "вошёл"
 msgid "Joining a group or channel"
 msgstr "Вступление в группу или канал"
 
-#: src/components/Prefs.svelte:233
+#: src/components/Prefs.svelte:259
 msgid ""
 "Keep IRC and Matrix messages on this computer (the last 500 of each "
 "chat)"
@@ -1863,7 +1906,7 @@ msgstr ""
 "Хранить сообщения IRC и Matrix на этом компьютере (последние 500 в "
 "каждом чате)"
 
-#: src/components/Prefs.svelte:230
+#: src/components/Prefs.svelte:256
 msgid "Keep messages others delete, in light grey"
 msgstr "Оставлять сообщения, удалённые другими, светло-серыми"
 
@@ -1871,7 +1914,7 @@ msgstr "Оставлять сообщения, удалённые другими
 msgid "Keeping a draft"
 msgstr "Сохранение черновика"
 
-#: src/lib/commands.ts:53
+#: src/lib/commands.ts:54
 msgid ""
 "Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · "
 "Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels "
@@ -1881,37 +1924,33 @@ msgstr ""
 "перемещают вкладку · Ctrl+Shift+U следующая непрочитанная · Ctrl+F "
 "поиск в этом чате · Esc отменяет ответ/правку"
 
-#: src/lib/commands.ts:553
+#: src/lib/commands.ts:559
 msgid "Keyword added: {word}"
 msgstr "Ключевое слово добавлено: {word}"
 
-#: src/lib/commands.ts:559
+#: src/lib/commands.ts:565
 msgid "Keyword removed: {word}"
 msgstr "Ключевое слово удалено: {word}"
 
-#: src/components/Prefs.svelte:19 src/components/Prefs.svelte:280
+#: src/components/Prefs.svelte:22 src/components/Prefs.svelte:391
 msgid "Keywords"
 msgstr "Ключевые слова"
 
-#: src/lib/commands.ts:548
+#: src/lib/commands.ts:554
 msgid "Keywords: {list}"
 msgstr "Ключевые слова: {list}"
 
-#: src/components/Prefs.svelte:267
+#: src/components/Prefs.svelte:378
 msgid "Kind of notification"
 msgstr "Вид уведомлений"
 
-#: src/components/Prefs.svelte:181
+#: src/components/Prefs.svelte:237
 msgid "Language"
 msgstr "Язык"
 
-#: src/components/Wizard.svelte:94
+#: src/components/Wizard.svelte:95
 msgid "Language:"
 msgstr "Язык:"
-
-#: src/components/Menubar.svelte:97
-msgid "Last messa&ge in the list"
-msgstr "Последнее сообщение в &списке"
 
 #: src/components/AccountExtras.svelte:71
 msgid "Last name"
@@ -1921,19 +1960,19 @@ msgstr "Фамилия"
 msgid "Last seen and online"
 msgstr "Последний визит и статус в сети"
 
-#: src/components/Prefs.svelte:236
+#: src/components/Prefs.svelte:330
 msgid "Last used first"
 msgstr "Недавние сверху"
 
-#: src/lib/commands.ts:272
+#: src/lib/commands.ts:278
 msgid "Leave"
 msgstr "Выйти"
 
-#: src/components/Sidebar.svelte:167 src/lib/commands.ts:272
+#: src/components/Sidebar.svelte:167 src/lib/commands.ts:278
 msgid "Leave {name}?"
 msgstr "Выйти из {name}?"
 
-#: plugins/discord/src/more.rs:348
+#: plugins/discord/src/more.rs:359
 msgid "Leave the server instead (/leave)."
 msgstr "Лучше выйдите из сервера (/leave)."
 
@@ -1945,11 +1984,11 @@ msgstr "Выйти…"
 msgid "Leaving a chat"
 msgstr "Выход из чата"
 
-#: src/components/MessageList.svelte:410 src/lib/save.ts:15
+#: src/components/MessageList.svelte:424 src/lib/save.ts:15
 msgid "left"
 msgstr "вышел"
 
-#: src/components/Prefs.svelte:188 src/components/Wizard.svelte:114
+#: src/components/Prefs.svelte:165 src/components/Wizard.svelte:115
 msgid "Light"
 msgstr "Светлая"
 
@@ -1957,7 +1996,7 @@ msgstr "Светлая"
 msgid "link"
 msgstr "ссылка"
 
-#: src/components/MessageList.svelte:288
+#: src/components/MessageList.svelte:302
 msgid "Link copied: {link}"
 msgstr "Ссылка скопирована: {link}"
 
@@ -1981,7 +2020,7 @@ msgstr "Загрузка старых сообщений"
 msgid "Loading the whole history…"
 msgstr "Загрузка всей истории…"
 
-#: src/components/MessageList.svelte:370 src/components/Picker.svelte:106 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:92
+#: src/components/MessageList.svelte:384 src/components/Picker.svelte:106 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:98
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -1989,47 +2028,47 @@ msgstr "Загрузка…"
 msgid "location"
 msgstr "место"
 
-#: src/components/AddAccount.svelte:354
+#: src/components/AddAccount.svelte:355
 msgid "Log in"
 msgstr "Войти"
 
-#: src/components/Prefs.svelte:366
+#: src/components/Prefs.svelte:477
 msgid "Log in &again…"
 msgstr "Войти &снова…"
 
-#: plugins/matrix/src/matrix.rs:844
+#: plugins/matrix/src/matrix.rs:977
 msgid "Log in in your browser; MultiZilla waits for it (5 minutes)."
 msgstr "Войдите в браузере; MultiZilla ждёт (5 минут)."
 
-#: src/components/Wizard.svelte:79
+#: src/components/Wizard.svelte:80
 msgid "Log in to your plugins in Preferences › Networks & accounts."
 msgstr "Войдите в свои плагины в Настройки › Сети и аккаунты."
 
-#: src/components/AddAccount.svelte:333 plugins/matrix/plugin.json
+#: src/components/AddAccount.svelte:334 plugins/matrix/plugin.json
 msgid "Log in via the browser (GitHub, Google, Apple, …)"
 msgstr "Войти через браузер (GitHub, Google, Apple, …)"
 
-#: src/components/AddAccount.svelte:355
+#: src/components/AddAccount.svelte:356
 msgid "Log in with password"
 msgstr "Войти с паролем"
 
-#: src/components/TgLogin.svelte:127
+#: src/components/TgLogin.svelte:132
 msgid "Log in with phone number instead"
 msgstr "Войти по номеру телефона"
 
-#: src/components/TgLogin.svelte:133
+#: src/components/TgLogin.svelte:138
 msgid "Log in with QR code instead"
 msgstr "Войти по QR-коду"
 
-#: plugins/matrix/src/matrix.rs:1143
+#: plugins/matrix/src/matrix.rs:1277
 msgid "Logged in"
 msgstr "Вход выполнен"
 
-#: src/components/Prefs.svelte:326 src/components/Prefs.svelte:356
+#: src/components/Prefs.svelte:437 src/components/Prefs.svelte:467
 msgid "Logged in as"
 msgstr "Вы вошли как"
 
-#: src/components/AddAccount.svelte:284
+#: src/components/AddAccount.svelte:285
 msgid "Logged in as {name}."
 msgstr "Вход выполнен как {name}."
 
@@ -2037,23 +2076,27 @@ msgstr "Вход выполнен как {name}."
 msgid "Logging out"
 msgstr "Выход"
 
-#: src/components/Prefs.svelte:333 src/components/Prefs.svelte:364
+#: src/components/Prefs.svelte:444 src/components/Prefs.svelte:475
 msgid "Login"
 msgstr "Вход"
 
-#: plugins/matrix/src/matrix.rs:850
+#: plugins/matrix/src/matrix.rs:983
 msgid "Login via the browser stopped."
 msgstr "Вход через браузер остановлен."
 
-#: src/components/Prefs.svelte:221
+#: src/components/Prefs.svelte:308
 msgid "Longest line in a conversation, in characters (0: the full width)"
 msgstr "Самая длинная строка в переписке, в символах (0: вся ширина)"
 
-#: src/lib/commands.ts:484
+#: src/components/Prefs.svelte:361
+msgid "Look for new themes"
+msgstr "Искать новые темы"
+
+#: src/lib/commands.ts:490
 msgid "Look up"
 msgstr "Найти"
 
-#: src/lib/commands.ts:484
+#: src/lib/commands.ts:490
 msgid ""
 "Look up “{address}” on OpenStreetMap? The address is sent to their "
 "server."
@@ -2068,15 +2111,15 @@ msgstr "Поиск пользователя"
 msgid "Looking up addresses on OpenStreetMap: {n} of {total}…"
 msgstr "Поиск адресов в OpenStreetMap: {n} из {total}…"
 
-#: src/components/Menubar.svelte:77
+#: src/components/Menubar.svelte:74
 msgid "M&ute for 8 hours"
 msgstr "Без звука на 8 &часов"
 
-#: src/App.svelte:279
+#: src/App.svelte:287
 msgid "Made by {author}"
 msgstr "Автор: {author}"
 
-#: src/components/Manage.svelte:53 src/components/Members.svelte:42
+#: src/components/Manage.svelte:53 src/components/Members.svelte:67
 msgid "Make admin"
 msgstr "Назначить админом"
 
@@ -2088,15 +2131,15 @@ msgstr "Создание группы или канала"
 msgid "Making someone an admin"
 msgstr "Назначение администратора"
 
-#: src/components/Menubar.svelte:73
+#: src/components/Menubar.svelte:70
 msgid "Mana&ge…"
 msgstr "&Управление…"
 
-#: src/components/ChatHeader.svelte:69 src/components/Prefs.svelte:302
+#: src/components/ChatHeader.svelte:69 src/components/Prefs.svelte:413
 msgid "Manage"
 msgstr "Управление"
 
-#: src/App.svelte:201
+#: src/App.svelte:202
 msgid "Manage {chat}"
 msgstr "Управление: {chat}"
 
@@ -2104,11 +2147,11 @@ msgstr "Управление: {chat}"
 msgid "Manage…"
 msgstr "Управление…"
 
-#: src/components/Tabs.svelte:75
+#: src/components/Tabs.svelte:85
 msgid "Mark {n} tabs as read"
 msgstr "Отметить вкладки прочитанными ({n})"
 
-#: src/components/Prefs.svelte:209 src/components/Sidebar.svelte:149
+#: src/components/Prefs.svelte:244 src/components/Sidebar.svelte:149
 msgid "Mark as read"
 msgstr "Отметить прочитанным"
 
@@ -2116,11 +2159,11 @@ msgstr "Отметить прочитанным"
 msgid "Marking mentions as read"
 msgstr "Отметка упоминаний прочитанными"
 
-#: src/components/AddAccount.svelte:336 plugins/matrix/plugin.json
+#: src/components/AddAccount.svelte:337 plugins/matrix/plugin.json
 msgid "Matrix ID"
 msgstr "Matrix ID"
 
-#: src/components/AddAccount.svelte:249
+#: src/components/AddAccount.svelte:250
 msgid "Matrix ID and password, or GitHub, Google … via the browser"
 msgstr "Matrix ID и пароль или GitHub, Google … через браузер"
 
@@ -2136,31 +2179,31 @@ msgstr ""
 "Matrix: Element, matrix.org и любой другой домашний сервер. Комнаты "
 "без сквозного шифрования."
 
-#: src/components/AddAccount.svelte:331
+#: src/components/AddAccount.svelte:332
 msgid "Matrix: one more account"
 msgstr "Matrix: ещё один аккаунт"
 
-#: src/components/ChatHeader.svelte:41 src/components/ChatHeader.svelte:68 src/components/Manage.svelte:47 src/components/Members.svelte:53 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:163
+#: src/components/ChatHeader.svelte:41 src/components/ChatHeader.svelte:68 src/components/Manage.svelte:47 src/components/Members.svelte:78 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:163
 msgid "Members"
 msgstr "Участники"
 
-#: src/lib/commands.ts:242
+#: src/lib/commands.ts:248
 msgid "Members of {name}: {list}"
 msgstr "Участники {name}: {list}"
 
-#: src/components/Prefs.svelte:275
+#: src/components/Prefs.svelte:386
 msgid "Minimising sends MultiZilla to the system tray"
 msgstr "Сворачивание убирает MultiZilla в системный трей"
 
-#: src/components/MessageList.svelte:524 src/components/SharedMedia.svelte:86
+#: src/components/MessageList.svelte:540 src/components/SharedMedia.svelte:86
 msgid "More"
 msgstr "Ещё"
 
-#: src/components/AddAccount.svelte:268
+#: src/components/AddAccount.svelte:269
 msgid "More IRC networks and their busiest channels:"
 msgstr "Другие сети IRC и их самые активные каналы:"
 
-#: src/lib/commands.ts:54
+#: src/lib/commands.ts:55
 msgid ""
 "More keys: Alt+1…9 go to a tab · F6 between the list, the "
 "conversation and the input line · Ctrl+O the input line · PgUp/PgDn "
@@ -2172,7 +2215,7 @@ msgstr ""
 "прокрутка из строки ввода · Alt+буква или F10 открывают меню · ↑/↓ в "
 "списке друзей · Esc очищает поле"
 
-#: src/components/Prefs.svelte:406
+#: src/components/Prefs.svelte:520
 msgid ""
 "More networks, with how many people use them and their busiest "
 "channels:"
@@ -2182,7 +2225,7 @@ msgstr "Другие сети, с числом пользователей и с�
 msgid "More results"
 msgstr "Ещё результаты"
 
-#: src/components/AddAccount.svelte:304
+#: src/components/AddAccount.svelte:305
 msgid "More settings"
 msgstr "Другие настройки"
 
@@ -2190,11 +2233,11 @@ msgstr "Другие настройки"
 msgid "More…"
 msgstr "Ещё…"
 
-#: src/components/Menubar.svelte:119
+#: src/components/Menubar.svelte:98
 msgid "Move tab &left"
 msgstr "Переместить вкладку &влево"
 
-#: src/components/Menubar.svelte:120
+#: src/components/Menubar.svelte:99
 msgid "Move tab &right"
 msgstr "Переместить вкладку в&право"
 
@@ -2202,11 +2245,11 @@ msgstr "Переместить вкладку в&право"
 msgid "Mozilla: Firefox, Thunderbird and more"
 msgstr "Mozilla: Firefox, Thunderbird и другое"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "multiple answers"
 msgstr "несколько ответов"
 
-#: src/App.svelte:88
+#: src/App.svelte:89
 msgid "MultiZilla – {n} unread chats"
 msgstr "MultiZilla – непрочитанных чатов: {n}"
 
@@ -2219,11 +2262,19 @@ msgstr ""
 "сообщения на этом компьютере. Остальные ваши серверы IRC "
 "переподключаются."
 
-#: src/App.svelte:258
+#: src/App.svelte:265
 msgid "MultiZilla is not answering while starting."
 msgstr "MultiZilla не отвечает во время запуска."
 
-#: src/components/AddAccount.svelte:338
+#: src/components/TgLogin.svelte:92
+msgid ""
+"MultiZilla keeps the key in the environment variables {id} and "
+"{hash}, not in its settings."
+msgstr ""
+"MultiZilla хранит ключ в переменных окружения {id} и {hash}, а не в "
+"своих настройках."
+
+#: src/components/AddAccount.svelte:339
 msgid ""
 "MultiZilla logs in once and then keeps a session, not your password. "
 "Encrypted rooms can't be read yet."
@@ -2239,7 +2290,7 @@ msgstr ""
 "MultiZilla выходит из этого аккаунта и забывает его сеанс, чаты и "
 "настройки на этом компьютере. Сам аккаунт остаётся в {network}."
 
-#: src/lib/store.svelte.ts:463
+#: src/lib/store.svelte.ts:524
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}) and was started "
 "again."
@@ -2247,7 +2298,7 @@ msgstr ""
 "MultiZilla неожиданно завершился в {when} ({what}) и был запущен "
 "снова."
 
-#: src/lib/store.svelte.ts:464
+#: src/lib/store.svelte.ts:525
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}), {n} times within "
 "10 minutes, and was not started again."
@@ -2255,7 +2306,7 @@ msgstr ""
 "MultiZilla неожиданно завершился в {when} ({what}), {n} раз за 10 "
 "минут, и больше не запускался."
 
-#: src/components/AddAccount.svelte:285
+#: src/components/AddAccount.svelte:286
 msgid ""
 "MultiZilla uses one Discord account at a time. For another one, log "
 "out first in Preferences › Networks & accounts › Discord."
@@ -2263,7 +2314,7 @@ msgstr ""
 "MultiZilla использует один аккаунт Discord за раз. Для другого "
 "сначала выйдите в Настройки › Сети и аккаунты › Discord."
 
-#: src/components/Prefs.svelte:370
+#: src/components/Prefs.svelte:481
 msgid ""
 "MultiZilla uses the real Discord web app for this. Discord doesn't "
 "allow that and can block your account for it."
@@ -2271,7 +2322,7 @@ msgstr ""
 "Для этого MultiZilla использует настоящее веб-приложение Discord. "
 "Discord это запрещает и может за это заблокировать ваш аккаунт."
 
-#: src/components/Prefs.svelte:270
+#: src/components/Prefs.svelte:381
 msgid "MultiZilla's own (a small window in the corner)"
 msgstr "Собственные MultiZilla (маленькое окно в углу)"
 
@@ -2299,7 +2350,7 @@ msgstr "Без звука навсегда"
 msgid "muted"
 msgstr "без звука"
 
-#: src/lib/commands.ts:328
+#: src/lib/commands.ts:334
 msgid "Muted: {chat}"
 msgstr "Без звука: {chat}"
 
@@ -2311,11 +2362,11 @@ msgstr "Отключение звука чата"
 msgid "My contacts"
 msgstr "Мои контакты"
 
-#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:328 src/components/Prefs.svelte:358 src/components/Prefs.svelte:382
+#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:439 src/components/Prefs.svelte:469 src/components/Prefs.svelte:496
 msgid "Name"
 msgstr "Имя"
 
-#: src/components/Prefs.svelte:289
+#: src/components/Prefs.svelte:400
 msgid "Name of a friend"
 msgstr "Имя друга"
 
@@ -2327,31 +2378,35 @@ msgstr "Имя друга, группы или канала"
 msgid "Name, @name or t.me link"
 msgstr "Имя, @имя или ссылка t.me"
 
+#: src/components/Members.svelte:86
+msgid "Names or @usernames, separated by commas"
+msgstr "Имена или @имена пользователей через запятую"
+
 #: src/components/ChatHeader.svelte:40 src/components/Rooms.svelte:147
 msgid "Network"
 msgstr "Сеть"
 
-#: src/components/Prefs.svelte:401 src/components/Wizard.svelte:33
+#: src/components/Prefs.svelte:515 src/components/Prefs.svelte:570 src/components/Wizard.svelte:34
 msgid "Networks"
 msgstr "Сети"
 
-#: src/components/Prefs.svelte:20 src/components/Prefs.svelte:295
+#: src/components/Prefs.svelte:23 src/components/Prefs.svelte:406
 msgid "Networks & accounts"
 msgstr "Сети и аккаунты"
 
-#: src/components/Menubar.svelte:59
+#: src/components/Menubar.svelte:56
 msgid "New &group…"
 msgstr "Новая &группа…"
 
-#: src/components/Menubar.svelte:60
+#: src/components/Menubar.svelte:57
 msgid "New c&hannel…"
 msgstr "Новый &канал…"
 
-#: src/App.svelte:200
+#: src/App.svelte:201
 msgid "New group or channel"
 msgstr "Новая группа или канал"
 
-#: src/components/Prefs.svelte:283
+#: src/components/Prefs.svelte:394
 msgid "New keyword"
 msgstr "Новое ключевое слово"
 
@@ -2359,51 +2414,51 @@ msgstr "Новое ключевое слово"
 msgid "New link"
 msgstr "Новая ссылка"
 
-#: src/components/MessageList.svelte:375
+#: src/components/MessageList.svelte:389
 msgid "new messages"
 msgstr "новые сообщения"
 
-#: src/components/Manage.svelte:19 src/lib/commands.ts:447
+#: src/components/Manage.svelte:19 src/lib/commands.ts:453
 msgid "New name: {name}"
 msgstr "Новое имя: {name}"
 
-#: src/lib/store.svelte.ts:948
+#: src/lib/store.svelte.ts:1106
 msgid "New plugin found: {name}"
 msgstr "Найден новый плагин: {name}"
 
-#: src/components/Prefs.svelte:381
+#: src/components/Prefs.svelte:495
 msgid "New server"
 msgstr "Новый сервер"
 
-#: src/components/Prefs.svelte:451
+#: src/components/Prefs.svelte:581
 msgid "new, not activated yet"
 msgstr "новый, ещё не включён"
 
-#: src/components/Prefs.svelte:417
+#: src/components/Prefs.svelte:538
 msgid "New: not activated yet."
 msgstr "Новый: ещё не включён."
 
-#: src/components/TgLogin.svelte:138
+#: src/components/TgLogin.svelte:143
 msgid "Next"
 msgstr "Далее"
 
-#: src/components/Menubar.svelte:117
+#: src/components/Menubar.svelte:96
 msgid "Next &unread tab"
 msgstr "Следующая &непрочитанная вкладка"
 
-#: src/components/AddAccount.svelte:301 src/components/Prefs.svelte:386
+#: src/components/AddAccount.svelte:302 src/components/Prefs.svelte:500
 msgid "Nickname"
 msgstr "Ник"
 
-#: src/lib/commands.ts:540
+#: src/lib/commands.ts:546
 msgid "No account “{name}”."
 msgstr "Нет аккаунта «{name}»."
 
-#: src/components/AddAccount.svelte:254
+#: src/components/AddAccount.svelte:255
 msgid "no account: choose a network and a nickname"
 msgstr "без аккаунта: выберите сеть и ник"
 
-#: src/components/Prefs.svelte:307
+#: src/components/Prefs.svelte:418
 msgid "No accounts yet."
 msgstr "Аккаунтов пока нет."
 
@@ -2423,19 +2478,19 @@ msgstr "В этом файле нет контактов."
 msgid "No group or channel found with that name."
 msgstr "Группа или канал с таким именем не найдены."
 
-#: src/lib/commands.ts:548
+#: src/lib/commands.ts:554
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "Ключевых слов пока нет. /stalk <слово> добавляет одно."
 
-#: plugins/matrix/src/matrix.rs:861
+#: plugins/matrix/src/matrix.rs:994
 msgid "No login came back from the browser within 5 minutes."
 msgstr "За 5 минут браузер не вернул вход."
 
-#: plugins/matrix/src/matrix.rs:1145
+#: plugins/matrix/src/matrix.rs:1279
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "Токен входа не вернулся. Попробуйте ещё раз в MultiZilla."
 
-#: src/lib/commands.ts:243
+#: src/lib/commands.ts:249
 msgid "No member list available for {name}."
 msgstr "Список участников {name} недоступен."
 
@@ -2443,11 +2498,11 @@ msgstr "Список участников {name} недоступен."
 msgid "No microphone: {error}"
 msgstr "Нет микрофона: {error}"
 
-#: src/lib/commands.ts:575
+#: src/lib/commands.ts:581
 msgid "No more notifications for {name}."
 msgstr "Больше никаких уведомлений о {name}."
 
-#: src-tauri/src/plugins.rs:532
+#: src-tauri/src/plugins.rs:736
 msgid "no more than one account"
 msgstr "не больше одного аккаунта"
 
@@ -2455,11 +2510,11 @@ msgstr "не больше одного аккаунта"
 msgid "No network is connected yet."
 msgstr "Ни одна сеть ещё не подключена."
 
-#: src/components/Prefs.svelte:455
+#: src/components/Prefs.svelte:586
 msgid "No plugins found."
 msgstr "Плагины не найдены."
 
-#: src/lib/commands.ts:149
+#: src/lib/commands.ts:153
 msgid ""
 "No room {room} found. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2467,7 +2522,7 @@ msgstr ""
 "Комната {room} не найдена. Укажите полное имя, например "
 "#addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:631
+#: plugins/matrix/src/matrix.rs:667
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2493,7 +2548,7 @@ msgstr ""
 msgid "No stories right now."
 msgstr "Сейчас нет историй."
 
-#: src-tauri/src/lib.rs:125
+#: src-tauri/src/lib.rs:159
 msgid "no such server"
 msgstr "такого сервера нет"
 
@@ -2501,7 +2556,7 @@ msgstr "такого сервера нет"
 msgid "Nobody"
 msgstr "Никто"
 
-#: src/lib/commands.ts:504 crates/mz-core/src/actions.rs:23
+#: src/lib/commands.ts:510 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "По запросу «{text}» никого не найдено."
 
@@ -2509,11 +2564,19 @@ msgstr "По запросу «{text}» никого не найдено."
 msgid "Nobody is blocked."
 msgstr "Никто не заблокирован."
 
-#: src/lib/commands.ts:566
+#: src/lib/commands.ts:572
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "Список пуст. /notify <имя> добавляет человека."
 
-#: src-tauri/src/plugins.rs:973 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:248 plugins/telegram/src/telegram.rs:304 plugins/telegram/src/telegram.rs:549 plugins/discord/src/discord.rs:314 plugins/irc/src/irc.rs:307 plugins/irc/src/irc.rs:689 plugins/irc/src/irc.rs:690 plugins/irc/src/irc.rs:799 plugins/irc/src/irc.rs:818 plugins/irc/src/irc.rs:823 plugins/irc/src/irc.rs:829 plugins/matrix/src/matrix.rs:875 plugins/matrix/src/matrix.rs:921
+#: src/components/Prefs.svelte:586
+msgid ""
+"None yet: a plugin with “type”: “feature” in its plugin.json adds "
+"commands or reacts to new messages."
+msgstr ""
+"Пока нет: плагин с «type»: «feature» в plugin.json добавляет команды "
+"или реагирует на новые сообщения."
+
+#: src-tauri/src/plugins.rs:1237 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545 plugins/discord/src/discord.rs:391 plugins/irc/src/irc.rs:307 plugins/irc/src/irc.rs:689 plugins/irc/src/irc.rs:690 plugins/irc/src/irc.rs:799 plugins/irc/src/irc.rs:839 plugins/irc/src/irc.rs:844 plugins/irc/src/irc.rs:850 plugins/matrix/src/matrix.rs:1008 plugins/matrix/src/matrix.rs:1055
 msgid "not connected"
 msgstr "не подключено"
 
@@ -2521,7 +2584,7 @@ msgstr "не подключено"
 msgid "not logged in"
 msgstr "вход не выполнен"
 
-#: plugins/matrix/src/matrix.rs:1145
+#: plugins/matrix/src/matrix.rs:1279
 msgid "Not logged in"
 msgstr "Вход не выполнен"
 
@@ -2529,15 +2592,15 @@ msgstr "Вход не выполнен"
 msgid "not logged in yet"
 msgstr "вход ещё не выполнен"
 
-#: src/lib/store.svelte.ts:945
+#: src/lib/store.svelte.ts:1103
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: src-tauri/src/plugins.rs:835
+#: src-tauri/src/plugins.rs:1099
 msgid "not responding"
 msgstr "не отвечает"
 
-#: src/components/Prefs.svelte:209
+#: src/components/Prefs.svelte:244
 msgid "Nothing (like ChatZilla)"
 msgstr "Ничего (как в ChatZilla)"
 
@@ -2549,11 +2612,11 @@ msgstr "Ничего не найдено."
 msgid "Nothing here yet."
 msgstr "Здесь пока ничего нет."
 
-#: src/components/Prefs.svelte:18 src/components/Prefs.svelte:254
+#: src/components/Prefs.svelte:21 src/components/Prefs.svelte:365
 msgid "Notifications"
 msgstr "Уведомления"
 
-#: src/components/Prefs.svelte:255
+#: src/components/Prefs.svelte:366
 msgid "Notifications for private messages and mentions"
 msgstr "Уведомления о личных сообщениях и упоминаниях"
 
@@ -2565,19 +2628,37 @@ msgstr "Уведомлять о каждом сообщении"
 msgid "Notify only when mentioned"
 msgstr "Уведомлять только при упоминании"
 
-#: src/components/Prefs.svelte:286 src/components/Sidebar.svelte:154
+#: src/components/Prefs.svelte:397 src/components/Sidebar.svelte:154
 msgid "Notify when online"
 msgstr "Сообщать о входе в сеть"
 
-#: src/lib/commands.ts:566
+#: src/lib/commands.ts:572
 msgid "Notify when online: {list}"
 msgstr "Сообщать о входе в сеть: {list}"
+
+#: src/components/Prefs.svelte:284
+msgid ""
+"Now: {engine}. Another engine counts from the next start. Servo uses "
+"more memory and can't play video or sound itself (they open in your "
+"own player)."
+msgstr ""
+"Сейчас: {engine}. Другой движок действует со следующего запуска. "
+"Servo использует больше памяти и сам не воспроизводит видео и звук "
+"(они открываются в вашем собственном проигрывателе)."
 
 #: src/components/Picker.svelte:25
 msgid "Objects"
 msgstr "Предметы"
 
-#: src/components/Prefs.svelte:422
+#: src/components/Prefs.svelte:582
+msgid "Off"
+msgstr "Выкл."
+
+#: src/components/Prefs.svelte:576
+msgid "Off: click to switch it on"
+msgstr ""
+
+#: src/components/Prefs.svelte:543 src/components/Prefs.svelte:582
 msgid "On"
 msgstr "Вкл."
 
@@ -2585,15 +2666,23 @@ msgstr "Вкл."
 msgid "On Discord, roles are given in the server settings."
 msgstr "В Discord роли выдаются в настройках сервера."
 
-#: src/components/TgLogin.svelte:138
+#: src/components/Prefs.svelte:576
+msgid "On: click to switch it off"
+msgstr ""
+
+#: src/components/Prefs.svelte:325
+msgid "One list"
+msgstr "Один список"
+
+#: src/components/TgLogin.svelte:143
 msgid "One moment…"
 msgstr "Минутку…"
 
-#: src/components/AddAccount.svelte:243
+#: src/components/AddAccount.svelte:244
 msgid "one more account, next to the one you use"
 msgstr "ещё один аккаунт, рядом с текущим"
 
-#: src/components/AddAccount.svelte:273
+#: src/components/AddAccount.svelte:274
 msgid ""
 "One more Telegram account, connected at the same time as the one you "
 "use now. Its chats join the others in the list."
@@ -2609,7 +2698,7 @@ msgstr "в сети"
 msgid "Online"
 msgstr "В сети"
 
-#: src/components/Prefs.svelte:417 src/lib/store.svelte.ts:939
+#: src/components/Prefs.svelte:538 src/lib/store.svelte.ts:1097
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -2618,27 +2707,31 @@ msgstr ""
 "программа, которая может делать на этом компьютере всё то же, что и "
 "вы."
 
+#: src/lib/actions.ts:126
+msgid "Only an admin of this group can do that."
+msgstr "Это может сделать только администратор этой группы."
+
 #: plugins/discord/src/more.rs:301
 msgid "Only in a server."
 msgstr "Только на сервере."
 
-#: src/components/Prefs.svelte:258 src/components/Prefs.svelte:264
+#: src/components/Prefs.svelte:369 src/components/Prefs.svelte:375
 msgid "Only when you are mentioned"
 msgstr "Только когда вас упоминают"
 
-#: src/components/MessageList.svelte:241 src/components/MessageList.svelte:339 src/lib/store.svelte.ts:1069
+#: src/components/MessageList.svelte:254 src/components/MessageList.svelte:353 src/lib/store.svelte.ts:1227
 msgid "Open"
 msgstr "Открыть"
 
-#: src/components/MessageList.svelte:404
+#: src/components/MessageList.svelte:418
 msgid "Open {chat}"
 msgstr "Открыть {chat}"
 
-#: src/components/Menubar.svelte:129
+#: src/components/Menubar.svelte:108
 msgid "Open &log file"
 msgstr "Открыть &журнал"
 
-#: src/components/Menubar.svelte:131
+#: src/components/Menubar.svelte:110
 msgid "Open &settings folder"
 msgstr "Открыть папку &настроек"
 
@@ -2646,7 +2739,7 @@ msgstr "Открыть папку &настроек"
 msgid "Open a chat first: this only works in a chat."
 msgstr "Сначала откройте чат: это работает только в чате."
 
-#: src/lib/commands.ts:84
+#: src/lib/commands.ts:85
 msgid "Open a chat first."
 msgstr "Сначала откройте чат."
 
@@ -2654,23 +2747,23 @@ msgstr "Сначала откройте чат."
 msgid "Open chat"
 msgstr "Открыть чат"
 
-#: src/components/MessageList.svelte:428
+#: src/components/MessageList.svelte:442
 msgid "Open in the viewer"
 msgstr "Открыть в просмотрщике"
 
-#: src/components/AddAccount.svelte:295
+#: src/components/AddAccount.svelte:296
 msgid "Open its settings…"
 msgstr "Открыть его настройки…"
 
-#: src/components/Prefs.svelte:230 src/components/Wizard.svelte:121
+#: src/components/Prefs.svelte:256 src/components/Wizard.svelte:122
 msgid "Open new private conversations in a tab automatically"
 msgstr "Автоматически открывать новые личные переписки во вкладке"
 
-#: src/components/Menubar.svelte:130
+#: src/components/Menubar.svelte:109
 msgid "Open se&ttings file"
 msgstr "Открыть файл на&строек"
 
-#: src/components/TgLogin.svelte:92
+#: src/components/TgLogin.svelte:97
 msgid ""
 "Open Telegram on your phone, go to Settings › Devices › Link Desktop "
 "Device and point the camera at this code."
@@ -2678,11 +2771,15 @@ msgstr ""
 "Откройте Telegram на телефоне, зайдите в Настройки › Устройства › "
 "Подключить устройство и наведите камеру на этот код."
 
-#: src/components/Prefs.svelte:458
+#: src/components/Prefs.svelte:590
 msgid "Open the plugins folder"
 msgstr "Открыть папку плагинов"
 
-#: src/components/MessageList.svelte:339 src/lib/store.svelte.ts:1069
+#: src/components/Prefs.svelte:360
+msgid "Open the themes folder"
+msgstr "Открыть папку тем"
+
+#: src/components/MessageList.svelte:353 src/lib/store.svelte.ts:1227
 msgid "Open this link? {url}"
 msgstr "Открыть эту ссылку? {url}"
 
@@ -2698,7 +2795,7 @@ msgstr "Открытие личного чата"
 msgid "openSUSE Linux"
 msgstr "openSUSE Linux"
 
-#: src/components/AddAccount.svelte:335
+#: src/components/AddAccount.svelte:336
 msgid "or with a password"
 msgstr "или с паролем"
 
@@ -2710,7 +2807,7 @@ msgstr "Другие контакты"
 msgid "owner"
 msgstr "владелец"
 
-#: src/components/AddAccount.svelte:337 src/components/TgLogin.svelte:110
+#: src/components/AddAccount.svelte:338 src/components/TgLogin.svelte:115
 msgid "Password"
 msgstr "Пароль"
 
@@ -2718,7 +2815,7 @@ msgstr "Пароль"
 msgid "Password (only to log in)"
 msgstr "Пароль (только для входа)"
 
-#: src/components/AddAccount.svelte:308 src/components/Prefs.svelte:387
+#: src/components/AddAccount.svelte:309 src/components/Prefs.svelte:501
 msgid "Password (SASL, optional)"
 msgstr "Пароль (SASL, необязательно)"
 
@@ -2726,11 +2823,15 @@ msgstr "Пароль (SASL, необязательно)"
 msgid "People and body"
 msgstr "Люди и тело"
 
+#: src/components/Prefs.svelte:322
+msgid "People and groups"
+msgstr "Люди и группы"
+
 #: src/components/ChatHeader.svelte:44
 msgid "Phone"
 msgstr "Телефон"
 
-#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:330 src/components/Prefs.svelte:361 src/components/TgLogin.svelte:97 src/components/Whois.svelte:36
+#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:441 src/components/Prefs.svelte:472 src/components/TgLogin.svelte:102 src/components/Whois.svelte:36
 msgid "Phone number"
 msgstr "Номер телефона"
 
@@ -2750,23 +2851,23 @@ msgstr "Фото, видео, файлы и ссылки этого чата"
 msgid "Pick a time in the future."
 msgstr "Выберите время в будущем."
 
-#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:389
+#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:395
 msgid "Pictures"
 msgstr "Изображения"
 
-#: src/components/MessageList.svelte:307 src/components/Sidebar.svelte:139
+#: src/components/MessageList.svelte:321 src/components/Sidebar.svelte:139
 msgid "Pin"
 msgstr "Закрепить"
 
-#: src/components/Tabs.svelte:71
+#: src/components/Tabs.svelte:81
 msgid "Pin {n} tabs"
 msgstr "Закрепить вкладки ({n})"
 
-#: src/components/Tabs.svelte:83
+#: src/components/Tabs.svelte:93
 msgid "Pin tab"
 msgstr "Закрепить вкладку"
 
-#: src/components/MessageList.svelte:499
+#: src/components/MessageList.svelte:515
 msgid "Pinned"
 msgstr "Закреплённые"
 
@@ -2778,23 +2879,27 @@ msgstr "Закрепление чата"
 msgid "Pinning a message"
 msgstr "Закрепление сообщения"
 
-#: src/components/Prefs.svelte:224
+#: src/components/Prefs.svelte:318
 msgid "Play GIFs by themselves"
 msgstr "Воспроизводить GIF автоматически"
+
+#: src/components/Viewer.svelte:90
+msgid "Play in your own player"
+msgstr "Воспроизвести в своём проигрывателе"
 
 #: src/lib/actions.ts:49
 msgid "Playing a video while it downloads"
 msgstr "Воспроизведение видео во время загрузки"
 
-#: src/components/AddAccount.svelte:252
+#: src/components/AddAccount.svelte:253
 msgid "plugin"
 msgstr "плагин"
 
-#: src/lib/store.svelte.ts:140
+#: src/lib/store.svelte.ts:158
 msgid "Plugin not loaded: {problem}"
 msgstr "Плагин не загружен: {problem}"
 
-#: src/components/Prefs.svelte:26 src/components/Prefs.svelte:446
+#: src/components/Prefs.svelte:29 src/components/Prefs.svelte:567
 msgid "Plugins"
 msgstr "Плагины"
 
@@ -2802,7 +2907,7 @@ msgstr "Плагины"
 msgid "Polls"
 msgstr "Опросы"
 
-#: src/components/AddAccount.svelte:306 src/components/Prefs.svelte:384
+#: src/components/AddAccount.svelte:307 src/components/Prefs.svelte:498
 msgid "Port"
 msgstr "Порт"
 
@@ -2810,7 +2915,7 @@ msgstr "Порт"
 msgid "Position"
 msgstr "Должность"
 
-#: src/lib/store.svelte.ts:1207
+#: src/lib/store.svelte.ts:1392
 msgid "Preferences"
 msgstr "Настройки"
 
@@ -2826,7 +2931,7 @@ msgstr "Настройки приватности"
 msgid "private"
 msgstr "закрытый"
 
-#: src/components/Members.svelte:35 src/components/Whois.svelte:55
+#: src/components/Members.svelte:60 src/components/Whois.svelte:55
 msgid "Private chat"
 msgstr "Личный чат"
 
@@ -2838,19 +2943,19 @@ msgstr "Профиль"
 msgid "Profile photo"
 msgstr "Фото профиля"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "public"
 msgstr "открытый"
 
-#: src/components/TgLogin.svelte:93
+#: src/components/TgLogin.svelte:98
 msgid "QR code"
 msgstr "QR-код"
 
-#: src/components/MessageList.svelte:482
+#: src/components/MessageList.svelte:496
 msgid "quiz"
 msgstr "викторина"
 
-#: src/components/MessageList.svelte:522
+#: src/components/MessageList.svelte:538
 msgid "React"
 msgstr "Отреагировать"
 
@@ -2858,7 +2963,11 @@ msgstr "Отреагировать"
 msgid "Reacting with an emoji"
 msgstr "Реакция эмодзи"
 
-#: src/components/Menubar.svelte:113
+#: src/components/Prefs.svelte:529
+msgid "Reads every new message, on every network."
+msgstr "Читает каждое новое сообщение во всех сетях."
+
+#: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
 msgstr "Недавно: {chat}"
 
@@ -2870,23 +2979,27 @@ msgstr "Недавние"
 msgid "Recording…"
 msgstr "Запись…"
 
-#: src/components/Contacts.svelte:30 src/components/Manage.svelte:54 src/components/Prefs.svelte:264 src/components/Prefs.svelte:285 src/components/Prefs.svelte:292 src/components/Prefs.svelte:394 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:320
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:54 src/components/Prefs.svelte:375 src/components/Prefs.svelte:396 src/components/Prefs.svelte:403 src/components/Prefs.svelte:508 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:326
 msgid "Remove"
 msgstr "Убрать"
 
-#: src/components/AddAccount.svelte:322
+#: src/components/AddAccount.svelte:323
 msgid "Remove {who} and start over"
 msgstr "Удалить {who} и начать заново"
 
-#: src/components/Prefs.svelte:340 src/components/Prefs.svelte:367 src/components/Prefs.svelte:438
+#: src/components/Prefs.svelte:451 src/components/Prefs.svelte:478 src/components/Prefs.svelte:559
 msgid "Remove account…"
 msgstr "Удалить аккаунт…"
 
-#: src/components/Manage.svelte:53 src/components/Members.svelte:42
+#: src/components/Manage.svelte:53 src/components/Members.svelte:67
 msgid "Remove as admin"
 msgstr "Снять админа"
 
-#: src/components/Manage.svelte:54 src/components/Members.svelte:42
+#: src/components/Frequent.svelte:16
+msgid "Remove from frequent chats"
+msgstr "Убрать из частых чатов"
+
+#: src/components/Manage.svelte:54 src/components/Members.svelte:67
 msgid "Remove from group"
 msgstr "Удалить из группы"
 
@@ -2894,7 +3007,7 @@ msgstr "Удалить из группы"
 msgid "Remove imported contacts…"
 msgstr "Удалить импортированные контакты…"
 
-#: src/components/Prefs.svelte:391
+#: src/components/Prefs.svelte:505
 msgid "Remove server…"
 msgstr "Удалить сервер…"
 
@@ -2914,7 +3027,7 @@ msgstr ""
 "Удалить импортированные контакты из MultiZilla? Ваш аккаунт Google не "
 "изменится."
 
-#: src/components/Prefs.svelte:303
+#: src/components/Prefs.svelte:414
 msgid "Remove…"
 msgstr "Удалить…"
 
@@ -2958,7 +3071,7 @@ msgstr "Удаление…"
 msgid "Renaming a group"
 msgstr "Переименование группы"
 
-#: src/components/MessageList.svelte:301 src/components/MessageList.svelte:391 src/components/MessageList.svelte:523
+#: src/components/MessageList.svelte:315 src/components/MessageList.svelte:405 src/components/MessageList.svelte:539
 msgid "Reply"
 msgstr "Ответить"
 
@@ -2966,15 +3079,19 @@ msgstr "Ответить"
 msgid "Reply to {name}"
 msgstr "Ответить {name}"
 
+#: src/components/Prefs.svelte:281
+msgid "Restart now"
+msgstr "Перезапустить сейчас"
+
 #: src/components/Members.svelte:17
 msgid "restricted"
 msgstr "ограничен"
 
-#: src/components/MessageList.svelte:310
+#: src/components/MessageList.svelte:324
 msgid "Retract vote"
 msgstr "Отозвать голос"
 
-#: src/components/Prefs.svelte:287
+#: src/components/Prefs.svelte:398
 msgid "Right-click a friend › Notify when online, or /notify name."
 msgstr "Правый щелчок по другу › Сообщать о входе в сеть, или /notify имя."
 
@@ -2982,27 +3099,27 @@ msgstr "Правый щелчок по другу › Сообщать о вхо
 msgid "Rooms of another server (optional)"
 msgstr "Комнаты другого сервера (необязательно)"
 
-#: src/components/Menubar.svelte:62
+#: src/components/Menubar.svelte:59
 msgid "S&tories"
 msgstr "&Истории"
 
-#: src/components/Prefs.svelte:197
+#: src/components/Prefs.svelte:298
 msgid "Sans serif"
 msgstr "Без засечек"
 
-#: src/components/Manage.svelte:43 src/components/Manage.svelte:44 src/components/Prefs.svelte:435
+#: src/components/Manage.svelte:43 src/components/Manage.svelte:44 src/components/Prefs.svelte:556
 msgid "Save"
 msgstr "Сохранить"
 
-#: src/components/MessageList.svelte:309
+#: src/components/MessageList.svelte:323
 msgid "Save {name} as…"
 msgstr "Сохранить {name} как…"
 
-#: src/components/Prefs.svelte:435
+#: src/components/Prefs.svelte:556
 msgid "Save and (re)start"
 msgstr "Сохранить и (пере)запустить"
 
-#: src/components/Prefs.svelte:403
+#: src/components/Prefs.svelte:517
 msgid "Save and connect"
 msgstr "Сохранить и подключиться"
 
@@ -3030,11 +3147,11 @@ msgstr "Сохранить имя пользователя"
 msgid "Save…"
 msgstr "Сохранить…"
 
-#: src/lib/store.svelte.ts:322
+#: src/lib/store.svelte.ts:351
 msgid "Saved Messages"
 msgstr "Избранное"
 
-#: src/components/MessageList.svelte:254 src/components/Viewer.svelte:59 src/lib/save.ts:30
+#: src/components/MessageList.svelte:267 src/components/Viewer.svelte:59 src/lib/save.ts:30
 msgid "Saved: {file}"
 msgstr "Сохранено: {file}"
 
@@ -3042,7 +3159,7 @@ msgstr "Сохранено: {file}"
 msgid "Saving a file"
 msgstr "Сохранение файла"
 
-#: src/components/TgLogin.svelte:94
+#: src/components/TgLogin.svelte:99
 msgid ""
 "Scan it with the phone of the account you want to add. The account "
 "you are using now stays connected while you do this."
@@ -3050,7 +3167,7 @@ msgstr ""
 "Отсканируйте его телефоном с аккаунтом, который хотите добавить. "
 "Текущий аккаунт тем временем остаётся подключённым."
 
-#: src/components/TgLogin.svelte:91
+#: src/components/TgLogin.svelte:96
 msgid "Scan the QR code"
 msgstr "Отсканируйте QR-код"
 
@@ -3058,25 +3175,21 @@ msgstr "Отсканируйте QR-код"
 msgid "Schedule"
 msgstr "Запланировать"
 
-#: src/components/Menubar.svelte:68
+#: src/components/Menubar.svelte:65
 msgid "Scheduled &messages"
 msgstr "Отложенные &сообщения"
 
-#: src/components/InputLine.svelte:188 src/lib/commands.ts:348
+#: src/components/InputLine.svelte:188 src/lib/commands.ts:354
 msgid "Scheduled for {when}: {text}"
 msgstr "Запланировано на {when}: {text}"
 
-#: src/App.svelte:197 src/lib/actions.ts:34
+#: src/App.svelte:198 src/lib/actions.ts:34
 msgid "Scheduled messages"
 msgstr "Отложенные сообщения"
 
 #: src/lib/actions.ts:33
 msgid "Scheduling a message"
 msgstr "Планирование сообщения"
-
-#: src/lib/commands.ts:203
-msgid "Schemes: default, dark, light"
-msgstr "Схемы: default, dark, light"
 
 #: src/components/Search.svelte:60
 msgid "Search"
@@ -3090,11 +3203,11 @@ msgstr "Поиск по имени или теме"
 msgid "Search emoji"
 msgstr "Поиск эмодзи"
 
-#: src/App.svelte:192 src/components/Search.svelte:59
+#: src/App.svelte:193 src/components/Search.svelte:59
 msgid "Search in {chat}"
 msgstr "Поиск в {chat}"
 
-#: src/App.svelte:192 src/components/Search.svelte:59
+#: src/App.svelte:193 src/components/Search.svelte:59
 msgid "Search in all chats"
 msgstr "Искать во всех чатах"
 
@@ -3110,7 +3223,7 @@ msgstr "Поиск сообщений"
 msgid "Searching…"
 msgstr "Поиск…"
 
-#: src/components/AddAccount.svelte:307 src/components/Prefs.svelte:385
+#: src/components/AddAccount.svelte:308 src/components/Prefs.svelte:499
 msgid "Secure connection (TLS)"
 msgstr "Защищённое соединение (TLS)"
 
@@ -3118,15 +3231,15 @@ msgstr "Защищённое соединение (TLS)"
 msgid "Seeing who reacted"
 msgstr "Просмотр, кто отреагировал"
 
-#: src/components/Menubar.svelte:82 src/lib/contextmenu.svelte.ts:81
+#: src/components/Menubar.svelte:79 src/lib/contextmenu.svelte.ts:92
 msgid "Select &all"
 msgstr "Выделить &всё"
 
-#: src/components/Menubar.svelte:64
+#: src/components/Menubar.svelte:61
 msgid "Send &file…"
 msgstr "Отправить &файл…"
 
-#: src/components/Menubar.svelte:67
+#: src/components/Menubar.svelte:64
 msgid "Send &later…"
 msgstr "Отправить &позже…"
 
@@ -3142,7 +3255,7 @@ msgstr "Отправить позже…"
 msgid "Send now"
 msgstr "Отправить сейчас"
 
-#: src/lib/store.svelte.ts:1039
+#: src/lib/store.svelte.ts:1197
 msgid "Sending {n} file(s)…"
 msgstr "Отправка файлов ({n})…"
 
@@ -3170,23 +3283,27 @@ msgstr "Отправка необработанной строки сервер�
 msgid "Sending a scheduled message now"
 msgstr "Отправка запланированного сообщения сейчас"
 
-#: src/components/Prefs.svelte:196
+#: src/components/Prefs.svelte:297
 msgid "Serif"
 msgstr "С засечками"
 
-#: src/components/AddAccount.svelte:299 src/components/AddAccount.svelte:305 src/components/ChatHeader.svelte:39 src/components/Prefs.svelte:383
+#: src/components/AddAccount.svelte:300 src/components/AddAccount.svelte:306 src/components/ChatHeader.svelte:39 src/components/Prefs.svelte:497
 msgid "Server"
 msgstr "Сервер"
 
-#: src/components/Menubar.svelte:52
+#: src/components/Prefs.svelte:278
+msgid "Servo (experimental)"
+msgstr "Servo (экспериментально)"
+
+#: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
 msgstr "&Мастер настройки…"
 
-#: src/App.svelte:282
+#: src/App.svelte:290
 msgid "Settings and session: {folder}"
 msgstr "Настройки и сеанс: {folder}"
 
-#: src/components/Prefs.svelte:266
+#: src/components/Prefs.svelte:377
 msgid ""
 "Several messages in a row from one chat come as one notification, "
 "with the messages in it. Muted and archived chats stay quiet."
@@ -3194,7 +3311,7 @@ msgstr ""
 "Несколько сообщений подряд из одного чата приходят одним "
 "уведомлением, в котором они все. Чаты без звука и архивные молчат."
 
-#: src/components/Menubar.svelte:70
+#: src/components/Menubar.svelte:67
 msgid "Shared &media"
 msgstr "Общие &медиа"
 
@@ -3202,7 +3319,7 @@ msgstr "Общие &медиа"
 msgid "Shared media"
 msgstr "Общие медиа"
 
-#: src/App.svelte:193
+#: src/App.svelte:194
 msgid "Shared media of {chat}"
 msgstr "Общие медиа {chat}"
 
@@ -3210,43 +3327,55 @@ msgstr "Общие медиа {chat}"
 msgid "Show"
 msgstr "Показать"
 
-#: src/components/Menubar.svelte:93
-msgid "Show &archived chats"
-msgstr "Показывать &архивные чаты"
-
-#: src/components/Menubar.svelte:94
-msgid "Show &timestamps"
-msgstr "Показывать &время"
-
-#: src/components/Wizard.svelte:122
+#: src/components/Wizard.svelte:123
 msgid "Show a notification for private messages and when someone mentions me"
 msgstr "Показывать уведомление о личных сообщениях и когда меня упоминают"
 
-#: src/components/Prefs.svelte:372
+#: src/components/Prefs.svelte:336
+msgid "Show archived chats (Ctrl+Shift+A)"
+msgstr "Показывать архивные чаты (Ctrl+Shift+A)"
+
+#: src/components/Prefs.svelte:275
+msgid "Show MultiZilla with"
+msgstr "Показывать MultiZilla с помощью"
+
+#: src/components/Prefs.svelte:319
+msgid "Show the chat header (name, topic and buttons above the conversation)"
+msgstr "Показывать заголовок чата (название, тема и кнопки над беседой)"
+
+#: src/components/Prefs.svelte:486
 msgid "Show the Discord &window"
 msgstr "Показать &окно Discord"
 
-#: src/components/Prefs.svelte:230 src/components/Wizard.svelte:118
+#: src/components/Prefs.svelte:334
+msgid "Show the last message under each chat"
+msgstr "Показывать последнее сообщение под каждым чатом"
+
+#: src/components/Prefs.svelte:340
+msgid "Show the MultiZilla tab"
+msgstr "Показывать вкладку MultiZilla"
+
+#: src/components/Prefs.svelte:316 src/components/Wizard.svelte:119
 msgid "Show timestamps with every message"
 msgstr "Показывать время у каждого сообщения"
 
-#: src/components/Prefs.svelte:408
+#: src/components/Prefs.svelte:522
 msgid "Show who joins and leaves a channel"
 msgstr "Показывать, кто входит в канал и выходит из него"
+
+#: src/App.svelte:283
+msgid "Shown with {engine}"
+msgstr "Отображается с помощью {engine}"
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
 msgstr "Смайлы и эмоции"
 
-#: src/components/Menubar.svelte:99
-msgid "Sort alpha&betically"
-msgstr "Сор&тировать по алфавиту"
-
-#: src/components/Prefs.svelte:234
+#: src/components/Prefs.svelte:328
 msgid "Sort friends and groups"
 msgstr "Сортировка друзей и групп"
 
-#: src/components/Prefs.svelte:250
+#: src/components/Prefs.svelte:270
 msgid ""
 "Spelling is checked by the system's own spell checker, in the "
 "languages of your system."
@@ -3254,11 +3383,11 @@ msgstr ""
 "Орфографию проверяет системная проверка правописания, на языках вашей "
 "системы."
 
-#: src/components/Prefs.svelte:242
+#: src/components/Prefs.svelte:262
 msgid "Spelling languages"
 msgstr "Языки проверки"
 
-#: src/components/Prefs.svelte:103
+#: src/components/Prefs.svelte:116
 msgid "Starting {name}…"
 msgstr "Запуск {name}…"
 
@@ -3266,7 +3395,7 @@ msgstr "Запуск {name}…"
 msgid "Starting a plugin"
 msgstr "Запуск плагина"
 
-#: src-tauri/src/plugins.rs:782
+#: src-tauri/src/plugins.rs:1042
 msgid "starting…"
 msgstr "запуск…"
 
@@ -3286,15 +3415,15 @@ msgstr "Стикеры"
 msgid "Still receiving the list: {n} channels so far…"
 msgstr "Список ещё приходит: пока {n} каналов…"
 
-#: src/components/MessageList.svelte:311
+#: src/components/MessageList.svelte:325
 msgid "Stop poll"
 msgstr "Остановить опрос"
 
-#: src-tauri/src/plugins.rs:935
+#: src-tauri/src/plugins.rs:1199
 msgid "stopped (exit code {code})"
 msgstr "остановлен (код выхода {code})"
 
-#: src-tauri/src/plugins.rs:933
+#: src-tauri/src/plugins.rs:1197
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
@@ -3302,7 +3431,7 @@ msgstr ""
 "остановлен (код выхода {code}), {n} раза за десять минут: остаётся "
 "выключенным. Запустите его снова в Настройки › Сети и аккаунты."
 
-#: src-tauri/src/plugins.rs:940
+#: src-tauri/src/plugins.rs:1204
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "остановлен (код выхода {code}); перезапуск…"
 
@@ -3310,7 +3439,7 @@ msgstr "остановлен (код выхода {code}); перезапуск�
 msgid "Stopping a poll"
 msgstr "Остановка опроса"
 
-#: src/App.svelte:196 src/lib/actions.ts:50 src/lib/actions.ts:51
+#: src/App.svelte:197 src/lib/actions.ts:50 src/lib/actions.ts:51
 msgid "Stories"
 msgstr "Истории"
 
@@ -3322,23 +3451,27 @@ msgstr "Подписчики для добавления (необязатель
 msgid "Symbols"
 msgstr "Символы"
 
-#: src/components/Prefs.svelte:227
+#: src/components/Prefs.svelte:313
 msgid "System emoji"
 msgstr "Системные эмодзи"
 
-#: src/components/Prefs.svelte:274
+#: src/components/Prefs.svelte:385
 msgid "System tray"
 msgstr "Системный трей"
 
-#: src/components/Menubar.svelte:122
+#: src/components/Prefs.svelte:338
+msgid "Tabs"
+msgstr "Вкладки"
+
+#: src/components/Menubar.svelte:101 src/components/Prefs.svelte:339
 msgid "Tabs at the &top"
 msgstr "Вкладки &сверху"
 
-#: src/components/Tabs.svelte:91
+#: src/components/Tabs.svelte:101
 msgid "Tabs at the bottom"
 msgstr "Вкладки снизу"
 
-#: src/components/Tabs.svelte:91
+#: src/components/Tabs.svelte:101
 msgid "Tabs at the top"
 msgstr "Вкладки сверху"
 
@@ -3346,7 +3479,7 @@ msgstr "Вкладки сверху"
 msgid "Taking admin rights away"
 msgstr "Снятие прав администратора"
 
-#: src/components/TgLogin.svelte:116
+#: src/components/TgLogin.svelte:121
 msgid ""
 "Telegram asks for an e-mail address for this account. Set it up in "
 "the Telegram app first, then try again."
@@ -3354,7 +3487,17 @@ msgstr ""
 "Telegram требует адрес эл. почты для этого аккаунта. Сначала "
 "настройте его в приложении Telegram, затем попробуйте снова."
 
-#: src/lib/actions.ts:140
+#: src/components/TgLogin.svelte:91
+msgid ""
+"Telegram asks this of every program that logs in, and only once. "
+"After this you log in with a QR code from the Telegram app on your "
+"phone."
+msgstr ""
+"Telegram требует это от каждой программы, которая входит в аккаунт, и "
+"только один раз. Затем вы входите по QR-коду из приложения Telegram "
+"на телефоне."
+
+#: src/lib/actions.ts:152
 msgid "Telegram asks to wait {n} seconds before trying again."
 msgstr "Telegram просит подождать {n} с, прежде чем пробовать снова."
 
@@ -3362,15 +3505,9 @@ msgstr "Telegram просит подождать {n} с, прежде чем п�
 msgid "Telegram friends"
 msgstr "Друзья в Telegram"
 
-#: src-tauri/src/lib.rs:336
+#: src-tauri/src/lib.rs:404
 msgid "Telegram is not installed (plugins\\telegram is missing)"
 msgstr "Telegram не установлен (нет plugins\\telegram)"
-
-#: src/lib/store.svelte.ts:179
-msgid ""
-"Telegram needs an API key: see Preferences › Networks & accounts › "
-"Telegram."
-msgstr "Telegram нужен ключ API: см. Настройки › Сети и аккаунты › Telegram."
 
 #: src/lib/actions.ts:118
 msgid ""
@@ -3382,11 +3519,19 @@ msgstr ""
 "часа после входа. Сеанс MultiZilla новее: попробуйте позже или "
 "завершите сеанс с телефона."
 
-#: src/components/TgLogin.svelte:78
+#: src/lib/actions.ts:122
+msgid ""
+"Telegram only lets you add someone who has you in their contacts too. "
+"Send them an invite link instead."
+msgstr ""
+"Telegram позволяет добавить только того, у кого вы тоже есть в "
+"контактах. Отправьте ему ссылку-приглашение."
+
+#: src/components/TgLogin.svelte:80
 msgid "Telegram sent a code by text message to {phone}."
 msgstr "Telegram отправил код по SMS на {phone}."
 
-#: src/components/TgLogin.svelte:77
+#: src/components/TgLogin.svelte:79
 msgid ""
 "Telegram sent a code to the Telegram app on your other devices (a "
 "message from “Telegram”), for {phone}."
@@ -3394,11 +3539,19 @@ msgstr ""
 "Telegram отправил код в приложение Telegram на других ваших "
 "устройствах (сообщение от «Telegram»), для {phone}."
 
+#: src/lib/actions.ts:128
+msgid ""
+"Telegram temporarily limits what this account can do (too many "
+"requests to people you don't know). Try again later."
+msgstr ""
+"Telegram временно ограничивает этот аккаунт (слишком много запросов "
+"незнакомым людям). Попробуйте позже."
+
 #: plugins/telegram/plugin.json
 msgid "Telegram through TDLib, every account in one program."
 msgstr "Telegram через TDLib, все аккаунты в одной программе."
 
-#: src/App.svelte:278
+#: src/App.svelte:286
 msgid ""
 "Telegram, Discord, Matrix and IRC side by side, in the style of "
 "ChatZilla."
@@ -3408,17 +3561,21 @@ msgstr "Telegram, Discord, Matrix и IRC рядом, в стиле ChatZilla."
 msgid "Text"
 msgstr "Текст"
 
-#: src/components/Prefs.svelte:191 src/components/Wizard.svelte:117
+#: src/components/Prefs.svelte:292
+msgid "Text size (10 = normal; Ctrl++, Ctrl+- and Ctrl+0):"
+msgstr "Размер текста (10 = обычный; Ctrl++, Ctrl+- и Ctrl+0):"
+
+#: src/components/Wizard.svelte:118
 msgid "Text size (10 = normal):"
 msgstr "Размер текста (10 = обычный):"
 
-#: src-tauri/src/plugins.rs:1119
+#: src-tauri/src/plugins.rs:1413
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
 msgstr "Этот аккаунт уже есть в MultiZilla; второй снова удаляется."
 
-#: src/components/TgLogin.svelte:40
+#: src/components/TgLogin.svelte:42
 msgid ""
 "That doesn't look like a phone number. Start with + and the country "
 "code."
@@ -3428,7 +3585,7 @@ msgstr "Это не похоже на номер телефона. Начнит�
 msgid "That IRC server is no longer in your settings."
 msgstr "Этого сервера IRC больше нет в ваших настройках."
 
-#: plugins/discord/src/more.rs:365 plugins/discord/src/more.rs:373
+#: plugins/discord/src/more.rs:376 plugins/discord/src/more.rs:384
 msgid "That is not a Discord invite."
 msgstr "Это не приглашение Discord."
 
@@ -3436,7 +3593,7 @@ msgstr "Это не приглашение Discord."
 msgid "That is not a group or channel. /query opens a private conversation."
 msgstr "Это не группа и не канал. /query открывает личную беседу."
 
-#: plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319 plugins/discord/src/more.rs:384 plugins/discord/src/more.rs:401
+#: plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319 plugins/discord/src/more.rs:395 plugins/discord/src/more.rs:412
 msgid "That is not a person."
 msgstr "Это не человек."
 
@@ -3452,17 +3609,37 @@ msgstr "Этого сообщения больше нет."
 msgid "That number isn't on Telegram."
 msgstr "Этого номера нет в Telegram."
 
-#: plugins/telegram/src/telegram.rs:629
+#: src/lib/actions.ts:120
+msgid "That person is already in the group."
+msgstr "Этот человек уже в группе."
+
+#: src/lib/actions.ts:123
+msgid "That person is already in too many groups and channels."
+msgstr "Этот человек уже состоит в слишком многих группах и каналах."
+
+#: src/lib/actions.ts:125
+msgid "That person was removed from the group: unban them first."
+msgstr "Этого человека удалили из группы: сначала разблокируйте его."
+
+#: src/lib/actions.ts:121
+msgid ""
+"That person's privacy settings don't allow others to add them to "
+"groups. Send them an invite link instead."
+msgstr ""
+"Настройки конфиденциальности этого человека не позволяют другим "
+"добавлять его в группы. Отправьте ему ссылку-приглашение."
+
+#: plugins/telegram/src/telegram.rs:625
 msgid ""
 "That Telegram account is already in MultiZilla. Log in with another "
 "one."
 msgstr "Этот аккаунт Telegram уже есть в MultiZilla. Войдите с другим."
 
-#: src/components/TgLogin.svelte:103
+#: src/components/TgLogin.svelte:108
 msgid "The account you are using now stays connected while you do this."
 msgstr "Текущий аккаунт тем временем остаётся подключённым."
 
-#: src/components/TgLogin.svelte:95
+#: src/components/TgLogin.svelte:100
 msgid "The code changes now and then; that's normal."
 msgstr "Код время от времени меняется; это нормально."
 
@@ -3474,11 +3651,11 @@ msgstr "соединение закрыто"
 msgid "The contact list"
 msgstr "Список контактов"
 
-#: src/components/Manage.svelte:22 src/lib/commands.ts:451
+#: src/components/Manage.svelte:22 src/lib/commands.ts:457
 msgid "The description is changed."
 msgstr "Описание изменено."
 
-#: src/components/Prefs.svelte:373
+#: src/components/Prefs.svelte:487
 msgid ""
 "The Discord page MultiZilla runs in the background, for a captcha or "
 "a warning from Discord."
@@ -3486,11 +3663,15 @@ msgstr ""
 "Страница Discord, которую MultiZilla запускает в фоне, — для капчи "
 "или предупреждения от Discord."
 
-#: src-tauri/src/plugins.rs:1753
+#: src-tauri/src/plugins.rs:2003
 msgid "the file is not in the plugin's own folder"
 msgstr "файл находится не в собственной папке плагина"
 
-#: src/App.svelte:259
+#: src/lib/actions.ts:124
+msgid "The group is full."
+msgstr "Группа заполнена."
+
+#: src/App.svelte:266
 msgid ""
 "The interface is waiting for MultiZilla's core. Its log says where it "
 "stopped: multizilla.log in {folder}."
@@ -3506,7 +3687,7 @@ msgstr "Список заблокированных"
 msgid "The list of sessions"
 msgstr "Список сеансов"
 
-#: plugins/matrix/src/matrix.rs:920
+#: plugins/matrix/src/matrix.rs:1054
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -3518,11 +3699,11 @@ msgstr ""
 msgid "The member list"
 msgstr "Список участников"
 
-#: src/lib/store.svelte.ts:765
+#: src/lib/store.svelte.ts:883
 msgid "The message wasn't sent: {error}"
 msgstr "Сообщение не отправлено: {error}"
 
-#: src/components/Prefs.svelte:378
+#: src/components/Prefs.svelte:492
 msgid ""
 "The network ChatZilla was made for. Add a server with your nickname "
 "and the channels to join; a password logs in with SASL (Libera.Chat, "
@@ -3532,19 +3713,19 @@ msgstr ""
 "ником и каналами для входа; пароль входит через SASL (Libera.Chat, "
 "OFTC, …)."
 
-#: src-tauri/src/plugins.rs:1045
+#: src-tauri/src/plugins.rs:1309
 msgid "the plugin did not answer"
 msgstr "плагин не ответил"
 
-#: src-tauri/src/plugins.rs:1029 src-tauri/src/plugins.rs:1034
+#: src-tauri/src/plugins.rs:1293 src-tauri/src/plugins.rs:1298
 msgid "The plugin is not running."
 msgstr "Плагин не запущен."
 
-#: src-tauri/src/plugins.rs:971 src-tauri/src/plugins.rs:1039
+#: src-tauri/src/plugins.rs:1235 src-tauri/src/plugins.rs:1303
 msgid "The plugin stopped."
 msgstr "Плагин остановился."
 
-#: src/components/Prefs.svelte:269
+#: src/components/Prefs.svelte:380
 msgid "The system's own"
 msgstr "Системные"
 
@@ -3552,7 +3733,7 @@ msgstr "Системные"
 msgid "The text in the input line goes out then."
 msgstr "Тогда отправляется текст из строки ввода."
 
-#: src/components/Prefs.svelte:277
+#: src/components/Prefs.svelte:388
 msgid ""
 "The tray icon gets a red dot when there are unread messages. Click it "
 "to bring MultiZilla back; right-click for the next unread chat, "
@@ -3562,26 +3743,42 @@ msgstr ""
 "сообщения. Нажмите на него, чтобы вернуть MultiZilla; правый щелчок — "
 "следующий непрочитанный чат, уведомления и выход."
 
-#: src/lib/store.svelte.ts:942
+#: src/components/Prefs.svelte:358
+msgid "Theme not loaded: {problem}"
+msgstr "Тема не загружена: {problem}"
+
+#: src/components/Prefs.svelte:20 src/components/Prefs.svelte:344
+msgid "Themes"
+msgstr "Темы"
+
+#: src/lib/commands.ts:209
+msgid "Themes: {list}"
+msgstr "Темы: {list}"
+
+#: src/components/Prefs.svelte:290
+msgid "Themes…"
+msgstr "Темы…"
+
+#: src/lib/store.svelte.ts:1100
 msgid "then log in on its page"
 msgstr "затем войдите на его странице"
 
-#: src/components/AddAccount.svelte:323
+#: src/components/AddAccount.svelte:324
 msgid "Then you log in with another account."
 msgstr "Затем вы входите с другим аккаунтом."
 
-#: src/lib/commands.ts:156
+#: src/lib/commands.ts:160
 msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "Комната {room} есть на нескольких серверах. Какую вы имеете в виду?"
 
-#: src/components/Prefs.svelte:263
+#: src/components/Prefs.svelte:374
 msgid "These differ (right-click a group in the list to change):"
 msgstr ""
 "Эти отличаются (щёлкните группу в списке правой кнопкой, чтобы "
 "изменить):"
 
-#: src/components/TgLogin.svelte:111
+#: src/components/TgLogin.svelte:116
 msgid ""
 "This account has two-step verification. Enter its Telegram password "
 "(not the code, and not the password of your e-mail)."
@@ -3589,7 +3786,7 @@ msgstr ""
 "У этого аккаунта двухэтапная проверка. Введите его пароль Telegram "
 "(не код и не пароль от почты)."
 
-#: src/components/Prefs.svelte:335
+#: src/components/Prefs.svelte:446
 msgid "This account is logged out. Remove it and add it again to log in."
 msgstr ""
 "Этот аккаунт вышел из системы. Удалите его и добавьте снова, чтобы "
@@ -3603,7 +3800,7 @@ msgstr "это устройство"
 msgid "This group has no topics."
 msgstr "В этой группе нет тем."
 
-#: plugins/matrix/src/matrix.rs:836
+#: plugins/matrix/src/matrix.rs:969
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -3611,7 +3808,7 @@ msgstr ""
 "Этот домашний сервер не поддерживает вход через браузер: введите "
 "Matrix ID и пароль."
 
-#: src/components/Prefs.svelte:272
+#: src/components/Prefs.svelte:383
 msgid ""
 "This is how a notification looks.\n"
 "A second line, as from a second message."
@@ -3619,23 +3816,23 @@ msgstr ""
 "Так выглядит уведомление.\n"
 "Вторая строка, как от второго сообщения."
 
-#: src/components/AddAccount.svelte:294
+#: src/components/AddAccount.svelte:295
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "Этот плагин настраивается в Настройках, на своей странице."
 
-#: plugins/matrix/src/matrix.rs:729
+#: plugins/matrix/src/matrix.rs:862
 msgid "This server doesn't share its list of rooms."
 msgstr "Этот сервер не показывает список своих комнат."
 
-#: src/components/Prefs.svelte:204
+#: src/components/Prefs.svelte:305
 msgid "Time with &seconds  [14:03:27]"
 msgstr "Время с &секундами  [14:03:27]"
 
-#: src/components/Prefs.svelte:200
+#: src/components/Prefs.svelte:301
 msgid "Time&stamp"
 msgstr "&Время"
 
-#: src/components/Menubar.svelte:71
+#: src/components/Menubar.svelte:68
 msgid "To&pics"
 msgstr "&Темы"
 
@@ -3643,7 +3840,7 @@ msgstr "&Темы"
 msgid "Topics"
 msgstr "Темы"
 
-#: src/App.svelte:195
+#: src/App.svelte:196
 msgid "Topics of {chat}"
 msgstr "Темы {chat}"
 
@@ -3651,11 +3848,15 @@ msgstr "Темы {chat}"
 msgid "Travel and places"
 msgstr "Путешествия и места"
 
-#: src/components/Prefs.svelte:272
+#: src/components/Prefs.svelte:383
 msgid "Try"
 msgstr "Проверить"
 
-#: src/components/Menubar.svelte:61
+#: src/components/Prefs.svelte:324
+msgid "Two lists, each with its own scroll bar"
+msgstr "Два списка, у каждого своя полоса прокрутки"
+
+#: src/components/Menubar.svelte:58
 msgid "Type /add +32470… First name Last name"
 msgstr "Введите /add +32470… Имя Фамилия"
 
@@ -3679,7 +3880,7 @@ msgstr ""
 msgid "Type the message first."
 msgstr "Сначала введите сообщение."
 
-#: src/components/Menubar.svelte:76
+#: src/components/Menubar.svelte:73
 msgid "Un&archive"
 msgstr "&Вернуть из архива"
 
@@ -3691,15 +3892,15 @@ msgstr "Вернуть из архива"
 msgid "Unbanning someone"
 msgstr "Разблокировка в чате"
 
-#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:372
+#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:378
 msgid "Unblock"
 msgstr "Разблокировать"
 
-#: src/lib/commands.ts:371
+#: src/lib/commands.ts:377
 msgid "Unblock {name}?"
 msgstr "Разблокировать {name}?"
 
-#: src/lib/commands.ts:581
+#: src/lib/commands.ts:602
 msgid ""
 "Unknown command or missing argument: /{command}. Try /help, or type "
 "//{line} to send it literally."
@@ -3721,27 +3922,27 @@ msgstr ""
 msgid "Unmute"
 msgstr "Включить звук"
 
-#: src/components/MessageList.svelte:307 src/components/Sidebar.svelte:139
+#: src/components/MessageList.svelte:321 src/components/Sidebar.svelte:139
 msgid "Unpin"
 msgstr "Открепить"
 
-#: src/components/Tabs.svelte:71
+#: src/components/Tabs.svelte:81
 msgid "Unpin {n} tabs"
 msgstr "Открепить вкладки ({n})"
 
-#: src/components/Tabs.svelte:83
+#: src/components/Tabs.svelte:93
 msgid "Unpin tab"
 msgstr "Открепить вкладку"
 
-#: src-tauri/src/plugins.rs:692
+#: src-tauri/src/plugins.rs:942
 msgid "updated: {old} → {new}"
 msgstr "обновлено: {old} → {new}"
 
-#: plugins/telegram/src/telegram.rs:898
+#: plugins/telegram/src/telegram.rs:894
 msgid "updating…"
 msgstr "обновление…"
 
-#: src/lib/commands.ts:465
+#: src/lib/commands.ts:471
 msgid "Usage: /add +32470… First name [Last name]"
 msgstr "Использование: /add +32470… Имя [Фамилия]"
 
@@ -3749,15 +3950,26 @@ msgstr "Использование: /add +32470… Имя [Фамилия]"
 msgid "Usage: /poll Question? | option 1 | option 2 [| …]"
 msgstr "Использование: /poll Вопрос? | вариант 1 | вариант 2 [| …]"
 
-#: src/components/TgLogin.svelte:136
+#: src/components/TgLogin.svelte:141
 msgid "Use another phone number"
 msgstr "Использовать другой номер телефона"
 
-#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:329 src/components/Prefs.svelte:359 src/components/Whois.svelte:35
+#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:440 src/components/Prefs.svelte:470 src/components/Whois.svelte:35
 msgid "Username"
 msgstr "Имя пользователя"
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1087
+#: src/components/Prefs.svelte:484
+msgid ""
+"Uses far less memory: the Discord page only opens to log in, for a "
+"captcha or for a call. Discord may notice sooner that this isn't its "
+"own app, and ask for a captcha or verification, or block the account."
+msgstr ""
+"Использует гораздо меньше памяти: страница Discord открывается только "
+"для входа, капчи или звонка. Discord может раньше заметить, что это "
+"не его собственное приложение, и запросить капчу или подтверждение "
+"или заблокировать аккаунт."
+
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1221
 msgid "video"
 msgstr "видео"
 
@@ -3785,7 +3997,7 @@ msgstr "Голосовые сообщения"
 msgid "Voice or video call, in Discord's own window"
 msgstr "Голосовой или видеозвонок, в собственном окне Discord"
 
-#: src/components/MessageList.svelte:491
+#: src/components/MessageList.svelte:505
 msgid "vote"
 msgstr "голос"
 
@@ -3793,25 +4005,29 @@ msgstr "голос"
 msgid "Voting in a poll"
 msgstr "Голосование в опросе"
 
-#: plugins/telegram/src/telegram.rs:894
+#: plugins/telegram/src/telegram.rs:890
 msgid "waiting for network…"
 msgstr "ожидание сети…"
 
-#: plugins/matrix/src/matrix.rs:845
+#: plugins/matrix/src/matrix.rs:978
 msgid "waiting for the browser…"
 msgstr "ожидание браузера…"
 
-#: src/components/Wizard.svelte:93
+#: src/components/Prefs.svelte:274
+msgid "Web engine"
+msgstr "Веб-движок"
+
+#: src/components/Wizard.svelte:94
 msgid "Welcome to {app}"
 msgstr "Добро пожаловать в {app}"
 
-#: src/components/AddAccount.svelte:240
+#: src/components/AddAccount.svelte:241
 msgid ""
 "What kind of account? IRC needs no account: you only choose a "
 "nickname."
 msgstr "Какой аккаунт? Для IRC аккаунт не нужен: вы только выбираете ник."
 
-#: src/components/Wizard.svelte:99
+#: src/components/Wizard.svelte:100
 msgid ""
 "Which networks do you want to use in {app}? You can choose more than "
 "one: their chats then sit side by side in the same window. You log in "
@@ -3821,19 +4037,19 @@ msgstr ""
 "их чаты будут рядом в одном окне. В Telegram и Discord вы войдёте "
 "сразу после этого мастера."
 
-#: src/lib/commands.ts:156
+#: src/lib/commands.ts:160
 msgid "Which room?"
 msgstr "Какая комната?"
 
-#: plugins/matrix/src/matrix.rs:604
+#: plugins/matrix/src/matrix.rs:640
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "Какая комната? Например, #matrix:matrix.org"
 
-#: src/components/Members.svelte:36 src/components/MessageList.svelte:312 src/components/Sidebar.svelte:155
+#: src/components/Members.svelte:61 src/components/MessageList.svelte:326 src/components/Sidebar.svelte:155
 msgid "Who is {name}?"
 msgstr "Кто такой {name}?"
 
-#: src/App.svelte:199
+#: src/App.svelte:200
 msgid "Who is it?"
 msgstr "Кто это?"
 
@@ -3845,7 +4061,7 @@ msgstr "Кто может добавлять вас в группы"
 msgid "Whole history"
 msgstr "Вся история"
 
-#: src/components/Prefs.svelte:243
+#: src/components/Prefs.svelte:263
 msgid ""
 "Windows checks spelling in the languages you tick; each message gets "
 "the language with the fewest errors. More languages: Windows Settings "
@@ -3855,7 +4071,7 @@ msgstr ""
 "назначается язык с наименьшим числом ошибок. Другие языки: Параметры "
 "Windows › Время и язык › Язык."
 
-#: src/components/AddAccount.svelte:243
+#: src/components/AddAccount.svelte:244
 msgid "with your phone number"
 msgstr "с номером телефона"
 
@@ -3863,7 +4079,7 @@ msgstr "с номером телефона"
 msgid "Work"
 msgstr "Работа"
 
-#: src/components/Prefs.svelte:460
+#: src/components/Prefs.svelte:592
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -3873,7 +4089,7 @@ msgstr ""
 "MultiZilla. Плагин — это отдельная программа на любом языке, которая "
 "общается с MultiZilla строками JSON."
 
-#: src/components/Manage.svelte:36 src/components/Members.svelte:43 src/components/Sidebar.svelte:168 src/lib/commands.ts:441
+#: src/components/Manage.svelte:36 src/components/Members.svelte:68 src/components/Sidebar.svelte:168 src/lib/commands.ts:447
 msgid "Yes"
 msgstr "Да"
 
@@ -3881,38 +4097,42 @@ msgstr "Да"
 msgid "you"
 msgstr "вы"
 
-#: src/components/AddAccount.svelte:314
+#: src/components/AddAccount.svelte:315
 msgid "You already have {n} Matrix accounts. What do you want to do?"
 msgstr "У вас уже есть аккаунты Matrix: {n}. Что вы хотите сделать?"
 
-#: src/components/AddAccount.svelte:313
+#: src/components/AddAccount.svelte:314
 msgid "You already have a Matrix account: {who}. What do you want to do?"
 msgstr "У вас уже есть аккаунт Matrix: {who}. Что вы хотите сделать?"
 
-#: plugins/matrix/src/matrix.rs:1143
+#: plugins/matrix/src/matrix.rs:1277
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
 msgstr ""
 "Вы вошли в Matrix. Можно закрыть эту вкладку и вернуться в MultiZilla."
 
-#: src/components/TgLogin.svelte:118
+#: src/components/TgLogin.svelte:123
 msgid "You are now logged in as {who}."
 msgstr "Вы вошли как {who}."
 
-#: src/lib/commands.ts:575
+#: src/lib/actions.ts:127
+msgid "You can't write in this chat."
+msgstr "Вы не можете писать в этом чате."
+
+#: src/lib/commands.ts:581
 msgid "You get a notification when {name} comes online."
 msgstr "Вы получите уведомление, когда {name} появится в сети."
 
-#: src/components/Wizard.svelte:107
+#: src/components/Wizard.svelte:108
 msgid "You log in after this wizard, in Preferences › Networks & accounts."
 msgstr "Вы войдёте после этого мастера, в Настройки › Сети и аккаунты."
 
-#: src/lib/commands.ts:381
+#: src/lib/commands.ts:387
 msgid "Your bio is changed."
 msgstr "Ваше «О себе» изменено."
 
-#: src/lib/commands.ts:216
+#: src/lib/commands.ts:222
 msgid "Your name is now {name}"
 msgstr "Теперь ваше имя {name}"
 
@@ -3924,13 +4144,20 @@ msgstr "ваш собственный сервер"
 msgid "Your profile"
 msgstr "Ваш профиль"
 
-#: src/lib/commands.ts:390
+#: src/lib/commands.ts:396
 msgid "Your profile photo is changed."
 msgstr "Ваше фото профиля изменено."
 
-#: src/lib/commands.ts:385
+#: src/lib/commands.ts:391
 msgid "Your username is now @{name}."
 msgstr "Теперь ваше имя пользователя @{name}."
+
+#~ msgid ""
+#~ "{name} stays off. You can switch it on in Preferences › Networks & "
+#~ "accounts."
+#~ msgstr ""
+#~ "{name} остаётся выключенным. Включить его можно в Настройки › Сети и "
+#~ "аккаунты."
 
 #~ msgid ""
 #~ "/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
@@ -3939,6 +4166,9 @@ msgstr "Теперь ваше имя пользователя @{name}."
 #~ "/join <имя|@канал|ссылка t.me или discord.gg> — открыть чат или "
 #~ "вступить; без аргумента: выбор чата (Ctrl+J)"
 
+#~ msgid "/motif default|dark|light · /nick <name> — change your name"
+#~ msgstr "/motif default|dark|light · /nick <имя> — сменить имя"
+
 #~ msgid ""
 #~ "/stories — stories of your contacts · /account [name] — switch "
 #~ "Telegram account"
@@ -3946,11 +4176,37 @@ msgstr "Теперь ваше имя пользователя @{name}."
 #~ "/stories — истории ваших контактов · /account [имя] — сменить аккаунт "
 #~ "Telegram"
 
+#~ msgid "&Larger text"
+#~ msgstr "&Крупнее текст"
+
 #~ msgid "&Log out…"
 #~ msgstr "&Выйти…"
 
+#~ msgid "&MultiZilla tab"
+#~ msgstr "Вкладка &MultiZilla"
+
+#~ msgid "&Normal text size"
+#~ msgstr "&Обычный размер текста"
+
+#~ msgid "&People and groups apart"
+#~ msgstr "&Люди и группы отдельно"
+
+#~ msgid "&Smaller text"
+#~ msgstr "&Мельче текст"
+
 #~ msgid "&Switch now"
 #~ msgstr "&Переключить сейчас"
+
+#~ msgid "&View"
+#~ msgstr "&Вид"
+
+#~ msgid ""
+#~ "A plugin adds a chat network. Each plugin is a folder with a "
+#~ "plugin.json in the plugins folder; MultiZilla finds new ones when it "
+#~ "starts."
+#~ msgstr ""
+#~ "Плагин добавляет сеть для общения. Каждый плагин — это папка с файлом "
+#~ "plugin.json в папке плагинов; MultiZilla находит новые при запуске."
 
 #~ msgid "Add a server"
 #~ msgstr "Добавить сервер"
@@ -3962,6 +4218,9 @@ msgstr "Теперь ваше имя пользователя @{name}."
 #~ msgstr ""
 #~ "Другой аккаунт на этом компьютере удаляется в разделе Сети и аккаунты."
 
+#~ msgid "Chat &header"
+#~ msgstr "&Заголовок чата"
+
 #~ msgid ""
 #~ "Choose a network on the left to log in or out, or to manage its "
 #~ "account."
@@ -3972,6 +4231,22 @@ msgstr "Теперь ваше имя пользователя @{name}."
 
 #~ msgid "connection error: {error}"
 #~ msgstr "ошибка подключения: {error}"
+
+#~ msgid ""
+#~ "Create an app at my.telegram.org/apps (platform: Desktop) and enter "
+#~ "its api_id and api_hash."
+#~ msgstr ""
+#~ "Создайте приложение на my.telegram.org/apps (платформа: Desktop) и "
+#~ "введите его api_id и api_hash."
+
+#~ msgid "Emoticons: &emesene (classic smileys)"
+#~ msgstr "Смайлики: &emesene (классические)"
+
+#~ msgid "Emoticons: &system emoji"
+#~ msgstr "Смайлики: &системные эмодзи"
+
+#~ msgid "Last messa&ge in the list"
+#~ msgstr "Последнее сообщение в &списке"
 
 #~ msgid "loading chats…"
 #~ msgstr "загрузка чатов…"
@@ -4008,11 +4283,28 @@ msgstr "Теперь ваше имя пользователя @{name}."
 #~ msgid "Really log out? Click again"
 #~ msgstr "Точно выйти? Нажмите ещё раз"
 
+#~ msgid "Schemes: default, dark, light"
+#~ msgstr "Схемы: default, dark, light"
+
+#~ msgid "Show &archived chats"
+#~ msgstr "Показывать &архивные чаты"
+
+#~ msgid "Show &timestamps"
+#~ msgstr "Показывать &время"
+
+#~ msgid "Sort alpha&betically"
+#~ msgstr "Сор&тировать по алфавиту"
+
 #~ msgid "Telegram and Discord side by side, in the style of ChatZilla."
 #~ msgstr "Telegram и Discord рядом, в стиле ChatZilla."
 
 #~ msgid "Telegram needs an API key: see Preferences › Accounts › Telegram."
 #~ msgstr "Telegram нужен ключ API: см. Настройки › Аккаунты › Telegram."
+
+#~ msgid ""
+#~ "Telegram needs an API key: see Preferences › Networks & accounts › "
+#~ "Telegram."
+#~ msgstr "Telegram нужен ключ API: см. Настройки › Сети и аккаунты › Telegram."
 
 #~ msgid "This isn't possible in Discord chats."
 #~ msgstr "В чатах Discord это невозможно."
