@@ -36,7 +36,7 @@ jobs:
         working-directory: src-tauri
 
   # Decides whether this push becomes a release: a push to main whose version is
-  # higher than the newest v* tag, and whose CHANGELOG heading no longer says "not released yet".
+  # higher than the newest version tag, and whose CHANGELOG heading no longer says "not released yet".
   version:
     name: Release needed?
     runs-on: ubuntu-24.04
@@ -58,7 +58,7 @@ jobs:
             exit 1
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
-          last=$(git tag -l 'v*' | sed 's/^v//' | sort -V | tail -1)
+          last=$(git tag -l '[0-9]*' | sort -V | tail -1)
           echo "Version $v, last release ${last:-none}"
           release=false
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
@@ -134,14 +134,16 @@ jobs:
             on && /^## / { exit }
             on { print }
           ' CHANGELOG.md > notes.md
-          ls -l packages
+          ls -lR packages
       - name: Create the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.version.outputs.version }}
         run: |
-          gh release create "v$V" packages/* \
+          mapfile -t files < <(find packages -type f)
+          printf '%s\n' "${files[@]}"
+          gh release create "$V" "${files[@]}" \
             --target "$GITHUB_SHA" \
             --title "MultiZilla $V" \
             --notes-file notes.md
