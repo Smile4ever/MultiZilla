@@ -457,7 +457,7 @@
       <div class="grid">
         <button onclick={openPluginFolder}>{t("Open the plugins folder")}</button>
       </div>
-      <p class="muted">{t("Writing a plugin: see docs/plugins.md in MultiZilla's source. A plugin is a program of its own, in any language, that talks to MultiZilla in JSON lines.")}</p>
+      <p class="muted">{t("Writing a plugin: see docs/plugins/README.md in MultiZilla's source. A plugin is a program of its own, in any language, that talks to MultiZilla in JSON lines.")}</p>
     {/if}
   </section>
 </div>

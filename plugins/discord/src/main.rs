@@ -1,5 +1,5 @@
 //! MultiZilla's Discord plugin: a program of its own (docs/discord-plugin.md) that speaks the
-//! plugin protocol of docs/plugins.md in JSON lines over stdin and stdout. MultiZilla opens
+//! plugin protocol of docs/plugins/README.md in JSON lines over stdin and stdout. MultiZilla opens
 //! the discord.com window for it and passes on what the agent in that window reports.
 //!
 //! It may send MultiZilla's full model (chats and messages with HTML and media,

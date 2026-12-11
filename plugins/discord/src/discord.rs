@@ -196,7 +196,7 @@ impl Discord {
         st.friend_days = p["config"]["friend_days"].as_i64().unwrap_or(14);
     }
 
-    /// What MultiZilla asks (docs/plugins.md), with Discord's own operations through `act`.
+    /// What MultiZilla asks (docs/plugins/README.md), with Discord's own operations through `act`.
     pub async fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Result<Value, String> {
         let chat = p["chat"].as_str().unwrap_or("").to_string();
         let st = |k: &str| p[k].as_str().unwrap_or("").to_string();

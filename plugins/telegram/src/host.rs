@@ -1,6 +1,6 @@
 //! What telegram.rs had from MultiZilla itself when it lived there: events for the
 //! interface, the settings, and where TDLib keeps its data. Now each of them is a line to
-//! MultiZilla (docs/plugins.md, *MultiZilla's own plugins*).
+//! MultiZilla (docs/plugins/README.md, *MultiZilla's own plugins*).
 
 use serde::Serialize;
 use serde_json::{json, Map, Value};

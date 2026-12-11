@@ -1,5 +1,5 @@
 //! Matrix, a plugin program of MultiZilla's own (plugins/matrix): the JSON protocol of
-//! docs/plugins.md over stdin and stdout. It speaks Matrix's client-server API directly
+//! docs/plugins/README.md over stdin and stdout. It speaks Matrix's client-server API directly
 //! with reqwest, not with matrix-sdk and its database.
 //!
 //! Logging in: your Matrix ID and password in Preferences › Networks & accounts › Matrix. MultiZilla

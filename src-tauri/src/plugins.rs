@@ -6,7 +6,7 @@
 //! A plugin is a folder with a `plugin.json`, in `plugins` under the settings folder
 //! (%APPDATA%\MultiZilla\plugins) or next to multizilla.exe. MultiZilla's own networks
 //! (Telegram, Discord, IRC, Matrix) are plugin programs too, next to multizilla.exe. The
-//! protocol, with an example plugin: docs/plugins.md. Its chats are "<plugin id>:<chat id>"
+//! protocol, with an example plugin: docs/plugins/README.md. Its chats are "<plugin id>:<chat id>"
 //! and its network is the id (Telegram: one per account, "tg", "tg-2", …).
 //!
 //! MultiZilla keeps the messages of this session per chat (as for IRC), so a plugin only

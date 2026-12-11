@@ -33,7 +33,7 @@ Everything else is in *MultiZilla › Preferences…* (Ctrl+,).
 
 1. Create an app at <https://my.telegram.org/apps>. Platform: Desktop; you choose the name and short name.
 2. In *Preferences › Networks & accounts › Telegram*, enter the `api_id` and `api_hash`.
-3. Scan the QR code with the Telegram app on your phone (*Settings › Devices › Link Desktop Device*), or enter your phone number (e.g. `+32470…`) and the code you get in the Telegram app; then your two-step verification password if you have one.
+3. Scan the QR code with the Telegram app on your phone (*Settings › Devices › Link Desktop Device*).
 
 **Never share your `api_hash` and never put it in a repository.**
 
@@ -90,7 +90,7 @@ The same settings are in *Preferences › Networks & accounts › Matrix*. Multi
 
 ### Plugins
 
-Other networks can be added as plugins: programs of their own, in any language, that talk to MultiZilla in JSON lines. Discord, IRC and Matrix are such plugins themselves, written in Rust and installed with MultiZilla. See [docs/plugins.md](docs/plugins.md) and the example in `plugins/echo`.
+Other networks can be added as plugins: programs of their own, in any language, that talk to MultiZilla in JSON lines. Discord, IRC and Matrix are such plugins themselves, written in Rust and installed with MultiZilla. See [docs/plugins/README.md](docs/plugins/README.md) and the example in `plugins/echo`.
 
 ### Where MultiZilla keeps its files
 
@@ -103,10 +103,10 @@ Other networks can be added as plugins: programs of their own, in any language, 
 - `config.json`: your settings, including your IRC servers and their passwords.
 - `contacts.json`, `geocache.json`: imported Google contacts and the addresses found on the map.
 - `tdlib/` (and `tdlib-<account>/` for more accounts): the Telegram session, messages cache and downloaded files.
-- `discord.token`, `discord_pins.json`: the Discord session and your pinned Discord chats.
+- `plugin-data\dc`: the Discord session (`discord.token`) and your pinned Discord chats.
 - `plugin-data\matrix`: the Matrix sessions (not your password).
 
-**`tdlib/`, `discord.token` and `plugin-data\matrix` give full access to your accounts, and `config.json` holds your IRC passwords. Never share them and don't put them in Dropbox.**
+**`tdlib/`, `plugin-data\dc` and `plugin-data\matrix` give full access to your accounts, and `config.json` holds your IRC passwords. Never share them and don't put them in Dropbox.**
 *Remove account…* (in *Preferences › Networks & accounts*, on a network's page, or `/logout` in a chat) ends the session on the service's side as well, also for a Telegram account that is not in use, and removes its files. *Disconnect* only stops for a while and keeps everything.
 
 Coming from 0.3: settings, API key and Discord login carry over. You log in to Telegram once more, because TDLib can't read the old `telegram.session`.

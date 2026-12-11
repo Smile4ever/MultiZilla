@@ -1,4 +1,4 @@
-"""Echo: an example MultiZilla plugin (see docs/plugins.md).
+"""Echo: an example MultiZilla plugin (see docs/plugins/README.md).
 
 MultiZilla starts this program and talks to it in JSON, one object per line:
 questions come in on stdin, answers and events go out on stdout. Anything printed on

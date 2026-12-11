@@ -1,5 +1,5 @@
 //! MultiZilla's Telegram plugin: every Telegram account through TDLib, in a program of its
-//! own (docs/telegram-plugin.md). It speaks the plugin protocol of docs/plugins.md in JSON
+//! own (docs/plugins/telegram.md). It speaks the plugin protocol of docs/plugins/README.md in JSON
 //! lines over stdin and stdout, with the full model (`"full_model": true`) and one network
 //! id per account (`"multi_net": true`: "tg", "tg-2", …).
 //!
@@ -135,7 +135,7 @@ fn ids(p: &Value) -> R<Vec<i64>> {
     p["ids"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(parse_chat_id).collect()).unwrap_or_else(|| Ok(vec![]))
 }
 
-/// What MultiZilla asks (docs/plugins.md). Chat keys come whole ("tg-2:123"): the plugin
+/// What MultiZilla asks (docs/plugins/README.md). Chat keys come whole ("tg-2:123"): the plugin
 /// has a network per account.
 async fn handle(tgs: &Arc<Telegrams>, method: &str, p: &Value) -> R<Value> {
     let st = |k: &str| p[k].as_str().unwrap_or("").to_string();

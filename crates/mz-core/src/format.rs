@@ -384,7 +384,7 @@ pub fn md_entities(input: &str) -> (String, Vec<Entity>) {
 
 // ------------------------------------------------------------------ plugins: formatting
 
-/// The kinds of formatting a plugin may give (see docs/plugins.md); others are dropped.
+/// The kinds of formatting a plugin may give (see docs/plugins/README.md); others are dropped.
 const PLUGIN_KINDS: &[&str] = &["bold", "italic", "underline", "strike", "code", "pre", "spoiler", "quote", "text_url", "mention"];
 
 /// Formatting as a plugin sends it: [{"type": "bold", "offset": 0, "length": 4}, …], offsets

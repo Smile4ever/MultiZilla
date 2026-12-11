@@ -1,8 +1,8 @@
 # Plan: plugins that extend the interface, themes and emoticon sets
 
-Status: design, nothing built yet. Target: 0.5, alongside [discord-plugin.md](discord-plugin.md).
+Status: design, nothing built yet. Target: 0.5, alongside [discord-plugin.md](../development.md).
 
-Today a plugin can add exactly one thing: a chat network ([plugins.md](plugins.md)). This plan
+Today a plugin can add exactly one thing: a chat network ([README.md](README.md)). This plan
 lets a plugin add items to every part of the interface (menus, context menus, `/commands`,
 buttons, the status bar, panels, tabs and Preferences), lets a plugin exist without being a
 network (a translator, an auto-reply, a statistics view), fills the gaps in the network
@@ -66,7 +66,7 @@ protocol, and makes colour themes and emoticon sets something users and plugins 
 - **Events:** the interface already listens for `typing`, `reaction`, `read`, `read-out`,
   `message-id` and `file` (`store.svelte.ts:254-294`), but a plugin has no event that produces them.
 - **Files:** `download` (`lib.rs:469`) only knows TDLib file ids, and sending files goes
-  through `act` `files` (`store.svelte.ts:914`), which `docs/plugins.md` does not mention.
+  through `act` `files` (`store.svelte.ts:914`), which `docs/plugins/README.md` does not mention.
 - **Bug: plugin photos do not show.** `chat_from` accepts only `https://` for `photo`, but the
   CSP in `tauri.conf.json` allows `img-src` only for Discord's CDN and OpenStreetMap. A photo
   from any other host is blocked. Section 8.3 fixes this by letting MultiZilla fetch the
@@ -714,7 +714,7 @@ and only *Allow* or *Don't activate*. The plugin keeps its account.
   activated yet", "{name} is on.", "{name} updated: {old} → {new}." and "{name} {version} wants
   more than before: {list}".
 
-**Documentation:** `docs/plugins.md` › *Where plugins live*: "MultiZilla asks before a new plugin
+**Documentation:** `docs/plugins/README.md` › *Where plugins live*: "MultiZilla asks before a new plugin
 in the settings folder runs. Plugins next to `multizilla.exe` are trusted and start by
 themselves." `CHANGELOG.md`: "New plugins in the plugins folder no longer start by themselves:
 MultiZilla asks first, and then offers to add an account."
@@ -1154,7 +1154,7 @@ Each step works on its own, has its tests, and goes in `CHANGELOG.md` when users
 | 16 | **Hooks** and **permissions** (sections 7, 12) | `hooks.rs`, `lib.rs`, `telegram.rs`, `discord.rs` | cargo test (timeouts, order) |
 | 17 | **Rescan, watcher, problems page, developer mode** (section 10) | `plugins.rs`, `Prefs` | |
 | 17a | **Sandboxed web views** (12.1): the scheme, CSP, `mz.js`, the checked message channel, limits; the test that the frame cannot `invoke` | `plugins.rs`, `webviews.rs`, `PluginFrame.svelte`, `tauri.conf.json`, capabilities | cargo test (paths, CSP), vitest (message checks), a manual test with a hostile example plugin |
-| 18 | **Examples and docs**: `plugins/echo` gets a command, a message menu item, a status bar item and a view; a second example `plugins/translate-demo` (not a network, uses hooks); `docs/plugins.md` grows a section per contribution point | `plugins/`, `docs/` | manual, with the demo mode |
+| 18 | **Examples and docs**: `plugins/echo` gets a command, a message menu item, a status bar item and a view; a second example `plugins/translate-demo` (not a network, uses hooks); `docs/plugins/README.md` grows a section per contribution point | `plugins/`, `docs/` | manual, with the demo mode |
 | 19 | **Catalogue** of themes, emoticon sets and plugins on GitHub Pages, with a cached, signed index: its own plan, [addons-catalog.md](addons-catalog.md) | `addons.rs`, `Addons.svelte`, a separate repository | see that plan |
 
 Steps 1–5 (and 3a) are independent of the rest and can start at once. Step 5 changes what happens today

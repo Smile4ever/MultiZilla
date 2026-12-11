@@ -8,9 +8,9 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Settings wizard: language, which networks (Telegram, Discord, Matrix, IRC, or more than one), look, friends
 - *MultiZilla › Add an account…*: every kind of account in one dialog (Telegram, Discord, Matrix, IRC, plugins), connected at once
 - Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a bar in the window
-- Telegram login inside Preferences: API key, phone number, code, two-step password
+- Telegram login inside Preferences: API key, then a QR code to scan with your phone (or phone number, code and two-step password)
 - Several Telegram accounts, all connected at the same time: their chats share the list, each has its own page in Preferences (also `/account`); remove one (logged out at Telegram too)
-- Discord login through the real discord.com window; token kept in `discord.token`
+- Discord login through the real discord.com window; token kept in `plugin-data\dc`
 - Matrix login via the browser (single sign-on) or with Matrix ID and password; more than one Matrix account side by side
 - IRC servers in Preferences: host, port, TLS, nickname, channels, SASL password; several servers, reconnecting by itself
 - Account pages show name, @username, phone number or e-mail, and live connection state
@@ -102,7 +102,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 ## Plugins
 
-- Other networks as separate programs that speak JSON lines ([plugins.md](plugins.md)); Discord, IRC and Matrix use the same protocol (built in)
+- Other networks as separate programs that speak JSON lines ([plugins/README.md](plugins/README.md)); Discord, IRC and Matrix use the same protocol (built in)
 
 ## Packaging
 

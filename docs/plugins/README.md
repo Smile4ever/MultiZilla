@@ -2,8 +2,8 @@
 
 Every network of MultiZilla is a plugin program: Telegram, Discord, IRC and Matrix come with
 it, in the `plugins` folder next to `multizilla.exe` (`plugins\telegram`, `plugins\discord`,
-`plugins\irc`, `plugins\matrix`; for Telegram see [telegram-plugin.md](telegram-plugin.md),
-for Discord [discord-plugin.md](discord-plugin.md)). A plugin adds another network. It is a
+`plugins\irc`, `plugins\matrix`; for Telegram see [telegram.md](telegram.md),
+for Discord *Discord window* in [development.md](../development.md)). A plugin adds another network. It is a
 program of its own, written in any language, and MultiZilla starts it and talks to it in JSON
 over its stdin and stdout. Language servers in code editors work the same way. This design
 has three consequences:
@@ -14,14 +14,14 @@ has three consequences:
   load libpurple and the old Pidgin 2 protocol plugins, then pass their chats on to
   MultiZilla.
 - A plugin needs no MultiZilla code and no Rust. The example plugin
-  [`plugins/echo`](../plugins/echo) is about 100 lines of Python and uses only the standard
+  [`plugins/echo`](../../plugins/echo) is about 100 lines of Python and uses only the standard
   library.
 
 Plugins that add menus, commands, buttons and views, plugins that are not a network, and
-colour themes are planned: see [plugin-ui-and-themes.md](plugin-ui-and-themes.md).
+colour themes are planned: see [ui-and-themes.md](ui-and-themes.md).
 
 IRC and Matrix are plugins like any other: programs written in Rust
-([`plugins/irc`](../plugins/irc), [`plugins/matrix`](../plugins/matrix)) that speak exactly
+([`plugins/irc`](../../plugins/irc), [`plugins/matrix`](../../plugins/matrix)) that speak exactly
 the protocol below over stdin and stdout. They share a little plumbing with Discord
 (`plugin.rs` in `crates/mz-core`). Together they are the most complete examples of a
 plugin. IRC shows connection state, identity, chats that appear and disappear, member lists,
@@ -29,7 +29,7 @@ and `act` operations such as `join`, `query`, `nick` and `raw`. Matrix shows a p
 login: its settings on the Plugins page, a session kept in `data_dir`, history with
 `open_chat` and `load_older`, and edits and deletions.
 
-Discord ([`plugins/discord`](../plugins/discord)) has one privilege: `full_model`. It sends
+Discord ([`plugins/discord`](../../plugins/discord)) has one privilege: `full_model`. It sends
 chats and messages exactly as MultiZilla keeps them (`model.rs` in `crates/mz-core`: HTML,
 media, reactions, polls, buttons) instead of the plain fields below, and keeps its own
 history and unread counts, so MultiZilla stores nothing for it. Only plugins next to
@@ -38,7 +38,7 @@ the settings folder can never put HTML in the window.
 Its extra events are `chats` (a list), `chats_reset` and `reaction`; every plugin may send
 `typing` and `read`.
 
-Telegram ([`plugins/telegram`](../plugins/telegram)) goes one step further, which only
+Telegram ([`plugins/telegram`](../../plugins/telegram)) goes one step further, which only
 MultiZilla's own plugins next to `multizilla.exe` may do:
 
 - **`"multi_net": true`**: one program for every account, each with a network of its own

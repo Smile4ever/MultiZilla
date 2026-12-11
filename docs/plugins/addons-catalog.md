@@ -1,7 +1,7 @@
 # Plan: a catalogue of add-ons and themes
 
 Status: design, nothing built yet. It comes after theme files (step 2 of
-[plugin-ui-and-themes.md](plugin-ui-and-themes.md)), *ask before a new plugin runs* (step 5) and
+[ui-and-themes.md](ui-and-themes.md)), *ask before a new plugin runs* (step 5) and
 `plugin.json` version 2 (step 6), because it installs exactly those things.
 
 The goal: in *Preferences › Add-ons*, browse themes and plugins that others made, install one
@@ -255,7 +255,7 @@ Themes (step 4) are useful on their own and carry the least risk, so they ship f
 - Signed builds of plugins (Windows SmartScreen, macOS Gatekeeper): a plugin from the
   catalogue is started by MultiZilla, not by the user, so this matters less, but macOS may
   still block an unsigned binary. Check before step 5.
-- Emoticon sets ([plugin-ui-and-themes.md](plugin-ui-and-themes.md), section 14) are files
+- Emoticon sets ([ui-and-themes.md](ui-and-themes.md), section 14) are files
   without code, like themes, and fit the same mechanism: an `emoticons/<id>/` folder with
   `set.json`, the pictures and a hash per file. In the repository itself like themes (a set
   of 100 SVGs is about 1 MB, so many sets make Pages slow to clone), or as a download pinned

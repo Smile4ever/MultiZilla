@@ -1,5 +1,5 @@
 //! MultiZilla's IRC plugin: a program of its own that speaks the plugin protocol of
-//! docs/plugins.md in JSON lines over stdin and stdout. The servers come with "start", from
+//! docs/plugins/README.md in JSON lines over stdin and stdout. The servers come with "start", from
 //! MultiZilla's settings (`config.irc_servers`).
 
 #[macro_use]

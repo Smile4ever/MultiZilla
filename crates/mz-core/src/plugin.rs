@@ -1,5 +1,5 @@
 //! The plumbing every plugin program of MultiZilla's own shares (plugins/irc, plugins/matrix):
-//! JSON lines over stdin and stdout (docs/plugins.md), and log lines on stderr, which
+//! JSON lines over stdin and stdout (docs/plugins/README.md), and log lines on stderr, which
 //! MultiZilla writes into its own log.
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};

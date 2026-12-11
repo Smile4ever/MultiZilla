@@ -9,8 +9,8 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 - Formatting in Matrix and IRC: bold, italics, links, code, quotes, lists and spoilers in Matrix messages, and bold, italics, underline, strike and monospace from other IRC clients, show as such. What you type as `**bold**`, `__italic__`, `` `code` `` and the like is sent formatted on both.
 - Demo mode (`multizilla --demo`) shows IRC and Matrix too: channels on Libera.Chat and OFTC with joins, parts, a topic and `/me` actions, a private IRC chat, a Matrix room and a Matrix direct chat.
-- Matrix photos and stickers show in the conversation instead of as *[image] name.png*; videos, voice messages, audio and files open, play or save with a click. They download with your login, as homeservers require since Matrix 1.11. Plugins can send pictures and files too (`media` in a message, see `docs/plugins.md`).
-- Plugins can send formatted messages (see `docs/plugins.md`, *Formatting*), and get what you typed both as text and with its formatting.
+- Matrix photos and stickers show in the conversation instead of as *[image] name.png*; videos, voice messages, audio and files open, play or save with a click. They download with your login, as homeservers require since Matrix 1.11. Plugins can send pictures and files too (`media` in a message, see `docs/plugins/README.md`).
+- Plugins can send formatted messages (see `docs/plugins/README.md`, *Formatting*), and get what you typed both as text and with its formatting.
 - Several Telegram accounts connected at the same time, instead of one at a time: their chats share the list, folders show per account, and each account has its own page in *Preferences* (profile, privacy, sessions, blocked people). The account switcher is gone; `/account` lists your accounts and opens the page of one. Commands for your own account (`/nick`, `/username`, `/photo`, `/add`, `/contact`) work on the account of the open chat.
 
 ### Changed

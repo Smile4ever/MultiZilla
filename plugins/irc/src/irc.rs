@@ -3,7 +3,7 @@
 //! Ambassador/ChatZilla JavaScript or a crate that brings its own TLS stack.
 //!
 //! IRC is a plugin program of MultiZilla's own (plugins/irc): it speaks the JSON protocol of
-//! docs/plugins.md over stdin and stdout. MultiZilla's plugins.rs starts it, keeps the
+//! docs/plugins/README.md over stdin and stdout. MultiZilla's plugins.rs starts it, keeps the
 //! messages of the session, counts unread ones and passes the interface's questions on;
 //! this program only knows IRC.
 //!
@@ -235,7 +235,7 @@ impl Irc {
         let _ = self.out.send(fields.to_string());
     }
 
-    /// What MultiZilla asks (docs/plugins.md): the answer, or an error text for the user.
+    /// What MultiZilla asks (docs/plugins/README.md): the answer, or an error text for the user.
     async fn handle(self: &Arc<Self>, method: &str, p: &Value) -> R<Value> {
         let chat = p.get("chat").and_then(Value::as_str);
         match method {
@@ -923,7 +923,7 @@ mod tests {
         assert_eq!(slug("Libera Chat"), "libera-chat");
     }
 
-    /// IRC as a plugin: questions in, answers and events out, as in docs/plugins.md.
+    /// IRC as a plugin: questions in, answers and events out, as in docs/plugins/README.md.
     #[tokio::test]
     async fn speaks_the_plugin_protocol() {
         {
