@@ -38,6 +38,8 @@ pub fn defaults() -> Map<String, Value> {
         "notify_style": "own",
         // "emesene": the classic smileys; "system": the system's emoji
         "emoticons": "emesene",
+        // once a day, a look on GitHub for a newer release (Preferences › General)
+        "update_check": true,
         "friend_days": 14,
         "tray": true,
         "minimize_to_tray": false,

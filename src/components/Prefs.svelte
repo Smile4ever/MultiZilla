@@ -256,6 +256,7 @@
       {#each [["keep_deleted", /* i18n */ "Keep messages others delete, in light grey"], ["auto_open_private", /* i18n */ "Open new private conversations in a tab automatically"], ["spell_check", /* i18n */ "Check spelling while typing"]] as [k, text]}
         <label class="check"><input type="checkbox" checked={Boolean(cfg[k])} onchange={(e) => set(k, e.currentTarget.checked)} /> {label(text)}</label>
       {/each}
+      <label class="check"><input type="checkbox" checked={cfg.update_check !== false} onchange={(e) => set("update_check", e.currentTarget.checked)} /> {t("Look for a new version of MultiZilla on GitHub once a day")}</label>
       <label class="check"><input type="checkbox" checked={cfg.keep_history !== false} onchange={(e) => set("keep_history", e.currentTarget.checked)} /> {t("Keep IRC and Matrix messages on this computer (the last 500 of each chat)")}</label>
 
       {#if store.spellAvailable.length}

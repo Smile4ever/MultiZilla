@@ -2,7 +2,7 @@
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
 import { fileArrived } from "./media";
-import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type Theme, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
@@ -14,6 +14,8 @@ import { needsAccount, pending, pluginsConfig } from "./newplugins";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
+/** where new versions are (when GitHub doesn't give the release's own page) */
+export const RELEASES = "https://github.com/Smile4ever/MultiZilla/releases";
 export const HOME = "home"; // the first tab: MultiZilla itself (both accounts, info lines)
 /** A tab with a view of its own instead of a conversation: the friends map. */
 export const MAP = "view:map";
@@ -78,6 +80,8 @@ class Store {
   themes = $state<Theme[]>([]);
   themeProblems = $state<string[]>([]);
   themesFolder = $state("");
+  /** a newer release on GitHub, once a check found one (About shows it) */
+  update = $state<UpdateInfo | null>(null);
   auth = $state<AuthEvent | null>(null);
   authAdding = $state<AuthEvent | null>(null);
 
@@ -201,6 +205,9 @@ class Store {
       // not awaited: a network that hangs or fails must never block the window
       api.startNetworks().catch((e) => this.error(String(e)));
       this.askNewPlugins();
+      // a newer release? Once a day, never in the way of the start
+      setTimeout(() => void this.checkUpdate(false), 15_000);
+      setInterval(() => void this.checkUpdate(false), 6 * 3600_000);
     }
     setInterval(() => this.expireTyping(), 1000);
     setInterval(() => this.closeIdleTabs(), 60_000);
@@ -552,6 +559,36 @@ class Store {
       // the error is in MultiZilla's own tab: go there, so it can be read (Back returns)
       if (this.active !== HOME) this.activate(HOME);
     }
+  }
+
+  /** Looks on GitHub for a newer release. By itself (manual false): at most once a day,
+   *  unless switched off in Preferences, quiet when it fails, and a found version is said
+   *  once. From About (manual true): always, with the outcome either way. */
+  async checkUpdate(manual: boolean): Promise<UpdateInfo | null> {
+    if (!manual) {
+      if (this.config.update_check === false) return null;
+      const last = Number(this.config.update_checked ?? 0);
+      if (Date.now() - last < 20 * 3600_000) return null;
+    }
+    let u: UpdateInfo;
+    try {
+      u = await api.checkUpdate();
+    } catch (e) {
+      if (manual) this.error(t("Checking for a new version failed: {error}", { error: errText(e) }));
+      return null;
+    }
+    const seen: Config = { update_checked: Date.now() };
+    this.update = u.newer ? u : null;
+    if (u.newer && u.latest && (manual || this.config.update_notified !== u.latest)) {
+      const text = t("MultiZilla {version} is out (you have {current}).", { version: u.latest, current: u.current });
+      this.info(text, "info", [{ text: `${text} ` }, { text: t("Download it from GitHub"), url: u.url ?? RELEASES }]);
+      this.flash(text);
+      seen.update_notified = u.latest;
+    } else if (manual) {
+      this.flash(t("MultiZilla {current} is the newest version.", { current: u.current }));
+    }
+    await this.setConfig(seen);
+    return u;
   }
 
   flash(text: string, kind: "info" | "error" = "info") {

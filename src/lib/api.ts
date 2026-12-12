@@ -105,6 +105,16 @@ export interface Reaction {
   who?: string[];
 }
 
+/** The newest release on GitHub against this version (check_update). */
+export interface UpdateInfo {
+  current: string;
+  /** null: GitHub has no release yet */
+  latest: string | null;
+  newer: boolean;
+  url: string | null;
+  name: string | null;
+}
+
 export interface Message {
   chat: string;
   id: string;
@@ -114,7 +124,7 @@ export interface Message {
   out: boolean;
   kind: "msg" | "join" | "part" | "service" | "info" | "error";
   /** Only in MultiZilla's own lines (/list): the text in pieces, those with a chat key clickable. */
-  links?: { text: string; key?: string }[];
+  links?: { text: string; key?: string; url?: string }[];
   html: string;
   text: string;
   media: Media[];
@@ -221,6 +231,7 @@ export const api = {
     invoke<{ say?: string; info?: string } | null>("plugin_command", { id, name, args, chat }),
   themesList: () => invoke<ThemeList>("themes_list"),
   themesFolder: () => invoke<string>("themes_folder"),
+  checkUpdate: () => invoke<UpdateInfo>("check_update"),
 
   tgStart: () => invoke<void>("tg_start"),
   tgSetKeys: (apiId: number, apiHash: string) => invoke<void>("tg_set_keys", { apiId, apiHash }),

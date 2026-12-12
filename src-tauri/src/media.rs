@@ -37,7 +37,7 @@ pub fn risky(path: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn http() -> &'static reqwest::Client {
+pub fn http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()

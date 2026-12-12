@@ -3,6 +3,12 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
+## 0.7.0 (not released yet)
+
+### Added
+
+- MultiZilla looks on GitHub once a day for a newer version, and says so in its own tab with a link to the release (it doesn't download or install anything itself). *About MultiZilla* has a button *Check for a new version*, and *Preferences › General* switches the daily look off.
+
 ## 0.6.0 (2026-12-11)
 
 ### Added

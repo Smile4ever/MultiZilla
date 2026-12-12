@@ -415,7 +415,7 @@
           <button class="reply" onclick={() => store.jumpTo(chat, m.reply!.id)}>↳ <b>{m.reply.sender || "…"}</b> {m.reply.snippet}</button>
         {/if}
         {#if m.links}
-          <span>{#each m.links as part}{#if part.key}<button class="chan" title={t("Open {chat}", { chat: part.text })} onclick={() => store.addTab(part.key!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
+          <span>{#each m.links as part}{#if part.url}<a href={part.url}>{part.text}</a>{:else if part.key}<button class="chan" title={t("Open {chat}", { chat: part.text })} onclick={() => store.addTab(part.key!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
         {:else if m.kind === "info" || m.kind === "error"}
           {@const line = infoLine(m.text, netName)}
           <!-- channels in lines from IRC and Matrix: a click joins (or opens) them -->

@@ -21,6 +21,7 @@ mod plugins;
 mod spell;
 mod tgkeys;
 mod themes;
+mod update;
 
 use config::Config;
 use model::{Chat, Message};
@@ -575,6 +576,12 @@ fn store_set(name: String, value: Value) -> R<()> {
     config::write_atomic(&path, serde_json::to_string(&value).map_err(|e| e.to_string())?.as_bytes()).map_err(|e| e.to_string())
 }
 
+/// The newest release on GitHub against this version (About, and once a day at the start).
+#[tauri::command]
+async fn check_update() -> R<Value> {
+    update::check().await
+}
+
 #[tauri::command]
 async fn geocode(address: String) -> R<Option<(f64, f64)>> {
     media::geocode(&address).await
@@ -1020,6 +1027,7 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             plugins_folder,
             themes_list,
             themes_folder,
+            check_update,
             set_config,
             start_networks,
             tg_start,

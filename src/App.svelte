@@ -6,7 +6,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { store, HOME, MAP, PREFS, isChat } from "./lib/store.svelte";
+  import { store, HOME, MAP, PREFS, RELEASES, isChat } from "./lib/store.svelte";
   import { label, t } from "./lib/i18n.svelte";
   import { api, netName } from "./lib/api";
   import { saveConversation } from "./lib/save";
@@ -46,6 +46,7 @@
   import Choose from "./components/Choose.svelte";
 
   const GITHUB = "https://github.com/Smile4ever/MultiZilla";
+  let checkingUpdate = $state(false);
   let started = $state(false);
   // the core doesn't answer the very first question: say so instead of an empty window
   let slowStart = $state(false);
@@ -286,6 +287,16 @@
       <p>{t("Telegram, Discord, Matrix and IRC side by side, in the style of ChatZilla.")}</p>
       <p>{t("Made by {author}", { author: "Geoffrey De Belie" })}</p>
       <p><a href={GITHUB} onclick={(e) => { e.preventDefault(); openUrl(GITHUB).catch((err) => store.error(String(err))); }}>{GITHUB}</a></p>
+      <!-- a newer release on GitHub: where to get it; otherwise a button to look -->
+      <div class="update">
+        {#if store.update?.latest}
+          {@const url = store.update.url ?? RELEASES}
+          <b>{t("MultiZilla {version} is out.", { version: store.update.latest })}</b>
+          <a href={url} onclick={(e) => { e.preventDefault(); openUrl(url).catch((err) => store.error(String(err))); }}>{t("Download it from GitHub")}</a>
+        {:else}
+          <button disabled={checkingUpdate} onclick={async () => { checkingUpdate = true; await store.checkUpdate(true); checkingUpdate = false; }}>{checkingUpdate ? t("Checking…") : t("Check for a new version")}</button>
+        {/if}
+      </div>
       <p class="muted">Tauri · Svelte · Rust · TDLib</p>
       <p class="muted selectable">{t("Settings and session: {folder}", { folder: store.settingsDir })}</p>
     </div>
@@ -328,6 +339,7 @@
   .demo { background: var(--attention); padding: 0 6px; border-radius: 3px; }
   .about { padding: 6px 24px 18px; max-width: 460px; }
   .slow { position: fixed; z-index: 200; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 460px; padding: 14px 18px; background: #c62828; color: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+  .about .update { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
   .about .head { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
   .about h2 { margin: 0 0 2px; }
   .drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(58, 106, 208, 0.18); border: 3px dashed var(--accent); font-size: 18px; pointer-events: none; }
