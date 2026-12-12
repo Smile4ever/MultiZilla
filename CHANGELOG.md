@@ -10,6 +10,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - MultiZilla looks on GitHub once a day for a newer version, and says so in its own tab with a link to the release (it doesn't download or install anything itself). *About MultiZilla* has a button *Check for a new version*, and *Preferences › General* switches the daily look off.
 - The chat list stays manageable with hundreds of groups. Groups you haven't opened for four weeks fold away under *► Rarely read (n)*, as archived chats do; a mention, one of your keywords or opening the group brings it back up (*Preferences › Appearance › Chat list* sets the number of days, 0 switches it off). The channels of a Discord server stand together under that server, folded, as in Discord; a click unfolds them.
 - Right-click a Discord server or *Rarely read* in the chat list to mark all of its chats as read, or to mute or unmute them all, without opening them one by one.
+- Reacting with an emoji on IRC. On servers with IRCv3 message tags it is a real reaction (`+draft/react`) that other modern IRC clients show under the message, and you see theirs too; on servers without (Libera, OFTC) it goes out as a short message, `nick: 👍`. It used to say "Reacting with an emoji is not possible on IRC".
 
 ## 0.6.0 (2026-12-11)
 

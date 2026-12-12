@@ -35,7 +35,7 @@ media, reactions, polls, buttons) instead of the plain fields below, and keeps i
 history and unread counts, so MultiZilla stores nothing for it. Only plugins next to
 `multizilla.exe` (put there by the installer) and built-in ones can have this: a plugin from
 the settings folder can never put HTML in the window.
-Its extra events are `chats` (a list), `chats_reset` and `reaction`; every plugin may send
+Its extra events are `chats` (a list) and `chats_reset`; every plugin may send `reaction`,
 `typing` and `read`.
 
 Telegram ([`plugins/telegram`](../../plugins/telegram)) goes one step further, which only
@@ -224,6 +224,7 @@ example in the middle of a request.
 {"event": "message", "message": {"chat": "42", "id": "m9", "sender": "Ann", "text": "hi"}}
 {"event": "message_edit", "message": {"chat": "42", "id": "m9", "sender": "Ann", "text": "hi!", "edited": true}}
 {"event": "message_delete", "chat": "42", "ids": ["m9"]}
+{"event": "reaction", "chat": "42", "id": "m9", "emoji": "👍", "delta": 1, "mine": false}
 {"event": "info", "text": "Server says: maintenance at 22:00"}
 {"event": "log", "text": "only for the log file"}
 {"event": "open_url", "url": "https://matrix.org/_matrix/client/v3/login/sso/redirect?…"}
@@ -235,6 +236,8 @@ example in the middle of a request.
   translated; other texts are shown as they are.
 - **`chat`**: adds a chat or updates one. Fields the plugin leaves out keep their earlier
   value: `rank`, `last_text`, `unread` and `mentions`.
+- **`reaction`**: someone reacted to a message (`delta: 1`) or took a reaction back
+  (`delta: -1`); `mine` when it was you. MultiZilla keeps the count with the message.
 - **`open_url`**: opens a web page in the user's browser, for example a login page for single
   sign-on. Only `https://` and `http://` addresses are opened; anything else is refused and
   logged. The built-in Matrix plugin uses it to log in via GitHub, Google and the like, then

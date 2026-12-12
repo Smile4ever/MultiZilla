@@ -7,7 +7,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 - Settings wizard: language, which networks (Telegram, Discord, Matrix, IRC, or more than one), look, friends
 - *MultiZilla › Add an account…*: every kind of account in one dialog (Telegram, Discord, Matrix, IRC, plugins), connected at once
-- Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a bar in the window
+- Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a small popup over the conversation, errors and other messages as a bar above the input line
 - Telegram login inside Preferences: a QR code to scan with your phone (MultiZilla's API key built in; a build without it asks for your own key first) (or phone number, code and two-step password)
 - Several Telegram accounts, all connected at the same time: their chats share the list, each has its own page in Preferences (also `/account`); remove one (logged out at Telegram too)
 - Discord login through the real discord.com window; token kept in `plugin-data\dc`
@@ -92,6 +92,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Join a group or channel: the server's channel list with a search on name and topic; a click joins
 - `/join`, `/part`, `/nick`, `/msg`, `/me` (a real action), `/whois`, `/names`, `/quote` (a raw line)
 - Member list with operators as admins, the channel topic in the header
+- Reactions: on servers with IRCv3 message tags (Ergo and others) as real reactions (`+draft/react`), shown and sent, also taken back; elsewhere (Libera, OFTC) a reaction goes out as a short message, `nick: 👍`
 - Joins and parts hidden unless you want them (Preferences › Networks & accounts › IRC); server messages in the *MultiZilla* tab
 - The last 500 messages per chat of this session (IRC servers keep no history)
 
@@ -129,7 +130,7 @@ Discord, Matrix and IRC can do less than Telegram.
 | Several accounts at once | yes | no | yes | yes (one per server) |
 | History | whole history, searchable | whole history, searchable | whole history, not searchable | this session only |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
-| Edit, delete, react | yes | yes | yes (removing a reaction: no) | no |
+| Edit, delete, react | yes | yes | yes (removing a reaction: no) | react only: IRCv3 reactions where the server supports them, otherwise a short message |
 | Files, voice messages | yes | yes (up to 10 MB) | received: yes; sending: no | no |
 | Polls | yes | yes | no | no |
 | Stickers, GIFs from the picker | yes | no | no | no |

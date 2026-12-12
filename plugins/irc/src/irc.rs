@@ -18,7 +18,7 @@
 use crate::format;
 use crate::model::{Chat, Identity};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
@@ -47,6 +47,20 @@ struct Conn {
     connected: bool,
     /// one per start: a connection of an older start stops by itself
     generation: u64,
+    /// the server passes IRCv3 message tags on (CAP message-tags): reactions as TAGMSG
+    tags: bool,
+    /// the capabilities of CAP LS so far (it may take several lines)
+    offered: String,
+}
+
+/// How many messages keep their server id and sender (for reactions).
+const KEEP_IDS: usize = 20_000;
+
+/// What a reaction to a message needs: where it was, the server's id for it, who wrote it.
+struct Sent {
+    srv: String,
+    msgid: Option<String>,
+    sender: String,
 }
 
 /// A server's channel list (LIST), kept for a while: searching filters it here.
@@ -74,6 +88,10 @@ struct State {
     topics: HashMap<String, String>,
     seq: u64,
     generation: u64,
+    /// our message id -> where it came from; (server, msgid) -> our message id
+    sent: HashMap<String, Sent>,
+    by_msgid: HashMap<(String, String), String>,
+    sent_order: VecDeque<String>,
 }
 
 pub struct Irc {
@@ -201,12 +219,53 @@ fn strip_codes(s: &str) -> String {
     out
 }
 
-/// One line from the server: (prefix nick, command, params)
-fn parse(line: &str) -> (String, String, Vec<String>) {
+/// A tag value as IRCv3 writes it (";" "\:", space "\s", "\" "\\").
+fn escape_tag(v: &str) -> String {
+    let mut out = String::with_capacity(v.len());
+    for c in v.chars() {
+        match c {
+            ';' => out.push_str("\\:"),
+            ' ' => out.push_str("\\s"),
+            '\\' => out.push_str("\\\\"),
+            '\r' => out.push_str("\\r"),
+            '\n' => out.push_str("\\n"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+fn unescape_tag(v: &str) -> String {
+    let mut out = String::with_capacity(v.len());
+    let mut it = v.chars();
+    while let Some(c) = it.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match it.next() {
+            Some(':') => out.push(';'),
+            Some('s') => out.push(' '),
+            Some('r') => out.push('\r'),
+            Some('n') => out.push('\n'),
+            Some(x) => out.push(x),
+            None => {}
+        }
+    }
+    out
+}
+
+/// One line from the server: (IRCv3 tags, prefix nick, command, params)
+fn parse(line: &str) -> (HashMap<String, String>, String, String, Vec<String>) {
     let mut rest = line;
-    // IRCv3 message tags: not used
-    if rest.starts_with('@') {
-        rest = rest.split_once(' ').map(|x| x.1).unwrap_or("");
+    let mut tags = HashMap::new();
+    if let Some(r) = rest.strip_prefix('@') {
+        let (t, r) = r.split_once(' ').unwrap_or((r, ""));
+        for tag in t.split(';').filter(|x| !x.is_empty()) {
+            let (k, v) = tag.split_once('=').unwrap_or((tag, ""));
+            tags.insert(k.to_string(), unescape_tag(v));
+        }
+        rest = r.trim_start();
     }
     let mut prefix = "";
     if let Some(r) = rest.strip_prefix(':') {
@@ -225,7 +284,20 @@ fn parse(line: &str) -> (String, String, Vec<String>) {
     if let Some(t) = trailing {
         params.push(t.to_string());
     }
-    (nick, cmd, params)
+    (tags, nick, cmd, params)
+}
+
+/// The capabilities to ask for out of what CAP LS offers ("sasl=PLAIN,EXTERNAL message-tags …").
+fn wanted_caps(offered: &str, sasl: bool) -> Vec<&'static str> {
+    let has = |cap: &str| offered.split_whitespace().any(|c| c.split('=').next() == Some(cap));
+    let mut want = Vec::new();
+    if has("message-tags") {
+        want.push("message-tags");
+    }
+    if sasl && has("sasl") {
+        want.push("sasl");
+    }
+    want
 }
 
 impl Irc {
@@ -251,6 +323,10 @@ impl Irc {
                     _ => p.get("text").and_then(Value::as_str).unwrap_or("").to_string(),
                 };
                 self.send_text(chat.ok_or("no chat")?, &text)
+            }
+            "react" => {
+                let s = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+                self.react(chat.ok_or("no chat")?, &s("id"), &s("emoji"), p.get("add").and_then(Value::as_bool).unwrap_or(true))
             }
             "act" => {
                 let op = p.get("op").and_then(Value::as_str).unwrap_or("");
@@ -364,10 +440,11 @@ impl Irc {
             let c = st.servers.entry(srv.id.clone()).or_default();
             c.tx = Some(tx.clone());
             c.nick = srv.nick.clone();
+            c.tags = false;
+            c.offered.clear();
         }
-        if !srv.password.is_empty() {
-            let _ = tx.send("CAP REQ :sasl".into());
-        }
+        // what the server can do: SASL and message tags (reactions), asked for in on_line
+        let _ = tx.send("CAP LS 302".into());
         let _ = tx.send(format!("NICK {}", srv.nick));
         let _ = tx.send(format!("USER {} 0 * :MultiZilla", srv.nick.to_lowercase()));
         let writer = tokio::spawn(async move {
@@ -474,15 +551,37 @@ impl Irc {
     }
 
     fn on_line(&self, srv: &ServerCfg, tx: &mpsc::UnboundedSender<String>, line: &str) {
-        let (nick, cmd, p) = parse(line);
+        let (tags, nick, cmd, p) = parse(line);
         let arg = |i: usize| p.get(i).cloned().unwrap_or_default();
         let me = self.st.lock().unwrap().servers.get(&srv.id).map(|c| c.nick.clone()).unwrap_or_default();
         match cmd.as_str() {
             "PING" => {
                 let _ = tx.send(format!("PONG :{}", arg(0)));
             }
-            "CAP" if arg(1) == "ACK" && arg(2).contains("sasl") => {
-                let _ = tx.send("AUTHENTICATE PLAIN".into());
+            // "CAP * LS * :a b" (more to come) … "CAP * LS :c d": ask for what we use
+            "CAP" if arg(1) == "LS" => {
+                let more = p.len() > 3 && arg(2) == "*";
+                let offered = {
+                    let mut st = self.st.lock().unwrap();
+                    let c = st.servers.entry(srv.id.clone()).or_default();
+                    c.offered.push(' ');
+                    c.offered.push_str(&arg(p.len() - 1));
+                    if more {
+                        return;
+                    }
+                    std::mem::take(&mut c.offered)
+                };
+                let want = wanted_caps(&offered, !srv.password.is_empty());
+                let _ = tx.send(if want.is_empty() { "CAP END".into() } else { format!("CAP REQ :{}", want.join(" ")) });
+            }
+            "CAP" if arg(1) == "ACK" => {
+                let caps: Vec<String> = arg(2).split_whitespace().map(String::from).collect();
+                if caps.iter().any(|c| c == "message-tags") {
+                    if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
+                        c.tags = true;
+                    }
+                }
+                let _ = tx.send(if caps.iter().any(|c| c == "sasl") { "AUTHENTICATE PLAIN".into() } else { "CAP END".to_string() });
             }
             "CAP" if arg(1) == "NAK" => {
                 let _ = tx.send("CAP END".into());
@@ -547,7 +646,26 @@ impl Irc {
                     text = format!("[notice] {text}");
                 }
                 let chat = if is_channel(&target) { target } else { nick.clone() };
-                self.push(srv, &chat, &nick, &text, "msg", false);
+                let m = self.message(srv, &chat, &nick, &text, "msg", false);
+                self.remember(srv, &m, tags.get("msgid").cloned(), &nick);
+                self.event("message", json!({"message": m}));
+            }
+            // IRCv3 reactions: "@+draft/reply=<msgid>;+draft/react=👍 TAGMSG #chan"
+            // (+draft/unreact takes one back)
+            "TAGMSG" => {
+                let (emoji, delta) = match (tags.get("+draft/react"), tags.get("+draft/unreact")) {
+                    (Some(e), _) => (e.clone(), 1),
+                    (None, Some(e)) => (e.clone(), -1),
+                    _ => return,
+                };
+                let Some(reply) = tags.get("+draft/reply") else { return };
+                let target = arg(0);
+                let chat = if is_channel(&target) { target } else { nick.clone() };
+                let id = self.st.lock().unwrap().by_msgid.get(&(srv.id.clone(), reply.clone())).cloned();
+                if let (Some(id), false) = (id, emoji.is_empty()) {
+                    let chat = format!("{}/{}", srv.id, chat.to_lowercase());
+                    self.event("reaction", json!({"chat": chat, "id": id, "emoji": emoji, "delta": delta, "mine": nick.eq_ignore_ascii_case(&me)}));
+                }
             }
             "JOIN" => {
                 let ch = arg(0);
@@ -659,6 +777,8 @@ impl Irc {
             }
             // the message of the day and other numerics: one line to MultiZilla's own tab
             "372" | "375" | "376" | "002" | "003" | "004" | "005" | "251" | "252" | "253" | "254" | "255" | "265" | "266" | "250" | "366" | "333" => {}
+            // a server without CAP: registration goes on without it
+            "421" if arg(1).eq_ignore_ascii_case("CAP") => {}
             c if c.len() == 3 && c.chars().all(|d| d.is_ascii_digit()) && c.starts_with(['4', '5']) => {
                 self.info(&format!("{}: {}", srv.name, p.iter().skip(1).cloned().collect::<Vec<_>>().join(" ")));
             }
@@ -708,9 +828,58 @@ impl Irc {
             if let Some(prev) = last.take() {
                 self.event("message", json!({"message": prev}));
             }
-            last = Some(self.message(&srv, &target, &nick, &shown, "msg", true));
+            let m = self.message(&srv, &target, &nick, &shown, "msg", true);
+            self.remember(&srv, &m, None, &nick);
+            last = Some(m);
         }
         last.ok_or_else(|| "empty".into())
+    }
+
+    /// Keeps a message's server id (IRCv3 msgid) and sender, for reactions to it.
+    fn remember(&self, srv: &ServerCfg, m: &Value, msgid: Option<String>, sender: &str) {
+        let Some(id) = m.get("id").and_then(Value::as_str) else { return };
+        let mut st = self.st.lock().unwrap();
+        if let Some(mid) = &msgid {
+            st.by_msgid.insert((srv.id.clone(), mid.clone()), id.to_string());
+        }
+        st.sent.insert(id.to_string(), Sent { srv: srv.id.clone(), msgid, sender: sender.to_string() });
+        st.sent_order.push_back(id.to_string());
+        while st.sent_order.len() > KEEP_IDS {
+            let Some(old) = st.sent_order.pop_front() else { break };
+            if let Some(Sent { srv, msgid: Some(mid), .. }) = st.sent.remove(&old) {
+                st.by_msgid.remove(&(srv, mid));
+            }
+        }
+    }
+
+    /// A reaction: as IRCv3 TAGMSG where the server passes tags on and the message has a
+    /// server id; elsewhere (Libera, OFTC: no message-tags) as a short message, "nick: 👍",
+    /// the way people react on IRC.
+    fn react(&self, id: &str, msg: &str, emoji: &str, add: bool) -> R<Value> {
+        let (srv, target) = self.split(id)?;
+        let (tags, me) = {
+            let st = self.st.lock().unwrap();
+            st.servers.get(&srv.id).map(|c| (c.tags, c.nick.clone())).unwrap_or_default()
+        };
+        let (msgid, sender) = {
+            let st = self.st.lock().unwrap();
+            st.sent.get(msg).filter(|x| x.srv == srv.id).map(|x| (x.msgid.clone(), x.sender.clone())).unwrap_or_default()
+        };
+        if let (true, Some(mid)) = (tags, msgid) {
+            let kind = if add { "react" } else { "unreact" };
+            self.send_raw(&srv.id, format!("@+draft/reply={};+draft/{kind}={} TAGMSG {target}", escape_tag(&mid), escape_tag(emoji)))?;
+            // the server doesn't echo it back (no echo-message): shown here
+            let chat = format!("{}/{}", srv.id, target.to_lowercase());
+            self.event("reaction", json!({"chat": chat, "id": msg, "emoji": emoji, "delta": if add { 1 } else { -1 }, "mine": true}));
+            return Ok(Value::Null);
+        }
+        if !add {
+            return Err(crate::actions::not_possible("IRC", "unreact"));
+        }
+        let text = if sender.is_empty() || sender.eq_ignore_ascii_case(&me) { emoji.to_string() } else { format!("{sender}: {emoji}") };
+        let m = self.send_text(id, &text)?;
+        self.event("message", json!({"message": m}));
+        Ok(Value::Null)
     }
 
     /// The first server, or the one of this chat.
@@ -905,14 +1074,27 @@ mod tests {
 
     #[test]
     fn parses_lines() {
-        let (n, c, p) = parse(":nick!u@h PRIVMSG #chan :hello there");
+        let (_, n, c, p) = parse(":nick!u@h PRIVMSG #chan :hello there");
         assert_eq!((n.as_str(), c.as_str()), ("nick", "PRIVMSG"));
         assert_eq!(p, vec!["#chan", "hello there"]);
-        let (n, c, p) = parse("@time=x :srv 353 me = #c :@op +v plain");
-        assert_eq!((n.as_str(), c.as_str()), ("srv", "353"));
+        let (t, n, c, p) = parse("@time=x :srv 353 me = #c :@op +v plain");
+        assert_eq!((n.as_str(), c.as_str(), t["time"].as_str()), ("srv", "353", "x"));
         assert_eq!(p[3], "@op +v plain");
-        let (_, c, p) = parse("PING :abc");
+        let (_, _, c, p) = parse("PING :abc");
         assert_eq!((c.as_str(), p[0].as_str()), ("PING", "abc"));
+    }
+
+    #[test]
+    fn reads_reaction_tags() {
+        let (t, n, c, p) = parse("@msgid=a\\:b;+draft/reply=x1;+draft/react=👍 :bob!u@h TAGMSG #chan");
+        assert_eq!((n.as_str(), c.as_str(), p[0].as_str()), ("bob", "TAGMSG", "#chan"));
+        assert_eq!((t["msgid"].as_str(), t["+draft/reply"].as_str(), t["+draft/react"].as_str()), ("a;b", "x1", "👍"));
+        for v in ["a;b c\\d", "plain", "x\\"] {
+            assert_eq!(unescape_tag(&escape_tag(v)), v);
+        }
+        assert_eq!(wanted_caps("sasl=PLAIN,EXTERNAL message-tags server-time", true), ["message-tags", "sasl"]);
+        assert_eq!(wanted_caps("sasl message-tags", false), ["message-tags"]);
+        assert!(wanted_caps("multi-prefix", true).is_empty());
     }
 
     #[test]

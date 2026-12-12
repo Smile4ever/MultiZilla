@@ -14,7 +14,7 @@
 
 use crate::config::{self, Config};
 use crate::format;
-use crate::model::{Chat, Identity, Media, Message, ReplyTo};
+use crate::model::{Chat, Identity, Media, Message, Reaction, ReplyTo};
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -1555,6 +1555,25 @@ impl Plugins {
         };
         let label = Self::window_label(id);
         match ev {
+            // someone reacted (delta 1) or took a reaction back (delta -1): kept with the message
+            "reaction" => {
+                let chat = format!("{id}:{}", v.get("chat").and_then(id_of).unwrap_or_default());
+                let msg = v.get("id").and_then(id_of).unwrap_or_default();
+                let emoji = s("emoji");
+                let delta = v.get("delta").and_then(Value::as_i64).unwrap_or(1).signum();
+                let mine = v.get("mine").and_then(Value::as_bool).unwrap_or(false);
+                if emoji.is_empty() || delta == 0 {
+                    return;
+                }
+                {
+                    let mut st = self.st.lock().unwrap();
+                    if let Some(m) = st.history.get_mut(&chat).and_then(|h| h.iter_mut().find(|m| m.id == msg)) {
+                        add_reaction(&mut m.reactions, &emoji, delta, mine);
+                        st.dirty = true;
+                    }
+                }
+                self.emit("reaction", json!({"chat": chat, "id": msg, "emoji": emoji, "delta": delta, "mine": mine}));
+            }
             "webview_open" => {
                 if let Err(e) = self.open_window(&m, &label, v) {
                     log::warn!("plugin {id}: window: {e}");
@@ -2153,10 +2172,43 @@ mod tests {
         assert!(Manifest::parse(r#"{"id": "tg-2", "command": "x"}"#, Path::new("x")).is_err());
         assert!(Manifest::parse(r#"{"id": "nocmd"}"#, Path::new("x")).is_err());
     }
+/// One reaction more (`delta` 1) or less (-1) on a message, as the interface counts them
+/// (store.svelte.ts): the same emoji with or without its variation selector is one.
+fn add_reaction(list: &mut Vec<Reaction>, emoji: &str, delta: i64, mine: bool) {
+    let bare = |e: &str| e.replace('\u{fe0f}', "");
+    if let Some(i) = list.iter().position(|r| bare(&r.emoji) == bare(emoji)) {
+        let r = &mut list[i];
+        r.count += delta;
+        if mine {
+            r.mine = delta > 0;
+        }
+        if r.count <= 0 {
+            list.remove(i);
+        }
+    } else if delta > 0 {
+        list.push(Reaction { emoji: emoji.to_string(), count: 1, mine, who: Vec::new() });
+    }
+}
+
 
     #[test]
     fn chats_and_messages() {
         let c = chat_from("echo", &json!({"id": 42, "title": "Bot", "kind": "bot", "photo": "C:/secret.png"})).unwrap();
+    #[test]
+    fn counts_reactions() {
+        let mut list = Vec::new();
+        add_reaction(&mut list, "👍", 1, false);
+        add_reaction(&mut list, "👍", 1, true);
+        add_reaction(&mut list, "❤️", -1, true);
+        assert_eq!((list.len(), list[0].count, list[0].mine), (1, 2, true));
+        add_reaction(&mut list, "❤\u{fe0f}", 1, false);
+        add_reaction(&mut list, "❤", 1, false);
+        assert_eq!(list[1].count, 2);
+        add_reaction(&mut list, "👍", -1, true);
+        add_reaction(&mut list, "👍", -1, false);
+        assert_eq!(list.len(), 1);
+    }
+
         assert_eq!(c.key, "echo:42");
         assert_eq!(c.kind, "bot");
         assert!(c.photo.is_none());
