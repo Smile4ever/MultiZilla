@@ -49,6 +49,7 @@ export const HELP: string[] = [
   /* i18n */ "/stories — stories of your contacts · /account [name] — your Telegram accounts (and the page of one)",
   /* i18n */ "/stalk [word] · /unstalk <word> — keywords: messages with that word are highlighted and notify you",
   /* i18n */ "/notify [name] · /unnotify <name> — notify when someone comes online (without a name: the list)",
+  /* i18n */ "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · /notice <nick|#channel> <text> · /mode [+m …] · /bans · /join #channel key; other /commands go to the server as they are (/who, /motd …)",
   /* i18n */ "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, [text](https://link) · // at the start sends a literal /",
   /* i18n */ "Bot commands (/start, …) that MultiZilla doesn't know go to the chat in bot conversations and groups",
   /* i18n */ "Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels reply/edit",
@@ -234,7 +235,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
       return true;
     }
     case "whois": {
-      const r = await store.run<Record<string, unknown>>("whois", arg && net !== "dc" ? null : chat, arg ? { query: arg } : {}, net);
+      // IRC: on the server of this chat
+      const r = await store.run<Record<string, unknown>>("whois", arg && net !== "dc" && net !== "irc" ? null : chat, arg ? { query: arg } : {}, net);
       if (r) {
         store.whois = r;
         store.panel = "whois";
@@ -595,6 +597,12 @@ export async function command(chat: string, line: string): Promise<boolean> {
     } catch (e) {
       err(`${feature.name}: /${cmd}: ${errText(e)}`);
     }
+    return true;
+  }
+  // IRC: /away, /ctcp, /notice, /mode, /bans in the plugin, anything else to the server as
+  // it is (/who, /list …), as ChatZilla did; never as text into the channel
+  if (net === "irc" && inChat) {
+    await store.run("command", chat, { name: cmd, arg }, "irc");
     return true;
   }
   // a bot command (/start, /settings, /cmd@bot …): it goes to the chat as usual

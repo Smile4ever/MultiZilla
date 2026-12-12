@@ -90,10 +90,19 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 - Channels among the groups, private chats among the friends, a folder per server
 - Join a group or channel: the server's channel list with a search on name and topic; a click joins
-- `/join`, `/part`, `/nick`, `/msg`, `/me` (a real action), `/whois`, `/names`, `/quote` (a raw line)
-- Member list with operators as admins, the channel topic in the header
+- `/join` (also `#channel key`), `/part`, `/nick`, `/msg`, `/me` (a real action), `/whois`, `/names`, `/quote` (a raw line), `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/topic`
+- `/away` and `/back`, `/ctcp nick VERSION|PING|TIME` (PING shows the lag), `/notice`, `/mode` (in a channel: that channel's modes), `/bans`; any other /command in an IRC chat goes to the server as it is (`/who`, `/motd`, …), and the server's answer appears in the *MultiZilla* tab
+- WHOIS with real name, user@host, account, server, channels, idle time and away message
+- Member list with owners, operators and voices as the server names them (005 PREFIX), kept up to date when modes change; away people show as offline; the channel topic in the header, and on joining a line with the topic and who set it
+- Mode changes, kicks (with reason) and, when wanted, joins, parts and quits (with their reason) as lines in the channel
 - Reactions: on servers with IRCv3 message tags (Ergo and others) as real reactions (`+draft/react`), shown and sent, also taken back; elsewhere (Libera, OFTC) a reaction goes out as a short message, `nick: 👍`
 - Joins and parts hidden unless you want them (Preferences › Networks & accounts › IRC); server messages in the *MultiZilla* tab
+- Text in another encoding than UTF-8 (Latin-1, Windows-1252 from older clients) shows correctly instead of breaking the connection
+- Long messages are cut at a space into lines that fit, a long `/me` too; lines go out at a pace servers accept (5 at once, then one every 2 seconds), so pasting many lines doesn't get you thrown out for flooding
+- What the server tells about itself (005: PREFIX, CHANTYPES, CASEMAPPING, CHANMODES) is used: `Nick[a]` and `nick{a}` are the same person on most networks
+- IRCv3 where the server has it: SASL, message tags (reactions, replies), server-time (a bouncer's playback with the right times), multi-prefix, away-notify
+- Several hosts for one server, separated by commas (`irc.example.org, irc2.example.org`): when one can't be reached, the next is tried
+- Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a DCC offer is mentioned but not accepted
 - The last 500 messages per chat of this session (IRC servers keep no history)
 
 ## Matrix
