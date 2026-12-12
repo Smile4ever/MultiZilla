@@ -1569,8 +1569,18 @@ impl Telegram {
         .map_err(|e| e.message)
     }
 
+    /// No ids: read up to the chat's newest message (marking many chats read at once).
     pub async fn mark_read(&self, chat_id: i64, ids: Vec<i64>) -> Result<(), String> {
         let id = self.client().ok_or("not connected")?;
+        let ids = if ids.is_empty() {
+            let last = self.st.lock().unwrap().chats.get(&chat_id).and_then(|c| c.last_message.as_ref().map(|m| m.id));
+            last.into_iter().collect()
+        } else {
+            ids
+        };
+        if ids.is_empty() {
+            return Ok(());
+        }
         f::view_messages(chat_id, ids, None, true, id).await.map_err(|e| e.message)
     }
 

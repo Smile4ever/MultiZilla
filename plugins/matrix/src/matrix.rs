@@ -33,6 +33,8 @@ struct Room {
     encrypted: bool,
     /// where "load older" goes on
     older: Option<String>,
+    /// the newest event seen: to mark the room read without opening it
+    last_event: Option<String>,
 }
 
 #[derive(Default)]
@@ -369,8 +371,11 @@ impl Matrix {
             "open_chat" => self.history(&chat, None).await,
             "load_older" => self.history(&chat, Some(s("before"))).await,
             "mark_read" => {
-                if let Some(last) = p["ids"].as_array().and_then(|a| a.last()).and_then(Value::as_str) {
-                    let _ = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "rooms", &chat, "receipt", "m.read", last], &[], Some(json!({}))).await;
+                // no ids: read up to the newest event (marking many rooms read at once)
+                let given = p["ids"].as_array().and_then(|a| a.last()).and_then(Value::as_str).map(String::from);
+                let last = given.or_else(|| self.st.lock().unwrap().rooms.get(&chat).and_then(|r| r.last_event.clone()));
+                if let Some(last) = last {
+                    let _ = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "rooms", &chat, "receipt", "m.read", &last], &[], Some(json!({}))).await;
                 }
                 Ok(Value::Null)
             }
@@ -1119,6 +1124,9 @@ impl Matrix {
             }
             if first {
                 rm.older = room["timeline"]["prev_batch"].as_str().map(String::from);
+            }
+            if let Some(last) = timeline.iter().rev().find_map(|e| e["event_id"].as_str()) {
+                rm.last_event = Some(last.to_string());
             }
             let rm = rm.clone();
             room_chat(&st, id, &rm, direct)

@@ -2,9 +2,11 @@
   import { isTg, netName } from "../lib/api";
   // Friends at the top (you sent them something in the last days, or they wrote in the
   // last two), then acquaintances
-  // and groups; archived chats behind "► Archived (n)". With two networks every chat
-  // says which one it belongs to.
+  // and groups; archived chats behind "► Archived (n)", groups you haven't opened for a
+  // while behind "► Rarely read (n)". Channels of one Discord server stand together under
+  // it, folded. With two networks every chat says which one it belongs to.
   import type { Chat } from "../lib/api";
+  import { byServer, channelName, type Row } from "../lib/chatlist";
   import { store } from "../lib/store.svelte";
   import { label, t } from "../lib/i18n.svelte";
   import Avatar from "./Avatar.svelte";
@@ -56,10 +58,15 @@
     // someone who wrote in the last two days stands with your friends too
     const recent = Date.now() / 1000 - 2 * 86400;
     const close = (c: Chat) => c.friend || c.pinned || c.rank >= recent;
+    // a search looks everywhere: no "rarely read" block then
+    const rule = store.rareRule();
+    const rare = (c: Chat) => !query && store.isRare(c, rule);
+    const groups = shown.filter((c) => !person(c)).sort(sorter(false));
     return {
       friends: shown.filter((c) => person(c) && close(c)).sort(sorter(true)),
       others: shown.filter((c) => person(c) && !close(c)).sort(sorter(true)),
-      groups: shown.filter((c) => !person(c)).sort(sorter(false)),
+      groups: groups.filter((c) => !rare(c)),
+      rare: groups.filter(rare),
       archived: all.filter((c) => c.archived).length,
     };
   });
@@ -133,6 +140,23 @@
     else if (e.key === "Escape") { e.preventDefault(); search?.focus(); }
   }
 
+  // a server's channels: together under it, unless the folder is that one server already
+  const grouping = $derived(!store.folder.startsWith("dc:g:"));
+  const tree = (list: Chat[]): Row[] => (grouping ? byServer(list) : list.map((chat) => ({ kind: "chat", chat })));
+  const openServers = $derived(new Set(store.openServers()));
+
+  /** Right-click on a server or on "Rarely read": the same for all of its chats. */
+  function bulkMenu(e: MouseEvent, chats: Chat[], server?: { id: string; name: string }) {
+    const keys = chats.map((c) => c.key);
+    const items: MenuItem[] = [];
+    if (server) items.push({ text: t("Show only {server}", { server: server.name }), run: () => (store.folder = `dc:g:${server.id}`) }, "-");
+    items.push({ text: t("Mark all as read ({n})", { n: chats.filter((c) => c.unread || c.mentions).length }), run: () => store.markAllRead(keys) });
+    items.push({ text: t("Mute all for 8 hours"), run: () => store.muteAll(keys, 8 * 3600) });
+    items.push({ text: t("Mute all forever"), run: () => store.muteAll(keys, 366 * 86400) });
+    if (chats.some((c) => c.muted)) items.push({ text: t("Unmute all"), run: () => store.muteAll(keys, 0) });
+    menu(e, items);
+  }
+
   function context(e: MouseEvent, c: Chat) {
     const items: MenuItem[] = [
       { text: label("&Open chat…").replace("…", ""), run: () => store.addTab(c.key) },
@@ -179,10 +203,11 @@
     <input class="search" placeholder={t("Find a friend or group")} bind:value={store.filter} />
     {#if store.filter}<button class="clear" title={t("Clear (Esc)")} onclick={(e) => { store.filter = ""; (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.focus(); }}>✕</button>{/if}
   </div>
-  {#snippet rows(list: Chat[])}
+  {#snippet rows(list: Chat[], inServer = false)}
     {#each list as c (c.key)}
       <button
         class="row"
+        class:sub={inServer}
         class:active={store.active === c.key}
         class:unread={c.unread > 0 && !c.muted}
         onclick={() => store.addTab(c.key)}
@@ -192,7 +217,7 @@
         <span class="av" class:story={c.stories}><Avatar name={c.title} photo={c.photo} online={c.online} /></span>
         <span class="name">
           <span class="title">
-            {#if c.pinned}<span class="pin">📌</span>{/if}{c.title}
+            {#if c.pinned}<span class="pin">📌</span>{/if}{inServer ? channelName(c) : c.title}
             {#if tag(c)}<span class="tag">{tag(c)}</span>{/if}
           </span>
           {#if preview && c.last_text}<span class="last">{c.last_text}</span>{/if}
@@ -207,6 +232,41 @@
       {@render rows(list)}
     {/if}
   {/snippet}
+  <!-- groups: a Discord server is one foldable row with its channels under it -->
+  {#snippet grouped(list: Chat[])}
+    {#each tree(list) as r (r.kind === "chat" ? r.chat.key : `server:${r.id}`)}
+      {#if r.kind === "chat"}
+        {@render rows([r.chat])}
+      {:else}
+        {@const open = openServers.has(r.id) || !!query}
+        <button class="row server" class:unread={r.unread > 0} onclick={() => store.toggleServer(r.id)} oncontextmenu={(e) => bulkMenu(e, r.chats, r)}
+          title={open ? t("Fold {server}", { server: r.name }) : t("Unfold {server}", { server: r.name })} aria-expanded={open}>
+          <span class="fold">{open ? "▼" : "►"}</span>
+          <span class="av"><Avatar name={r.name} photo={r.photo} /></span>
+          <span class="name"><span class="title">{r.name} <span class="tag">{t("{n} channels", { n: r.chats.length })}</span></span></span>
+          {#if r.unread > 0 || r.mentions > 0}<span class="badge" class:mention={r.mentions > 0}>{r.unread || r.mentions}</span>{/if}
+        </button>
+        {#if open}{@render rows(r.chats, true)}{/if}
+      {/if}
+    {/each}
+  {/snippet}
+  {#snippet groupSection(heading: string, list: Chat[])}
+    {#if list.length}
+      <div class="heading">{heading} <span class="muted">({list.length})</span></div>
+      {@render grouped(list)}
+    {/if}
+  {/snippet}
+  {#snippet rareRow()}
+    {#if visible.rare.length}
+      {@const unread = visible.rare.filter((c) => !c.muted).reduce((n, c) => n + c.unread, 0)}
+      <button class="row archived" onclick={() => (store.showRare = !store.showRare)} oncontextmenu={(e) => bulkMenu(e, visible.rare)}
+        title={t("Groups you haven't opened for {n} days (Preferences › Appearance)", { n: store.rareRule().days })}>
+        <span class="name">{store.showRare ? "▼" : "►"} {t("Rarely read ({n})", { n: visible.rare.length })}</span>
+        {#if unread > 0}<span class="badge quiet">{unread}</span>{/if}
+      </button>
+      {#if store.showRare}{@render grouped(visible.rare)}{/if}
+    {/if}
+  {/snippet}
   {#snippet archivedRow()}
     {#if visible.archived && !query}
       <button class="row archived" onclick={() => (store.showArchived = !store.showArchived)}>{store.showArchived ? "▼" : "►"} {t("Archived ({n})", { n: visible.archived })}</button>
@@ -215,15 +275,16 @@
   {#if split}
     <!-- as in the Python version: people on top, groups below, each scrolling by itself;
          no people (a folder or search shows only groups): the groups move up -->
-    {#if visible.friends.length || visible.others.length || !(visible.groups.length || visible.archived)}
-      <div class="list people" style:flex-grow={visible.groups.length ? 1 : 2}>
+    {#if visible.friends.length || visible.others.length || !(visible.groups.length || visible.rare.length || visible.archived)}
+      <div class="list people" style:flex-grow={visible.groups.length || visible.rare.length ? 1 : 2}>
         {@render section(t("Friends"), visible.friends)}
         {@render section(t("Acquaintances"), visible.others)}
       </div>
     {/if}
-    {#if visible.groups.length || visible.archived}
+    {#if visible.groups.length || visible.rare.length || visible.archived}
       <div class="list groups">
-        {@render section(t("Groups"), visible.groups)}
+        {@render groupSection(t("Groups"), visible.groups)}
+        {@render rareRow()}
         {@render archivedRow()}
       </div>
     {/if}
@@ -231,7 +292,8 @@
     <div class="list">
       {@render section(t("Friends"), visible.friends)}
       {@render section(t("Acquaintances"), visible.others)}
-      {@render section(t("Groups"), visible.groups)}
+      {@render groupSection(t("Groups"), visible.groups)}
+      {@render rareRow()}
       {@render archivedRow()}
     </div>
   {/if}
@@ -267,4 +329,8 @@
   .badge.mention { background: var(--activity); }
   .badge.quiet { background: var(--list-off); }
   .archived { color: var(--list-off); padding: 8px; }
+  /* a Discord server's row, and its channels indented under it */
+  .server .fold { width: 1em; color: var(--list-off); font-size: 0.8em; }
+  .server .title { font-weight: 600; }
+  .row.sub { padding-left: 26px; }
 </style>

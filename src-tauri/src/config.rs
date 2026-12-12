@@ -40,6 +40,10 @@ pub fn defaults() -> Map<String, Value> {
         "emoticons": "emesene",
         // once a day, a look on GitHub for a newer release (Preferences › General)
         "update_check": true,
+        // groups not opened for this many days fold away under "Rarely read" (0: never)
+        "rare_days": 28,
+        // Discord servers unfolded in the chat list (folded by default)
+        "open_servers": [],
         "friend_days": 14,
         "tray": true,
         "minimize_to_tray": false,

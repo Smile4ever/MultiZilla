@@ -42,6 +42,8 @@ struct State {
     users: HashMap<String, String>,
     channel_names: HashMap<String, String>,
     guild_of: HashMap<String, String>,
+    /// channel id → its newest message id: to mark a channel read without opening it
+    last_ids: HashMap<String, String>,
     open: HashSet<String>,
     /// your reactions per message, to toggle them
     mine: HashMap<String, Vec<String>>,
@@ -205,7 +207,9 @@ impl Discord {
         st.pins = pins;
         st.friend_days = p["config"]["friend_days"].as_i64().unwrap_or(14);
         // on unless switched off in Preferences
-        st.direct_on = p["settings"]["direct"].as_bool().unwrap_or(true);
+        // Android: always directly; the web app would need its window (an activity of its own)
+        // open the whole time
+        st.direct_on = cfg!(target_os = "android") || p["settings"]["direct"].as_bool().unwrap_or(true);
     }
 
     /// The web app's client properties (X-Super-Properties), kept for the direct connection.
@@ -288,8 +292,11 @@ impl Discord {
             }
             "react" => self.react(&chat, &st("id"), &st("emoji"), p["add"].as_bool().unwrap_or(true)).await.map(|_| Value::Null),
             "mark_read" => {
-                if let Some(last) = p["ids"].as_array().and_then(|a| a.last()).and_then(Value::as_str) {
-                    self.mark_read(&chat, last);
+                // no ids: read up to the newest message (marking many chats read at once)
+                let given = p["ids"].as_array().and_then(|a| a.last()).and_then(Value::as_str).map(String::from);
+                let last = given.or_else(|| self.st.lock().unwrap().last_ids.get(&chat).cloned());
+                if let Some(last) = last {
+                    self.mark_read(&chat, &last);
                 }
                 Ok(Value::Null)
             }
@@ -782,6 +789,9 @@ impl Discord {
     fn bump(&self, msg: &Message) {
         let chat = {
             let mut st = self.st.lock().unwrap();
+            if let Some(ch) = st.chats.get(&msg.chat).map(|c| c.id.clone()) {
+                st.last_ids.insert(ch, msg.id.clone());
+            }
             let open = st.open.contains(&msg.chat);
             st.chats.get_mut(&msg.chat).map(|c| {
                 c.rank = msg.date;
@@ -813,6 +823,9 @@ impl Discord {
         let recips = ch.get("recipients").and_then(Value::as_array).cloned().unwrap_or_default();
         let kind = ch.get("type").and_then(Value::as_i64).unwrap_or(1);
         let mut st = self.st.lock().unwrap();
+        if let Some(last) = s(ch, "last_message_id") {
+            st.last_ids.insert(id.clone(), last);
+        }
         let mut chat = Chat {
             key: Net::Dc.key(&id),
             net: "dc".into(),
@@ -853,6 +866,9 @@ impl Discord {
         st.guild_names.insert(gid.clone(), gname.clone());
         st.guild_of.insert(id.clone(), gid.clone());
         st.channel_names.insert(id.clone(), cname.clone());
+        if let Some(last) = s(ch, "last_message_id") {
+            st.last_ids.insert(id.clone(), last);
+        }
         Chat {
             key: Net::Dc.key(&id),
             net: "dc".into(),

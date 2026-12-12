@@ -179,7 +179,7 @@ always the plugin's own chat id, without the `<id>:` prefix.
 | `set_pinned` / `set_muted` | `chat`, `pinned` / `seconds` | `null`, or an error. |
 | `download` | `file` (the plugin's own id from a message's `media`) | The absolute path of the file once it is on disk, inside the plugin's `data_dir`. MultiZilla waits as long as it takes. |
 | `act` | `op`, `chat` (or `null`), `args` | Depends on `op` (see below). Answer with the error `unsupported` for an `op` the plugin doesn't know. |
-| `mark_read` (notification) | `chat`, `ids` | |
+| `mark_read` (notification) | `chat`, `ids` | an empty `ids`: read up to the chat's newest message, also when it was never opened (marking a whole server read) |
 | `typing` (notification) | `chat` | |
 | `close_chat` (notification) | `chat` | The tab was closed. |
 

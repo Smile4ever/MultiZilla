@@ -71,6 +71,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Open a chat (Ctrl+J), with archived chats when asked
 - Search in all chats (Ctrl+Shift+F, `/search`) and in one chat's whole history (Ctrl+F); a result jumps to the message
 - Archive and unarchive (`/archive`), the archive behind *► Archived (n)* (Ctrl+Shift+A)
+- Groups not opened for a while (four weeks, adjustable) behind *► Rarely read (n)*; a mention or keyword brings one back
+- Discord channels folded under their server in the chat list; right-click a server or *Rarely read*: mark all as read, mute or unmute all
 - Forum topics (`/topics`), each in its own tab; channel comments
 - Save a conversation as a text file (Ctrl+S, `/save`): the loaded messages or the whole history
 

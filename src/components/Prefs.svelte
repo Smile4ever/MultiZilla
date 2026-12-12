@@ -335,6 +335,10 @@
       <label class="check"><input type="checkbox" checked={cfg.sidebar_preview !== false} onchange={(e) => set("sidebar_preview", e.currentTarget.checked)} /> {t("Show the last message under each chat")}</label>
       <label class="check"><input type="checkbox" checked={Boolean(cfg.sidebar_right)} onchange={(e) => set("sidebar_right", e.currentTarget.checked)} /> {label("Friends and groups on the &right")}</label>
       <label class="check"><input type="checkbox" checked={store.showArchived} onchange={(e) => (store.showArchived = e.currentTarget.checked)} /> {t("Show archived chats (Ctrl+Shift+A)")}</label>
+      <label class="row">{t("Groups you haven't opened for … days go under “Rarely read” (0: never)")}
+        <NumberField min="0" max="365" value={cfg.rare_days ?? 28} onchange={(e) => set("rare_days", Number(e.currentTarget.value))} />
+      </label>
+      <p class="muted">{t("A mention or one of your keywords brings such a group back up, and so does opening it. Right-click “Rarely read” or a Discord server to mark all of its chats as read or mute them.")}</p>
 
       <h3>{t("Tabs")}</h3>
       <label class="check"><input type="checkbox" checked={Boolean(cfg.tabs_top)} onchange={(e) => set("tabs_top", e.currentTarget.checked)} /> {label("Tabs at the &top")}</label>

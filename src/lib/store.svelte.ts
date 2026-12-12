@@ -9,6 +9,7 @@ import { stalkRegex } from "./cmdparse";
 import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
 import { bump, frequent, pruned, type Use } from "./frequent";
+import { isRare, type RareRule } from "./chatlist";
 import * as demo from "./demo";
 import { needsAccount, pending, pluginsConfig } from "./newplugins";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
@@ -105,6 +106,8 @@ class Store {
   replyTo = $state<Message | null>(null);
   editing = $state<Message | null>(null);
   showArchived = $state(false);
+  /** the folded "Rarely read" block of the chat list is open */
+  showRare = $state(false);
   filter = $state("");
   /** a short message at the bottom (error, done) */
   toast = $state<{ text: string; kind: "info" | "error" } | null>(null);
@@ -183,6 +186,8 @@ class Store {
     api.storeGet<Record<string, Use>>("usage").then((u) => {
       if (u && typeof u === "object") this.usage = { ...u, ...this.usage };
     }).catch(() => {});
+    // "Rarely read" counts from the first start that keeps track, not from before
+    if (!this.demo && !s.config.rare_since) void this.setConfig({ rare_since: Date.now() });
     for (const c of s.chats) this.chats[c.key] = this.named(c);
     // listen first, so no login step or status from the networks gets lost
     await this.listen().catch((e) => console.error(e));
@@ -389,6 +394,79 @@ class Store {
   }
 
   /** The chats you use most, for MultiZilla's own tab. */
+  /** What "rarely read" means now (Preferences › Chat list: after how many days). */
+  rareRule(): RareRule {
+    return {
+      days: Number(this.config.rare_days ?? 28),
+      // the demo has no history: its chats would all be rare
+      since: this.demo ? Date.now() : Number(this.config.rare_since ?? Date.now()),
+      now: Date.now(),
+      usage: this.usage,
+      open: new Set(this.tabs),
+    };
+  }
+
+  isRare(c: Chat, rule = this.rareRule()): boolean {
+    return isRare(c, rule);
+  }
+
+  /** Discord servers whose channels are unfolded in the chat list (folded by default). */
+  openServers(): string[] {
+    return (this.config.open_servers as string[] | undefined) ?? [];
+  }
+
+  toggleServer(id: string) {
+    const open = this.openServers();
+    void this.setConfig({ open_servers: open.includes(id) ? open.filter((x) => x !== id) : [...open, id] });
+  }
+
+  /** Many chats read at once (a whole server, the rarely read ones): one after the other,
+   *  a little apart, so that Discord doesn't refuse for going too fast. A chat that isn't
+   *  open is read up to its newest message by its plugin. */
+  async markAllRead(keys: string[]) {
+    const todo = keys.filter((k) => this.chats[k] && (this.chats[k].unread > 0 || this.chats[k].mentions > 0));
+    if (!todo.length) { this.flash(t("Nothing unread there.")); return; }
+    this.flash(t("Marking {n} chats as read…", { n: todo.length }));
+    let failed = 0;
+    for (const k of todo) {
+      const c = this.chats[k];
+      if (!c) continue;
+      if (this.messages[k]?.length) this.markRead(k);
+      else if (this.demo) { c.unread = 0; c.mentions = 0; }
+      else {
+        try {
+          await api.markRead(k, []);
+          c.unread = 0;
+          c.mentions = 0;
+        } catch {
+          failed += 1;
+        }
+      }
+      if (!this.demo) await new Promise((r) => setTimeout(r, c.net === "dc" ? 400 : 100));
+    }
+    if (failed) this.error(t("{n} chats could not be marked as read.", { n: failed }));
+    else this.flash(t("{n} chats marked as read.", { n: todo.length }));
+  }
+
+  /** Many chats muted (or unmuted, 0) at once, as markAllRead: one after the other. */
+  async muteAll(keys: string[], seconds: number) {
+    const todo = keys.filter((k) => this.chats[k] && this.chats[k].muted !== seconds > 0);
+    if (!todo.length) return;
+    this.flash(seconds ? t("Muting {n} chats…", { n: todo.length }) : t("Unmuting {n} chats…", { n: todo.length }));
+    const errors: string[] = [];
+    for (const k of todo) {
+      if (this.demo) { this.chats[k].muted = seconds > 0; continue; }
+      try {
+        await api.setMuted(k, seconds);
+      } catch (e) {
+        errors.push(`${this.chats[k]?.title ?? k}: ${errText(e)}`);
+      }
+      await new Promise((r) => setTimeout(r, this.chats[k]?.net === "dc" ? 400 : 100));
+    }
+    if (errors.length) this.error(t("{n} chats could not be changed: {errors}", { n: errors.length, errors: errors.slice(0, 3).join("; ") }));
+    else this.flash(seconds ? t("{n} chats muted.", { n: todo.length }) : t("{n} chats unmuted.", { n: todo.length }));
+  }
+
   frequentChats(n: number): Chat[] {
     return frequent(Object.values(this.chats), this.usage, n, Date.now());
   }

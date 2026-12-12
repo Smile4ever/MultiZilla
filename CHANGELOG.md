@@ -8,6 +8,8 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 ### Added
 
 - MultiZilla looks on GitHub once a day for a newer version, and says so in its own tab with a link to the release (it doesn't download or install anything itself). *About MultiZilla* has a button *Check for a new version*, and *Preferences › General* switches the daily look off.
+- The chat list stays manageable with hundreds of groups. Groups you haven't opened for four weeks fold away under *► Rarely read (n)*, as archived chats do; a mention, one of your keywords or opening the group brings it back up (*Preferences › Appearance › Chat list* sets the number of days, 0 switches it off). The channels of a Discord server stand together under that server, folded, as in Discord; a click unfolds them.
+- Right-click a Discord server or *Rarely read* in the chat list to mark all of its chats as read, or to mute or unmute them all, without opening them one by one.
 
 ## 0.6.0 (2026-12-11)
 
