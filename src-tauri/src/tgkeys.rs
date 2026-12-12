@@ -24,6 +24,7 @@ pub fn valid(api_id: i64, api_hash: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
 fn set_env(name: &str, value: &str) {
     // only at the start and from the login step, before or between plugin starts
     std::env::set_var(name, value);
