@@ -15,11 +15,15 @@
 //!
 //! Chats: "irc:<server>/<#channel>" (a group) and "irc:<server>/<nick>" (a private chat);
 //! in the protocol without "irc:". The target is folded with the server's CASEMAPPING.
-//! IRC keeps no history.
+//! Most servers keep no history; those with IRCv3 chathistory (Ergo, soju) give it on
+//! open_chat and load_older.
 //!
 //! What the server tells about itself (005 ISUPPORT: PREFIX, CHANTYPES, CASEMAPPING,
-//! CHANMODES) is used for the member list, modes and chat keys. IRCv3: message-tags (reactions,
-//! replies), server-time, multi-prefix, away-notify and SASL, as far as the server offers them.
+//! CHANMODES, CHATHISTORY, CLIENTTAGDENY) is used for the member list, modes and chat keys.
+//! IRCv3, as far as the server offers it: SASL, message-tags (reactions, replies, +typing),
+//! server-time, multi-prefix, away-notify, batch with draft/chathistory, echo-message (our own
+//! messages get the server's msgid as their id, so history doesn't repeat them),
+//! draft/read-marker (MARKREAD) and draft/message-redaction (REDACT); FAIL/WARN/NOTE.
 //! Lines go out through a queue that keeps under the servers' flood limits.
 
 use crate::format;
@@ -46,6 +50,42 @@ const SEND_EVERY: f64 = 2.0;
 
 /// The longest line IRC allows, without its CRLF.
 const LINE_MAX: usize = 510;
+
+/// How long a sent message waits for its echo (echo-message), the queue's pace included;
+/// MultiZilla gives up on an answer after 20 seconds.
+const ECHO_WAIT: Duration = Duration::from_secs(15);
+
+/// How long a CHATHISTORY request waits for its batch.
+const HISTORY_WAIT: Duration = Duration::from_secs(15);
+
+/// Messages per CHATHISTORY request, when the server allows that many.
+const HISTORY_PAGE: usize = 50;
+
+/// +typing=active at most this often per chat (the spec asks for no more than one per 3 s).
+const TYPING_EVERY: Duration = Duration::from_secs(3);
+
+/// Sent lines that wait for their echo, at most: the oldest go when the server never echoes.
+const PENDING_MAX: usize = 200;
+
+/// A line of ours that waits for its echo (echo-message).
+struct Pending {
+    /// the target, folded, and the text as sent
+    target: String,
+    raw: String,
+    /// our id of the message it answers (for servers that echo without tags)
+    reply: Option<String>,
+    /// the answer to "send" waits for this echo
+    waiter: Option<tokio::sync::oneshot::Sender<R<Value>>>,
+    /// "send" gave up waiting and showed the message itself: the echo shows nothing
+    swallow: bool,
+    token: u64,
+}
+
+/// What "send" gives: the message at once, or once the server echoed it.
+enum Sending {
+    Done(Value),
+    Echo { rx: tokio::sync::oneshot::Receiver<R<Value>>, fallback: Value, srv: String, token: u64 },
+}
 
 #[derive(Clone, Debug, Default)]
 struct ServerCfg {
@@ -240,6 +280,45 @@ struct Conn {
     watched: HashSet<String>,
     /// folded nick -> online, as far as known (MONITOR, ISON, what they did)
     online: HashMap<String, bool>,
+    /// the capabilities the server acknowledged (CAP ACK)
+    caps: HashSet<String>,
+    /// 005 CHATHISTORY: the most messages per request (0: no limit)
+    history_max: usize,
+    /// 005 CLIENTTAGDENY: client tags the server doesn't pass on ("*", "-typing", …)
+    tag_deny: Vec<String>,
+    /// open chathistory batches: reference -> (target, messages)
+    batches: HashMap<String, (String, Vec<Value>)>,
+    /// folded target -> CHATHISTORY requests that wait for their batch, in order
+    history_wait: HashMap<String, VecDeque<tokio::sync::oneshot::Sender<Vec<Value>>>>,
+    /// our lines that wait for their echo, in the order they went out
+    pending: VecDeque<Pending>,
+    /// folded target -> when we last sent +typing=active
+    typing_sent: HashMap<String, Instant>,
+}
+
+impl Conn {
+    fn has(&self, cap: &str) -> bool {
+        self.caps.contains(cap)
+    }
+
+    /// History from the server: chathistory needs batch, and echo-message so that our own
+    /// messages have the server's id (otherwise history would show them twice).
+    fn history(&self) -> bool {
+        self.connected && self.has("batch") && self.has("echo-message") && (self.has("draft/chathistory") || self.has("chathistory"))
+    }
+
+    /// Whether the server passes a client tag (`typing`, `draft/react`) on.
+    fn tag_ok(&self, tag: &str) -> bool {
+        self.tags && !tag_denied(&self.tag_deny, tag)
+    }
+}
+
+/// CLIENTTAGDENY: a tag in the list is denied; "*" denies all but those with "-" in front.
+fn tag_denied(deny: &[String], tag: &str) -> bool {
+    if deny.iter().any(|d| d == tag) {
+        return true;
+    }
+    deny.iter().any(|d| d == "*") && !deny.iter().any(|d| d.strip_prefix('-') == Some(tag))
 }
 
 /// A server's channel list (LIST), kept for a while: searching filters it here.
@@ -259,6 +338,8 @@ struct Sent {
     srv: String,
     msgid: Option<String>,
     sender: String,
+    /// its time in ms (server-time), for MARKREAD and CHATHISTORY BEFORE
+    at: i64,
 }
 
 /// A member of a channel: the nick as written, and its mode symbols ("@+").
@@ -283,6 +364,14 @@ struct State {
     sent: HashMap<String, Sent>,
     by_msgid: HashMap<(String, String), String>,
     sent_order: VecDeque<String>,
+    /// chat key -> the time (ms) of the newest message known in it, live or from history
+    newest: HashMap<String, i64>,
+    /// chat key -> the read marker (ms), ours or the server's (draft/read-marker)
+    marks: HashMap<String, i64>,
+    /// (chat key, folded nick) of people typing (+typing): their message ends it
+    typers: HashSet<(String, String)>,
+    /// tokens of "send"s that wait for their echo
+    token: u64,
 }
 
 impl State {
@@ -330,9 +419,32 @@ pub fn spawn(out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String
                     let _ = irc.out.send(answer.to_string());
                 }
             }
-            // the channel list and WHOIS wait for the server: their own task, so other
+            // a message goes out here, in order; with echo-message its answer waits for the
+            // server's echo in a task of its own
+            if method == "send" {
+                match irc.send(&params) {
+                    Ok(Sending::Done(v)) => answer(&irc, id, Ok(v)),
+                    Ok(Sending::Echo { rx, fallback, srv, token }) => {
+                        let irc = irc.clone();
+                        tokio::spawn(async move {
+                            let r = match tokio::time::timeout(ECHO_WAIT, rx).await {
+                                Ok(Ok(r)) => r,
+                                // no echo (yet): shown as sent, and the echo shows nothing
+                                _ => {
+                                    irc.give_up(&srv, token);
+                                    Ok(fallback)
+                                }
+                            };
+                            answer(&irc, id, r);
+                        });
+                    }
+                    Err(e) => answer(&irc, id, Err(e)),
+                }
+                continue;
+            }
+            // the channel list, WHOIS and history wait for the server: their own task, so other
             // requests go on (everything else stays in order)
-            if method == "act" && (params["op"] == "directory" || params["op"] == "whois") {
+            if (method == "act" && (params["op"] == "directory" || params["op"] == "whois")) || method == "open_chat" || method == "load_older" {
                 let irc = irc.clone();
                 tokio::spawn(async move {
                     let r = irc.handle(&method, &params).await;
@@ -530,20 +642,44 @@ fn parse(line: &str) -> Line {
 /// The capabilities to ask for out of what CAP LS offers ("sasl=PLAIN,EXTERNAL message-tags …").
 fn wanted_caps(offered: &str, sasl: bool) -> Vec<&'static str> {
     let has = |cap: &str| offered.split_whitespace().any(|c| c.split('=').next() == Some(cap));
-    let mut want: Vec<&'static str> = ["message-tags", "server-time", "multi-prefix", "away-notify"].into_iter().filter(|c| has(c)).collect();
+    let mut want: Vec<&'static str> = [
+        "message-tags",
+        "server-time",
+        "multi-prefix",
+        "away-notify",
+        "batch",
+        "echo-message",
+        "draft/chathistory",
+        "chathistory",
+        "draft/read-marker",
+        "draft/message-redaction",
+    ]
+    .into_iter()
+    .filter(|c| has(c))
+    .collect();
     if sasl && has("sasl") {
         want.push("sasl");
     }
     want
 }
 
-/// The time of a message: the server's (server-time, for a bouncer's playback), else now.
-fn time_of(tags: &HashMap<String, String>) -> i64 {
-    tags.get("time")
-        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-        .map(|t| t.timestamp())
-        .filter(|t| *t > 0)
-        .unwrap_or_else(now)
+/// The time of a message in ms: the server's (server-time, for a bouncer's playback and
+/// history), else now.
+fn time_ms_of(tags: &HashMap<String, String>) -> i64 {
+    tags.get("time").and_then(|t| parse_time(t)).unwrap_or_else(now_ms)
+}
+
+/// "2019-01-04T14:33:26.123Z" (server-time, CHATHISTORY, MARKREAD; "timestamp=" in front
+/// allowed) -> ms
+fn parse_time(t: &str) -> Option<i64> {
+    let t = t.strip_prefix("timestamp=").unwrap_or(t);
+    chrono::DateTime::parse_from_rfc3339(t).ok().map(|t| t.timestamp_millis()).filter(|t| *t > 0)
+}
+
+/// ms -> "timestamp=2019-01-04T14:33:26.123Z"
+fn timestamp(ms: i64) -> String {
+    let t = chrono::DateTime::from_timestamp_millis(ms).unwrap_or_default();
+    format!("timestamp={}", t.format("%Y-%m-%dT%H:%M:%S%.3fZ"))
 }
 
 /// The send queue's pace: SEND_BURST lines at once, then one per SEND_EVERY seconds.
@@ -665,15 +801,6 @@ impl Irc {
                 }
                 Ok(Value::Null)
             }
-            "send" => {
-                // **bold** and the like as IRC's own codes
-                let text = match (p.get("plain").and_then(Value::as_str), p.get("entities")) {
-                    (Some(plain), Some(e)) => format::irc_codes(plain, &format::entities_from_json(e)),
-                    _ => p.get("text").and_then(Value::as_str).unwrap_or("").to_string(),
-                };
-                let reply = p.get("reply_to").and_then(|v| v.as_str().map(String::from).or_else(|| v.as_u64().map(|n| n.to_string())));
-                self.send_text(chat.ok_or("no chat")?, &text, reply.as_deref())
-            }
             "react" => {
                 let s = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or("").to_string();
                 self.react(chat.ok_or("no chat")?, &s("id"), &s("emoji"), p.get("add").and_then(Value::as_bool).unwrap_or(true))
@@ -682,8 +809,38 @@ impl Irc {
                 let op = p.get("op").and_then(Value::as_str).unwrap_or("");
                 self.act(op, chat, p.get("args").unwrap_or(&Value::Null)).await
             }
-            // MultiZilla keeps this session's messages and the unread counts itself
-            "open_chat" | "load_older" | "mark_read" | "typing" | "close_chat" => Ok(Value::Null),
+            // the server's history (chathistory); without it MultiZilla shows what it kept
+            "open_chat" => {
+                let Ok((srv, target)) = self.split(chat.ok_or("no chat")?) else { return Ok(Value::Null) };
+                self.history(&srv, &target, "LATEST", "*").await
+            }
+            "load_older" => {
+                let Ok((srv, target)) = self.split(chat.ok_or("no chat")?) else { return Ok(Value::Null) };
+                let before = p.get("before").and_then(|v| v.as_str().map(String::from).or_else(|| v.as_u64().map(|n| n.to_string()))).unwrap_or_default();
+                let known = self.st.lock().unwrap().sent.get(&before).map(|s| (s.msgid.clone(), s.at));
+                let since = match known {
+                    Some((Some(mid), _)) => format!("msgid={mid}"),
+                    Some((None, at)) => timestamp(at),
+                    // a message kept from an earlier session: our ids start with the time in
+                    // seconds (×1000), the server's are its msgid
+                    None => match before.parse::<i64>() {
+                        Ok(n) => timestamp(n / 1000 * 1000),
+                        Err(_) if !before.is_empty() => format!("msgid={before}"),
+                        Err(_) => return Ok(Value::Null),
+                    },
+                };
+                self.history(&srv, &target, "BEFORE", &since).await
+            }
+            "mark_read" => {
+                let ids: Vec<String> = p.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
+                self.mark_read(chat.ok_or("no chat")?, &ids)
+            }
+            "typing" => self.typing(chat.ok_or("no chat")?),
+            "delete" => {
+                let ids: Vec<String> = p.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
+                self.delete(chat.ok_or("no chat")?, &ids, p.get("revoke").and_then(Value::as_bool).unwrap_or(true))
+            }
+            "close_chat" => Ok(Value::Null),
             _ => Err(crate::actions::not_possible("IRC", method)),
         }
     }
@@ -751,6 +908,8 @@ impl Irc {
                 c.connected = false;
                 c.tx = None;
                 c.whois.clear();
+                c.history_wait.clear();
+                c.pending.clear();
             }
             self.state();
             if !self.current(generation) {
@@ -808,6 +967,14 @@ impl Irc {
             c.monitor = None;
             c.watched.clear();
             c.online.clear();
+            c.caps.clear();
+            c.history_max = 0;
+            c.tag_deny.clear();
+            c.batches.clear();
+            // waiting requests get their fallback (history: none; send: shown as is)
+            c.history_wait.clear();
+            c.pending.clear();
+            c.typing_sent.clear();
         }
         // what the server can do: SASL, message tags (reactions) and the like, asked for in on_line
         let _ = tx.send("CAP LS 302".into());
@@ -1018,18 +1185,25 @@ impl Irc {
     }
 
     /// A message in the protocol's shape. `date`: the server's time (server-time), else now;
-    /// `reply`: our id of the message it answers.
+    /// `reply`: our id of the message it answers; `msgid`: the server's id (IRCv3), which
+    /// becomes ours, so the same message from the server's history is the same message here.
     #[allow(clippy::too_many_arguments)]
-    fn message(&self, srv: &ServerCfg, target: &str, sender: &str, text: &str, kind: &str, out: bool, date: Option<i64>, reply: Option<String>) -> Value {
+    fn message(&self, srv: &ServerCfg, target: &str, sender: &str, text: &str, kind: &str, out: bool, date: Option<i64>, reply: Option<String>, msgid: Option<&str>) -> Value {
         let my_nick = self.st.lock().unwrap().servers.get(&srv.id).map(|c| c.nick.clone()).unwrap_or_default();
         let (text, entities) = format::irc_entities(text);
         let mut st = self.st.lock().unwrap();
-        // ids from the clock on: they stay unique after a restart, next to the kept history
-        st.seq = st.seq.max(now() as u64 * 1000) + 1;
+        let id = match msgid.filter(|m| !m.is_empty()) {
+            Some(m) => m.to_string(),
+            None => {
+                // ids from the clock on: they stay unique after a restart, next to the kept history
+                st.seq = st.seq.max(now() as u64 * 1000) + 1;
+                st.seq.to_string()
+            }
+        };
         let chat = self.chat(&mut st, srv, target);
         let mentioned = !out && kind == "msg" && !my_nick.is_empty() && text.to_lowercase().contains(&my_nick.to_lowercase());
         let mut m = json!({
-            "chat": chat.id, "id": st.seq.to_string(), "date": date.unwrap_or_else(now), "sender": sender, "sender_id": sender.to_lowercase(),
+            "chat": chat.id, "id": id, "date": date.unwrap_or_else(now), "sender": sender, "sender_id": sender.to_lowercase(),
             "out": out, "kind": kind, "text": text, "entities": format::entities_to_json(&entities), "mentioned": mentioned,
         });
         if let Some(r) = reply {
@@ -1039,7 +1213,7 @@ impl Irc {
     }
 
     fn push(&self, srv: &ServerCfg, target: &str, sender: &str, text: &str, kind: &str, out: bool) {
-        let m = self.message(srv, target, sender, text, kind, out, None, None);
+        let m = self.message(srv, target, sender, text, kind, out, None, None, None);
         self.event("message", json!({"message": m}));
     }
 
@@ -1080,11 +1254,15 @@ impl Irc {
                 let _ = tx.send(if want.is_empty() { "CAP END".into() } else { format!("CAP REQ :{}", want.join(" ")) });
             }
             "CAP" if arg(1) == "ACK" => {
-                let caps: Vec<String> = arg(2).split_whitespace().map(String::from).collect();
-                if caps.iter().any(|c| c == "message-tags") {
-                    if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
-                        c.tags = true;
+                let caps: Vec<String> = last().split_whitespace().map(String::from).collect();
+                if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
+                    for cap in &caps {
+                        match cap.strip_prefix('-') {
+                            Some(off) => c.caps.remove(off),
+                            None => c.caps.insert(cap.clone()),
+                        };
                     }
+                    c.tags = c.has("message-tags");
                 }
                 let _ = tx.send(if caps.iter().any(|c| c == "sasl") { "AUTHENTICATE PLAIN".into() } else { "CAP END".to_string() });
             }
@@ -1136,8 +1314,12 @@ impl Irc {
                 if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
                     c.isup.apply(&tokens);
                     for t in &tokens {
-                        if let Some(v) = t.strip_prefix("MONITOR") {
-                            c.monitor = Some(v.strip_prefix('=').and_then(|n| n.parse().ok()).filter(|n| *n > 0).unwrap_or(usize::MAX));
+                        let (k, v) = t.split_once('=').unwrap_or((t, ""));
+                        match k {
+                            "MONITOR" => c.monitor = Some(v.parse().ok().filter(|n| *n > 0).unwrap_or(usize::MAX)),
+                            "CHATHISTORY" | "draft/CHATHISTORY" => c.history_max = v.parse().unwrap_or(0),
+                            "CLIENTTAGDENY" => c.tag_deny = v.split(',').filter(|x| !x.is_empty()).map(String::from).collect(),
+                            _ => {}
                         }
                     }
                 }
@@ -1152,11 +1334,15 @@ impl Irc {
             }
             "PRIVMSG" | "NOTICE" => {
                 let target = arg(0);
+                let mine = !nick.is_empty() && is_me(&nick);
                 let mut text = arg(1);
                 if let Some(a) = text.strip_prefix("\x01ACTION ").map(|s| s.trim_end_matches('\x01').to_string()) {
                     text = format!("* {nick} {a}");
                 } else if let Some((what, rest)) = ctcp(&text) {
-                    self.on_ctcp(srv, tx, &nick, &what, &rest, cmd == "NOTICE");
+                    // our own CTCP request, echoed: not answered
+                    if !mine {
+                        self.on_ctcp(srv, tx, &nick, &what, &rest, cmd == "NOTICE");
+                    }
                     return;
                 }
                 if nick.is_empty() || (cmd == "NOTICE" && (nick.contains('.') || target == "*" || target.eq_ignore_ascii_case("AUTH"))) {
@@ -1167,12 +1353,67 @@ impl Irc {
                 if cmd == "NOTICE" {
                     text = format!("[notice] {text}");
                 }
-                self.hint(srv, &nick, true);
+                // a message of the server's history (chathistory batch): to the request, not shown
+                let batch = tags.get("batch").filter(|b| self.st.lock().unwrap().servers.get(&srv.id).is_some_and(|c| c.batches.contains_key(*b))).cloned();
+                if batch.is_none() && !mine {
+                    self.hint(srv, &nick, true);
+                }
+                // ours (echo-message, or another client of ours): in the chat with the target
+                let chat = if isup.is_chan(&target) || mine { target } else { nick.clone() };
+                let pending = if mine && batch.is_none() { self.echoed(srv, &chat, &arg(1)) } else { None };
+                let msgid = tags.get("msgid").cloned();
+                let at = time_ms_of(&tags);
+                let reply = tags
+                    .get("+draft/reply")
+                    .and_then(|r| self.st.lock().unwrap().by_msgid.get(&(srv.id.clone(), r.clone())).cloned())
+                    .or_else(|| pending.as_ref().and_then(|p| p.reply.clone()));
+                let m = self.message(srv, &chat, &nick, &text, "msg", mine, Some(at / 1000), reply, msgid.as_deref());
+                self.remember(srv, &m, msgid, &nick, at);
+                let key = self.key(&srv.id, &chat);
+                {
+                    let mut st = self.st.lock().unwrap();
+                    let newest = st.newest.entry(key.clone()).or_default();
+                    *newest = (*newest).max(at);
+                    if let Some(b) = &batch {
+                        if let Some((_, msgs)) = st.servers.get_mut(&srv.id).and_then(|c| c.batches.get_mut(b)) {
+                            msgs.push(m);
+                        }
+                        return;
+                    }
+                }
+                // their message ends their typing
+                if !mine && self.st.lock().unwrap().typers.remove(&(key, isup.fold(&nick))) {
+                    self.event("typing", json!({"chat": m["chat"], "name": nick, "typing": false}));
+                }
+                match pending {
+                    // "send" waits for this one: the message is its answer (if it still waits)
+                    Some(Pending { waiter: Some(w), .. }) => {
+                        let _ = w.send(Ok(m));
+                    }
+                    Some(Pending { swallow: true, .. }) => {}
+                    _ => self.event("message", json!({"message": m})),
+                }
+            }
+            // IRCv3 typing: "@+typing=active TAGMSG #chan" (paused, done: stopped)
+            "TAGMSG" if tags.contains_key("+typing") => {
+                let target = arg(0);
+                if is_me(&nick) || tags.contains_key("batch") {
+                    return;
+                }
                 let chat = if isup.is_chan(&target) { target } else { nick.clone() };
-                let reply = tags.get("+draft/reply").and_then(|r| self.st.lock().unwrap().by_msgid.get(&(srv.id.clone(), r.clone())).cloned());
-                let m = self.message(srv, &chat, &nick, &text, "msg", false, Some(time_of(&tags)), reply);
-                self.remember(srv, &m, tags.get("msgid").cloned(), &nick);
-                self.event("message", json!({"message": m}));
+                let typing = tags.get("+typing").is_some_and(|t| t == "active");
+                let key = self.key(&srv.id, &chat);
+                {
+                    let mut st = self.st.lock().unwrap();
+                    let who = (key, isup.fold(&nick));
+                    if typing {
+                        st.typers.insert(who);
+                    } else if !st.typers.remove(&who) {
+                        return;
+                    }
+                }
+                let id = self.st.lock().unwrap().chat_id(&srv.id, &chat);
+                self.event("typing", json!({"chat": id, "name": nick, "typing": typing}));
             }
             // IRCv3 reactions: "@+draft/reply=<msgid>;+draft/react=👍 TAGMSG #chan"
             // (+draft/unreact takes one back)
@@ -1183,8 +1424,11 @@ impl Irc {
                     _ => return,
                 };
                 let Some(reply) = tags.get("+draft/reply") else { return };
+                if tags.contains_key("batch") {
+                    return;
+                }
                 let target = arg(0);
-                let chat = if isup.is_chan(&target) { target } else { nick.clone() };
+                let chat = if isup.is_chan(&target) || is_me(&nick) { target } else { nick.clone() };
                 let (id, chat) = {
                     let st = self.st.lock().unwrap();
                     (st.by_msgid.get(&(srv.id.clone(), reply.clone())).cloned(), st.chat_id(&srv.id, &chat))
@@ -1410,6 +1654,90 @@ impl Irc {
                     l.error = Some(strip_codes(&arg(2)));
                 }
             }
+            // "BATCH +ref chathistory #chan" … "BATCH -ref": the server's history, for the
+            // CHATHISTORY request that waits for it
+            "BATCH" => {
+                let r = arg(0);
+                let mut st = self.st.lock().unwrap();
+                let Some(c) = st.servers.get_mut(&srv.id) else { return };
+                if let Some(r) = r.strip_prefix('+') {
+                    if matches!(arg(1).as_str(), "chathistory" | "draft/chathistory") {
+                        c.batches.insert(r.to_string(), (arg(2), Vec::new()));
+                    }
+                } else if let Some((target, msgs)) = r.strip_prefix('-').and_then(|r| c.batches.remove(r)) {
+                    if let Some(w) = c.history_wait.get_mut(&isup.fold(&target)).and_then(VecDeque::pop_front) {
+                        let _ = w.send(msgs);
+                    }
+                }
+            }
+            // draft/read-marker: read up to here, by us or another client of ours. Read up to
+            // the newest message known: nothing unread here either. (Without knowing every
+            // message since the marker, nothing is counted: MultiZilla's own count stays.)
+            "MARKREAD" => {
+                let Some(at) = parse_time(&arg(1)) else { return };
+                let chat = arg(0);
+                let (id, read) = {
+                    let mut st = self.st.lock().unwrap();
+                    let key = st.key(&srv.id, &chat);
+                    let mark = st.marks.entry(key.clone()).or_default();
+                    *mark = (*mark).max(at);
+                    (st.chat_id(&srv.id, &chat), st.newest.get(&key).is_some_and(|n| *n <= at))
+                };
+                if read {
+                    self.event("read", json!({"chat": id, "unread": 0}));
+                }
+            }
+            // draft/message-redaction: "REDACT #chan <msgid> :reason"
+            "REDACT" => {
+                let (target, mid) = (arg(0), arg(1));
+                let chat = if isup.is_chan(&target) || is_me(&nick) { target } else { nick.clone() };
+                let (id, ours) = {
+                    let st = self.st.lock().unwrap();
+                    (st.chat_id(&srv.id, &chat), st.by_msgid.get(&(srv.id.clone(), mid.clone())).cloned().unwrap_or(mid))
+                };
+                self.event("message_delete", json!({"chat": id, "ids": [ours]}));
+            }
+            // standard replies: "FAIL CHATHISTORY INVALID_TARGET #x :Messages could not be retrieved"
+            "FAIL" | "WARN" | "NOTE" => {
+                let what = arg(0);
+                if what == "CHATHISTORY" {
+                    // the request it is about gets nothing (an empty history, not an error)
+                    let mut st = self.st.lock().unwrap();
+                    if let Some(c) = st.servers.get_mut(&srv.id) {
+                        let named = p.iter().skip(2).map(|x| isup.fold(x)).find(|x| c.history_wait.contains_key(x));
+                        match named {
+                            Some(t) => {
+                                c.history_wait.get_mut(&t).and_then(VecDeque::pop_front);
+                            }
+                            None => c.history_wait.clear(),
+                        }
+                    }
+                    log::info!("irc {}: {line}", srv.name);
+                    return;
+                }
+                if cmd == "NOTE" {
+                    log::info!("irc {}: {line}", srv.name);
+                } else {
+                    self.info(&format!("{}: {}", srv.name, last()));
+                }
+            }
+            // "404 me #chan :Cannot send to channel": the message waiting for its echo was refused
+            "404" => {
+                let refused = {
+                    let mut st = self.st.lock().unwrap();
+                    st.servers.get_mut(&srv.id).and_then(|c| {
+                        let t = isup.fold(&arg(1));
+                        let i = c.pending.iter().position(|x| x.target == t)?;
+                        c.pending.remove(i)
+                    })
+                };
+                match refused {
+                    Some(Pending { waiter: Some(w), .. }) => {
+                        let _ = w.send(Err(format!("{}: {}", arg(1), last())));
+                    }
+                    _ => self.info(&format!("{}: {} {}", srv.name, arg(1), last())),
+                }
+            }
             // the server closes the connection ("Closing Link: … (Excess Flood)")
             "ERROR" => self.info(&format!("{}: {}", srv.name, last())),
             // a server without CAP: registration goes on without it
@@ -1544,54 +1872,240 @@ impl Irc {
         LINE_MAX.saturating_sub(1 + me + 1 + cmd.len() + 1 + target.len() + 2)
     }
 
+    /// "send": **bold** and the like as IRC's own codes, then `send_text`.
+    fn send(&self, p: &Value) -> R<Sending> {
+        let chat = p.get("chat").and_then(Value::as_str).ok_or("no chat")?;
+        let text = match (p.get("plain").and_then(Value::as_str), p.get("entities")) {
+            (Some(plain), Some(e)) => format::irc_codes(plain, &format::entities_from_json(e)),
+            _ => p.get("text").and_then(Value::as_str).unwrap_or("").to_string(),
+        };
+        let reply = p.get("reply_to").and_then(|v| v.as_str().map(String::from).or_else(|| v.as_u64().map(|n| n.to_string())));
+        self.send_text(chat, &text, reply.as_deref(), true)
+    }
+
     /// A message (several lines: several messages; "/me …" as an action). The last one is the
     /// answer; the ones before it go out as events. `reply`: our id of the message it answers
     /// (sent as +draft/reply where the server passes tags on).
-    fn send_text(&self, id: &str, text: &str, reply: Option<&str>) -> R<Value> {
+    ///
+    /// With echo-message the server sends every line back with its msgid: the echo is the
+    /// message (its id the msgid), and the answer waits for the last one (`answer`; without,
+    /// every echo is an event).
+    fn send_text(&self, id: &str, text: &str, reply: Option<&str>, answer: bool) -> R<Sending> {
         let (srv, target) = self.split(id)?;
-        let (nick, tags) = self.st.lock().unwrap().servers.get(&srv.id).map(|c| (c.nick.clone(), c.tags)).unwrap_or_default();
+        let (nick, tags, echo) = self.st.lock().unwrap().servers.get(&srv.id).map(|c| (c.nick.clone(), c.tag_ok("draft/reply"), c.has("echo-message"))).unwrap_or_default();
         let reply_tag = reply.filter(|_| tags).and_then(|r| {
             let st = self.st.lock().unwrap();
             st.sent.get(r).filter(|x| x.srv == srv.id).and_then(|x| x.msgid.clone())
         });
         let room = self.room(&srv.id, "PRIVMSG", &target);
+        let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        if lines.is_empty() {
+            return Err("empty".into());
+        }
+        let folded = self.isup(&srv.id).fold(&target);
         let mut last: Option<Value> = None;
         let mut first = true;
         let mut answered = false;
-        for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let mut waiting = None;
+        for (n, line) in lines.iter().enumerate() {
             let (pieces, shown) = match line.strip_prefix("/me ") {
                 // every piece of a long action is an action of its own
                 Some(a) => (split_text(a, room.saturating_sub(9)).into_iter().map(|c| format!("\x01ACTION {c}\x01")).collect::<Vec<_>>(), format!("* {nick} {a}")),
                 None => (split_text(line, room), line.to_string()),
             };
-            for piece in pieces {
+            let count = pieces.len();
+            for (i, piece) in pieces.into_iter().enumerate() {
                 let tag = match (&reply_tag, first) {
                     (Some(mid), true) => format!("@+draft/reply={} ", escape_tag(mid)),
                     _ => String::new(),
                 };
+                if echo {
+                    // the answer waits for the echo of the very last piece
+                    let is_last = answer && n + 1 == lines.len() && i + 1 == count;
+                    let (tx, rx) = tokio::sync::oneshot::channel();
+                    let mut st = self.st.lock().unwrap();
+                    st.token += 1;
+                    let token = st.token;
+                    if let Some(c) = st.servers.get_mut(&srv.id) {
+                        c.pending.push_back(Pending {
+                            target: folded.clone(),
+                            raw: piece.clone(),
+                            reply: if first { reply.map(String::from) } else { None },
+                            waiter: is_last.then_some(tx),
+                            swallow: false,
+                            token,
+                        });
+                        while c.pending.len() > PENDING_MAX {
+                            c.pending.pop_front();
+                        }
+                    }
+                    if is_last {
+                        waiting = Some((rx, token));
+                    }
+                }
                 first = false;
                 self.send_raw(&srv.id, format!("{tag}PRIVMSG {target} :{piece}"))?;
+            }
+            if echo {
+                continue;
             }
             if let Some(prev) = last.take() {
                 self.event("message", json!({"message": prev}));
             }
             // the first message is the answer to `reply`
-            let m = self.message(&srv, &target, &nick, &shown, "msg", true, None, reply.filter(|_| !answered).map(String::from));
+            let m = self.message(&srv, &target, &nick, &shown, "msg", true, None, reply.filter(|_| !answered).map(String::from), None);
             answered = true;
-            self.remember(&srv, &m, None, &nick);
+            self.remember(&srv, &m, None, &nick, now_ms());
             last = Some(m);
         }
-        last.ok_or_else(|| "empty".into())
+        match (waiting, last) {
+            (Some((rx, token)), _) => {
+                // shown this way if the echo doesn't come
+                let shown = lines.last().map(|l| l.strip_prefix("/me ").map(|a| format!("* {nick} {a}")).unwrap_or_else(|| l.to_string())).unwrap_or_default();
+                let fallback = self.message(&srv, &target, &nick, &shown, "msg", true, None, None, None);
+                Ok(Sending::Echo { rx, fallback, srv: srv.id, token })
+            }
+            (None, Some(m)) => Ok(Sending::Done(m)),
+            (None, None) => Ok(Sending::Done(Value::Null)),
+        }
     }
 
-    /// Keeps a message's server id (IRCv3 msgid) and sender, for reactions to it.
-    fn remember(&self, srv: &ServerCfg, m: &Value, msgid: Option<String>, sender: &str) {
+    /// The line of ours this echo is (echo-message): taken off the waiting list. None: sent
+    /// by another client of ours (a bouncer, the phone).
+    fn echoed(&self, srv: &ServerCfg, target: &str, raw: &str) -> Option<Pending> {
+        let mut st = self.st.lock().unwrap();
+        let c = st.servers.get_mut(&srv.id)?;
+        let t = c.isup.fold(target);
+        let i = c.pending.iter().position(|p| p.target == t && p.raw == raw)?;
+        c.pending.remove(i)
+    }
+
+    /// "send" stopped waiting for its echo and showed the message itself: the echo, when it
+    /// still comes, shows nothing.
+    fn give_up(&self, srv: &str, token: u64) {
+        if let Some(c) = self.st.lock().unwrap().servers.get_mut(srv) {
+            if let Some(p) = c.pending.iter_mut().find(|p| p.token == token) {
+                p.waiter = None;
+                p.swallow = true;
+            }
+        }
+    }
+
+    /// The server's history of a chat (CHATHISTORY LATEST/BEFORE): `{"messages", "more"}`, or
+    /// null without chathistory (MultiZilla then shows what it kept).
+    async fn history(&self, srv: &ServerCfg, target: &str, sub: &str, since: &str) -> R<Value> {
+        // tabs opened again at start ask before the server is there: wait for it a little
+        for _ in 0..40 {
+            if self.st.lock().unwrap().servers.get(&srv.id).is_some_and(|c| c.connected) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+        let (rx, limit) = {
+            let mut st = self.st.lock().unwrap();
+            let Some(c) = st.servers.get_mut(&srv.id).filter(|c| c.history()) else { return Ok(Value::Null) };
+            let limit = if c.history_max == 0 { HISTORY_PAGE } else { c.history_max.min(HISTORY_PAGE) };
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            c.history_wait.entry(c.isup.fold(target)).or_default().push_back(tx);
+            (rx, limit)
+        };
+        self.send_raw(&srv.id, format!("CHATHISTORY {sub} {target} {since} {limit}"))?;
+        match tokio::time::timeout(HISTORY_WAIT, rx).await {
+            Ok(Ok(msgs)) => {
+                let more = msgs.len() >= limit;
+                Ok(json!({"messages": msgs, "more": more}))
+            }
+            // no answer, or the server refused (FAIL): what MultiZilla kept
+            _ => Ok(Value::Null),
+        }
+    }
+
+    /// Read (draft/read-marker): MARKREAD up to the newest message read, so the server and
+    /// our other clients know. `ids` empty: up to the newest message of the chat.
+    fn mark_read(&self, id: &str, ids: &[String]) -> R<Value> {
+        let (srv, target) = self.split(id)?;
+        let line = {
+            let mut st = self.st.lock().unwrap();
+            if !st.servers.get(&srv.id).is_some_and(|c| c.connected && c.has("draft/read-marker")) {
+                return Ok(Value::Null);
+            }
+            let key = st.key(&srv.id, &target);
+            let at = if ids.is_empty() {
+                st.newest.get(&key).copied()
+            } else {
+                ids.iter().filter_map(|i| st.sent.get(i)).filter(|s| s.srv == srv.id).map(|s| s.at).max()
+            };
+            let Some(at) = at else { return Ok(Value::Null) };
+            let mark = st.marks.entry(key).or_default();
+            if at <= *mark {
+                return Ok(Value::Null);
+            }
+            *mark = at;
+            format!("MARKREAD {target} {}", timestamp(at))
+        };
+        self.send_raw(&srv.id, line)?;
+        Ok(Value::Null)
+    }
+
+    /// Typing in a chat: +typing=active, at most once per 3 seconds, where the server passes
+    /// client tags on.
+    fn typing(&self, id: &str) -> R<Value> {
+        let (srv, target) = self.split(id)?;
+        {
+            let mut st = self.st.lock().unwrap();
+            let Some(c) = st.servers.get_mut(&srv.id).filter(|c| c.connected && c.tag_ok("typing")) else { return Ok(Value::Null) };
+            let t = c.isup.fold(&target);
+            if c.typing_sent.get(&t).is_some_and(|at| at.elapsed() < TYPING_EVERY) {
+                return Ok(Value::Null);
+            }
+            c.typing_sent.insert(t, Instant::now());
+        }
+        self.send_raw(&srv.id, format!("@+typing=active TAGMSG {target}"))?;
+        Ok(Value::Null)
+    }
+
+    /// Deleting messages: for everyone with REDACT (draft/message-redaction), only here
+    /// otherwise when asked (`revoke` false).
+    fn delete(&self, id: &str, ids: &[String], revoke: bool) -> R<Value> {
+        let (srv, target) = self.split(id)?;
+        let chat = self.st.lock().unwrap().chat_id(&srv.id, &target);
+        if !revoke {
+            self.event("message_delete", json!({"chat": chat, "ids": ids}));
+            return Ok(Value::Null);
+        }
+        let (redact, echo) = self.st.lock().unwrap().servers.get(&srv.id).map(|c| (c.has("draft/message-redaction"), c.has("echo-message"))).unwrap_or_default();
+        if !redact {
+            return Err(crate::actions::not_possible("IRC", "delete"));
+        }
+        let mids: Vec<(String, String)> = {
+            let st = self.st.lock().unwrap();
+            ids.iter().filter_map(|i| st.sent.get(i).filter(|s| s.srv == srv.id).and_then(|s| s.msgid.clone()).map(|m| (i.clone(), m))).collect()
+        };
+        if mids.is_empty() {
+            return Err(crate::actions::not_possible("IRC", "delete"));
+        }
+        for (_, mid) in &mids {
+            self.send_raw(&srv.id, format!("REDACT {target} {mid}"))?;
+        }
+        // with echo-message the server's REDACT comes back and deletes it
+        if !echo {
+            self.event("message_delete", json!({"chat": chat, "ids": mids.iter().map(|x| x.0.clone()).collect::<Vec<_>>()}));
+        }
+        Ok(Value::Null)
+    }
+
+    /// Keeps a message's server id (IRCv3 msgid), sender and time, for reactions, replies,
+    /// MARKREAD and history before it.
+    fn remember(&self, srv: &ServerCfg, m: &Value, msgid: Option<String>, sender: &str, at: i64) {
         let Some(id) = m.get("id").and_then(Value::as_str) else { return };
         let mut st = self.st.lock().unwrap();
         if let Some(mid) = &msgid {
             st.by_msgid.insert((srv.id.clone(), mid.clone()), id.to_string());
         }
-        st.sent.insert(id.to_string(), Sent { srv: srv.id.clone(), msgid, sender: sender.to_string() });
+        if st.sent.insert(id.to_string(), Sent { srv: srv.id.clone(), msgid, sender: sender.to_string(), at }).is_some() {
+            // known already (the same message again from history): kept once
+            return;
+        }
         st.sent_order.push_back(id.to_string());
         while st.sent_order.len() > KEEP_IDS {
             let Some(old) = st.sent_order.pop_front() else { break };
@@ -1606,9 +2120,9 @@ impl Irc {
     /// the way people react on IRC.
     fn react(&self, id: &str, msg: &str, emoji: &str, add: bool) -> R<Value> {
         let (srv, target) = self.split(id)?;
-        let (tags, me) = {
+        let (tags, me, echo) = {
             let st = self.st.lock().unwrap();
-            st.servers.get(&srv.id).map(|c| (c.tags, c.nick.clone())).unwrap_or_default()
+            st.servers.get(&srv.id).map(|c| (c.tag_ok("draft/react"), c.nick.clone(), c.has("echo-message"))).unwrap_or_default()
         };
         let (msgid, sender) = {
             let st = self.st.lock().unwrap();
@@ -1617,7 +2131,10 @@ impl Irc {
         if let (true, Some(mid)) = (tags, msgid) {
             let kind = if add { "react" } else { "unreact" };
             self.send_raw(&srv.id, format!("@+draft/reply={};+draft/{kind}={} TAGMSG {target}", escape_tag(&mid), escape_tag(emoji)))?;
-            // the server doesn't echo it back (no echo-message): shown here
+            // with echo-message it comes back as a TAGMSG of ours; otherwise shown here
+            if echo {
+                return Ok(Value::Null);
+            }
             let chat = self.st.lock().unwrap().chat_id(&srv.id, &target);
             self.event("reaction", json!({"chat": chat, "id": msg, "emoji": emoji, "delta": if add { 1 } else { -1 }, "mine": true}));
             return Ok(Value::Null);
@@ -1627,8 +2144,10 @@ impl Irc {
         }
         let isup = self.isup(&srv.id);
         let text = if sender.is_empty() || isup.same(&sender, &me) { emoji.to_string() } else { format!("{sender}: {emoji}") };
-        let m = self.send_text(id, &text, None)?;
-        self.event("message", json!({"message": m}));
+        // with echo-message the echo shows it
+        if let Sending::Done(m) = self.send_text(id, &text, None, false)? {
+            self.event("message", json!({"message": m}));
+        }
         Ok(Value::Null)
     }
 
@@ -1741,7 +2260,10 @@ impl Irc {
                     self.send_raw(&srv.id, format!("NOTICE {first} :{piece}"))?;
                 }
                 let me = self.st.lock().unwrap().servers.get(&srv.id).map(|c| c.nick.clone()).unwrap_or_default();
-                self.push(&srv, &first, &me, &format!("[notice] {after}"), "msg", true);
+                // with echo-message the server's echo shows it
+                if !self.st.lock().unwrap().servers.get(&srv.id).is_some_and(|c| c.has("echo-message")) {
+                    self.push(&srv, &first, &me, &format!("[notice] {after}"), "msg", true);
+                }
             }
             // "/mode +m" in a channel is about that channel
             "mode" => {
@@ -2029,7 +2551,22 @@ mod tests {
         assert_eq!(wanted_caps("sasl message-tags away-notify multi-prefix", false), ["message-tags", "multi-prefix", "away-notify"]);
         assert!(wanted_caps("chghost", true).is_empty());
         let t: HashMap<String, String> = [("time".to_string(), "2026-12-12T10:00:00.000Z".to_string())].into();
-        assert_eq!(time_of(&t), 1_797_069_600);
+        assert_eq!(time_ms_of(&t), 1_797_069_600_000);
+        assert_eq!(parse_time(&timestamp(1_797_069_600_123)), Some(1_797_069_600_123));
+        assert_eq!(timestamp(1_797_069_600_123), "timestamp=2026-12-12T10:00:00.123Z");
+        assert_eq!(
+            wanted_caps("batch echo-message draft/chathistory draft/read-marker draft/message-redaction draft/event-playback", false),
+            ["batch", "echo-message", "draft/chathistory", "draft/read-marker", "draft/message-redaction"]
+        );
+    }
+
+    #[test]
+    fn denies_client_tags() {
+        let deny = |s: &str| s.split(',').map(String::from).collect::<Vec<_>>();
+        assert!(!tag_denied(&[], "typing"));
+        assert!(tag_denied(&deny("typing"), "typing"));
+        assert!(tag_denied(&deny("*,-draft/react"), "typing"));
+        assert!(!tag_denied(&deny("*,-draft/react"), "draft/react"));
     }
 
     #[test]
@@ -2135,6 +2672,134 @@ mod tests {
         assert_eq!(s[0].host, "a.example.org");
         let s = servers_in(&json!({"irc_servers": [{"host": "a.example.org,b.example.org"}]}));
         assert_eq!(s[0].id, "a-example-org-b-example-org");
+    }
+
+    /// IRCv3 against a small server of our own, as Ergo answers: echo-message gives our
+    /// message the server's msgid, chathistory comes as a batch, +typing both ways, MARKREAD,
+    /// REDACT.
+    #[tokio::test]
+    async fn speaks_ircv3() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        // every line the server got
+        let (seen_tx, mut seen) = mpsc::unbounded_channel::<String>();
+        // lines for the server to send
+        let (say, mut said) = mpsc::unbounded_channel::<String>();
+        tokio::spawn(async move {
+            let (sock, _) = listener.accept().await.unwrap();
+            let (rd, mut wr) = tokio::io::split(sock);
+            let mut rd = BufReader::new(rd).lines();
+            let caps = "message-tags server-time batch echo-message draft/chathistory draft/read-marker draft/message-redaction";
+            loop {
+                let line = tokio::select! {
+                    l = rd.next_line() => match l { Ok(Some(l)) => l, _ => break },
+                    Some(out) = said.recv() => {
+                        wr.write_all(format!("{out}\r\n").as_bytes()).await.unwrap();
+                        continue;
+                    }
+                };
+                let _ = seen_tx.send(line.clone());
+                let t = "time=2026-12-12T10:00:05.000Z";
+                let answer: Vec<String> = if line == "CAP LS 302" {
+                    vec![format!(":srv CAP * LS :{caps}")]
+                } else if line.starts_with("CAP REQ") {
+                    vec![format!(":srv CAP me ACK :{caps}")]
+                } else if line == "CAP END" {
+                    vec![":srv 001 me :hi".into(), ":srv 005 me CHATHISTORY=100 :are supported".into(), ":srv 376 me :end".into()]
+                } else if line == "JOIN #x" {
+                    vec![":me!u@h JOIN #x".into()]
+                } else if let Some(text) = line.strip_prefix("PRIVMSG #x :") {
+                    vec![format!("@msgid=m1;{t} :me!u@h PRIVMSG #x :{text}")]
+                } else if line == "CHATHISTORY LATEST #x * 50" {
+                    vec![
+                        ":srv BATCH +b chathistory #x".into(),
+                        "@batch=b;msgid=h1;time=2026-12-12T10:00:00.000Z :bob!u@h PRIVMSG #x :old".into(),
+                        format!("@batch=b;msgid=m1;{t} :me!u@h PRIVMSG #x :hello"),
+                        ":srv BATCH -b".into(),
+                    ]
+                } else if line == "REDACT #x m1" {
+                    vec![":me!u@h REDACT #x m1".into()]
+                } else {
+                    vec![]
+                };
+                for a in answer {
+                    wr.write_all(format!("{a}\r\n").as_bytes()).await.unwrap();
+                }
+            }
+        });
+
+        let (out, mut rx) = mpsc::unbounded_channel();
+        let tx = spawn(out);
+        let ask = |n: u64, method: &str, params: Value| {
+            tx.send(json!({"id": n, "method": method, "params": params}).to_string()).unwrap();
+        };
+        // the next answer or event that `ok` likes (others are skipped)
+        async fn wait(rx: &mut mpsc::UnboundedReceiver<String>, ok: impl Fn(&Value) -> bool) -> Value {
+            tokio::time::timeout(Duration::from_secs(10), async {
+                loop {
+                    let v: Value = serde_json::from_str(&rx.recv().await.unwrap()).unwrap();
+                    if ok(&v) {
+                        return v;
+                    }
+                }
+            })
+            .await
+            .expect("waited in vain")
+        }
+        async fn got(seen: &mut mpsc::UnboundedReceiver<String>, want: &str) -> String {
+            tokio::time::timeout(Duration::from_secs(10), async {
+                loop {
+                    let l = seen.recv().await.unwrap();
+                    if l.starts_with(want) {
+                        return l;
+                    }
+                }
+            })
+            .await
+            .expect(want)
+        }
+        let cfg = json!({"irc_servers": [{"name": "local", "host": "127.0.0.1", "port": port, "tls": false, "nick": "me", "channels": ["#x"]}]});
+        ask(1, "start", json!({"config": cfg}));
+        let chat = wait(&mut rx, |v| v["event"] == "chat").await["chat"]["id"].as_str().unwrap().to_string();
+        assert_eq!(chat, "local/#x");
+
+        // the answer to "send" is the echo, with the server's msgid as its id
+        ask(2, "send", json!({"chat": chat, "text": "hello"}));
+        let sent = wait(&mut rx, |v| v["id"] == 2).await;
+        assert_eq!((sent["result"]["id"].as_str(), sent["result"]["out"].as_bool()), (Some("m1"), Some(true)));
+
+        // history: the server's batch, our own message with the same id
+        ask(3, "open_chat", json!({"chat": chat}));
+        let h = wait(&mut rx, |v| v["id"] == 3).await["result"].clone();
+        let ids: Vec<&str> = h["messages"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["h1", "m1"]);
+        assert_eq!(h["messages"][0]["date"].as_i64(), Some(1_797_069_600));
+        assert_eq!(h["more"], false);
+
+        // typing out (once per 3 s) and in
+        ask(4, "typing", json!({"chat": chat}));
+        ask(5, "typing", json!({"chat": chat}));
+        got(&mut seen, "@+typing=active TAGMSG #x").await;
+        say.send("@+typing=active :bob!u@h TAGMSG #x".into()).unwrap();
+        let t = wait(&mut rx, |v| v["event"] == "typing").await;
+        assert_eq!((t["chat"].as_str(), t["name"].as_str(), t["typing"].as_bool()), (Some("local/#x"), Some("bob"), Some(true)));
+
+        // read here: MARKREAD at the message's time; read elsewhere: unread 0 here
+        ask(6, "mark_read", json!({"chat": chat, "ids": ["m1"]}));
+        assert_eq!(got(&mut seen, "MARKREAD").await, "MARKREAD #x timestamp=2026-12-12T10:00:05.000Z");
+        say.send(":srv MARKREAD #x timestamp=2026-12-12T10:00:09.000Z".into()).unwrap();
+        let r = wait(&mut rx, |v| v["event"] == "read").await;
+        assert_eq!((r["chat"].as_str(), r["unread"].as_i64()), (Some("local/#x"), Some(0)));
+
+        // deleting for everyone: REDACT, and the server's echo deletes it
+        ask(7, "delete", json!({"chat": chat, "ids": ["m1"], "revoke": true}));
+        got(&mut seen, "REDACT #x m1").await;
+        let d = wait(&mut rx, |v| v["event"] == "message_delete").await;
+        assert_eq!(d["ids"], json!(["m1"]));
+        // typing went out once
+        assert!(seen.try_recv().map_or(true, |l| !l.contains("+typing")));
+        tx.send(json!({"method": "stop"}).to_string()).unwrap();
     }
 
     /// IRC as a plugin: questions in, answers and events out, as in docs/plugins/README.md.

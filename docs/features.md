@@ -101,12 +101,12 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Text in another encoding than UTF-8 (Latin-1, Windows-1252 from older clients) shows correctly instead of breaking the connection
 - Long messages are cut at a space into lines that fit, a long `/me` too; lines go out at a pace servers accept (5 at once, then one every 2 seconds), so pasting many lines doesn't get you thrown out for flooding
 - What the server tells about itself (005: PREFIX, CHANTYPES, CASEMAPPING, CHANMODES) is used: `Nick[a]` and `nick{a}` are the same person on most networks
-- IRCv3 where the server has it: SASL, message tags (reactions, replies), server-time (a bouncer's playback with the right times), multi-prefix, away-notify
+- IRCv3 where the server has it: SASL, message tags (reactions, replies), server-time (a bouncer's playback with the right times), multi-prefix, away-notify, echo-message (your messages from another client of yours show too), typing both ways (`+typing`), read markers shared with your other clients (`MARKREAD`), deleting a message for everyone (`REDACT`)
 - `/notify nick` (or right-click a private chat): a notification when that person comes online, via the server's MONITOR or ISON every minute; private chats show who is online
 - irc:// and ircs:// links open the channel or person in MultiZilla, or *Add an account* filled in for a new server; on Windows the installer asks whether MultiZilla should open them (*Preferences › IRC* switches it)
 - Several hosts for one server, separated by commas (`irc.example.org, irc2.example.org`): when one can't be reached, the next is tried
 - Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a DCC offer is mentioned but not accepted
-- The last 500 messages per chat of this session (IRC servers keep no history)
+- History from the server where it keeps one (IRCv3 chathistory: Ergo, soju), when opening a chat and scrolling up; elsewhere the last 500 messages per chat of this session
 
 ## Matrix
 
@@ -151,9 +151,9 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | | Telegram | Discord | Matrix | IRC |
 |---|---|---|---|---|
 | Several accounts at once | yes | no | yes | yes (one per server) |
-| History | whole history, searchable | whole history, searchable | whole history, not searchable | this session only |
+| History | whole history, searchable | whole history, searchable | whole history, not searchable | from the server with IRCv3 chathistory, otherwise this session only |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
-| Edit, delete, react | yes | yes | yes (removing a reaction: no) | react only: IRCv3 reactions where the server supports them, otherwise a short message |
+| Edit, delete, react | yes | yes | yes (removing a reaction: no) | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
 | Files, voice messages | yes | yes (up to 10 MB) | received: yes; sending: no | no |
 | Polls | yes | yes | no | no |
 | Stickers, GIFs from the picker | yes | no | no | no |

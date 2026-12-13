@@ -32,11 +32,11 @@ client), Signal (`plugins/signal`, presage, as a linked device).
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
 | Chat list | ✅ people, groups, channels | ✅ DMs, servers with their channels | ✅ rooms and direct chats | ✅ channels and private chats | ✅ people and groups |
-| History | ✅ whole history | ✅ whole history | ✅ whole history | 🟡 this session only; IRCv3 `chathistory` ❌ | 🟡 since linking; history transfer from the phone ❌ |
+| History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju), elsewhere this session only | 🟡 since linking; history transfer from the phone ❌ |
 | Search in history | ✅ | ✅ | ❌ (server-side search exists for unencrypted rooms) | — | ❌ (local) |
 | Unread and mention counters | ✅ | ✅ | ✅ | ✅ (counted by MultiZilla) | ✅ |
-| Read receipts | ✅ | — | ✅ | ❌ IRCv3 `read-marker` | 🟡 not sent (a setting of the phone) |
-| Typing notifications | ✅ | ✅ | ✅ | ❌ IRCv3 `+typing` | ✅ both ways |
+| Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | 🟡 not sent (a setting of the phone) |
+| Typing notifications | ✅ | ✅ | ✅ | ✅ IRCv3 `+typing`, where the server passes it on | ✅ both ways |
 | Drafts synced with other apps | ✅ | — | ❌ | — | — |
 | Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ❌ spaces | 🟡 a folder per server | — |
 | Archive | ✅ | — | — | — | ❌ |
@@ -55,8 +55,8 @@ client), Signal (`plugins/signal`, presage, as a linked device).
 | Formatting | ✅ | ✅ markdown | ✅ HTML | ✅ bold, italics, underline, strike, monospace | ✅ bold, italics, strike, monospace, spoiler |
 | Mentions | ✅ | ✅ | ✅ | ✅ (nick in the text) | 🟡 shown as @name, not sent |
 | Reply | ✅ | ✅ | ✅ | ✅ IRCv3 `+draft/reply` | ✅ |
-| Edit | ✅ | ✅ | ✅ | — (draft `message-redaction`/edit, hardly used) | ✅ |
-| Delete | ✅ | ✅ | ✅ | — | ✅ for everyone or only here |
+| Edit | ✅ | ✅ | ✅ | — (no IRCv3 specification) | ✅ |
+| Delete | ✅ | ✅ | ✅ | ✅ IRCv3 `message-redaction` (Ergo), elsewhere only here | ✅ for everyone or only here |
 | Reactions | ✅ | ✅ | 🟡 adding yes, taking back ❌ | 🟡 IRCv3 `+draft/react` where the server has message tags, else a short message | ✅ |
 | Forward | ✅ | ✅ | 🟡 as a copy | 🟡 as a copy | 🟡 as a copy |
 | Pin messages | ✅ | ✅ | ❌ | — | ❌ |
@@ -119,7 +119,8 @@ client), Signal (`plugins/signal`, presage, as a linked device).
   app (experimental), calls through Discord's own window.
 - **Matrix**: any homeserver, single sign-on, public room directory of any server, muting as
   a push rule that Element sees too.
-- **IRC**: IRCv3 (SASL, message tags, server-time, multi-prefix, away-notify, MONITOR),
+- **IRC**: IRCv3 (SASL, message tags, server-time, multi-prefix, away-notify, MONITOR, batch,
+  chathistory, echo-message, read-marker, message-redaction, typing),
   005 ISUPPORT (PREFIX, CHANTYPES, CASEMAPPING, CHANMODES), several hosts per server,
   `irc://` and `ircs://` links, text in Latin-1/Windows-1252.
 - **Signal**: linked device as Signal Desktop is, typing both ways, formatting both ways.
@@ -132,7 +133,7 @@ From the tables above, the largest ones per network:
 - **Discord**: several accounts at once, threads and forum channels, member list of servers.
 - **Matrix**: end-to-end encryption, sending files, taking back reactions, threads and spaces,
   moderation.
-- **IRC**: IRCv3 `chathistory` (history from the server or bouncer), `+typing`, DCC files.
+- **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
 - **Signal**: sending files and voice messages, read receipts, history from the phone,
   group management, calls.
 
