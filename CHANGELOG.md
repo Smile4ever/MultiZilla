@@ -31,6 +31,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Changed
 
+- Matrix: *Log in via the browser* (GitHub, Google, Apple, …) opens the homeserver's login page in a window of MultiZilla, which closes by itself once you are logged in, instead of in your own browser with a tab to close afterwards. Closing the window stops the login at once instead of after five minutes.
 - On a phone (or a window narrower than 700 pixels) a message uses the whole width: the name and time stand above it instead of in two columns beside it, which left the text a strip of a third of the screen. The chat header is one line of facts with icon buttons, the status bar shows each network as a dot and its name (the state is in its tooltip), and the tab bar leaves out ← and →, as the phone has its own back button.
 - On a phone, *Preferences* first shows its list of pages over the whole width; a tap opens a page, and ‹ *Preferences* or the phone's back button goes back to the list. On a page the label stands above its field, so neither is squeezed into a narrow column. *Networks & accounts* puts each account's buttons on a line of their own.
 - Messages for you appear in one place: in a bar above the input line, where you are. An error is red and stays until you close it (✕); a message that something worked goes away by itself after a few seconds. An error no longer switches to the *MultiZilla* tab (it still keeps a copy of it), and the status bar now only shows the connections.

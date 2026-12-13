@@ -417,6 +417,9 @@ pub trait Host: Send + Sync + 'static {
     fn show_window(&self, label: &str);
     fn hide_window(&self, label: &str);
     fn open_window(&self, spec: WindowSpec) -> R<()>;
+    /// A login window (login_open): a visible browser window that may go anywhere on the web,
+    /// with no access to MultiZilla at all.
+    fn open_login(&self, plugin: &str, label: &str, url: tauri::Url, title: &str) -> R<()>;
     fn add_capability(&self, cap: tauri::ipc::CapabilityBuilder) -> R<()>;
 }
 
@@ -503,6 +506,41 @@ impl<RT: Runtime> Host for tauri::AppHandle<RT> {
                 }
             }
             _ => {}
+        });
+        Ok(())
+    }
+
+    fn open_login(&self, plugin: &str, label: &str, url: tauri::Url, title: &str) -> R<()> {
+        use tauri::{WebviewUrl, WebviewWindowBuilder};
+        // already open (a second try): the new address in the same window
+        if let Some(w) = self.get_webview_window(label) {
+            w.navigate(url).map_err(|e| e.to_string())?;
+            let _ = w.show();
+            let _ = w.set_focus();
+            return Ok(());
+        }
+        let b = WebviewWindowBuilder::new(self, label, WebviewUrl::External(url));
+        #[cfg(target_os = "android")]
+        let b = b.activity_name("PluginActivity");
+        #[cfg(desktop)]
+        let b = b.center();
+        let w = b
+            .title(title)
+            .inner_size(560.0, 720.0)
+            // the login may pass any identity provider, and ends at the plugin's own
+            // http://127.0.0.1 address; nothing else (file:, programs)
+            .on_navigation(|u| matches!(u.scheme(), "https" | "http" | "about" | "blob" | "data"))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let _ = w.set_focus();
+        let app = self.clone();
+        let id = plugin.to_string();
+        w.on_window_event(move |e| {
+            if let tauri::WindowEvent::Destroyed = e {
+                if let Some(p) = Host::plugins(&app) {
+                    p.tell(&id, "login_closed", Value::Null);
+                }
+            }
         });
         Ok(())
     }
@@ -1298,6 +1336,7 @@ impl Plugins {
     /// The process is gone: open questions fail, its chats stay (greyed in the status bar).
     fn ended(&self, id: &str) {
         self.close_window(id);
+        self.app.destroy_window(&Self::login_label(id));
         let pending: Vec<_> = {
             let mut st = self.st.lock().unwrap();
             let Some(p) = st.procs.get_mut(id) else { return };
@@ -1457,6 +1496,8 @@ impl Plugins {
         }
         match s("event").as_str() {
             ev @ ("webview_open" | "webview_eval" | "webview_show" | "webview_hide" | "webview_close") => self.webview(id, ev, &v),
+            "login_open" => self.open_login(id, &s("url"), &s("title")),
+            "login_close" => self.app.destroy_window(&Self::login_label(id)),
             "typing" | "read" => {
                 // "chat" with or without "<plugin>:" in front
                 let chat = v.get("chat").and_then(id_of).unwrap_or_default();
@@ -1636,6 +1677,34 @@ impl Plugins {
 
     fn close_window(&self, id: &str) {
         self.app.destroy_window(&Self::window_label(id));
+    }
+
+    /// The label of a plugin's login window: not "plugin-...", so its pages can't reach
+    /// plugin_webview_event.
+    fn login_label(id: &str) -> String {
+        format!("login-{id}")
+    }
+
+    /// A web login (Matrix's single sign-on) in a window of MultiZilla's own instead of the
+    /// browser. The plugin hears login_closed when it is gone, and closes it itself
+    /// (login_close) once the login came back. When the window fails to open: the browser,
+    /// as open_url.
+    fn open_login(&self, id: &str, url: &str, title: &str) {
+        if !(url.starts_with("https://") || url.starts_with("http://")) {
+            log::warn!("plugin {id}: login_open refused for \"{url}\"");
+            self.tell(id, "login_closed", Value::Null);
+            return;
+        }
+        let label = Self::login_label(id);
+        let name = self.manifest(id).map(|m| m.name).unwrap_or_else(|| id.to_string());
+        let title = if title.is_empty() { name } else { title.to_string() };
+        let opened = url.parse().map_err(|e| format!("{url}: {e}")).and_then(|u| self.app.open_login(id, &label, u, &title));
+        if let Err(e) = opened {
+            log::warn!("plugin {id}: login window: {e}");
+            if let Err(e) = self.app.open_url(url) {
+                self.info(id, &format!("{url}: {e}"));
+            }
+        }
     }
 
     /// A plugin's own window (Discord's discord.com): opened, shown, hidden, closed, and

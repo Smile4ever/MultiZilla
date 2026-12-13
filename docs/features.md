@@ -111,7 +111,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 ## Matrix
 
 - A plugin that comes with MultiZilla, without end-to-end encryption (encrypted rooms show only that a message arrived)
-- Log in via the browser (single sign-on: GitHub, Google, Apple, …) or with Matrix ID and password; the session is kept, the password not
+- Log in via the browser (single sign-on: GitHub, Google, Apple, …, in a window of MultiZilla's own) or with Matrix ID and password; the session is kept, the password not
 - Rooms among the groups, direct chats among the friends; history, replies, editing, deleting, reactions, read receipts, typing
 - Photos and stickers in the conversation (downloaded by themselves up to 10 MB); videos, voice messages, audio and files open with a click
 - Member list and room topic in the header; `/whois`

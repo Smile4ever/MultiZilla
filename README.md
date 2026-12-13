@@ -81,7 +81,7 @@ MultiZilla connects to every saved server when it starts and reconnects by itsel
 
 The easiest way is *MultiZilla › Add an account… › Matrix*. There are two ways to log in:
 
-- **Via the browser**, for an account you made with GitHub, Google, Apple or another service (single sign-on). Check the homeserver (`matrix.org` unless your account is elsewhere) and choose *Log in via the browser*. Your browser opens the homeserver's login page; after you log in there, it sends you back to MultiZilla and the tab can be closed. MultiZilla waits five minutes for this.
+- **Via the browser**, for an account you made with GitHub, Google, Apple or another service (single sign-on). Check the homeserver (`matrix.org` unless your account is elsewhere) and choose *Log in via the browser*. A MultiZilla window opens with the homeserver's login page; after you log in there, the window closes by itself. MultiZilla waits five minutes for this; closing the window stops the login.
 - **With a password**: fill in your Matrix ID (`@name:matrix.org`) and password. MultiZilla finds your homeserver from the Matrix ID.
 
 If you already have a Matrix account, the dialog asks what you want: one more account (both stay logged in, their rooms side by side), or remove the old one and start over. Removing logs out and forgets the session and its rooms in MultiZilla; the account itself stays on the server. *Remove…* in *Preferences › Networks & accounts* does the same for every account.

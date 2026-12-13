@@ -57,6 +57,8 @@ struct State {
     /// seconds; Matrix itself has no end to a mute, so the plugin unmutes then)
     muted: HashSet<String>,
     mute_until: HashMap<String, i64>,
+    /// the login window (single sign-on) was closed before the login came back
+    login_closed: bool,
 }
 
 pub struct Matrix {
@@ -411,6 +413,10 @@ impl Matrix {
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
             "set_muted" => self.set_muted(&chat, p["seconds"].as_i64().unwrap_or(0)).await.map(|_| Value::Null),
             "download" => self.fetch(&s("file")).await.map(|p| json!(p.to_string_lossy())),
+            "login_closed" => {
+                self.st.lock().unwrap().login_closed = true;
+                Ok(Value::Null)
+            }
             "react" => Err(crate::actions::not_possible("Matrix", "unreact")),
             _ => Err(crate::actions::not_possible("Matrix", method)),
         }
@@ -978,14 +984,26 @@ impl Matrix {
         let back = format!("http://127.0.0.1:{port}/sso");
         let mut url = self.url(&["_matrix", "client", "v3", "login", "sso", "redirect"])?;
         url.query_pairs_mut().append_pair("redirectUrl", &back);
-        self.event("open_url", json!({"url": url.as_str()}));
-        self.info(tr!("Log in in your browser; MultiZilla waits for it (5 minutes)."));
-        self.status(tr!("waiting for the browser…"), false);
+        // in a window of MultiZilla's own (the browser when that window can't open); the
+        // homeserver sends it back to `back` with the token
+        self.st.lock().unwrap().login_closed = false;
+        self.event("login_open", json!({"url": url.as_str(), "title": tr!("Log in to Matrix")}));
+        self.status(tr!("waiting for the login…"), false);
+        let token = self.wait_sso(&listener, generation).await;
+        self.event("login_close", json!({}));
+        token
+    }
 
+    /// The login token the homeserver sends to the loopback address, for 5 minutes, or until
+    /// the login window is closed.
+    async fn wait_sso(&self, listener: &tokio::net::TcpListener, generation: u64) -> R<String> {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(300);
         loop {
             if !self.current(generation) {
                 return Err(tr!("Login via the browser stopped.").into());
+            }
+            if self.st.lock().unwrap().login_closed {
+                return Err(tr!("The login window was closed before the login was done.").into());
             }
             let accepted = tokio::time::timeout_at(
                 deadline.min(tokio::time::Instant::now() + Duration::from_secs(1)),

@@ -227,7 +227,9 @@ example in the middle of a request.
 {"event": "reaction", "chat": "42", "id": "m9", "emoji": "👍", "delta": 1, "mine": false}
 {"event": "info", "text": "Server says: maintenance at 22:00"}
 {"event": "log", "text": "only for the log file"}
-{"event": "open_url", "url": "https://matrix.org/_matrix/client/v3/login/sso/redirect?…"}
+{"event": "open_url", "url": "https://example.com/help"}
+{"event": "login_open", "url": "https://matrix.org/_matrix/client/v3/login/sso/redirect?…", "title": "Log in to Matrix"}
+{"event": "login_close"}
 {"event": "file", "file": "mxc://matrix.org/AbC", "path": "C:\…\plugin-data\matrix\media\matrix.org_AbC.png"}
 ```
 
@@ -238,10 +240,17 @@ example in the middle of a request.
   value: `rank`, `last_text`, `unread` and `mentions`.
 - **`reaction`**: someone reacted to a message (`delta: 1`) or took a reaction back
   (`delta: -1`); `mine` when it was you. MultiZilla keeps the count with the message.
-- **`open_url`**: opens a web page in the user's browser, for example a login page for single
-  sign-on. Only `https://` and `http://` addresses are opened; anything else is refused and
-  logged. The built-in Matrix plugin uses it to log in via GitHub, Google and the like, then
-  waits for the homeserver to send the browser back to a one-off address on `127.0.0.1`.
+- **`open_url`**: opens a web page in the user's browser. Only `https://` and `http://`
+  addresses are opened; anything else is refused and logged.
+- **`login_open`**: opens a web login (single sign-on) in a window of MultiZilla's own, not
+  in the user's browser. Unlike `webview_open` it needs nothing in `plugin.json`: the window
+  may go to any `https://` or `http://` page (GitHub, Google, …), and its pages can't reach
+  MultiZilla at all. A second `login_open` shows the new address in the same window.
+  **`login_close`** closes it; when the user closes it, the plugin gets `login_closed`
+  (`{"method": "login_closed"}`, no answer expected). When the window can't open, the
+  address goes to the browser as with `open_url`. The built-in Matrix plugin logs in via
+  GitHub, Google and the like this way, and waits for the homeserver to send the window to
+  a one-off address on `127.0.0.1` with the login token.
 - **`file`**: a file of a message is downloaded (the plugin did it by itself, for example
   a picture to show in the chat). Every message with this `file` in its `media` shows it.
   `path` must be inside the plugin's `data_dir`; anything else is refused.
