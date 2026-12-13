@@ -1559,7 +1559,10 @@ impl Telegram {
         let id = self.client().ok_or("not connected")?;
         // Telegram's reactions have no variation selector: "❤", not "❤️" (that one gave
         // "the reaction isn't available for the message")
-        let emoji = emoji.replace('\u{FE0F}', "");
+        let mut emoji = emoji.replace('\u{FE0F}', "");
+        if add {
+            emoji = self.available_reaction(chat_id, message_id, emoji, id).await;
+        }
         let r = enums::ReactionType::Emoji(t::ReactionTypeEmoji { emoji });
         if add {
             f::add_message_reaction(chat_id, message_id, r, false, true, id).await
@@ -1567,6 +1570,37 @@ impl Telegram {
             f::remove_message_reaction(chat_id, message_id, r, id).await
         }
         .map_err(|e| e.message)
+    }
+
+    /// The quick reactions are the usual ones of every chat app, but Telegram has a fixed set
+    /// of emoji reactions (a group can allow fewer): 😂 and 😮 are not among them, so they
+    /// gave "the reaction isn't available for the message". Such an emoji becomes the
+    /// nearest one the message accepts; the rest goes through as it is.
+    async fn available_reaction(&self, chat_id: i64, message_id: i64, emoji: String, id: i32) -> String {
+        let Ok(enums::AvailableReactions::AvailableReactions(av)) =
+            f::get_message_available_reactions(chat_id, message_id, 8, id).await
+        else {
+            return emoji;
+        };
+        let ok: HashSet<String> = [&av.top_reactions, &av.recent_reactions, &av.popular_reactions]
+            .into_iter()
+            .flatten()
+            .filter_map(|a| match &a.r#type {
+                enums::ReactionType::Emoji(e) => Some(e.emoji.replace('\u{FE0F}', "")),
+                _ => None,
+            })
+            .collect();
+        if ok.is_empty() || ok.contains(&emoji) {
+            return emoji;
+        }
+        let near: &[&str] = match emoji.as_str() {
+            "😂" | "😆" | "😅" => &["🤣", "😁"],
+            "😮" | "😯" | "😲" => &["😱", "🤯", "😨"],
+            "😀" | "😃" | "😄" | "🙂" | "😊" => &["😁", "🤣"],
+            "😥" | "😞" | "☹" => &["😢", "😭"],
+            _ => &[],
+        };
+        near.iter().find(|n| ok.contains(**n)).map(|n| n.to_string()).unwrap_or(emoji)
     }
 
     /// No ids: read up to the chat's newest message (marking many chats read at once).
