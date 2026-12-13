@@ -19,6 +19,7 @@ MultiZilla is a [Tauri 2](https://tauri.app) app: a Rust backend (`src-tauri/`) 
 
 TDLib, Telegram's library, belongs to the Telegram plugin (`plugins/telegram`, the program `multizilla-telegram`), not to MultiZilla itself.
 It is downloaded as a prebuilt static library while building (`tdlib-rs`, feature `tdlib-download`) and linked into the plugin.
+The Signal plugin (`plugins/signal`) uses presage and libsignal, whose build scripts need Google's protobuf compiler `protoc`. Nothing to install: `tools/build-plugins.mjs` uses `protoc` from the PATH or `PROTOC` when there is one, and otherwise downloads the release once into the Rust build folder (`protoc-<version>`), as tdlib-rs does with TDLib. Its SQLite is built in (not SQLCipher, which would need OpenSSL); the store is in the plugin's data folder.
 Without internet access during the build, download the matching TDLib build from the [tdlib-rs releases](https://github.com/FedericoBruzzone/tdlib-rs/releases) yourself, unpack it and build the plugins with:
 
 ```
@@ -98,6 +99,7 @@ npm run check                            # Svelte and TypeScript (svelte-check)
 cd src-tauri && cargo test --profile quick     # backend tests
 cd src-tauri && cargo clippy --profile quick   # Rust lints
 cd plugins && cargo test --profile quick && cargo clippy --profile quick # the plugin programs (Telegram, Discord, IRC, Matrix)
+cd plugins/signal && cargo test --profile quick && cargo clippy --profile quick # Signal: a workspace of its own (needs protoc: see above)
 npm run i18n -- --check                  # every text translated
 ```
 
@@ -107,7 +109,7 @@ CI (`.github/workflows/ci.yml`) runs all of these on every push, and builds the 
 
 CI makes a GitHub release by itself. To release:
 
-1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (CI refuses when they differ), and in `plugins/Cargo.toml` (`[workspace.package]`): `tools/build-plugins.mjs` writes that version into the `plugin.json` of MultiZilla's own plugins, which Preferences and the *MultiZilla* tab show.
+1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (CI refuses when they differ), in `plugins/signal/Cargo.toml`, and in `plugins/Cargo.toml` (`[workspace.package]`): `tools/build-plugins.mjs` writes that version into the `plugin.json` of MultiZilla's own plugins, which Preferences and the *MultiZilla* tab show.
 2. In `CHANGELOG.md`, change the heading `## 0.5.0 (not released yet)` into `## 0.5.0 (2027-01-15)`.
 3. Get it onto `main` and push.
 
@@ -146,7 +148,9 @@ A new language: copy `locale/multizilla.pot` to `locale/<code>.po`, fill it in, 
 | `plugins/telegram/src/main.rs`, `host.rs` | the plugin's side of the protocol: MultiZilla's questions to the right account, its events and settings back (`ui`, `config`) |
 | `plugins/irc/src/irc.rs` | IRC, a plugin program (`multizilla-irc`); its servers come with `start` from `irc_servers` in the settings (saved in `plugin-data/irc/config.json`): one connection per server (TLS with rustls, SASL PLAIN), reconnects, channels and queries as chats, member lists and topics |
 | `plugins/matrix/src/matrix.rs` | Matrix, a plugin program (`multizilla-matrix`): the client-server API with reqwest (login once, session in plugin-data/matrix), /sync long-polling, rooms and direct chats, history, send/edit/redact/react, read receipts; no end-to-end encryption |
-| `src-tauri/src/plugins.rs` | Plugins: more networks as separate programs that talk JSON lines over stdin/stdout (protocol: [plugins/README.md](plugins/README.md), example: `plugins/echo`); keeps their chats, session history and unread counts; opens a plugin's web window (`webview`); feature plugins (`"type": "feature"`) get their commands and the new messages (`command`, `to_watchers`) |
+| `src-tauri/src/plugins.rs` | Plugins (no plugin is known by name: what is next to multizilla.exe is MultiZilla's own): more networks as separate programs that talk JSON lines over stdin/stdout (protocol: [plugins/README.md](plugins/README.md), example: `plugins/echo`); keeps their chats, session history and unread counts; opens a plugin's web window (`webview`); feature plugins (`"type": "feature"`) get their commands and the new messages (`command`, `to_watchers`) |
+| `plugins/signal/src/signal.rs` | Signal, a plugin program (`multizilla-signal`) in a cargo workspace of its own: linked to the phone as a device with presage (a QR code through `login` events), the store (keys, contacts, groups, messages) in plugin-data/signal; people and groups as chats, history, send/edit/delete/react with formatting and mentions, attachments. One thread with a LocalSet: presage's stream is not `Send` |
+| `tools/own-plugins.mjs` | MultiZilla's own plugins as the repository has them (every `plugins/*` with `plugin.json` and `Cargo.toml`), for the build scripts and `i18n.mjs`; and `protoc` for the workspaces that need it |
 | `plugins/discord/src/discord.rs` | Discord, a program of its own (`multizilla-discord`): through the real web app in a hidden window that MultiZilla opens for it; talks to `agent.js` and turns its reports into chats and messages (`full_model`) |
 | `plugins/discord/src/more.rs` | Discord beyond text: files, voice, polls, search, servers, profile, … |
 | `plugins/discord/src/native.rs` | *Connect directly* (experimental): Discord's gateway and REST API straight from the plugin, reported in the agent's form; the window is then only for logging in, a captcha or a call |
@@ -190,4 +194,5 @@ A few things you won't immediately see from the code:
 - **irc:// links.** `links.rs`: a link among the arguments (a start from the link, or a second start, which the single instance passes on as `open-link`) opens that channel or person (`openLink` in the store; `irclink.ts` reads the link); a server you don't have yet opens *Add an account*, filled in. On Windows the NSIS installer asks once whether MultiZilla should open such links (`src-tauri/nsis/hooks.nsh`, HKCU\Software\Classes\irc and \ircs), and *Preferences › IRC* switches it with `reg.exe`. Linux and macOS don't register MultiZilla for them yet.
 - **Video stream.** A small HTTP server on 127.0.0.1 in MultiZilla serves Telegram videos with Range support and asks the Telegram plugin (`act` `ensure_range`) for each part just before the player needs it.
 - **Voice messages.** The WebView records WebM/Opus; `voice.rs` in `crates/mz-core` rewraps the Opus packets as Ogg (no re-encoding), which Telegram and Discord need for voice messages.
+- **Plugins are plug and play.** The interface knows Telegram, Discord and IRC; every other network is whatever its `plugin.json` says. *Add an account* builds a plugin's form from `settings` and `login`, *Join a group or channel* and `/join` read `rooms`, and a QR code comes with the `login` event. A new network is a new folder in `plugins/` (see [plugins/README.md](plugins/README.md)), with no change to MultiZilla.
 - **Demo mode.** `--demo` (or `npm run tauri dev -- -- --demo`) skips the networks; the interface fills itself from `src/lib/demo.ts`. It has Telegram, Discord, IRC and Matrix chats.

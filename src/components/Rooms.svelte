@@ -1,20 +1,23 @@
 <script lang="ts">
   // Join a group or channel, on every network: Telegram's public groups and channels, an IRC
-  // server's channel list (LIST, kept for 10 minutes), a Matrix homeserver's public rooms, or
-  // a Discord invite. Type to search; Enter or a click joins.
+  // server's channel list (LIST, kept for 10 minutes), the directory of every plugin whose
+  // plugin.json says it has one ("rooms": Matrix's public rooms, on its own server or
+  // another), or a Discord invite. Type to search; Enter or a click joins.
   import { api, isTg, netName, netOfKey } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { errText } from "../lib/actions";
   import { onDestroy, untrack } from "svelte";
-  import { MATRIX_SERVERS } from "../lib/matrixservers";
 
   interface Room { id: string; name: string; topic: string; members?: number; joined?: boolean; server?: string; key?: string }
   interface Source { value: string; net: string; server: string; label: string }
   interface Answer { rooms: Room[]; total?: number; partial?: boolean; next?: string | null }
 
-  const isMatrix = (net: string) => net === "matrix" || store.plugins.some((p) => p.id === net && p.account_of === "matrix");
-  // where to look: Telegram, Discord, every IRC server and every Matrix account, when connected
+  // a plugin with a directory ("rooms.directory" in its plugin.json), and the servers it offers
+  const hasDir = (net: string) => Boolean(store.roomsOf(net)?.directory);
+  const servers = (net: string) => store.roomsOf(net)?.servers ?? null;
+  // where to look: Telegram, Discord, every IRC server and every plugin account with a
+  // directory, when connected
   const sources = $derived.by(() => {
     const out: Source[] = [];
     // every Telegram account ("tg", "tg-2", …)
@@ -29,8 +32,8 @@
         if (name) out.push({ value: `irc:${name}`, net: "irc", server: name, label: t("IRC: {server}", { server: name }) });
       }
     }
-    // every Matrix account ("matrix", "matrix-2", …)
-    for (const p of store.plugins.filter((x) => (x.id === "matrix" || x.account_of === "matrix") && store.ready[x.id])) {
+    // every account of a plugin with a directory ("matrix", "matrix-2", …)
+    for (const p of store.plugins.filter((x) => x.id !== "irc" && x.id !== "dc" && !isTg(x.id) && hasDir(x.id) && store.ready[x.id])) {
       const me = store.identity[p.id]?.username;
       out.push({ value: p.id, net: p.id, server: "", label: me ? `${p.name} (${me})` : p.name });
     }
@@ -40,20 +43,20 @@
   // start with what was asked, else the network of the chat in front
   function first(): string {
     const want = store.rooms;
-    if (want?.net && isMatrix(want.net)) return want.net;
+    if (want?.net && hasDir(want.net)) return want.net;
     if (want?.net === "irc" && want.server) return `irc:${want.server}`;
     if (isTg(want?.net) || want?.net === "dc") return want!.net!;
     const c = store.chats[store.active];
     const n = c ? netOfKey(c.key) : "";
     if (n === "irc" && c?.server) return `irc:${c.server}`;
-    if (isTg(n) || n === "dc" || isMatrix(n)) return n;
+    if (isTg(n) || n === "dc" || hasDir(n)) return n;
     return "";
   }
 
   let source = $state(first());
   const src = $derived(sources.find((s) => s.value === source) ?? sources[0]);
   let query = $state(store.rooms?.query ?? "");
-  // Matrix only: the directory of another homeserver
+  // a plugin with servers: the directory of another server
   let hs = $state("");
   let rooms = $state<Room[]>([]);
   let total = $state<number | null>(null);
@@ -76,7 +79,7 @@
     busy = true;
     error = "";
     try {
-      const args: Record<string, unknown> = { query: query.trim(), server: isMatrix(src.net) ? hs.trim() : src.server };
+      const args: Record<string, unknown> = { query: query.trim(), server: servers(src.net) ? hs.trim() : src.server };
       if (more && next) args.since = next;
       const r = await api.act<Answer>("directory", null, args, src.net);
       if (n !== asked) return;
@@ -125,7 +128,9 @@
     if (src.net === "irc") return /^[#&]/.test(q) ? q : /^[^\s,]+$/.test(q) ? `#${q}` : "";
     if (src.net === "dc") return /^(https?:\/\/)?(discord\.gg|(www\.)?discord(app)?\.com\/invite)\/\S+$/.test(q) || /^[\w-]{2,}$/.test(q) ? q : "";
     if (isTg(src.net)) return /^(https?:\/\/)?t\.me\/\S+$/.test(q) || /^@\w{4,}$/.test(q) ? q : "";
-    return /^[#!][^:\s]+:\S+$/.test(q) ? q : "";
+    // a plugin: what its plugin.json calls a whole room name
+    const names = store.roomsOf(src.net)?.names;
+    try { return names && new RegExp(names).test(q) ? q : ""; } catch { return ""; }
   });
 
   function key(e: KeyboardEvent) {
@@ -150,13 +155,13 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="q" type="search" bind:value={query} oninput={typed} onkeydown={key} placeholder={src?.net === "dc" ? t("Invite link (discord.gg/…)") : isTg(src?.net) ? t("Name, @name or t.me link") : t("Search by name or topic")} autofocus />
     </div>
-    {#if src && isMatrix(src.net)}
+    {#if src && servers(src.net)}
       <label class="row muted small">{t("Rooms of another server (optional)")}
         <input bind:value={hs} placeholder={t("your own server")} onchange={() => load()} /></label>
       <div class="servers">
         <button class:on={!hs.trim()} onclick={() => { hs = ""; load(); }}>{t("your own server")}</button>
-        {#each MATRIX_SERVERS as m (m.name)}
-          <button class:on={hs.trim() === m.name} title={t(m.about)} onclick={() => { hs = m.name; load(); }}>{m.name}</button>
+        {#each servers(src.net) ?? [] as m (m.name)}
+          <button class:on={hs.trim() === m.name} title={m.about ? t(m.about) : undefined} onclick={() => { hs = m.name; load(); }}>{m.name}</button>
         {/each}
       </div>
     {/if}

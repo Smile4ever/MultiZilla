@@ -9,7 +9,7 @@
 // (rustup target add aarch64-linux-android x86_64-linux-android).
 //
 // What happens:
-// 1. The plugin programs (plugins/: Telegram, Discord, IRC, Matrix) are built for Android with
+// 1. The plugin programs (every folder in plugins/ with a Cargo.toml) are built for Android with
 //    the NDK's compilers and put in the APK as native libraries, lib<program>.so: the only files
 //    Android lets an app run (plugins.rs finds them next to libmultizilla_lib.so).
 // 2. Tauri builds MultiZilla itself (src-tauri) as libmultizilla_lib.so and the APK
@@ -28,6 +28,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { needsProtoc, ownPlugins, protocEnv, workspaces } from "./own-plugins.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const win = process.platform === "win32";
@@ -105,7 +106,9 @@ if (!existsSync(join(gen, "app", "build.gradle.kts"))) fail(`${gen} is missing: 
 
 // ---------------------------------------------------------------- 1. the plugin programs
 
-const plugins = ["multizilla-telegram", "multizilla-discord", "multizilla-irc", "multizilla-matrix"];
+// every plugin folder of the repository (tools/own-plugins.mjs), each workspace built once
+const own = ownPlugins();
+const plugins = own.map((p) => p.bin);
 const jniLibs = join(gen, "app", "src", "main", "jniLibs");
 
 for (const t of targets) {
@@ -147,7 +150,10 @@ for (const t of targets) {
     [`CARGO_TARGET_${up}_RUSTFLAGS`]: `-L native=${cxx} -C link-arg=-lc++abi${tlsAlign ? ` -C link-arg=${tlsAlign}` : ""}`,
   };
   console.log(`build-android: plugin programs for ${triple}`);
-  execFileSync("cargo", ["build", "--release", "--target", triple, "--manifest-path", join(root, "plugins", "Cargo.toml")], { stdio: "inherit", env: tenv });
+  for (const manifest of workspaces(own)) {
+    const wenv = needsProtoc(manifest) ? await protocEnv(target, tenv) : tenv;
+    execFileSync("cargo", ["build", "--release", "--target", triple, "--manifest-path", manifest], { stdio: "inherit", env: wenv });
+  }
   const out = join(jniLibs, abi);
   mkdirSync(out, { recursive: true });
   for (const p of plugins) {

@@ -18,7 +18,11 @@ export interface PluginInfo {
   id: string; name: string; version: string; description: string; dir: string; builtin: boolean;
   /** one more account of another plugin ("matrix-2" of "matrix") */
   account_of?: string | null;
-  settings: { key: string; label?: string; type?: "text" | "password" | "number" | "checkbox"; default?: unknown; help?: string }[];
+  settings: PluginSetting[];
+  /** how Add an account logs in (plugin.json "login"); without it, one form with every setting */
+  login?: PluginLogin | null;
+  /** its groups and channels for Find channels and /join (plugin.json "rooms") */
+  rooms?: PluginRooms | null;
   values: Record<string, unknown>; enabled: boolean; running: boolean; connected: boolean; text: string;
   /** "network": a chat network (the default); "feature": extra functionality (commands, a
    *  look at new messages), no chats of its own (docs/plugins/README.md, Feature plugins) */
@@ -34,6 +38,60 @@ export interface PluginInfo {
   decided: boolean;
   /** from the settings folder, and nobody decided yet: MultiZilla asks whether to activate it */
   new: boolean;
+}
+/** A field of a plugin's settings (plugin.json "settings", docs/plugins/README.md). */
+export interface PluginSetting {
+  key: string; label?: string; type?: "text" | "password" | "number" | "checkbox"; default?: unknown; help?: string;
+  /** grey text in the empty field ("@name:matrix.org") */
+  placeholder?: string;
+  /** Add an account: the field must be filled in, and match this regular expression */
+  required?: boolean; pattern?: string;
+  /** what Add an account says when it is empty or doesn't match */
+  invalid?: string;
+}
+/** One way of logging in: a button, the fields it needs, and the settings it sets. */
+export interface LoginWay {
+  label: string;
+  /** a line under the button */
+  help?: string;
+  /** the settings shown for it (keys of "settings"); fields of an earlier way are not shown again */
+  fields?: string[];
+  /** settings it sets as they are ({"sso": true}) */
+  set?: Record<string, unknown>;
+  /** settings it fills in when they are empty ({"homeserver": "matrix.org"}) */
+  defaults?: Record<string, unknown>;
+}
+/** plugin.json "login": how Add an account shows a plugin (docs/plugins/README.md). */
+export interface PluginLogin {
+  /** the line next to its name in the list of kinds */
+  summary?: string;
+  intro?: string;
+  /** small print under the form */
+  note?: string;
+  ways?: LoginWay[];
+  /** the settings that, filled in, mean there is an account (default: any field but a checkbox) */
+  account?: string[];
+  /** settings emptied once it is connected (a password the plugin no longer needs) */
+  forget?: string[];
+  /** only one account at a time: no "one more account" */
+  single?: boolean;
+}
+/** plugin.json "rooms": a network's groups and channels (docs/plugins/README.md). */
+export interface PluginRooms {
+  /** it answers `act` "directory": Find channels lists its rooms */
+  directory?: boolean;
+  /** other servers whose directory Find channels offers ("args.server"); "about" is a sentence */
+  servers?: { name: string; about?: string; rooms?: number }[];
+  /** a whole room name of this network: /join anywhere goes to it ("#room:server") */
+  names?: string;
+  /** a short name /join first looks up on `servers` with `act` "resolve" ("#room") */
+  short?: string;
+  /** "#name" may be its room when IRC isn't connected */
+  hash?: boolean;
+}
+/** A step of a login the plugin leads ("login" events): Signal's QR code. */
+export interface PluginLoginStep {
+  text: string; vars?: Record<string, string | number> | null; qr?: string | null; done: boolean; error: boolean;
 }
 /** A theme (src-tauri/src/themes.rs, docs/themes.md): colours on top of a built-in scheme. */
 export interface Theme {

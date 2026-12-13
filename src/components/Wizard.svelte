@@ -18,7 +18,7 @@
     // IRC servers saved before IRC was a choice count as chosen
     irc: !first && (store.networks.includes("irc") || hasIrcServers()),
   });
-  // every plugin found (Matrix, and programs in the plugins folder) is a choice too
+  // every plugin found (Matrix, Signal, and programs in the plugins folder) is a choice too
   const plugins = store.extraPlugins;
   const plugOn = $state<Record<string, boolean>>(Object.fromEntries(plugins.map((p) => [p.id, !first && p.enabled])));
   /** a plugin with a login that has none filled in yet */
@@ -80,10 +80,8 @@
     if (setup) {
       // Telegram's login or the IRC page may already take the screen
       if (start.includes("tg") || store.active === PREFS) store.info(t("Log in to your plugins in Preferences › Networks & accounts."));
-      else if (setup === "matrix") store.openAddAccount("matrix");
-      else {
-        store.openPrefs(`plugin:${setup}`);
-      }
+      // its login form, made from its plugin.json
+      else store.openAddAccount(setup);
     }
     if (start.includes("dc")) api.dcStart().catch((e) => store.error(String(e)));
     if (start.includes("tg")) await api.tgStart();
@@ -107,7 +105,7 @@
     <p class="muted indent">{t("IRC needs no account: after this wizard you add a server (such as Libera.Chat) with your nickname and the channels to join.")}</p>
     {#each plugins as p (p.id)}
       <label class="check"><input type="checkbox" bind:checked={plugOn[p.id]} onchange={() => (netError = "")} /> {p.name}</label>
-      <p class="muted indent">{t(p.description)}{#if p.settings.length}{" " + t("You log in after this wizard, in Preferences › Networks & accounts.")}{/if}</p>
+      <p class="muted indent">{t(p.description)}{#if p.settings.length}{" " + t("You log in right after this wizard.")}{/if}</p>
     {/each}
     {#if netError}<p class="error-text">{netError}</p>{/if}
   {:else if steps[step] === "look"}

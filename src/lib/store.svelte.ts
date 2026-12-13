@@ -2,7 +2,7 @@
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
 import { fileArrived } from "./media";
-import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type PluginLoginStep, type PluginRooms, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
@@ -76,6 +76,15 @@ class Store {
   get extraPlugins(): PluginInfo[] {
     return this.plugins.filter((p) => p.type !== "feature" && p.id !== "dc" && (!p.builtin || p.settings.length > 0));
   }
+  /** The plugin of a network; for one more account ("matrix-2") the plugin it is one of. */
+  basePlugin(net: NetId): PluginInfo | undefined {
+    const p = this.plugins.find((x) => x.id === net);
+    return p?.account_of ? (this.plugins.find((x) => x.id === p.account_of) ?? p) : p;
+  }
+  /** What a network's plugin.json says about its rooms ("rooms"), if anything. */
+  roomsOf(net: NetId): PluginRooms | null {
+    return this.basePlugin(net)?.rooms ?? null;
+  }
   /** Plugins that add functionality instead of a network. */
   get featurePlugins(): PluginInfo[] {
     return this.plugins.filter((p) => p.type === "feature" && !p.account_of);
@@ -107,8 +116,11 @@ class Store {
   newFrom = $state<Record<string, string>>({});
 
   panel = $state<Panel>(null);
-  /** the Add a network dialog opened for one kind (from the wizard): "irc" or "matrix" */
-  addAccount = $state<"irc" | "matrix" | "tg" | "dc" | null>(null);
+  /** the Add a network dialog opened for one kind (from the wizard, a link): "irc", "tg",
+   *  "dc" or a plugin's id ("matrix", "signal") */
+  addAccount = $state<NetId | null>(null);
+  /** the latest step of a login a plugin leads (its QR code), per network */
+  pluginLogin = $state<Record<NetId, PluginLoginStep | null>>({} as Record<NetId, PluginLoginStep | null>);
   prefsPage = $state<string>("general");
   /** on a narrow screen: Preferences shows its list of pages instead of one page */
   prefsMenu = $state(true);
@@ -324,6 +336,16 @@ class Store {
       this.info(`${name}: ${t(text, vars ?? undefined)}`, "info", undefined, id ?? undefined));
     // MultiZilla started again with an irc:// link
     await on<string>("open-link", (url) => void this.openLink(url));
+    // a login the plugin leads (Signal's QR code): Add an account shows it; when nobody is
+    // looking there, MultiZilla's tab says where to go
+    await on<PluginLoginStep & { net: NetId }>("plugin-login", ({ net, ...step }) => {
+      const before = this.pluginLogin[net];
+      this.pluginLogin[net] = step.done ? null : step;
+      const watching = this.panel === "addaccount" || (this.active === PREFS && this.prefsPage === `plugin:${net}`);
+      if (step.qr && !before?.qr && !watching) {
+        this.info(t("{name}: waiting for you to log in. Open MultiZilla › Add an account… and choose {name}.", { name: netName[net] }));
+      }
+    });
     // feature plugins: a line in a chat for you only, and notifications
     await on<{ chat: string; name: string; text: string }>("plugin-info", ({ chat, name, text }) => this.chatInfo(chat, `${name}: ${text}`));
     await on<{ name: string; title: string; body: string; chat: string | null }>("plugin-notify", ({ name, title, body, chat }) => {
@@ -1358,7 +1380,7 @@ class Store {
   }
 
   /** The Add an account dialog: every kind to choose from, or straight to one. */
-  openAddAccount(kind: "irc" | "matrix" | "tg" | "dc" | null = null) {
+  openAddAccount(kind: NetId | null = null) {
     this.addAccount = kind;
     this.panel = "addaccount";
   }

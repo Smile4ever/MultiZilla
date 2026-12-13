@@ -5,8 +5,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 ## Accounts and setup
 
-- Settings wizard: language, which networks (Telegram, Discord, Matrix, IRC, or more than one), look, friends
-- *MultiZilla › Add an account…*: every kind of account in one dialog (Telegram, Discord, Matrix, IRC, plugins), connected at once
+- Settings wizard: language, which networks (Telegram, Discord, Matrix, Signal, IRC, or more than one), look, friends
+- *MultiZilla › Add an account…*: every kind of account in one dialog (Telegram, Discord, Matrix, Signal, IRC, plugins), connected at once; a plugin's form comes from its plugin.json
 - Preferences in a tab of their own, with the accounts in it, no dialogs on top of dialogs; questions appear as a small popup over the conversation, errors and other messages as a bar above the input line
 - Telegram login inside Preferences: a QR code to scan with your phone (MultiZilla's API key built in; a build without it asks for your own key first) (or phone number, code and two-step password)
 - Several Telegram accounts, all connected at the same time: their chats share the list, each has its own page in Preferences (also `/account`); remove one (logged out at Telegram too)
@@ -120,9 +120,18 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
 - `/join #room:server`; invitations in the *MultiZilla* tab
 
+## Signal
+
+- Linked to Signal on your phone as one of its devices, as Signal Desktop is: *Add an account › Signal* shows a QR code to scan in Signal › Settings › Linked devices
+- People and groups as chats, with the history kept on this computer since linking; messages from your phone too
+- Send, reply, edit, delete (for everyone or only here), react; bold, italics, strikethrough, monospace and spoilers both ways; mentions shown as @name
+- Pictures, GIFs and stickers shown in the chat (downloaded by themselves up to 10 MB); other files on a click
+- Typing shown both ways; `/query name` opens a chat with a contact; a call says to answer on the phone
+- More than one Signal account side by side (`signal`, `signal-2`, …)
+
 ## Plugins
 
-- Other networks as separate programs that speak JSON lines ([plugins/README.md](plugins/README.md)); Telegram, Discord, IRC and Matrix use the same protocol (built in)
+- Other networks as separate programs that speak JSON lines ([plugins/README.md](plugins/README.md)); Telegram, Discord, IRC, Matrix and Signal use the same protocol (built in); a network needs no change to MultiZilla: its login form, QR code and rooms come from its plugin.json and events
 - Feature plugins (`"type": "feature"`): commands for the input line, a look at new messages on every network, lines in a chat only you see, notifications
 
 ## Packaging
@@ -157,5 +166,6 @@ Discord, Matrix and IRC can do less than Telegram.
 
 - Calls on Telegram
 - Matrix: end-to-end encrypted rooms, sending files
+- Signal: sending files, voice messages, calls, read receipts, history from before linking
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)

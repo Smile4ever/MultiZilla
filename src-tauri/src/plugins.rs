@@ -16,7 +16,7 @@ use crate::config::{self, Config};
 use crate::format;
 use crate::model::{Chat, Identity, Media, Message, Reaction, ReplyTo};
 use serde_json::{json, Value};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -40,9 +40,6 @@ const WAIT_LONG: Duration = Duration::from_secs(3600);
 const START_WAIT: Duration = Duration::from_secs(10);
 /// network ids a plugin can't take
 const RESERVED: &[&str] = &["tg", "dc", "irc", "all", "net", "home", "plugin", "plugins"];
-/// the ids of MultiZilla's own plugin programs (plugins/telegram, discord, irc, matrix):
-/// allowed next to multizilla.exe even when reserved, never in the settings folder
-const INSTALLED_IDS: &[&str] = &["tg", "dc", "irc", "matrix"];
 /// the Telegram plugin (plugins/telegram): every Telegram account, started by its own rules
 pub const TELEGRAM: &str = "tg";
 /// Telegram's settings (saved in plugin-data/tg/config.json, config.rs): the plugin gets them
@@ -116,6 +113,12 @@ pub struct Manifest {
     pub command: Vec<String>,
     /// fields for Preferences › Plugins: [{"key", "label", "type", "default"}]
     pub settings: Vec<Value>,
+    /// how Add an account logs in (plugin.json "login", docs/plugins/README.md): what to show
+    /// and which settings each way of logging in fills in; the interface reads it as it is
+    pub login: Value,
+    /// its groups and channels for Find channels and /join (plugin.json "rooms"): a
+    /// directory, servers to look on, which names are its own; read by the interface as it is
+    pub rooms: Value,
     pub dir: PathBuf,
     /// one more account of another plugin ("matrix-2" of "matrix"): the same program,
     /// settings and data of its own
@@ -148,7 +151,10 @@ impl Manifest {
         let v: Value = serde_json::from_str(text).map_err(|e| format!("{}: plugin.json: {e}", dir.display()))?;
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").trim().to_string();
         let id = s("id");
-        if !valid_id(&id) && !INSTALLED_IDS.contains(&id.as_str()) {
+        // a reserved id ("tg", "dc", "irc") is only refused in discover(): MultiZilla's own
+        // plugins next to multizilla.exe have them. Telegram's other accounts ("tg-2") are
+        // never a plugin's.
+        if !id_syntax(&id) || (id != TELEGRAM && mz_core::is_tg(&id)) {
             return Err(format!("{}: plugin.json: id \"{id}\" must be lowercase letters, digits, - or _ (not {})", dir.display(), RESERVED.join(", ")));
         }
         let command: Vec<String> = match v.get("command") {
@@ -166,6 +172,8 @@ impl Manifest {
             description: s("description"),
             command,
             settings: v.get("settings").and_then(Value::as_array).cloned().unwrap_or_default(),
+            login: v.get("login").cloned().filter(Value::is_object).unwrap_or(Value::Null),
+            rooms: v.get("rooms").cloned().filter(Value::is_object).unwrap_or(Value::Null),
             dir: dir.to_path_buf(),
             account_of: None,
             // discover() knows the folder; a plugin.json on its own counts as the user's
@@ -226,10 +234,10 @@ impl Manifest {
         self.full_model && self.origin == Origin::Installed
     }
 
-    /// One of MultiZilla's own plugins (Discord, IRC, Matrix, or one more account of one),
-    /// as the installer put it next to multizilla.exe.
+    /// One of MultiZilla's own plugins (Discord, IRC, Matrix, Signal, or one more account of
+    /// one): whatever the installer put next to multizilla.exe, by no list of names.
     pub fn own(&self) -> bool {
-        self.origin == Origin::Installed && INSTALLED_IDS.contains(&self.account_of.as_deref().unwrap_or(&self.id))
+        self.origin == Origin::Installed
     }
 }
 
@@ -239,11 +247,15 @@ fn default_on(m: &Manifest) -> bool {
     m.origin == Origin::Installed && m.settings.is_empty()
 }
 
-pub fn valid_id(id: &str) -> bool {
+/// The form of a plugin id: a lowercase letter, then lowercase letters, digits, - or _.
+fn id_syntax(id: &str) -> bool {
     let mut chars = id.chars();
-    matches!(chars.next(), Some('a'..='z'))
-        && id.len() <= 32
-        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+    matches!(chars.next(), Some('a'..='z')) && id.len() <= 32 && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+/// An id a plugin from the settings folder may have.
+pub fn valid_id(id: &str) -> bool {
+    id_syntax(id)
         && !RESERVED.contains(&id)
         // "tg-2", "tg-3", …: Telegram's other accounts
         && !mz_core::is_tg(id)
@@ -280,12 +292,8 @@ fn mobile_plugins_dir() -> PathBuf {
 /// folder at every start (an update brings new ones).
 #[cfg(mobile)]
 pub fn install_mobile_plugins() {
-    const OWN: &[(&str, &[(&str, &str)])] = &[
-        ("telegram", &[("plugin.json", include_str!("../../plugins/telegram/plugin.json"))]),
-        ("discord", &[("plugin.json", include_str!("../../plugins/discord/plugin.json")), ("agent.js", include_str!("../../plugins/discord/agent.js"))]),
-        ("irc", &[("plugin.json", include_str!("../../plugins/irc/plugin.json"))]),
-        ("matrix", &[("plugin.json", include_str!("../../plugins/matrix/plugin.json"))]),
-    ];
+    // every plugin folder of the repository with its files, listed by build.rs
+    const OWN: &[(&str, &[(&str, &str)])] = include!(concat!(env!("OUT_DIR"), "/own_plugins.rs"));
     for (name, files) in OWN {
         let dir = mobile_plugins_dir().join(name);
         if let Err(e) = std::fs::create_dir_all(&dir) {
@@ -327,7 +335,7 @@ fn android_program(name: &str) -> Option<PathBuf> {
 
 /// Every plugin found (the first one with an id wins), and what was wrong with the others.
 pub fn discover() -> (Vec<Manifest>, Vec<String>) {
-    let (mut found, mut bad) = (Vec::<Manifest>::new(), Vec::new());
+    let (mut read, mut bad) = (Vec::<Manifest>::new(), Vec::new());
     for (i, folder) in folders().into_iter().enumerate() {
         // folders(): the settings folder first, then MultiZilla's own
         let origin = if i == 0 { Origin::User } else { Origin::Installed };
@@ -336,16 +344,33 @@ pub fn discover() -> (Vec<Manifest>, Vec<String>) {
         dirs.sort();
         for dir in dirs {
             match Manifest::read(&dir) {
-                Ok(m) if origin == Origin::User && INSTALLED_IDS.contains(&m.id.as_str()) => {
-                    bad.push(format!("{}: id \"{}\" is MultiZilla's own", dir.display(), m.id))
-                }
-                Ok(m) if found.iter().any(|f| f.id == m.id) => bad.push(format!("{}: id \"{}\" is already taken", dir.display(), m.id)),
-                Ok(m) => found.push(Manifest { origin, ..m }),
+                Ok(m) => read.push(Manifest { origin, ..m }),
                 Err(e) => bad.push(e),
             }
         }
     }
-    (found, bad)
+    (pick(read, &mut bad), bad)
+}
+
+/// The plugins that may run, from everything read: the first one with an id wins, except
+/// that an id of a plugin next to multizilla.exe is MultiZilla's own and never taken by one
+/// in the settings folder, and that one there can't have a reserved id ("tg", "all", …).
+fn pick(read: Vec<Manifest>, bad: &mut Vec<String>) -> Vec<Manifest> {
+    let installed: HashSet<String> = read.iter().filter(|m| m.origin == Origin::Installed).map(|m| m.id.clone()).collect();
+    let mut found = Vec::<Manifest>::new();
+    for m in read {
+        let dir = m.dir.display();
+        if m.origin == Origin::User && installed.contains(&m.id) {
+            bad.push(format!("{dir}: id \"{}\" is MultiZilla's own", m.id));
+        } else if m.origin == Origin::User && !valid_id(&m.id) {
+            bad.push(format!("{dir}: plugin.json: id \"{}\" is reserved ({})", m.id, RESERVED.join(", ")));
+        } else if found.iter().any(|f| f.id == m.id) {
+            bad.push(format!("{dir}: id \"{}\" is already taken", m.id));
+        } else {
+            found.push(m);
+        }
+    }
+    found
 }
 
 #[derive(Default)]
@@ -1096,7 +1121,7 @@ impl Plugins {
                     "new": m.origin == Origin::User && m.account_of.is_none() && !conf[&m.id].2,
                     "account_of": m.account_of,
                     "type": m.kind.as_str(), "commands": m.commands, "watch_messages": m.watch_messages,
-                    "dir": m.dir, "settings": m.settings, "enabled": conf[&m.id].0,
+                    "dir": m.dir, "settings": m.settings, "login": m.login, "rooms": m.rooms, "enabled": conf[&m.id].0,
                     "values": conf[&m.id].1,
                     "running": p.is_some_and(|p| p.running),
                     "connected": p.is_some_and(|p| p.connected),
@@ -1525,6 +1550,18 @@ impl Plugins {
             ev @ ("webview_open" | "webview_eval" | "webview_show" | "webview_hide" | "webview_close") => self.webview(id, ev, &v),
             "login_open" => self.open_login(id, &s("url"), &s("title")),
             "login_close" => self.app.destroy_window(&Self::login_label(id)),
+            // a step of a login the plugin leads (Signal: the QR code to scan), shown in Add
+            // an account and on its page in Preferences; "done" ends it. The QR code is only
+            // text to draw, never a link that is opened.
+            "login" => self.emit(
+                "plugin-login",
+                json!({
+                    "net": id, "text": s("text"), "vars": v.get("vars").cloned().unwrap_or(Value::Null),
+                    "qr": Some(s("qr")).filter(|q| !q.is_empty() && q.len() <= 2000),
+                    "done": v.get("done").and_then(Value::as_bool).unwrap_or(false),
+                    "error": v.get("error").and_then(Value::as_bool).unwrap_or(false),
+                }),
+            ),
             "typing" | "read" => {
                 // "chat" with or without "<plugin>:" in front
                 let chat = v.get("chat").and_then(id_of).unwrap_or_default();
@@ -2170,8 +2207,8 @@ impl Plugins {
                 e
             }
         })?;
-        // "join", "query", "open_user" answer with a chat: the interface wants its whole key
-        if method == "act" && !multi && ["join", "query", "open_user"].contains(&op) {
+        // "join", "query", "open_user", "find" answer with a chat: the interface wants its whole key
+        if method == "act" && !multi && ["join", "query", "open_user", "find"].contains(&op) {
             if let Some(c) = r.as_str().filter(|c| !c.starts_with(&format!("{id}:"))) {
                 return Ok(json!(format!("{id}:{c}")));
             }
@@ -2356,8 +2393,26 @@ mod tests {
         assert!(!default_on(&Manifest { origin: Origin::Installed, ..mx.clone() }));
         assert!(Manifest { origin: Origin::Installed, ..mx.clone() }.own());
         assert!(!mx.own());
+        // any plugin next to multizilla.exe is MultiZilla's own, by no list of names
+        let sig = Manifest::parse(r#"{"id": "signal", "command": "x"}"#, Path::new("x")).unwrap();
+        assert!(Manifest { origin: Origin::Installed, ..sig }.own());
         // more accounts of a plugin come from the same place
         assert_eq!(Manifest { origin: Origin::Installed, ..m }.account(2).origin, Origin::Installed);
+    }
+
+    #[test]
+    fn own_ids_win() {
+        let at = |id: &str, origin: Origin, dir: &str| Manifest { origin, ..Manifest::parse(&format!(r#"{{"id": "{id}", "command": "x"}}"#), Path::new(dir)).unwrap() };
+        let mut bad = vec![];
+        // the settings folder comes first, but can't take an installed plugin's id or a reserved one
+        let found = pick(
+            vec![at("signal", Origin::User, "u/signal"), at("irc", Origin::User, "u/irc"), at("echo", Origin::User, "u/echo"), at("signal", Origin::Installed, "i/signal"), at("irc", Origin::Installed, "i/irc")],
+            &mut bad,
+        );
+        let ids: Vec<_> = found.iter().map(|m| (m.id.as_str(), m.origin)).collect();
+        assert_eq!(ids, vec![("echo", Origin::User), ("signal", Origin::Installed), ("irc", Origin::Installed)]);
+        assert_eq!(bad.len(), 2);
+        assert!(Manifest::parse(r#"{"id": "Bad", "command": "x"}"#, Path::new("x")).is_err());
     }
 
     #[test]

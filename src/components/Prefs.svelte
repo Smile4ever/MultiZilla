@@ -8,6 +8,7 @@
   import AccountExtras from "./AccountExtras.svelte";
   import DropList from "./DropList.svelte";
   import NumberField from "./NumberField.svelte";
+  import LoginStep from "./LoginStep.svelte";
   import RemoveAccount from "./RemoveAccount.svelte";
   import { accountRows, ircId, tgAccount, type AccountRow } from "../lib/accounts";
   import { loadSmileys } from "../lib/emoticons";
@@ -560,6 +561,8 @@
         {/if}
       {/if}
       <p class="muted">{t(store.netState[p.id]?.text || "not connected", store.netState[p.id]?.vars)}{#if store.identity[p.id]} · {store.identity[p.id]?.name}{/if}</p>
+      <!-- a login the plugin leads (Signal's QR code), also when it started by itself -->
+      {#if store.pluginLogin[p.id]}<LoginStep step={store.pluginLogin[p.id]!} />{/if}
       {#if p.new}
         <div class="new">
           <p><b>{t("New: not activated yet.")}</b> {t("Only activate plugins that you trust. A plugin is a program that can do on this computer whatever you can.")}</p>

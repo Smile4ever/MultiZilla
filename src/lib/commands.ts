@@ -6,7 +6,6 @@ import { store, HOME } from "./store.svelte";
 import { t } from "./i18n.svelte";
 import { parseCoords, parseDuration, parsePoll, parseWhen } from "./cmdparse";
 import { saveConversation } from "./save";
-import { MATRIX_SERVERS } from "./matrixservers";
 import { accountOf, removeAccount, removeQuestion, tgNet } from "./accounts";
 import { errText } from "./actions";
 
@@ -125,17 +124,21 @@ export async function command(chat: string, line: string): Promise<boolean> {
         else store.panel = "open";
         return true;
       }
-      // in a chat of IRC, Matrix or another plugin: a room on that network. Elsewhere
-      // "#room:server" is Matrix, and "#channel" IRC or else Matrix: never Telegram, which
-      // has no # names
+      // in a chat of IRC or another plugin: a room on that network. Elsewhere a name that a
+      // connected plugin calls its own (plugin.json "rooms.names": Matrix's "#room:server"),
+      // and "#channel" IRC or else a plugin that takes # names ("rooms.hash"): never
+      // Telegram, which has no # names
       const hash = /^[#&]/.test(arg);
+      const matches = (re: string | undefined) => { try { return Boolean(re && new RegExp(re).test(arg)); } catch { return false; } };
+      const ready = store.plugins.filter((p) => store.ready[p.id] && p.id !== "irc" && p.id !== "dc" && !isTg(p.id) && p.type !== "feature");
       // (Telegram and Discord are built-in plugins too, but join by name or invite link below)
       const pluginNet = net !== "dc" && !isTg(net) && store.plugins.some((p) => p.id === net) ? net
-        : /^[#!][^:\s]+:\S+$/.test(arg) && store.ready.matrix ? "matrix"
-        : hash && store.ready.irc ? "irc"
-        : hash && store.ready.matrix ? "matrix" : null;
+        : ready.find((p) => matches(store.roomsOf(p.id)?.names))?.id
+          ?? (hash && store.ready.irc ? "irc" : hash ? ready.find((p) => store.roomsOf(p.id)?.hash)?.id : undefined)
+          ?? null;
       if (hash && !pluginNet) {
-        err(t("{room} is an IRC or Matrix name: connect IRC or Matrix first.", { room: arg }));
+        const kinds = ["IRC", ...new Set(store.plugins.filter((p) => !p.account_of && p.rooms?.hash).map((p) => p.name))];
+        err(t("{room} is the name of a channel on {networks}: connect one of them first.", { room: arg, networks: kinds.join(" / ") }));
         return true;
       }
       if (pluginNet) {
@@ -144,11 +147,12 @@ export async function command(chat: string, line: string): Promise<boolean> {
           const key = await store.run<string>("join", inNet, { channel: target, target }, pluginNet);
           if (key) setTimeout(() => store.addTab(key), 1500);
         };
-        // Matrix, "#addons" without a server: the same name can be a different room on every
-        // server. One found: join it; more: ask which one
-        const matrix = pluginNet === "matrix" || store.plugins.some((p) => p.id === pluginNet && p.account_of === "matrix");
-        if (matrix && /^#[^:\s]+$/.test(arg)) {
-          const found = await store.run<{ alias: string; server: string }[]>("resolve", inNet, { name: arg, servers: MATRIX_SERVERS.map((m) => m.name) }, pluginNet);
+        // a short name ("rooms.short": Matrix's "#addons" without a server): the same name
+        // can be a different room on every server. One found: join it; more: ask which one
+        const spec = store.roomsOf(pluginNet);
+        if (spec?.short && matches(spec.short)) {
+          const known = spec.servers ?? [];
+          const found = await store.run<{ alias: string; server: string }[]>("resolve", inNet, { name: arg, servers: known.map((m) => m.name) }, pluginNet);
           if (!found) return true;
           if (!found.length) {
             err(t("No room {room} found. Give the whole name, for example #addons:mozilla.org", { room: arg }));
@@ -160,7 +164,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
           }
           store.choose(t("Which room?"), t("There is a room {room} on more than one server. Which one do you mean?", { room: arg }),
             found.map((f) => {
-              const about = MATRIX_SERVERS.find((m) => m.name === f.server)?.about;
+              const about = known.find((m) => m.name === f.server)?.about;
               return { text: f.alias, sub: about ? t(about) : undefined, run: () => void joinRoom(f.alias) };
             }));
           return true;

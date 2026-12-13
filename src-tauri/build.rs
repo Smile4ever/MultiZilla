@@ -29,6 +29,8 @@ fn main() {
         "irc_remove_server", "notify", "notify_done", "spell_languages", "spell_check",
         "spell_suggest", "spell_learn", "quit",
     ];
+    own_plugins_for_mobile();
+
     // MultiZilla's own plugin programs come from build/plugins (tools/build-plugins.mjs, run
     // before every Tauri build; tauri-build watches the files itself); a plain `cargo test`
     // without them still finds the folder
@@ -38,6 +40,42 @@ fn main() {
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
     )
     .expect("tauri build");
+}
+
+/// Android and iOS: an APK is no folder, so the files of MultiZilla's own plugins (plugin.json,
+/// agent.js, …) are built into MultiZilla (plugins.rs, install_mobile_plugins). Which plugins
+/// those are comes from the repository, as tools/own-plugins.mjs finds them for the desktop:
+/// every folder in plugins/ with a plugin.json and a Cargo.toml. Desktop builds get an empty
+/// list and watch nothing here, so a change in a plugin never reruns this script.
+fn own_plugins_for_mobile() {
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("own_plugins.rs");
+    let mobile = matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("android" | "ios"));
+    let mut code = String::from("&[\n");
+    if mobile {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins");
+        println!("cargo:rerun-if-changed={}", base.display());
+        let mut dirs: Vec<_> = std::fs::read_dir(&base).expect("plugins/").flatten().map(|e| e.path()).collect();
+        dirs.sort();
+        for dir in dirs.iter().filter(|d| d.join("plugin.json").is_file() && d.join("Cargo.toml").is_file()) {
+            let name = dir.file_name().and_then(|n| n.to_str()).expect("plugin folder name");
+            let mut files: Vec<_> = std::fs::read_dir(dir).expect("plugin folder").flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+            files.sort();
+            code += &format!("    ({name:?}, &[\n");
+            for f in files {
+                let file = f.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+                let source = file.starts_with('.') || file.ends_with(".md") || ["Cargo.toml", "Cargo.lock", "build.rs"].contains(&file.as_str());
+                if !source {
+                    println!("cargo:rerun-if-changed={}", f.display());
+                    code += &format!("        ({file:?}, include_str!({:?})),\n", f.display().to_string());
+                }
+            }
+            code += "    ]),\n";
+        }
+    }
+    code += "]\n";
+    if std::fs::read_to_string(&out).ok().as_deref() != Some(code.as_str()) {
+        std::fs::write(&out, code).expect("own_plugins.rs");
+    }
 }
 
 /// Now, as "2026-12-07 23:15 UTC" (no date crate in the build script).

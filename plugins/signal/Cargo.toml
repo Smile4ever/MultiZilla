@@ -1,0 +1,53 @@
+# MultiZilla's Signal plugin: a cargo workspace of its own, because presage and libsignal come
+# from git with [patch] entries and versions of their own, which must not move the libraries
+# of the other plugins (plugins/Cargo.toml). tools/build-plugins.mjs builds it next to them.
+[workspace]
+
+[package]
+name = "multizilla-signal"
+description = "MultiZilla's Signal plugin: linked as a device through presage and libsignal"
+version = "0.7.0"
+edition = "2021"
+# presage and libsignal are AGPL-3.0; this program is a separate one, linked with them
+license = "AGPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "multizilla-signal"
+path = "src/main.rs"
+
+[dependencies]
+mz-core = { path = "../../crates/mz-core", features = ["plugin"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "io-std", "fs"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+log = "0.4"
+futures = "0.3"
+url = "2"
+presage = { git = "https://github.com/whisperfish/presage", rev = "81815abf15f7c7efe476f7476481a86171cd2e40" }
+# plain SQLite, built in: SQLCipher would need OpenSSL on Windows. The store lives in the
+# plugin's data_dir, in the user's own settings folder, as TDLib's databases do.
+presage-store-sqlite = { git = "https://github.com/whisperfish/presage", rev = "81815abf15f7c7efe476f7476481a86171cd2e40", default-features = false }
+libsqlite3-sys = { version = "0.36", features = ["bundled"] }
+sqlx = { version = "0.9", default-features = false, features = ["sqlite"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+
+[profile.quick]
+inherits = "release"
+opt-level = 0
+lto = false
+codegen-units = 256
+incremental = true
+strip = false
+
+[profile.quick.package."*"]
+opt-level = 2
+incremental = false
+
+# unoptimised ML-KEM can overflow the stack while decrypting PQXDH prekey messages (presage)
+[profile.quick.package.libcrux-ml-kem]
+opt-level = 3

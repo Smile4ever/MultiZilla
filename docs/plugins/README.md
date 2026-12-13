@@ -1,8 +1,8 @@
 # Plugins: more chat networks, and more functionality
 
-Every network of MultiZilla is a plugin program: Telegram, Discord, IRC and Matrix come with
-it, in the `plugins` folder next to `multizilla.exe` (`plugins\telegram`, `plugins\discord`,
-`plugins\irc`, `plugins\matrix`; for Telegram see [telegram.md](telegram.md),
+Every network of MultiZilla is a plugin program: Telegram, Discord, IRC, Matrix and Signal
+come with it, in the `plugins` folder next to `multizilla.exe` (`plugins\telegram`,
+`plugins\discord`, `plugins\irc`, `plugins\matrix`, `plugins\signal`; for Telegram see [telegram.md](telegram.md),
 for Discord *Discord window* in [development.md](../development.md)). A plugin adds another network. It is a
 program of its own, written in any language, and MultiZilla starts it and talks to it in JSON
 over its stdin and stdout. Language servers in code editors work the same way. This design
@@ -28,6 +28,22 @@ plugin. IRC shows connection state, identity, chats that appear and disappear, m
 and `act` operations such as `join`, `query`, `nick` and `raw`. Matrix shows a plugin with a
 login: its settings on the Plugins page, a session kept in `data_dir`, history with
 `open_chat` and `load_older`, and edits and deletions.
+
+Matrix and Signal show that a network needs nothing in MultiZilla itself: everything the
+interface does differently for them comes from their `plugin.json` (`login` and `rooms`
+below) and from events every plugin may send (`login` for a QR code). Signal
+([`plugins/signal`](../../plugins/signal)) links to the phone as one of its devices through
+presage and libsignal: the login is led by the plugin, which sends the QR code to scan.
+
+**MultiZilla's own plugins are found, not listed.** Every folder in the repository's
+`plugins/` with a `plugin.json` and a `Cargo.toml` is built (`tools/build-plugins.mjs`,
+`tools/build-android.mjs`), translated (`tools/i18n.mjs`, which reads `plugin.json`'s texts)
+and shipped (`src-tauri/build.rs` builds the Android list) like the others; the program is the
+`[[bin]]` that `command` names. A plugin is a member of the shared workspace
+(`plugins/Cargo.toml`) or has a `[workspace]` of its own (Signal: presage and libsignal come
+from git with versions of their own). Anything MultiZilla finds next to `multizilla.exe` is
+its own (`own()` in `plugins.rs`): started again after a crash, its id taken from the
+settings folder. Adding a network is adding a folder.
 
 Discord ([`plugins/discord`](../../plugins/discord)) has one privilege: `full_model`. It sends
 chats and messages exactly as MultiZilla keeps them (`model.rs` in `crates/mz-core`: HTML,
@@ -64,9 +80,9 @@ places when it starts:
    `~/.config/MultiZilla/plugins` on Linux. Preferences › Plugins › *Open the plugins
    folder* opens it.
 2. `plugins` next to `multizilla.exe`, for plugins that come with an installation (on macOS
-   `Contents/Resources/plugins`, on Linux `lib/MultiZilla/plugins`). Telegram, Discord, IRC
-   and Matrix live here. The ids of these plugins (`tg`, `dc`, `irc`, `matrix`) are refused
-   in the settings folder.
+   `Contents/Resources/plugins`, on Linux `lib/MultiZilla/plugins`). Telegram, Discord, IRC,
+   Matrix and Signal live here. The id of every plugin here (`tg`, `dc`, `irc`, `matrix`,
+   `signal`, …) is refused in the settings folder.
 
 If two plugins use the same id, the first one found is used. MultiZilla only looks for
 plugins when it starts, so restart it after you add one.
@@ -141,6 +157,71 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   plugin that adds functionality instead: see *Feature plugins* below. *Preferences › Plugins*
   lists the two kinds apart.
 - **`commands`** and **`watch`**: for feature plugins only, see below.
+- **`login`** (optional): how *Add an account* shows the plugin, see *Logging in* below.
+- **`rooms`** (optional): its groups and channels for *Join a group or channel* and `/join`,
+  see *Rooms* below.
+
+A field of `settings` may also have, for the form in *Add an account*: `placeholder` (grey
+text in the empty field), `required: true`, `pattern` (a JavaScript regular expression the
+value must match) and `invalid` (the sentence shown when it is empty or doesn't match).
+
+### Logging in
+
+*Add an account* lists every network plugin and makes its form from `plugin.json`: nothing in
+MultiZilla knows a plugin by name. Without `login`, the form has every setting and one
+*Connect* button. With it:
+
+```json
+"login": {
+  "summary": "Matrix ID and password, or GitHub, Google … via the browser",
+  "intro": "A paragraph above the form.",
+  "ways": [
+    { "label": "Log in via the browser", "help": "A line under the button.",
+      "fields": ["homeserver"], "set": { "sso": true }, "defaults": { "homeserver": "matrix.org" } },
+    { "label": "Log in with password", "fields": ["user", "password", "homeserver"], "set": { "sso": false } }
+  ],
+  "note": "Small print under the form.",
+  "account": ["user", "sso"],
+  "forget": ["password"],
+  "single": false
+}
+```
+
+- **`summary`**: the line next to its name in the list of kinds of account.
+- **`ways`**: one button each, with the settings it shows (`fields`; a field an earlier way
+  showed is not shown again), the settings it sets as they are (`set`) and those it fills in
+  when empty (`defaults`). The button checks its fields (`required`, `pattern`), saves the
+  settings, switches the plugin on and (re)starts it.
+- **`account`**: the settings that, filled in, mean there is an account (default: any field
+  but a checkbox). With an account already there, *Add an account* asks: one more account
+  (`<id>-2`, …), or remove one and start over. **`single: true`** leaves out "one more".
+- **`forget`**: settings emptied once the plugin reports `connected` (a password it no longer
+  needs once it keeps a session).
+
+A login the plugin leads itself, such as a QR code to scan with the phone, goes with the
+`login` event (see *What the plugin reports*): *Add an account* and the plugin's page in
+Preferences show it.
+
+### Rooms
+
+```json
+"rooms": {
+  "directory": true,
+  "servers": [{ "name": "matrix.org", "about": "Matrix itself, the biggest server", "rooms": 93 }],
+  "names": "^[#!][^:\\s]+:\\S+$",
+  "short": "^#[^:\\s]+$",
+  "hash": true
+}
+```
+
+- **`directory`**: the plugin answers `act` `directory`, so *Join a group or channel* offers it.
+- **`servers`**: other servers whose list it can give (`args.server`); the dialog offers them as
+  buttons, with `about` as their tooltip, and a field for any other one.
+- **`names`**: a regular expression for a whole room name of this network. `/join` with such a
+  name goes to it from any chat.
+- **`short`**: a short name that `/join` first looks up on `servers` with `act` `resolve`
+  (`{"name", "servers"}` → `[{"alias", "server"}]`): one found is joined, more are offered.
+- **`hash`**: `/join #name` outside its chats goes to it when IRC isn't connected.
 
 ## The protocol
 
@@ -199,6 +280,8 @@ operations:
   "partial"?, "next"?}`. `id` is what `join` gets; `next` is the `since` of the next page;
   `partial: true` makes MultiZilla ask again after 3 seconds. Answer with the error
   `unsupported` if the network has no such list.
+- `find`, with `args.query`: a person to chat with (`/query Ann` in one of its chats): the
+  chat id, after a `chat` event for it.
 - `logout`: the user removes this account. End the session on the server too; MultiZilla
   stops the plugin afterwards and deletes its `data_dir`.
 - `whois`, `join`, `leave` and the like: the same names as the built-in networks, see
@@ -230,6 +313,8 @@ example in the middle of a request.
 {"event": "open_url", "url": "https://example.com/help"}
 {"event": "login_open", "url": "https://matrix.org/_matrix/client/v3/login/sso/redirect?…", "title": "Log in to Matrix"}
 {"event": "login_close"}
+{"event": "login", "text": "Scan this QR code with Signal on your phone.", "qr": "sgnl://linkdevice?…"}
+{"event": "login", "done": true}
 {"event": "file", "file": "mxc://matrix.org/AbC", "path": "C:\…\plugin-data\matrix\media\matrix.org_AbC.png"}
 ```
 
@@ -251,6 +336,11 @@ example in the middle of a request.
   address goes to the browser as with `open_url`. The built-in Matrix plugin logs in via
   GitHub, Google and the like this way, and waits for the homeserver to send the window to
   a one-off address on `127.0.0.1` with the login token.
+- **`login`**: a step of a login the plugin leads itself: `text` (translated as a status text,
+  with `vars`), and `qr`, a text MultiZilla draws as a QR code (never opened as a link).
+  `"error": true` shows the text as an error; `"done": true` ends it. *Add an account* and
+  the plugin's page in Preferences show the latest step; when neither is open, MultiZilla's
+  tab says where to go. Signal sends its link this way.
 - **`file`**: a file of a message is downloaded (the plugin did it by itself, for example
   a picture to show in the chat). Every message with this `file` in its `media` shows it.
   `path` must be inside the plugin's `data_dir`; anything else is refused.

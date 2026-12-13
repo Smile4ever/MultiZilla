@@ -1,5 +1,6 @@
-// Builds MultiZilla's own plugin programs (plugins/telegram, discord, irc, matrix: one cargo
-// workspace, plugins/Cargo.toml) and puts each plugin's folder, ready to use, in
+// Builds MultiZilla's own plugin programs (every folder in plugins/ with a plugin.json and a
+// Cargo.toml, tools/own-plugins.mjs: the shared workspace plugins/Cargo.toml, and those with a
+// workspace of their own) and puts each plugin's folder, ready to use, in
 // build/plugins/<name>: plugin.json, its files and the program. Tauri takes build/plugins
 // along into the packages (bundle.resources), tools\build.bat copies it next to the
 // installed multizilla.exe. Runs before every build (tauri.conf.json).
@@ -20,9 +21,9 @@
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
+import { needsProtoc, ownPlugins, protocEnv, root, workspaces } from "./own-plugins.mjs";
 
-const root = resolve(import.meta.dirname, "..");
 const target =
   process.env.CARGO_TARGET_DIR ||
   (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "MultiZilla-build") : join(homedir(), ".cache", "multizilla-build"));
@@ -30,13 +31,9 @@ const exe = process.platform === "win32" ? ".exe" : "";
 const profile = process.env.MZ_PLUGIN_PROFILE || "release";
 const tdlib = process.env.MZ_TDLIB || "static";
 
-// plugin folder in the repository -> its program (the [[bin]] of its Cargo.toml)
-const plugins = [
-  { dir: "plugins/telegram", bin: "multizilla-telegram", files: ["plugin.json"], tdlib: true },
-  { dir: "plugins/discord", bin: "multizilla-discord", files: ["plugin.json", "agent.js"] },
-  { dir: "plugins/irc", bin: "multizilla-irc", files: ["plugin.json"] },
-  { dir: "plugins/matrix", bin: "multizilla-matrix", files: ["plugin.json"] },
-];
+// every plugin folder in the repository, with its program (the [[bin]] of its Cargo.toml)
+const plugins = ownPlugins();
+const shared = join(root, "plugins", "Cargo.toml");
 
 const features = {
   static: [],
@@ -62,10 +59,15 @@ if (["android", "ios"].includes(process.env.TAURI_ENV_PLATFORM ?? "")) {
 }
 
 console.log(`plugins: building ${plugins.map((p) => p.bin).join(", ")} (profile ${profile}, TDLib ${tdlib})`);
-execFileSync("cargo", ["build", "--profile", profile, ...features, "--manifest-path", join(root, "plugins", "Cargo.toml")], {
-  stdio: "inherit",
-  env: { ...process.env, CARGO_TARGET_DIR: target },
-});
+// the shared workspace with TDLib's features; a workspace of its own as it is
+// (protoc only for a workspace whose libraries need it, downloaded once into the build folder)
+for (const manifest of workspaces(plugins)) {
+  const env = needsProtoc(manifest) ? await protocEnv(target) : process.env;
+  execFileSync("cargo", ["build", "--profile", profile, ...(manifest === shared ? features : []), "--manifest-path", manifest], {
+    stdio: "inherit",
+    env: { ...env, CARGO_TARGET_DIR: target },
+  });
+}
 
 // Only files that changed are written: tauri-build watches build/plugins (bundle.resources),
 // and a rewritten file, even an identical one, makes every build start over from its build
@@ -115,9 +117,8 @@ function tdlibDlls() {
 }
 
 for (const p of plugins) {
-  const src = join(root, p.dir);
-  const manifest = JSON.parse(readFileSync(join(src, "plugin.json"), "utf8"));
-  const out = join(root, "build", "plugins", p.dir.split("/").pop());
+  const src = p.dir;
+  const out = join(root, "build", "plugins", p.name);
   mkdirSync(out, { recursive: true });
   const built = join(target, profile, p.bin + exe);
   if (!existsSync(built)) throw new Error(`${built} is missing after the build`);
@@ -127,7 +128,7 @@ for (const p of plugins) {
   // release build, which links TDLib in)
   for (const f of readdirSync(out)) if (!files.some(([, name]) => name === f)) rmSync(join(out, f), { recursive: true, force: true });
   const changed = files.filter(([from, name]) => (name === "plugin.json" ? stamp(from, join(out, name)) : update(from, join(out, name)))).map(([, name]) => name);
-  console.log(`plugin ${manifest.id}: ${changed.length ? `updated ${changed.join(", ")}` : "unchanged"} in ${out}`);
+  console.log(`plugin ${p.id}: ${changed.length ? `updated ${changed.join(", ")}` : "unchanged"} in ${out}`);
 }
 
 await vite;

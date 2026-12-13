@@ -40,10 +40,15 @@ export interface AccountRow {
 
 const state = (net: NetId) => t(store.netState[net]?.text || "not connected", store.netState[net]?.vars);
 
-/** A plugin with settings that has been filled in or logged in: an account. */
+/** A plugin with settings that has been filled in or logged in: an account. Which settings
+ * count is plugin.json's "login.account" (Matrix: its ID, or a login via the browser);
+ * without it, any field but a checkbox. */
 export function pluginHasAccount(p: PluginInfo): boolean {
   if (store.identity[p.id]) return true;
-  return p.settings.some((f) => f.type !== "checkbox" && p.values[f.key] !== undefined && p.values[f.key] !== "") || Boolean(p.values.sso);
+  const filled = (k: string) => p.values[k] !== undefined && p.values[k] !== "" && p.values[k] !== false && p.values[k] !== null;
+  const keys = p.login?.account;
+  if (keys?.length) return keys.some(filled);
+  return p.settings.some((f) => f.type !== "checkbox" && filled(f.key));
 }
 
 /** The network of a Telegram account: "tg" for the first, "tg-2", … for the others

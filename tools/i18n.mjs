@@ -7,6 +7,7 @@
 // are kept as #~ entries. Usage: npm run i18n   (add --check to fail when a translation is missing)
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { ownPlugins } from "./own-plugins.mjs";
 
 const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const check = process.argv.includes("--check");
@@ -25,7 +26,8 @@ const call = /(?:\b(?:t|label)\(|\btr!\(|\/\*\s*i18n\s*\*\/\s*)\s*(["'])((?:\\.|
 const unq = (s) => s.replace(/\\(.)/g, (_m, c) => ({ n: "\n", t: "\t" })[c] ?? c);
 
 const found = new Map(); // msgid -> Set of "file:line"
-const own = ["telegram", "discord", "irc", "matrix"];
+// every plugin folder of the repository (tools/own-plugins.mjs), not a list by name
+const own = ownPlugins().map((p) => p.name);
 for (const dir of ["src", "src-tauri/src", "crates/mz-core/src", ...own.map((p) => `plugins/${p}/src`)]) {
   for (const file of walk(join(root, dir))) {
     const text = readFileSync(file, "utf8");
@@ -45,7 +47,15 @@ for (const p of own) {
   const file = join(root, "plugins", p, "plugin.json");
   const m = JSON.parse(readFileSync(file, "utf8"));
   // a help text without a space is an example ("@name:matrix.org"), not a sentence
-  const texts = [m.description, ...(m.settings ?? []).flatMap((f) => [f.label, f.help?.includes(" ") ? f.help : undefined])];
+  const sentence = (x) => (typeof x === "string" && x.includes(" ") ? x : undefined);
+  const login = m.login ?? {};
+  const texts = [
+    m.description,
+    ...(m.settings ?? []).flatMap((f) => [f.label, sentence(f.help), sentence(f.invalid)]),
+    login.summary, login.intro, login.note,
+    ...(login.ways ?? []).flatMap((w) => [w.label, w.help]),
+    ...(m.rooms?.servers ?? []).map((x) => sentence(x.about)),
+  ];
   for (const id of texts.filter(Boolean)) {
     if (!found.has(id)) found.set(id, new Set());
     found.get(id).add(`plugins/${p}/plugin.json`);

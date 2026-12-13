@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/components/Rooms.svelte:169
+#: src/components/Rooms.svelte:174
 msgid ", the busiest {n} shown"
 msgstr ", die {n} aktivsten angezeigt"
 
@@ -16,11 +16,15 @@ msgstr ", die {n} aktivsten angezeigt"
 msgid "…"
 msgstr "…"
 
+#: plugins/telegram/src/more.rs:792
+msgid "“{name}” is not a member of this group."
+msgstr "„{name}“ ist kein Mitglied dieser Gruppe."
+
 #: src/components/InputLine.svelte:86
 msgid "(no suggestions)"
 msgstr "(keine Vorschläge)"
 
-#: src/lib/accounts.ts:174
+#: src/lib/accounts.ts:179
 msgid ""
 "{account} is removed here, but logging out at Telegram didn't work "
 "(offline?). End that session in Telegram › Settings › Devices."
@@ -49,9 +53,13 @@ msgstr "{action}: {name}?"
 msgid "{app} – settings wizard"
 msgstr "{app} – Einrichtungsassistent"
 
-#: src/lib/store.svelte.ts:271
+#: src/lib/store.svelte.ts:284
 msgid "{chat} is gone: deleted, or you are no longer in it."
 msgstr "{chat} ist weg: gelöscht, oder du bist nicht mehr dabei."
+
+#: src/components/AddAccount.svelte:249
+msgid "{field} is not filled in right."
+msgstr "{field} ist nicht richtig ausgefüllt."
 
 #: src/components/FriendsMap.svelte:79
 msgid "{n} addresses looked up."
@@ -61,27 +69,27 @@ msgstr "{n} Adressen nachgeschlagen."
 msgid "{n} channels"
 msgstr "{n} Kanäle"
 
-#: src/lib/store.svelte.ts:486
+#: src/lib/store.svelte.ts:512
 msgid "{n} chats could not be changed: {errors}"
 msgstr "{n} Chats konnten nicht geändert werden: {errors}"
 
-#: src/lib/store.svelte.ts:467
+#: src/lib/store.svelte.ts:493
 msgid "{n} chats could not be marked as read."
 msgstr "{n} Chats konnten nicht als gelesen markiert werden."
 
-#: src/lib/store.svelte.ts:468
+#: src/lib/store.svelte.ts:494
 msgid "{n} chats marked as read."
 msgstr "{n} Chats als gelesen markiert."
 
-#: src/lib/store.svelte.ts:487
+#: src/lib/store.svelte.ts:513
 msgid "{n} chats muted."
 msgstr "{n} Chats stummgeschaltet."
 
-#: src/lib/store.svelte.ts:487
+#: src/lib/store.svelte.ts:513
 msgid "{n} chats unmuted."
 msgstr "{n} Chats nicht mehr stummgeschaltet."
 
-#: src/lib/commands.ts:266
+#: src/lib/commands.ts:270
 msgid "{n} chats: {list}"
 msgstr "{n} Chats: {list}"
 
@@ -99,7 +107,7 @@ msgstr ""
 "{n} Kontakte, {m} mit einem Telegram-Freund verknüpft, {a} mit "
 "Adresse."
 
-#: src/components/Rooms.svelte:169
+#: src/components/Rooms.svelte:174
 msgid "{n} found"
 msgstr "{n} gefunden"
 
@@ -107,7 +115,7 @@ msgstr "{n} gefunden"
 msgid "{n} groups"
 msgstr "{n} Gruppen"
 
-#: src/lib/commands.ts:181
+#: src/lib/commands.ts:185
 msgid "{n} members"
 msgstr "{n} Mitglieder"
 
@@ -119,7 +127,7 @@ msgstr "{n} Reaktionen"
 msgid "{n} stories"
 msgstr "{n} Storys"
 
-#: src/components/AddAccount.svelte:274 src/components/Rooms.svelte:183
+#: src/components/AddAccount.svelte:312 src/components/Rooms.svelte:188
 msgid "{n} users"
 msgstr "{n} Nutzer"
 
@@ -131,37 +139,37 @@ msgstr "{n} Stimmen"
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} antwortet nicht. Klicke, um es zu stoppen oder neu zu starten."
 
-#: src/lib/commands.ts:381
+#: src/lib/commands.ts:385
 msgid "{name} is blocked."
 msgstr "{name} ist blockiert."
 
-#: src/components/AddAccount.svelte:175
+#: src/components/AddAccount.svelte:197
 msgid "{name} is connected."
 msgstr "{name} ist verbunden."
 
-#: src/components/Prefs.svelte:129
+#: src/components/Prefs.svelte:130
 msgid "{name} is off."
 msgstr "{name} ist aus."
 
-#: src/lib/store.svelte.ts:1318
+#: src/lib/store.svelte.ts:1366
 msgid "{name} is off. You can switch it on again in Preferences › Plugins."
 msgstr ""
 "{name} ist aus. Du kannst es in Einstellungen › Plugins wieder "
 "einschalten."
 
-#: src/lib/store.svelte.ts:1322
+#: src/lib/store.svelte.ts:1370
 msgid "{name} is on."
 msgstr "{name} ist an."
 
-#: src/lib/store.svelte.ts:635 src/lib/store.svelte.ts:636
+#: src/lib/store.svelte.ts:661 src/lib/store.svelte.ts:662
 msgid "{name} is online now."
 msgstr "{name} ist jetzt online."
 
-#: src/components/MessageList.svelte:566
+#: src/components/MessageList.svelte:566 src/components/Tabs.svelte:186
 msgid "{name} is typing…"
 msgstr "{name} schreibt…"
 
-#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:381
+#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:385
 msgid "{name} is unblocked."
 msgstr "{name} ist nicht mehr blockiert."
 
@@ -173,9 +181,17 @@ msgstr ""
 "{name} kann ein Programm oder Skript sein. Trotzdem öffnen? Tu das "
 "nur, wenn du dem Absender vertraust."
 
-#: src/components/Prefs.svelte:604
+#: src/components/Prefs.svelte:607
 msgid "{name} on"
 msgstr "{name} an"
+
+#: src/lib/store.svelte.ts:346
+msgid ""
+"{name}: waiting for you to log in. Open MultiZilla › Add an account… "
+"and choose {name}."
+msgstr ""
+"{name}: wartet auf deine Anmeldung. Öffne MultiZilla › Konto "
+"hinzufügen… und wähle {name}."
 
 #: src/components/MessageList.svelte:112
 msgid "{names} and {n} more"
@@ -185,16 +201,23 @@ msgstr "{names} und {n} weitere"
 msgid "{net}: all chats"
 msgstr "{net}: alle Chats"
 
-#: src/lib/commands.ts:138
-msgid "{room} is an IRC or Matrix name: connect IRC or Matrix first."
-msgstr ""
-"{room} ist ein IRC- oder Matrix-Name: Verbinde zuerst IRC oder Matrix."
+#: src/components/AddAccount.svelte:367
+msgid "{network}: one more account"
+msgstr "{network}: noch ein Konto"
 
-#: src/lib/commands.ts:450
+#: src/lib/commands.ts:141
+msgid ""
+"{room} is the name of a channel on {networks}: connect one of them "
+"first."
+msgstr ""
+"{room} ist der Name eines Kanals auf {networks}: verbinde zuerst "
+"eines davon."
+
+#: src/lib/commands.ts:454
 msgid "/{cmd} {name} in {chat}?"
 msgstr "/{cmd} {name} in {chat}?"
 
-#: src/lib/commands.ts:44
+#: src/lib/commands.ts:43
 msgid ""
 "/add +32470… First name [Last name] — add a phone number as a contact "
 "and open the chat"
@@ -202,11 +225,11 @@ msgstr ""
 "/add +32470… Vorname [Nachname] — eine Telefonnummer als Kontakt "
 "hinzufügen und den Chat öffnen"
 
-#: src/lib/commands.ts:37
+#: src/lib/commands.ts:36
 msgid "/bio <text> · /username <name> · /photo — change your profile"
 msgstr "/bio <Text> · /username <Name> · /photo — dein Profil ändern"
 
-#: src/lib/commands.ts:36
+#: src/lib/commands.ts:35
 msgid ""
 "/block · /unblock [name] — block or unblock someone · /blocked — "
 "blocked people"
@@ -214,19 +237,19 @@ msgstr ""
 "/block · /unblock [Name] — jemanden blockieren oder freigeben · "
 "/blocked — blockierte Personen"
 
-#: src/lib/commands.ts:39
+#: src/lib/commands.ts:38
 msgid "/call — voice or video call (Discord: in Discord's own window)"
 msgstr ""
 "/call — Sprach- oder Videoanruf (Discord: in Discords eigenem Fenster)"
 
-#: src/lib/commands.ts:18
+#: src/lib/commands.ts:17
 msgid ""
 "/channels [search] — find a group or channel to join, on every network"
 msgstr ""
 "/channels [Suche] — eine Gruppe oder einen Kanal zum Beitreten "
 "suchen, in jedem Netzwerk"
 
-#: src/lib/commands.ts:27
+#: src/lib/commands.ts:26
 msgid ""
 "/delete — delete the current chat (groups and channels: leave), after "
 "asking"
@@ -234,27 +257,27 @@ msgstr ""
 "/delete — den aktuellen Chat löschen (Gruppen und Kanäle: verlassen), "
 "nach Rückfrage"
 
-#: src/lib/commands.ts:20
+#: src/lib/commands.ts:19
 msgid "/edit <text> — edit your last message (or: ↑ in an empty line)"
 msgstr ""
 "/edit <Text> — deine letzte Nachricht bearbeiten (oder: ↑ in einer "
 "leeren Zeile)"
 
-#: src/lib/commands.ts:23
+#: src/lib/commands.ts:22
 msgid "/file — send a file (also: drag it in or paste with Ctrl+V)"
 msgstr ""
 "/file — eine Datei senden (auch: hineinziehen oder mit Strg+V "
 "einfügen)"
 
-#: src/lib/commands.ts:28
+#: src/lib/commands.ts:27
 msgid "/files — shared photos, videos, files and links of this chat"
 msgstr "/files — geteilte Fotos, Videos, Dateien und Links dieses Chats"
 
-#: src/lib/commands.ts:41
+#: src/lib/commands.ts:40
 msgid "/invite <name, @user, …> — add members"
 msgstr "/invite <Name, @user, …> — Mitglieder hinzufügen"
 
-#: src/lib/commands.ts:16
+#: src/lib/commands.ts:15
 msgid ""
 "/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
 "without an argument: find a group or channel to join"
@@ -263,7 +286,7 @@ msgstr ""
 "oder beitreten; ohne Argument: eine Gruppe oder einen Kanal zum "
 "Beitreten suchen"
 
-#: src/lib/commands.ts:42
+#: src/lib/commands.ts:41
 msgid ""
 "/kick · /ban · /unban · /op · /deop <name> — remove, ban, make admin "
 "or not"
@@ -271,11 +294,11 @@ msgstr ""
 "/kick · /ban · /unban · /op · /deop <Name> — entfernen, sperren, zum "
 "Admin machen oder nicht"
 
-#: src/lib/commands.ts:17
+#: src/lib/commands.ts:16
 msgid "/list [filter] — show all chats"
 msgstr "/list [Filter] — alle Chats zeigen"
 
-#: src/lib/commands.ts:45
+#: src/lib/commands.ts:44
 msgid ""
 "/location <lat, lon | address> — send a location · /contact <name> — "
 "send a contact card"
@@ -283,11 +306,11 @@ msgstr ""
 "/location <Breite, Länge | Adresse> — einen Standort senden · "
 "/contact <Name> — eine Kontaktkarte senden"
 
-#: src/lib/commands.ts:21
+#: src/lib/commands.ts:20
 msgid "/me <action> — italic message"
 msgstr "/me <Aktion> — kursive Nachricht"
 
-#: src/lib/commands.ts:31
+#: src/lib/commands.ts:30
 msgid ""
 "/mute [1h|8h|2d|forever] · /unmute — mute the current chat or unmute "
 "it"
@@ -295,11 +318,11 @@ msgstr ""
 "/mute [1h|8h|2d|forever] · /unmute — den aktuellen Chat stummschalten "
 "oder wieder einschalten"
 
-#: src/lib/commands.ts:40
+#: src/lib/commands.ts:39
 msgid "/newgroup [name] · /newchannel [name] — new group or new channel"
 msgstr "/newgroup [Name] · /newchannel [Name] — neue Gruppe oder neuer Kanal"
 
-#: src/lib/commands.ts:51
+#: src/lib/commands.ts:50
 msgid ""
 "/notify [name] · /unnotify <name> — notify when someone comes online "
 "(without a name: the list)"
@@ -307,11 +330,11 @@ msgstr ""
 "/notify [Name] · /unnotify <Name> — benachrichtigen, wenn jemand "
 "online kommt (ohne Namen: die Liste)"
 
-#: src/lib/commands.ts:24
+#: src/lib/commands.ts:23
 msgid "/older — load older messages · /clear — clear the window"
 msgstr "/older — ältere Nachrichten laden · /clear — das Fenster leeren"
 
-#: src/lib/commands.ts:30
+#: src/lib/commands.ts:29
 msgid ""
 "/part — close the tab · /closeall — close all tabs except pinned ones "
 "· /logout · /quit"
@@ -319,7 +342,7 @@ msgstr ""
 "/part — den Tab schließen · /closeall — alle Tabs außer angehefteten "
 "schließen · /logout · /quit"
 
-#: src/lib/commands.ts:26
+#: src/lib/commands.ts:25
 msgid ""
 "/pin · /unpin — pin or unpin the current chat · /archive · /unarchive "
 "· /archived"
@@ -327,13 +350,13 @@ msgstr ""
 "/pin · /unpin — den aktuellen Chat anheften oder lösen · /archive · "
 "/unarchive · /archived"
 
-#: src/lib/commands.ts:35
+#: src/lib/commands.ts:34
 msgid "/pinmsg · /unpinmsg — pin the last message / unpin the pinned message"
 msgstr ""
 "/pinmsg · /unpinmsg — die letzte Nachricht anheften / die angeheftete "
 "Nachricht lösen"
 
-#: src/lib/commands.ts:34
+#: src/lib/commands.ts:33
 msgid ""
 "/poll [-m] [-o] Question? | option 1 | option 2 — poll (-m: multiple "
 "answers, -o: public, *option: quiz answer)"
@@ -341,20 +364,20 @@ msgstr ""
 "/poll [-m] [-o] Frage? | Option 1 | Option 2 — Umfrage (-m: mehrere "
 "Antworten, -o: öffentlich, *Option: Quiz-Antwort)"
 
-#: src/lib/commands.ts:15
+#: src/lib/commands.ts:14
 msgid "/query <name|@user> [text] — open a private conversation (alias /msg)"
 msgstr ""
 "/query <Name|@user> [Text] — ein privates Gespräch öffnen (Alias /msg)"
 
-#: src/lib/commands.ts:19
+#: src/lib/commands.ts:18
 msgid "/reply <text> — reply to the last message from someone else"
 msgstr "/reply <Text> — auf die letzte Nachricht von jemand anderem antworten"
 
-#: src/lib/commands.ts:29
+#: src/lib/commands.ts:28
 msgid "/save — save the conversation as a text file (Ctrl+S)"
 msgstr "/save — das Gespräch als Textdatei speichern (Strg+S)"
 
-#: src/lib/commands.ts:33
+#: src/lib/commands.ts:32
 msgid ""
 "/schedule <time> <text> — send later (18:30, +30m, tomorrow 9:00, "
 "24/12 18:00) · /scheduled — the list"
@@ -362,11 +385,11 @@ msgstr ""
 "/schedule <Zeit> <Text> — später senden (18:30, +30m, tomorrow 9:00, "
 "24/12 18:00) · /scheduled — die Liste"
 
-#: src/lib/commands.ts:38
+#: src/lib/commands.ts:37
 msgid "/search <text> — search in all your chats (Ctrl+Shift+F)"
 msgstr "/search <Text> — in allen deinen Chats suchen (Strg+Umschalt+F)"
 
-#: src/lib/commands.ts:46
+#: src/lib/commands.ts:45
 msgid ""
 "/sessions — active sessions (devices) · /privacy — who may see what "
 "of you"
@@ -374,11 +397,11 @@ msgstr ""
 "/sessions — aktive Sitzungen (Geräte) · /privacy — wer was von dir "
 "sehen darf"
 
-#: src/lib/commands.ts:32
+#: src/lib/commands.ts:31
 msgid "/silent <text> — send without a notification for the recipient"
 msgstr "/silent <Text> — ohne Benachrichtigung für den Empfänger senden"
 
-#: src/lib/commands.ts:50
+#: src/lib/commands.ts:49
 msgid ""
 "/stalk [word] · /unstalk <word> — keywords: messages with that word "
 "are highlighted and notify you"
@@ -386,7 +409,7 @@ msgstr ""
 "/stalk [Wort] · /unstalk <Wort> — Stichwörter: Nachrichten mit diesem "
 "Wort werden hervorgehoben und melden sich"
 
-#: src/lib/commands.ts:47
+#: src/lib/commands.ts:46
 msgid ""
 "/sticker · /gif — choose an emoji, sticker or GIF (Ctrl+E) · /record "
 "— record a voice message (Ctrl+R)"
@@ -394,7 +417,7 @@ msgstr ""
 "/sticker · /gif — ein Emoji, einen Sticker oder ein GIF wählen "
 "(Strg+E) · /record — eine Sprachnachricht aufnehmen (Strg+R)"
 
-#: src/lib/commands.ts:49
+#: src/lib/commands.ts:48
 msgid ""
 "/stories — stories of your contacts · /account [name] — your Telegram "
 "accounts (and the page of one)"
@@ -402,7 +425,7 @@ msgstr ""
 "/stories — Storys deiner Kontakte · /account [Name] — deine "
 "Telegram-Konten (und die Seite eines davon)"
 
-#: src/lib/commands.ts:25
+#: src/lib/commands.ts:24
 msgid ""
 "/theme <name> — colours: default, dark, light or a theme of your own "
 "(also /motif) · /nick <name> — change your name"
@@ -410,7 +433,7 @@ msgstr ""
 "/theme <Name> — Farben: default, dark, light oder ein eigenes Thema "
 "(auch /motif) · /nick <Name> — deinen Namen ändern"
 
-#: src/lib/commands.ts:43
+#: src/lib/commands.ts:42
 msgid ""
 "/title <name> · /topic <description> · /link — name, description or "
 "invite link of the group"
@@ -418,7 +441,7 @@ msgstr ""
 "/title <Name> · /topic <Beschreibung> · /link — Name, Beschreibung "
 "oder Einladungslink der Gruppe"
 
-#: src/lib/commands.ts:48
+#: src/lib/commands.ts:47
 msgid ""
 "/topics — topics of a forum group · click “💬 comments” under a "
 "channel post to comment"
@@ -426,7 +449,7 @@ msgstr ""
 "/topics — Themen einer Forumgruppe · klicke unter einem Kanalbeitrag "
 "auf „💬 Kommentare“, um zu kommentieren"
 
-#: src/lib/commands.ts:22
+#: src/lib/commands.ts:21
 msgid "/whois <name|@user> — info about someone · /names — member list"
 msgstr "/whois <Name|@user> — Infos über jemanden · /names — Mitgliederliste"
 
@@ -438,7 +461,7 @@ msgstr "Ü&ber {app}"
 msgid "&Accounts…"
 msgstr "&Konten…"
 
-#: src/components/Prefs.svelte:482
+#: src/components/Prefs.svelte:483
 msgid "&Add account…"
 msgstr "Konto &hinzufügen…"
 
@@ -450,7 +473,7 @@ msgstr "&Archivieren"
 msgid "&Close tab"
 msgstr "Tab s&chließen"
 
-#: src/components/Prefs.svelte:337
+#: src/components/Prefs.svelte:338
 msgid "&Collapse consecutive messages"
 msgstr "Aufeinanderfolgende Nachrichten &zusammenfassen"
 
@@ -478,15 +501,15 @@ msgstr "&Emoji, Sticker und GIFs…"
 msgid "&Find in this chat…"
 msgstr "In diesem Chat &suchen…"
 
-#: src/components/Wizard.svelte:142
+#: src/components/Wizard.svelte:140
 msgid "&Finish"
 msgstr "&Fertig"
 
-#: src/components/Prefs.svelte:315
+#: src/components/Prefs.svelte:316
 msgid "&Font"
 msgstr "Schrift&art"
 
-#: src/components/Prefs.svelte:365
+#: src/components/Prefs.svelte:366
 msgid "&Frequent chats in the MultiZilla tab"
 msgstr "&Häufige Chats im MultiZilla-Tab"
 
@@ -510,7 +533,7 @@ msgstr "Einer Gruppe oder einem Kanal &beitreten…"
 msgid "&Keywords and notify when online…"
 msgstr "&Stichwörter und Online-Benachrichtigung…"
 
-#: src/components/Prefs.svelte:501
+#: src/components/Prefs.svelte:502
 msgid "&Log in…"
 msgstr "&Anmelden…"
 
@@ -522,7 +545,7 @@ msgstr "&Mitglieder"
 msgid "&MultiZilla"
 msgstr "&MultiZilla"
 
-#: src/components/Wizard.svelte:142
+#: src/components/Wizard.svelte:140
 msgid "&Next >"
 msgstr "&Weiter >"
 
@@ -566,7 +589,7 @@ msgstr "In allen Chats &suchen…"
 msgid "&Tabs"
 msgstr "&Tabs"
 
-#: src/components/Prefs.svelte:324
+#: src/components/Prefs.svelte:325
 msgid "&Time only  [14:03]"
 msgstr "Nur &Uhrzeit  [14:03]"
 
@@ -578,11 +601,11 @@ msgstr "&Rückgängig"
 msgid "&Unmute"
 msgstr "&Ton an"
 
-#: src/components/Wizard.svelte:139
+#: src/components/Wizard.svelte:137
 msgid "< &Back"
 msgstr "< &Zurück"
 
-#: src/components/AddAccount.svelte:360
+#: src/components/AddAccount.svelte:411
 msgid "< Back"
 msgstr "< Zurück"
 
@@ -594,11 +617,11 @@ msgstr ""
 "🔒 Eine verschlüsselte Nachricht: MultiZilla kann "
 "Ende-zu-Ende-verschlüsselte Matrix-Räume noch nicht lesen."
 
-#: src/lib/matrixservers.ts:9
+#: plugins/matrix/plugin.json
 msgid "a big public server, rooms from everywhere"
 msgstr "ein großer öffentlicher Server, Räume von überall"
 
-#: src/components/AddAccount.svelte:298
+#: src/components/AddAccount.svelte:336
 msgid ""
 "A Discord window opens: log in there with your e-mail address and "
 "password, or scan the QR code with the Discord app."
@@ -610,7 +633,7 @@ msgstr ""
 msgid "A link to a message"
 msgstr "Ein Link zu einer Nachricht"
 
-#: src/components/Prefs.svelte:360
+#: src/components/Prefs.svelte:361
 msgid ""
 "A mention or one of your keywords brings such a group back up, and so "
 "does opening it. Right-click “Rarely read” or a Discord server to "
@@ -621,7 +644,7 @@ msgstr ""
 "gelesen“ oder auf einen Discord-Server, um alle seine Chats als "
 "gelesen zu markieren oder stummzuschalten."
 
-#: src/components/Prefs.svelte:416
+#: src/components/Prefs.svelte:417
 msgid ""
 "A message with one of these words is highlighted like a mention, its "
 "tab turns red and you get a notification (like ChatZilla's stalk "
@@ -631,7 +654,7 @@ msgstr ""
 "hervorgehoben, ihr Tab wird rot und du bekommst eine Benachrichtigung "
 "(wie die Stalk-Wörter von ChatZilla, /stalk)."
 
-#: src/components/Prefs.svelte:595
+#: src/components/Prefs.svelte:598
 msgid ""
 "A plugin adds a chat network or extra functionality. Each plugin is a "
 "folder with a plugin.json in the plugins folder; MultiZilla finds new "
@@ -653,11 +676,11 @@ msgstr "Ein Quiz kann nicht mehrere Antworten haben."
 msgid "A quiz has one correct answer (one option with *)."
 msgstr "Ein Quiz hat eine richtige Antwort (eine Option mit *)."
 
-#: src/lib/matrixservers.ts:15
+#: plugins/matrix/plugin.json
 msgid "a small community server"
 msgstr "ein kleiner Community-Server"
 
-#: src/components/Prefs.svelte:369
+#: src/components/Prefs.svelte:370
 msgid ""
 "A theme sets MultiZilla's colours. Default, Dark and Light are built "
 "in; more go in the themes folder, a folder with a theme.json each "
@@ -672,11 +695,11 @@ msgstr ""
 msgid "A&dd an account…"
 msgstr "Konto &hinzufügen…"
 
-#: src/components/Prefs.svelte:481
+#: src/components/Prefs.svelte:482
 msgid "Accounts on this computer"
 msgstr "Konten auf diesem Computer"
 
-#: src/lib/commands.ts:545
+#: src/lib/commands.ts:549
 msgid "Accounts: {list}"
 msgstr "Konten: {list}"
 
@@ -684,11 +707,11 @@ msgstr "Konten: {list}"
 msgid "Acquaintances"
 msgstr "Bekannte"
 
-#: src/components/Prefs.svelte:567 src/lib/store.svelte.ts:1294
+#: src/components/Prefs.svelte:570 src/lib/store.svelte.ts:1342
 msgid "Activate"
 msgstr "Aktivieren"
 
-#: src/lib/store.svelte.ts:1293
+#: src/lib/store.svelte.ts:1341
 msgid "Activate and add an account"
 msgstr "Aktivieren und Konto hinzufügen"
 
@@ -700,7 +723,7 @@ msgstr "Aktive Sitzungen"
 msgid "Activities"
 msgstr "Aktivitäten"
 
-#: src/components/Manage.svelte:46 src/components/Members.svelte:87 src/components/Prefs.svelte:418 src/components/Prefs.svelte:424
+#: src/components/Manage.svelte:46 src/components/Members.svelte:87 src/components/Prefs.svelte:419 src/components/Prefs.svelte:425
 msgid "Add"
 msgstr "Hinzufügen"
 
@@ -712,11 +735,11 @@ msgstr "„{word}“ zum Wörterbuch hinzufügen"
 msgid "Add &contact…"
 msgstr "&Kontakt hinzufügen…"
 
-#: src/components/Prefs.svelte:537
+#: src/components/Prefs.svelte:538
 msgid "Add a server…"
 msgstr "Server hinzufügen…"
 
-#: src/components/Prefs.svelte:454
+#: src/components/Prefs.svelte:455
 msgid "Add a Telegram account"
 msgstr "Ein Telegram-Konto hinzufügen"
 
@@ -724,7 +747,7 @@ msgstr "Ein Telegram-Konto hinzufügen"
 msgid "Add an account"
 msgstr "Konto hinzufügen"
 
-#: src/components/Prefs.svelte:444 src/components/Rooms.svelte:144
+#: src/components/Prefs.svelte:445 src/components/Rooms.svelte:149
 msgid "Add an account…"
 msgstr "Konto hinzufügen…"
 
@@ -734,7 +757,7 @@ msgstr ""
 "Füge zuerst einen IRC-Server hinzu: Einstellungen › Netzwerke & "
 "Konten › IRC."
 
-#: src/components/AddAccount.svelte:327
+#: src/components/AddAccount.svelte:352
 msgid "Add one more account"
 msgstr "Noch ein Konto hinzufügen"
 
@@ -767,7 +790,7 @@ msgstr "Konto hinzufügen"
 msgid "Address"
 msgstr "Adresse"
 
-#: src/lib/commands.ts:496
+#: src/lib/commands.ts:500
 msgid "Address not found: {text}"
 msgstr "Adresse nicht gefunden: {text}"
 
@@ -787,7 +810,7 @@ msgstr "Admins"
 msgid "All chats"
 msgstr "Alle Chats"
 
-#: src/components/Prefs.svelte:351
+#: src/components/Prefs.svelte:352
 msgid "Alphabetically"
 msgstr "Alphabetisch"
 
@@ -807,15 +830,15 @@ msgstr "Ein Einladungslink"
 msgid "Animals and nature"
 msgstr "Tiere und Natur"
 
-#: src/components/AddAccount.svelte:307
+#: src/components/AddAccount.svelte:387
 msgid "Another IRC server"
 msgstr "Ein anderer IRC-Server"
 
-#: src/components/AddAccount.svelte:271
+#: src/components/AddAccount.svelte:309
 msgid "Another IRC server…"
 msgstr "Ein anderer IRC-Server…"
 
-#: src/components/Prefs.svelte:538
+#: src/components/Prefs.svelte:539
 msgid "Another server (fill in yourself)"
 msgstr "Ein anderer Server (selbst ausfüllen)"
 
@@ -831,11 +854,11 @@ msgstr "api_id ist eine Zahl und api_hash hat 32 Zeichen."
 msgid "Appea&rance…"
 msgstr "Erschei&nungsbild…"
 
-#: src/components/Prefs.svelte:20 src/components/Prefs.svelte:308 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:21 src/components/Prefs.svelte:309 src/components/Wizard.svelte:36
 msgid "Appearance"
 msgstr "Erscheinungsbild"
 
-#: src/lib/matrixservers.ts:13
+#: plugins/matrix/plugin.json
 msgid "Arch Linux"
 msgstr "Arch Linux"
 
@@ -851,7 +874,7 @@ msgstr "Archiviert ({n})"
 msgid "Archiving a chat"
 msgstr "Chat archivieren"
 
-#: src/components/Wizard.svelte:126
+#: src/components/Wizard.svelte:124
 msgid ""
 "As in ChatZilla, every conversation has its own tab at the bottom. "
 "Middle-clicking a tab closes it."
@@ -859,7 +882,7 @@ msgstr ""
 "Wie in ChatZilla hat jedes Gespräch unten seinen eigenen Tab. Ein "
 "Mittelklick auf einen Tab schließt ihn."
 
-#: src/components/Wizard.svelte:124
+#: src/components/Wizard.svelte:122
 msgid ""
 "As in ChatZilla, every conversation has its own tab at the bottom. "
 "Press and hold a tab to close or pin it."
@@ -867,11 +890,11 @@ msgstr ""
 "Wie in ChatZilla hat jedes Gespräch unten seinen eigenen Tab. Halte "
 "einen Tab gedrückt, um ihn zu schließen oder anzuheften."
 
-#: src/lib/store.svelte.ts:1296
+#: src/lib/store.svelte.ts:1344
 msgid "asked again next time"
 msgstr "wird beim nächsten Mal erneut gefragt"
 
-#: src/components/Rooms.svelte:167
+#: src/components/Rooms.svelte:172
 msgid "Asking the server for its channel list…"
 msgstr "Der Server wird nach seiner Kanalliste gefragt…"
 
@@ -907,11 +930,11 @@ msgstr "Bio"
 msgid "Birthday"
 msgstr "Geburtstag"
 
-#: src/components/Sidebar.svelte:183 src/lib/commands.ts:380
+#: src/components/Sidebar.svelte:183 src/lib/commands.ts:384
 msgid "Block"
 msgstr "Blockieren"
 
-#: src/components/Sidebar.svelte:183 src/lib/commands.ts:379
+#: src/components/Sidebar.svelte:183 src/lib/commands.ts:383
 msgid "Block {name}? They can no longer send you messages."
 msgstr ""
 "{name} blockieren? Diese Person kann dir dann keine Nachrichten mehr "
@@ -941,7 +964,7 @@ msgstr "Bot"
 msgid "Bot buttons"
 msgstr "Bot-Schaltflächen"
 
-#: src/lib/commands.ts:54
+#: src/lib/commands.ts:53
 msgid ""
 "Bot commands (/start, …) that MultiZilla doesn't know go to the chat "
 "in bot conversations and groups"
@@ -949,11 +972,11 @@ msgstr ""
 "Bot-Befehle (/start, …), die MultiZilla nicht kennt, gehen in "
 "Bot-Gesprächen und Gruppen an den Chat"
 
-#: src/components/AddAccount.svelte:328
-msgid "Both stay logged in; their rooms sit side by side."
-msgstr "Beide bleiben angemeldet; ihre Räume stehen nebeneinander."
+#: src/components/AddAccount.svelte:353
+msgid "Both stay logged in; their chats sit side by side."
+msgstr "Beide bleiben angemeldet; ihre Chats stehen nebeneinander."
 
-#: src/components/Prefs.svelte:176 src/components/Prefs.svelte:177 src/components/Prefs.svelte:178 src/components/Prefs.svelte:608
+#: src/components/Prefs.svelte:177 src/components/Prefs.svelte:178 src/components/Prefs.svelte:179 src/components/Prefs.svelte:611
 msgid "built in"
 msgstr "eingebaut"
 
@@ -977,7 +1000,7 @@ msgstr "Anrufen"
 msgid "Calls"
 msgstr "Anrufe"
 
-#: src/lib/commands.ts:368
+#: src/lib/commands.ts:372
 msgid ""
 "Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
 "library doesn't do the sound and video itself."
@@ -985,11 +1008,19 @@ msgstr ""
 "Anrufe über Telegram sind in MultiZilla noch nicht möglich: Telegrams "
 "Bibliothek übernimmt Ton und Video nicht selbst."
 
-#: src/lib/store.svelte.ts:1297
+#: plugins/signal/src/signal.rs:712
+msgid ""
+"calls you on Signal: answer on your phone (calls don't work in "
+"MultiZilla)"
+msgstr ""
+"ruft dich über Signal an: nimm auf dem Telefon ab (Anrufe "
+"funktionieren in MultiZilla nicht)"
+
+#: src/lib/store.svelte.ts:1345
 msgid "can be switched on later in Preferences"
 msgstr "kann später in den Einstellungen eingeschaltet werden"
 
-#: src/components/AddAccount.svelte:362 src/components/AskPopup.svelte:28 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:456 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:141
+#: src/components/AddAccount.svelte:413 src/components/AskPopup.svelte:28 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:457 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:139
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -997,7 +1028,7 @@ msgstr "Abbrechen"
 msgid "Ch&at"
 msgstr "Ch&at"
 
-#: src/lib/commands.ts:219
+#: src/lib/commands.ts:223
 msgid "Change"
 msgstr "Ändern"
 
@@ -1005,7 +1036,7 @@ msgstr "Ändern"
 msgid "Change photo…"
 msgstr "Foto ändern…"
 
-#: src/lib/commands.ts:219
+#: src/lib/commands.ts:223
 msgid "Change your {net} name to “{name}”? Everyone sees the new name."
 msgstr "Deinen {net}-Namen in „{name}“ ändern? Alle sehen den neuen Namen."
 
@@ -1041,11 +1072,11 @@ msgstr "Kanal"
 msgid "Channel"
 msgstr "Kanal"
 
-#: src/components/Prefs.svelte:526 src/components/Rooms.svelte:174
+#: src/components/Prefs.svelte:527 src/components/Rooms.svelte:179
 msgid "Channels"
 msgstr "Kanäle"
 
-#: src/components/AddAccount.svelte:312
+#: src/components/AddAccount.svelte:392
 msgid "Channels (optional)"
 msgstr "Kanäle (optional)"
 
@@ -1057,7 +1088,7 @@ msgstr "Chat-Ordner"
 msgid "Chat information"
 msgstr "Chat-Informationen"
 
-#: src/components/Prefs.svelte:341
+#: src/components/Prefs.svelte:342
 msgid "Chat list"
 msgstr "Chatliste"
 
@@ -1069,11 +1100,11 @@ msgstr "Chats"
 msgid "Check for a new version"
 msgstr "Nach einer neuen Version suchen"
 
-#: src/components/Prefs.svelte:275
+#: src/components/Prefs.svelte:276
 msgid "Check spelling while typing"
 msgstr "Rechtschreibung beim Tippen prüfen"
 
-#: src/lib/store.svelte.ts:694
+#: src/lib/store.svelte.ts:720
 msgid "Checking for a new version failed: {error}"
 msgstr "Suche nach einer neuen Version fehlgeschlagen: {error}"
 
@@ -1081,7 +1112,7 @@ msgstr "Suche nach einer neuen Version fehlgeschlagen: {error}"
 msgid "Checking…"
 msgstr "Suche läuft…"
 
-#: src/components/AddAccount.svelte:199
+#: src/components/AddAccount.svelte:224
 msgid "Choose a nickname."
 msgstr "Wähle einen Spitznamen."
 
@@ -1101,7 +1132,7 @@ msgstr "Auswahl aufheben"
 msgid "Click ● again to send, Esc cancels"
 msgstr "Klicke erneut auf ●, um zu senden, Esc bricht ab"
 
-#: src/components/Wizard.svelte:134
+#: src/components/Wizard.svelte:132
 msgid ""
 "Click Finish to apply the settings.\n"
 "\n"
@@ -1119,7 +1150,7 @@ msgstr ""
 "•  Strg+S speichert das aktuelle Gespräch als Textdatei.\n"
 "•  Tippe /help in das Eingabefeld für alle Befehle."
 
-#: src/components/AddAccount.svelte:362 src/components/Notices.svelte:12 src/components/Prefs.svelte:456
+#: src/components/AddAccount.svelte:413 src/components/Notices.svelte:12 src/components/Prefs.svelte:457
 msgid "Close"
 msgstr "Schließen"
 
@@ -1127,11 +1158,11 @@ msgstr "Schließen"
 msgid "Close {n} tabs"
 msgstr "{n} Tabs schließen"
 
-#: src/components/Prefs.svelte:269
+#: src/components/Prefs.svelte:270
 msgid "Close a tab you haven't looked at for … minutes (0: never)"
 msgstr "Einen Tab schließen, den du … Minuten nicht angesehen hast (0: nie)"
 
-#: src/components/Prefs.svelte:266
+#: src/components/Prefs.svelte:267
 msgid "Close a tab you opened and did nothing in after … minutes (0: never)"
 msgstr ""
 "Einen geöffneten Tab, in dem du nichts getan hast, nach … Minuten "
@@ -1141,7 +1172,7 @@ msgstr ""
 msgid "Close a&ll tabs"
 msgstr "A&lle Tabs schließen"
 
-#: src/components/Prefs.svelte:263
+#: src/components/Prefs.svelte:264
 msgid "Close tab"
 msgstr "Tab schließen"
 
@@ -1157,11 +1188,11 @@ msgstr "Die Tabs rechts schließen"
 msgid "closed"
 msgstr "geschlossen"
 
-#: src/components/Prefs.svelte:411
+#: src/components/Prefs.svelte:412
 msgid "Closing (X) sends MultiZilla to the system tray"
 msgstr "Schließen (X) schickt MultiZilla in den Infobereich"
 
-#: src/components/Prefs.svelte:473
+#: src/components/Prefs.svelte:474
 msgid "Co&nnect / log in…"
 msgstr "&Verbinden / anmelden…"
 
@@ -1169,15 +1200,15 @@ msgstr "&Verbinden / anmelden…"
 msgid "Code"
 msgstr "Code"
 
-#: src/components/Prefs.svelte:309 src/components/Wizard.svelte:115
+#: src/components/Prefs.svelte:310 src/components/Wizard.svelte:113
 msgid "Colour sc&heme"
 msgstr "Farbs&chema"
 
-#: src/components/Prefs.svelte:558
+#: src/components/Prefs.svelte:559
 msgid "Commands"
 msgstr "Befehle"
 
-#: src/lib/commands.ts:14
+#: src/lib/commands.ts:13
 msgid "Commands:"
 msgstr "Befehle:"
 
@@ -1189,15 +1220,15 @@ msgstr "Kommentare"
 msgid "Comments"
 msgstr "Kommentare"
 
-#: src/components/AddAccount.svelte:363
+#: src/components/AddAccount.svelte:414
 msgid "Connect"
 msgstr "Verbinden"
 
-#: src/components/Prefs.svelte:507
+#: src/components/Prefs.svelte:508
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Direkt verbinden, ohne die Discord-Web-App (experimentell)"
 
-#: src/components/TgLogin.svelte:123 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:550 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "verbunden"
 
@@ -1205,15 +1236,15 @@ msgstr "verbunden"
 msgid "Connecting to IRC"
 msgstr "Verbindung mit IRC"
 
-#: src/components/Prefs.svelte:106
+#: src/components/Prefs.svelte:107
 msgid "Connecting to IRC…"
 msgstr "Verbinde mit IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:537 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "verbinde…"
 
-#: src/components/Prefs.svelte:506
+#: src/components/Prefs.svelte:507
 msgid "Connection"
 msgstr "Verbindung"
 
@@ -1255,7 +1286,7 @@ msgstr "Link kopieren"
 msgid "Copy text"
 msgstr "Text kopieren"
 
-#: src/lib/store.svelte.ts:900
+#: src/lib/store.svelte.ts:926
 msgid "Couldn't load the messages: {error}"
 msgstr "Die Nachrichten konnten nicht geladen werden: {error}"
 
@@ -1279,19 +1310,19 @@ msgstr ""
 msgid "Cu&t"
 msgstr "&Ausschneiden"
 
-#: src/components/Prefs.svelte:177 src/components/Wizard.svelte:117
+#: src/components/Prefs.svelte:178 src/components/Wizard.svelte:115
 msgid "Dark"
 msgstr "Dunkel"
 
-#: src/components/Prefs.svelte:323
+#: src/components/Prefs.svelte:324
 msgid "Date and &time  [06/12 14:03]"
 msgstr "Datum und &Uhrzeit  [06/12 14:03]"
 
-#: src/components/Prefs.svelte:176 src/components/Prefs.svelte:317 src/components/Wizard.svelte:117
+#: src/components/Prefs.svelte:177 src/components/Prefs.svelte:318 src/components/Wizard.svelte:115
 msgid "Default"
 msgstr "Standard"
 
-#: src/components/MessageList.svelte:347 src/components/Scheduled.svelte:29 src/lib/commands.ts:280
+#: src/components/MessageList.svelte:347 src/components/Scheduled.svelte:29 src/lib/commands.ts:284
 msgid "Delete"
 msgstr "Löschen"
 
@@ -1299,7 +1330,7 @@ msgstr "Löschen"
 msgid "Delete chat…"
 msgstr "Chat löschen…"
 
-#: src/components/Sidebar.svelte:191 src/lib/commands.ts:279
+#: src/components/Sidebar.svelte:191 src/lib/commands.ts:283
 msgid "Delete the whole conversation with {name}? This can't be undone."
 msgstr ""
 "Das ganze Gespräch mit {name} löschen? Das kann nicht rückgängig "
@@ -1325,7 +1356,7 @@ msgstr "Nachricht löschen"
 msgid "demo mode: made-up chats"
 msgstr "Demomodus: erfundene Chats"
 
-#: src/lib/store.svelte.ts:220
+#: src/lib/store.svelte.ts:233
 msgid "Demo mode: made-up chats, nothing is sent anywhere."
 msgstr "Demomodus: erfundene Chats, nichts wird irgendwohin gesendet."
 
@@ -1337,7 +1368,7 @@ msgstr "Beschreibung"
 msgid "Description (optional)"
 msgstr "Beschreibung (optional)"
 
-#: src/lib/store.svelte.ts:652
+#: src/lib/store.svelte.ts:678
 msgid ""
 "Details: Help › Open log file, and crash-stderr.log in the settings "
 "folder."
@@ -1345,11 +1376,11 @@ msgstr ""
 "Details: Hilfe › Logdatei öffnen, und crash-stderr.log im "
 "Einstellungsordner."
 
-#: src/components/Prefs.svelte:542 src/components/Prefs.svelte:584
+#: src/components/Prefs.svelte:543 src/components/Prefs.svelte:587
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: src/components/Prefs.svelte:445
+#: src/components/Prefs.svelte:446
 msgid ""
 "Disconnecting is for a while: everything stays. Removing an account "
 "logs it out and forgets it on this computer."
@@ -1365,7 +1396,7 @@ msgstr "Discord bittet um eine Pause: versuche es gleich noch einmal."
 msgid "Discord changed: live updates don't work"
 msgstr "Discord hat sich geändert: Live-Updates funktionieren nicht"
 
-#: src/components/Wizard.svelte:105
+#: src/components/Wizard.svelte:103
 msgid ""
 "Discord doesn't allow other programs to use your account and can "
 "block it for that. Only choose Discord if you accept that risk."
@@ -1384,7 +1415,7 @@ msgstr ""
 msgid "Discord ended the session: log in again"
 msgstr "Discord hat die Sitzung beendet: melde dich erneut an"
 
-#: src/lib/store.svelte.ts:329
+#: src/lib/store.svelte.ts:355
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr ""
 "Discord hat die Sitzung beendet. Melde dich erneut an über MultiZilla "
@@ -1394,7 +1425,7 @@ msgstr ""
 msgid "Discord has no scheduled messages."
 msgstr "Discord hat keine geplanten Nachrichten."
 
-#: src/components/AddAccount.svelte:296
+#: src/components/AddAccount.svelte:334
 msgid "Discord in Preferences…"
 msgstr "Discord in den Einstellungen…"
 
@@ -1402,7 +1433,7 @@ msgstr "Discord in den Einstellungen…"
 msgid "Discord refused the connection"
 msgstr "Discord hat die Verbindung abgelehnt"
 
-#: src/components/Rooms.svelte:165
+#: src/components/Rooms.svelte:170
 msgid "Discord servers can only be joined with an invite."
 msgstr "Discord-Servern kann man nur mit einer Einladung beitreten."
 
@@ -1410,7 +1441,7 @@ msgstr "Discord-Servern kann man nur mit einer Einladung beitreten."
 msgid "Discord through its own web app, in a hidden window."
 msgstr "Discord über seine eigene Web-App, in einem versteckten Fenster."
 
-#: src/components/Prefs.svelte:509
+#: src/components/Prefs.svelte:510
 msgid "Discord window"
 msgstr "Discord-Fenster"
 
@@ -1426,7 +1457,7 @@ msgstr "Discord: Direktnachrichten"
 msgid "Discord's own window"
 msgstr "Discords eigenes Fenster"
 
-#: src/lib/commands.ts:366
+#: src/lib/commands.ts:370
 msgid ""
 "Discord's window shows this conversation: start the call with its "
 "phone or camera button."
@@ -1438,7 +1469,7 @@ msgstr ""
 msgid "Display name"
 msgstr "Anzeigename"
 
-#: src/lib/store.svelte.ts:1297
+#: src/lib/store.svelte.ts:1345
 msgid "Don't activate"
 msgstr "Nicht aktivieren"
 
@@ -1446,19 +1477,19 @@ msgstr "Nicht aktivieren"
 msgid "Don't notify when online"
 msgstr "Nicht benachrichtigen, wenn online"
 
-#: src/components/AddAccount.svelte:286 src/components/Wizard.svelte:36
+#: src/components/AddAccount.svelte:324 src/components/Wizard.svelte:36
 msgid "Done"
 msgstr "Fertig"
 
-#: src/lib/commands.ts:451
+#: src/lib/commands.ts:455
 msgid "Done: /{cmd} {name}"
 msgstr "Erledigt: /{cmd} {name}"
 
-#: src/components/Prefs.svelte:261
+#: src/components/Prefs.svelte:262
 msgid "Double-click on a tab:"
 msgstr "Doppelklick auf einen Tab:"
 
-#: src/App.svelte:351 src/lib/store.svelte.ts:701
+#: src/App.svelte:351 src/lib/store.svelte.ts:727
 msgid "Download it from GitHub"
 msgstr "Von GitHub herunterladen"
 
@@ -1474,7 +1505,7 @@ msgstr "Loslassen, um an {chat} zu senden"
 msgid "E-mail"
 msgstr "E-Mail"
 
-#: src/components/Prefs.svelte:495
+#: src/components/Prefs.svelte:496
 msgid "E-mail address"
 msgstr "E-Mail-Adresse"
 
@@ -1502,7 +1533,7 @@ msgstr "Bearbeiten"
 msgid "Editing a message"
 msgstr "Nachricht bearbeiten"
 
-#: src/components/Prefs.svelte:333
+#: src/components/Prefs.svelte:334
 msgid "emesene (classic smileys)"
 msgstr "emesene (klassische Smileys)"
 
@@ -1518,7 +1549,7 @@ msgstr "Emoji, Sticker und GIFs"
 msgid "Emoji, stickers and GIFs (Ctrl+E)"
 msgstr "Emoji, Sticker und GIFs (Strg+E)"
 
-#: src/components/Prefs.svelte:331
+#: src/components/Prefs.svelte:332
 msgid "Emoticons"
 msgstr "Emoticons"
 
@@ -1554,11 +1585,11 @@ msgstr ""
 "Gib deine Telefonnummer im internationalen Format ein. Telegram "
 "schickt dir dann einen Code."
 
-#: src/components/Prefs.svelte:394 src/components/Prefs.svelte:399
+#: src/components/Prefs.svelte:395 src/components/Prefs.svelte:400
 msgid "Every message"
 msgstr "Jede Nachricht"
 
-#: src/components/Prefs.svelte:483
+#: src/components/Prefs.svelte:484
 msgid ""
 "Every Telegram account on this computer is connected at the same "
 "time. Each has its own page here."
@@ -1584,11 +1615,11 @@ msgstr "Extern"
 msgid "extra functionality"
 msgstr "zusätzliche Funktionen"
 
-#: src/components/Prefs.svelte:597
+#: src/components/Prefs.svelte:600
 msgid "Extra functionality"
 msgstr "Zusätzliche Funktionen"
 
-#: src/lib/matrixservers.ts:11
+#: plugins/matrix/plugin.json
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
@@ -1600,11 +1631,15 @@ msgstr "Datei"
 msgid "Files"
 msgstr "Dateien"
 
-#: src/components/AddAccount.svelte:271
+#: src/components/AddAccount.svelte:245
+msgid "Fill in {field}."
+msgstr "Fülle {field} aus."
+
+#: src/components/AddAccount.svelte:309
 msgid "fill in the address yourself"
 msgstr "Adresse selbst ausfüllen"
 
-#: src/components/AddAccount.svelte:198
+#: src/components/AddAccount.svelte:223
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "Gib den Server ein, zum Beispiel irc.libera.chat."
 
@@ -1624,11 +1659,11 @@ msgstr ""
 "Gib dein Matrix-Passwort in Einstellungen › Netzwerke & Konten › "
 "Matrix ein, um dich anzumelden."
 
-#: src/components/AddAccount.svelte:214
+#: plugins/matrix/plugin.json
 msgid "Fill in your password."
 msgstr "Gib dein Passwort ein."
 
-#: src/components/AddAccount.svelte:213 plugins/matrix/src/matrix.rs:925
+#: plugins/matrix/src/matrix.rs:925 plugins/matrix/plugin.json
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "Gib deine vollständige Matrix-ID ein, zum Beispiel @name:matrix.org"
 
@@ -1644,7 +1679,7 @@ msgstr "Einen Freund finden"
 msgid "Find a friend or group"
 msgstr "Einen Freund oder eine Gruppe finden"
 
-#: src/components/AddAccount.svelte:269
+#: src/components/AddAccount.svelte:307
 msgid "Find a network"
 msgstr "Netzwerk suchen"
 
@@ -1664,7 +1699,7 @@ msgstr "Personen oder Gruppen suchen"
 msgid "Finding someone by phone number"
 msgstr "Jemanden per Telefonnummer suchen"
 
-#: src/lib/commands.ts:545
+#: src/lib/commands.ts:549
 msgid "first account"
 msgstr "erstes Konto"
 
@@ -1672,7 +1707,7 @@ msgstr "erstes Konto"
 msgid "First name"
 msgstr "Vorname"
 
-#: src/components/Prefs.svelte:318
+#: src/components/Prefs.svelte:319
 msgid "Fixed width"
 msgstr "Feste Breite"
 
@@ -1684,7 +1719,7 @@ msgstr "Flaggen"
 msgid "Fold {server}"
 msgstr "{server} einklappen"
 
-#: src/components/Prefs.svelte:566 src/lib/store.svelte.ts:1289
+#: src/components/Prefs.svelte:569 src/lib/store.svelte.ts:1337
 msgid "Folder: {path}"
 msgstr "Ordner: {path}"
 
@@ -1692,7 +1727,7 @@ msgstr "Ordner: {path}"
 msgid "Food and drink"
 msgstr "Essen und Trinken"
 
-#: src/components/AddAccount.svelte:344
+#: plugins/matrix/plugin.json
 msgid ""
 "For an account you made with GitHub, Google or another service: your "
 "browser opens the homeserver's login page."
@@ -1704,7 +1739,7 @@ msgstr ""
 msgid "For example matrix.org; empty: found from your Matrix ID"
 msgstr "Zum Beispiel matrix.org; leer: aus deiner Matrix-ID ermittelt"
 
-#: src/lib/commands.ts:53
+#: src/lib/commands.ts:52
 msgid ""
 "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, "
 "[text](https://link) · // at the start sends a literal /"
@@ -1753,15 +1788,15 @@ msgstr "Häufige Chats"
 msgid "Friends"
 msgstr "Freunde"
 
-#: src/components/Prefs.svelte:355
+#: src/components/Prefs.svelte:356
 msgid "Friends and groups on the &right"
 msgstr "Freunde und Gruppen &rechts"
 
-#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1584
+#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1632
 msgid "Friends map"
 msgstr "Freundeskarte"
 
-#: src/components/Prefs.svelte:272
+#: src/components/Prefs.svelte:273
 msgid "Friends: people you sent something in the last … days"
 msgstr ""
 "Freunde: Personen, denen du in den letzten … Tagen etwas geschickt "
@@ -1771,7 +1806,7 @@ msgstr ""
 msgid "From the plugin {name}"
 msgstr "Vom Plugin {name}"
 
-#: src/components/Prefs.svelte:19 src/components/Prefs.svelte:255
+#: src/components/Prefs.svelte:20 src/components/Prefs.svelte:256
 msgid "General"
 msgstr "Allgemein"
 
@@ -1783,7 +1818,7 @@ msgstr "GIF"
 msgid "GIFs"
 msgstr "GIFs"
 
-#: src/lib/commands.ts:354
+#: src/lib/commands.ts:358
 msgid "Give a text after the time."
 msgstr "Gib nach der Zeit einen Text an."
 
@@ -1791,7 +1826,7 @@ msgstr "Gib nach der Zeit einen Text an."
 msgid "Give a time, e.g. 18:30, +30m or 24/12 9:00."
 msgstr "Gib eine Zeit an, z. B. 18:30, +30m oder 24/12 9:00."
 
-#: src/lib/matrixservers.ts:10
+#: plugins/matrix/plugin.json
 msgid "GNOME desktop and apps"
 msgstr "GNOME-Desktop und -Apps"
 
@@ -1818,7 +1853,7 @@ msgstr "Google-Kontakte"
 msgid "Google Contacts export"
 msgstr "Google-Kontakte-Export"
 
-#: src/lib/matrixservers.ts:14
+#: plugins/matrix/plugin.json
 msgid "GrapheneOS, the private Android"
 msgstr "GrapheneOS, das private Android"
 
@@ -1834,11 +1869,11 @@ msgstr "Gruppe"
 msgid "Groups"
 msgstr "Gruppen"
 
-#: src/components/Prefs.svelte:391
+#: src/components/Prefs.svelte:392
 msgid "Groups and channels"
 msgstr "Gruppen und Kanäle"
 
-#: src/components/Prefs.svelte:357
+#: src/components/Prefs.svelte:358
 msgid ""
 "Groups you haven't opened for … days go under “Rarely read” (0: never)"
 msgstr ""
@@ -1867,15 +1902,11 @@ msgstr "Hinweis: {hint}"
 msgid "Home"
 msgstr "Start"
 
-#: src/components/AddAccount.svelte:342
-msgid "Homeserver"
-msgstr "Homeserver"
-
 #: plugins/matrix/plugin.json
 msgid "Homeserver (optional)"
 msgstr "Homeserver (optional)"
 
-#: src/components/Wizard.svelte:114
+#: src/components/Wizard.svelte:112
 msgid ""
 "How MultiZilla looks. A dark scheme is easy on the eyes in the "
 "evening."
@@ -1913,7 +1944,7 @@ msgstr ""
 "In einer Gruppe kann jeder schreiben. Nutze sie, um miteinander zu "
 "chatten."
 
-#: src/components/Prefs.svelte:550
+#: src/components/Prefs.svelte:551
 msgid ""
 "In an IRC chat: /join #channel, /part, /nick name, /msg nick text, "
 "/me does something, /quote sends a raw line."
@@ -1925,7 +1956,7 @@ msgstr ""
 msgid "In common"
 msgstr "Gemeinsam"
 
-#: src/components/AddAccount.svelte:256
+#: src/components/AddAccount.svelte:297
 msgid "in Discord's own login window"
 msgstr "in Discords eigenem Anmeldefenster"
 
@@ -1945,15 +1976,15 @@ msgstr "Einladungen"
 msgid "Invite link"
 msgstr "Einladungslink"
 
-#: src/lib/commands.ts:467
+#: src/lib/commands.ts:471
 msgid "Invite link (copied): {link}"
 msgstr "Einladungslink (kopiert): {link}"
 
-#: src/components/Rooms.svelte:151
+#: src/components/Rooms.svelte:156
 msgid "Invite link (discord.gg/…)"
 msgstr "Einladungslink (discord.gg/…)"
 
-#: src/components/Members.svelte:47 src/lib/commands.ts:442
+#: src/components/Members.svelte:47 src/lib/commands.ts:446
 msgid "Invited: {list}"
 msgstr "Eingeladen: {list}"
 
@@ -1965,11 +1996,11 @@ msgstr "Einladen geht nur in einem Kanal."
 msgid "Inviting someone"
 msgstr "Jemanden einladen"
 
-#: src/components/Prefs.svelte:106
+#: src/components/Prefs.svelte:107
 msgid "IRC is off."
 msgstr "IRC ist aus."
 
-#: src/components/Wizard.svelte:107
+#: src/components/Wizard.svelte:105
 msgid ""
 "IRC needs no account: after this wizard you add a server (such as "
 "Libera.Chat) with your nickname and the channels to join."
@@ -1978,11 +2009,11 @@ msgstr ""
 "einen Server hinzu (zum Beispiel Libera.Chat), mit deinem Nicknamen "
 "und den Kanälen, die du betreten willst."
 
-#: src/components/Rooms.svelte:29 src/components/Sidebar.svelte:101
+#: src/components/Rooms.svelte:32 src/components/Sidebar.svelte:101
 msgid "IRC: {server}"
 msgstr "IRC: {server}"
 
-#: src/lib/commands.ts:52
+#: src/lib/commands.ts:51
 msgid ""
 "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
 "/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
@@ -1998,23 +2029,23 @@ msgstr ""
 msgid "IRC: all servers"
 msgstr "IRC: alle Server"
 
-#: src/lib/store.svelte.ts:651
+#: src/lib/store.svelte.ts:677
 msgid "Its last message: {text}"
 msgstr "Letzte Meldung: {text}"
 
-#: src/lib/commands.ts:182
+#: src/lib/commands.ts:186
 msgid "Join"
 msgstr "Beitreten"
 
-#: src/components/MessageList.svelte:441 src/components/Rooms.svelte:177
+#: src/components/MessageList.svelte:441 src/components/Rooms.svelte:182
 msgid "Join {chat}"
 msgstr "{chat} beitreten"
 
-#: src/lib/commands.ts:182
+#: src/lib/commands.ts:186
 msgid "Join {chat}?"
 msgstr "{chat} beitreten?"
 
-#: src/components/MessageList.svelte:443 src/components/Rooms.svelte:183 src/lib/save.ts:14
+#: src/components/MessageList.svelte:443 src/components/Rooms.svelte:188 src/lib/save.ts:14
 msgid "joined"
 msgstr "beigetreten"
 
@@ -2022,7 +2053,7 @@ msgstr "beigetreten"
 msgid "Joining a group or channel"
 msgstr "Einer Gruppe oder einem Kanal beitreten"
 
-#: src/components/Prefs.svelte:279
+#: src/components/Prefs.svelte:280
 msgid ""
 "Keep IRC and Matrix messages on this computer (the last 500 of each "
 "chat)"
@@ -2030,7 +2061,7 @@ msgstr ""
 "IRC- und Matrix-Nachrichten auf diesem Computer behalten (die letzten "
 "500 je Chat)"
 
-#: src/components/Prefs.svelte:275
+#: src/components/Prefs.svelte:276
 msgid "Keep messages others delete, in light grey"
 msgstr "Nachrichten, die andere löschen, hellgrau behalten"
 
@@ -2038,7 +2069,7 @@ msgstr "Nachrichten, die andere löschen, hellgrau behalten"
 msgid "Keeping a draft"
 msgstr "Entwurf behalten"
 
-#: src/lib/commands.ts:55
+#: src/lib/commands.ts:54
 msgid ""
 "Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · "
 "Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels "
@@ -2048,31 +2079,31 @@ msgstr ""
 "verschieben einen Tab · Strg+Umschalt+U nächster ungelesener · Strg+F "
 "in diesem Chat suchen · Esc bricht Antwort/Bearbeitung ab"
 
-#: src/lib/commands.ts:562
+#: src/lib/commands.ts:566
 msgid "Keyword added: {word}"
 msgstr "Stichwort hinzugefügt: {word}"
 
-#: src/lib/commands.ts:568
+#: src/lib/commands.ts:572
 msgid "Keyword removed: {word}"
 msgstr "Stichwort entfernt: {word}"
 
-#: src/components/Prefs.svelte:23 src/components/Prefs.svelte:415
+#: src/components/Prefs.svelte:24 src/components/Prefs.svelte:416
 msgid "Keywords"
 msgstr "Stichwörter"
 
-#: src/lib/commands.ts:557
+#: src/lib/commands.ts:561
 msgid "Keywords: {list}"
 msgstr "Stichwörter: {list}"
 
-#: src/components/Prefs.svelte:402
+#: src/components/Prefs.svelte:403
 msgid "Kind of notification"
 msgstr "Art der Benachrichtigung"
 
-#: src/components/Prefs.svelte:256
+#: src/components/Prefs.svelte:257
 msgid "Language"
 msgstr "Sprache"
 
-#: src/components/Wizard.svelte:97
+#: src/components/Wizard.svelte:95
 msgid "Language:"
 msgstr "Sprache:"
 
@@ -2084,15 +2115,15 @@ msgstr "Nachname"
 msgid "Last seen and online"
 msgstr "Zuletzt gesehen und online"
 
-#: src/components/Prefs.svelte:350
+#: src/components/Prefs.svelte:351
 msgid "Last used first"
 msgstr "Zuletzt verwendet zuerst"
 
-#: src/lib/commands.ts:280
+#: src/lib/commands.ts:284
 msgid "Leave"
 msgstr "Verlassen"
 
-#: src/components/Sidebar.svelte:191 src/lib/commands.ts:280
+#: src/components/Sidebar.svelte:191 src/lib/commands.ts:284
 msgid "Leave {name}?"
 msgstr "{name} verlassen?"
 
@@ -2112,7 +2143,7 @@ msgstr "Chat verlassen"
 msgid "left"
 msgstr "verlassen"
 
-#: src/components/Prefs.svelte:178 src/components/Wizard.svelte:117
+#: src/components/Prefs.svelte:179 src/components/Wizard.svelte:115
 msgid "Light"
 msgstr "Hell"
 
@@ -2127,6 +2158,20 @@ msgstr "Link kopiert: {link}"
 #: src/components/AccountExtras.svelte:22
 msgid "Link in forwarded messages"
 msgstr "Link in weitergeleiteten Nachrichten"
+
+#: plugins/signal/plugin.json
+msgid "link to Signal on your phone with a QR code"
+msgstr "mit Signal auf deinem Telefon per QR-Code koppeln"
+
+#: plugins/signal/src/signal.rs:499
+msgid "linked: this computer is one of your Signal devices now."
+msgstr "gekoppelt: dieser Computer ist jetzt eines deiner Signal-Geräte."
+
+#: plugins/signal/src/signal.rs:504
+msgid "Linking didn't work: {error}. Try again with a new QR code."
+msgstr ""
+"Das Koppeln hat nicht geklappt: {error}. Versuche es mit einem neuen "
+"QR-Code."
 
 #: src/components/SharedMedia.svelte:13
 msgid "Links"
@@ -2152,11 +2197,11 @@ msgstr "Lädt…"
 msgid "location"
 msgstr "Standort"
 
-#: src/components/AddAccount.svelte:364
+#: src/components/AddAccount.svelte:415
 msgid "Log in"
 msgstr "Anmelden"
 
-#: src/components/Prefs.svelte:501
+#: src/components/Prefs.svelte:502
 msgid "Log in &again…"
 msgstr "Erneut &anmelden…"
 
@@ -2170,11 +2215,11 @@ msgstr ""
 "Melde dich bei deinen Plugins in Einstellungen › Netzwerke & Konten "
 "an."
 
-#: src/components/AddAccount.svelte:343 plugins/matrix/plugin.json
+#: plugins/matrix/plugin.json
 msgid "Log in via the browser (GitHub, Google, Apple, …)"
 msgstr "Über den Browser anmelden (GitHub, Google, Apple, …)"
 
-#: src/components/AddAccount.svelte:365
+#: plugins/matrix/plugin.json
 msgid "Log in with password"
 msgstr "Mit Passwort anmelden"
 
@@ -2190,11 +2235,11 @@ msgstr "Stattdessen mit QR-Code anmelden"
 msgid "Logged in"
 msgstr "Angemeldet"
 
-#: src/components/Prefs.svelte:461 src/components/Prefs.svelte:491
+#: src/components/Prefs.svelte:462 src/components/Prefs.svelte:492
 msgid "Logged in as"
 msgstr "Angemeldet als"
 
-#: src/components/AddAccount.svelte:294
+#: src/components/AddAccount.svelte:332
 msgid "Logged in as {name}."
 msgstr "Angemeldet als {name}."
 
@@ -2202,7 +2247,7 @@ msgstr "Angemeldet als {name}."
 msgid "Logging out"
 msgstr "Abmelden"
 
-#: src/components/Prefs.svelte:468 src/components/Prefs.svelte:499
+#: src/components/Prefs.svelte:469 src/components/Prefs.svelte:500
 msgid "Login"
 msgstr "Anmelden"
 
@@ -2210,25 +2255,25 @@ msgstr "Anmelden"
 msgid "Login via the browser stopped."
 msgstr "Anmeldung über den Browser abgebrochen."
 
-#: src/components/Prefs.svelte:328
+#: src/components/Prefs.svelte:329
 msgid "Longest line in a conversation, in characters (0: the full width)"
 msgstr "Längste Zeile in einem Gespräch, in Zeichen (0: die volle Breite)"
 
-#: src/components/Prefs.svelte:278
+#: src/components/Prefs.svelte:279
 msgid "Look for a new version of MultiZilla on GitHub once a day"
 msgstr ""
 "Einmal am Tag auf GitHub nach einer neuen Version von MultiZilla "
 "suchen"
 
-#: src/components/Prefs.svelte:385
+#: src/components/Prefs.svelte:386
 msgid "Look for new themes"
 msgstr "Nach neuen Themen suchen"
 
-#: src/lib/commands.ts:493
+#: src/lib/commands.ts:497
 msgid "Look up"
 msgstr "Nachschlagen"
 
-#: src/lib/commands.ts:493
+#: src/lib/commands.ts:497
 msgid ""
 "Look up “{address}” on OpenStreetMap? The address is sent to their "
 "server."
@@ -2268,7 +2313,7 @@ msgstr "Jemanden zum Admin machen"
 msgid "Mana&ge…"
 msgstr "&Verwalten…"
 
-#: src/components/ChatHeader.svelte:76 src/components/Prefs.svelte:437
+#: src/components/ChatHeader.svelte:76 src/components/Prefs.svelte:438
 msgid "Manage"
 msgstr "Verwalten"
 
@@ -2288,11 +2333,11 @@ msgstr "{n} Tabs als gelesen markieren"
 msgid "Mark all as read ({n})"
 msgstr "Alle als gelesen markieren ({n})"
 
-#: src/components/Prefs.svelte:263 src/components/Sidebar.svelte:173
+#: src/components/Prefs.svelte:264 src/components/Sidebar.svelte:173
 msgid "Mark as read"
 msgstr "Als gelesen markieren"
 
-#: src/lib/store.svelte.ts:449
+#: src/lib/store.svelte.ts:475
 msgid "Marking {n} chats as read…"
 msgstr "{n} Chats werden als gelesen markiert…"
 
@@ -2300,15 +2345,15 @@ msgstr "{n} Chats werden als gelesen markiert…"
 msgid "Marking mentions as read"
 msgstr "Erwähnungen als gelesen markieren"
 
-#: src/components/AddAccount.svelte:346 plugins/matrix/plugin.json
+#: plugins/matrix/plugin.json
 msgid "Matrix ID"
 msgstr "Matrix-ID"
 
-#: src/components/AddAccount.svelte:259
+#: plugins/matrix/plugin.json
 msgid "Matrix ID and password, or GitHub, Google … via the browser"
 msgstr "Matrix-ID und Passwort, oder GitHub, Google … über den Browser"
 
-#: src/lib/matrixservers.ts:7
+#: plugins/matrix/plugin.json
 msgid "Matrix itself, the biggest server"
 msgstr "Matrix selbst, der größte Server"
 
@@ -2320,19 +2365,15 @@ msgstr ""
 "Matrix: Element, matrix.org und jeder andere Homeserver. Räume ohne "
 "Ende-zu-Ende-Verschlüsselung."
 
-#: src/components/AddAccount.svelte:341
-msgid "Matrix: one more account"
-msgstr "Matrix: noch ein Konto"
-
 #: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:75 src/components/Manage.svelte:47 src/components/Members.svelte:78 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:187
 msgid "Members"
 msgstr "Mitglieder"
 
-#: src/lib/commands.ts:250
+#: src/lib/commands.ts:254
 msgid "Members of {name}: {list}"
 msgstr "Mitglieder von {name}: {list}"
 
-#: src/components/Prefs.svelte:410
+#: src/components/Prefs.svelte:411
 msgid "Minimising sends MultiZilla to the system tray"
 msgstr "Minimieren schickt MultiZilla in den Infobereich"
 
@@ -2340,11 +2381,11 @@ msgstr "Minimieren schickt MultiZilla in den Infobereich"
 msgid "More"
 msgstr "Mehr"
 
-#: src/components/AddAccount.svelte:278
+#: src/components/AddAccount.svelte:316
 msgid "More IRC networks and their busiest channels:"
 msgstr "Weitere IRC-Netzwerke und ihre aktivsten Kanäle:"
 
-#: src/lib/commands.ts:56
+#: src/lib/commands.ts:55
 msgid ""
 "More keys: Alt+1…9 go to a tab · F6 between the list, the "
 "conversation and the input line · Ctrl+O the input line · PgUp/PgDn "
@@ -2356,7 +2397,7 @@ msgstr ""
 "Bild↑/Bild↓ scrollen von der Eingabezeile aus · Alt+Buchstabe oder "
 "F10 öffnen die Menüs · ↑/↓ in der Freundesliste · Esc leert ein Feld"
 
-#: src/components/Prefs.svelte:544
+#: src/components/Prefs.svelte:545
 msgid ""
 "More networks, with how many people use them and their busiest "
 "channels:"
@@ -2366,11 +2407,11 @@ msgstr "Weitere Netzwerke, mit ihrer Nutzerzahl und ihren aktivsten Kanälen:"
 msgid "More results"
 msgstr "Mehr Ergebnisse"
 
-#: src/components/AddAccount.svelte:314
+#: src/components/AddAccount.svelte:394
 msgid "More settings"
 msgstr "Weitere Einstellungen"
 
-#: src/components/Rooms.svelte:190
+#: src/components/Rooms.svelte:195
 msgid "More…"
 msgstr "Mehr…"
 
@@ -2382,7 +2423,7 @@ msgstr "Tab nach &links"
 msgid "Move tab &right"
 msgstr "Tab nach &rechts"
 
-#: src/lib/matrixservers.ts:8
+#: plugins/matrix/plugin.json
 msgid "Mozilla: Firefox, Thunderbird and more"
 msgstr "Mozilla: Firefox, Thunderbird und mehr"
 
@@ -2394,11 +2435,11 @@ msgstr "mehrere Antworten"
 msgid "MultiZilla – {n} unread chats"
 msgstr "MultiZilla – {n} ungelesene Chats"
 
-#: src/lib/store.svelte.ts:705
+#: src/lib/store.svelte.ts:731
 msgid "MultiZilla {current} is the newest version."
 msgstr "MultiZilla {current} ist die neueste Version."
 
-#: src/lib/store.svelte.ts:700
+#: src/lib/store.svelte.ts:726
 msgid "MultiZilla {version} is out (you have {current})."
 msgstr "MultiZilla {version} ist erschienen (du hast {current})."
 
@@ -2406,7 +2447,15 @@ msgstr "MultiZilla {version} ist erschienen (du hast {current})."
 msgid "MultiZilla {version} is out."
 msgstr "MultiZilla {version} ist erschienen."
 
-#: src/lib/accounts.ts:138
+#: plugins/signal/plugin.json
+msgid ""
+"MultiZilla becomes one of your Signal devices, as Signal Desktop "
+"does. Your phone stays the main one."
+msgstr ""
+"MultiZilla wird eines deiner Signal-Geräte, wie Signal Desktop. Dein "
+"Telefon bleibt das Hauptgerät."
+
+#: src/lib/accounts.ts:143
 msgid ""
 "MultiZilla disconnects from this server and forgets its channels and "
 "messages on this computer. Your other IRC servers reconnect."
@@ -2427,7 +2476,7 @@ msgstr ""
 "MultiZilla speichert den Schlüssel in den Umgebungsvariablen {id} und "
 "{hash}, nicht in seinen Einstellungen."
 
-#: src/components/AddAccount.svelte:348
+#: plugins/matrix/plugin.json
 msgid ""
 "MultiZilla logs in once and then keeps a session, not your password. "
 "Encrypted rooms can't be read yet."
@@ -2435,7 +2484,7 @@ msgstr ""
 "MultiZilla meldet sich einmal an und behält dann eine Sitzung, nicht "
 "dein Passwort. Verschlüsselte Räume können noch nicht gelesen werden."
 
-#: src/lib/accounts.ts:140
+#: src/lib/accounts.ts:145
 msgid ""
 "MultiZilla logs this account out and forgets its session, chats and "
 "settings on this computer. The account itself stays on {network}."
@@ -2444,7 +2493,7 @@ msgstr ""
 "und Einstellungen auf diesem Computer. Das Konto selbst bleibt auf "
 "{network} bestehen."
 
-#: src/lib/store.svelte.ts:648
+#: src/lib/store.svelte.ts:674
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}) and was started "
 "again."
@@ -2452,7 +2501,7 @@ msgstr ""
 "MultiZilla wurde um {when} unerwartet beendet ({what}) und neu "
 "gestartet."
 
-#: src/lib/store.svelte.ts:649
+#: src/lib/store.svelte.ts:675
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}), {n} times within "
 "10 minutes, and was not started again."
@@ -2460,7 +2509,7 @@ msgstr ""
 "MultiZilla wurde um {when} unerwartet beendet ({what}), {n}-mal "
 "innerhalb von 10 Minuten, und nicht neu gestartet."
 
-#: src/components/AddAccount.svelte:295
+#: src/components/AddAccount.svelte:333
 msgid ""
 "MultiZilla uses one Discord account at a time. For another one, log "
 "out first in Preferences › Networks & accounts › Discord."
@@ -2468,7 +2517,7 @@ msgstr ""
 "MultiZilla verwendet jeweils ein Discord-Konto. Für ein anderes melde "
 "dich zuerst in Einstellungen › Netzwerke & Konten › Discord ab."
 
-#: src/components/Prefs.svelte:505
+#: src/components/Prefs.svelte:506
 msgid ""
 "MultiZilla uses the real Discord web app for this. Discord doesn't "
 "allow that and can block your account for it."
@@ -2476,7 +2525,7 @@ msgstr ""
 "MultiZilla benutzt dafür die echte Discord-Web-App. Discord erlaubt "
 "das nicht und kann dein Konto dafür sperren."
 
-#: src/components/Prefs.svelte:405
+#: src/components/Prefs.svelte:406
 msgid "MultiZilla's own (a small window in the corner)"
 msgstr "MultiZillas eigene (ein kleines Fenster in der Ecke)"
 
@@ -2512,11 +2561,11 @@ msgstr "Für immer stummschalten"
 msgid "muted"
 msgstr "stumm"
 
-#: src/lib/commands.ts:336
+#: src/lib/commands.ts:340
 msgid "Muted: {chat}"
 msgstr "Stummgeschaltet: {chat}"
 
-#: src/lib/store.svelte.ts:475
+#: src/lib/store.svelte.ts:501
 msgid "Muting {n} chats…"
 msgstr "{n} Chats werden stummgeschaltet…"
 
@@ -2528,11 +2577,11 @@ msgstr "Chat stummschalten"
 msgid "My contacts"
 msgstr "Meine Kontakte"
 
-#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:463 src/components/Prefs.svelte:493 src/components/Prefs.svelte:520
+#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:464 src/components/Prefs.svelte:494 src/components/Prefs.svelte:521
 msgid "Name"
 msgstr "Name"
 
-#: src/components/Prefs.svelte:424
+#: src/components/Prefs.svelte:425
 msgid "Name of a friend"
 msgstr "Name eines Freundes"
 
@@ -2540,7 +2589,11 @@ msgstr "Name eines Freundes"
 msgid "Name of a friend, group or channel"
 msgstr "Name eines Freundes, einer Gruppe oder eines Kanals"
 
-#: src/components/Rooms.svelte:151
+#: plugins/signal/plugin.json
+msgid "Name of this computer in Signal"
+msgstr "Name dieses Computers in Signal"
+
+#: src/components/Rooms.svelte:156
 msgid "Name, @name or t.me link"
 msgstr "Name, @Name oder t.me-Link"
 
@@ -2548,15 +2601,15 @@ msgstr "Name, @Name oder t.me-Link"
 msgid "Names or @usernames, separated by commas"
 msgstr "Namen oder @Benutzernamen, durch Kommas getrennt"
 
-#: src/components/ChatHeader.svelte:46 src/components/Rooms.svelte:147
+#: src/components/ChatHeader.svelte:46 src/components/Rooms.svelte:152
 msgid "Network"
 msgstr "Netzwerk"
 
-#: src/components/Prefs.svelte:539 src/components/Prefs.svelte:597 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:540 src/components/Prefs.svelte:600 src/components/Wizard.svelte:36
 msgid "Networks"
 msgstr "Netzwerke"
 
-#: src/components/Prefs.svelte:24 src/components/Prefs.svelte:430
+#: src/components/Prefs.svelte:25 src/components/Prefs.svelte:431
 msgid "Networks & accounts"
 msgstr "Netzwerke & Konten"
 
@@ -2572,7 +2625,7 @@ msgstr "Neuer &Kanal…"
 msgid "New group or channel"
 msgstr "Neue Gruppe oder neuer Kanal"
 
-#: src/components/Prefs.svelte:418
+#: src/components/Prefs.svelte:419
 msgid "New keyword"
 msgstr "Neues Stichwort"
 
@@ -2584,23 +2637,23 @@ msgstr "Neuer Link"
 msgid "new messages"
 msgstr "neue Nachrichten"
 
-#: src/components/Manage.svelte:19 src/lib/commands.ts:456
+#: src/components/Manage.svelte:19 src/lib/commands.ts:460
 msgid "New name: {name}"
 msgstr "Neuer Name: {name}"
 
-#: src/lib/store.svelte.ts:1299
+#: src/lib/store.svelte.ts:1347
 msgid "New plugin found: {name}"
 msgstr "Neues Plugin gefunden: {name}"
 
-#: src/components/Prefs.svelte:519
+#: src/components/Prefs.svelte:520
 msgid "New server"
 msgstr "Neuer Server"
 
-#: src/components/Prefs.svelte:608
+#: src/components/Prefs.svelte:611
 msgid "new, not activated yet"
 msgstr "neu, noch nicht aktiviert"
 
-#: src/components/Prefs.svelte:565
+#: src/components/Prefs.svelte:568
 msgid "New: not activated yet."
 msgstr "Neu: noch nicht aktiviert."
 
@@ -2612,19 +2665,19 @@ msgstr "Weiter"
 msgid "Next &unread tab"
 msgstr "Nächster &ungelesener Tab"
 
-#: src/components/AddAccount.svelte:311 src/components/Prefs.svelte:524
+#: src/components/AddAccount.svelte:391 src/components/Prefs.svelte:525
 msgid "Nickname"
 msgstr "Spitzname"
 
-#: src/lib/commands.ts:549
+#: src/lib/commands.ts:553
 msgid "No account “{name}”."
 msgstr "Kein Konto „{name}“."
 
-#: src/components/AddAccount.svelte:264
+#: src/components/AddAccount.svelte:302
 msgid "no account: choose a network and a nickname"
 msgstr "kein Konto: Wähle ein Netzwerk und einen Spitznamen"
 
-#: src/components/Prefs.svelte:442
+#: src/components/Prefs.svelte:443
 msgid "No accounts yet."
 msgstr "Noch keine Konten."
 
@@ -2632,7 +2685,7 @@ msgstr "Noch keine Konten."
 msgid "No admin"
 msgstr "Kein Admin"
 
-#: src/components/Rooms.svelte:187
+#: src/components/Rooms.svelte:192
 msgid "No channels found."
 msgstr "Keine Kanäle gefunden."
 
@@ -2644,7 +2697,7 @@ msgstr "Keine Kontakte in dieser Datei."
 msgid "No group or channel found with that name."
 msgstr "Keine Gruppe und kein Kanal mit diesem Namen gefunden."
 
-#: src/lib/commands.ts:557
+#: src/lib/commands.ts:561
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "Noch keine Stichwörter. /stalk <Wort> fügt eins hinzu."
 
@@ -2656,7 +2709,7 @@ msgstr "Innerhalb von 5 Minuten kam keine Anmeldung vom Browser zurück."
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "Es kam kein Anmeldetoken zurück. Versuche es in MultiZilla erneut."
 
-#: src/lib/commands.ts:251
+#: src/lib/commands.ts:255
 msgid "No member list available for {name}."
 msgstr "Keine Mitgliederliste für {name} verfügbar."
 
@@ -2664,23 +2717,23 @@ msgstr "Keine Mitgliederliste für {name} verfügbar."
 msgid "No microphone: {error}"
 msgstr "Kein Mikrofon: {error}"
 
-#: src/lib/commands.ts:584
+#: src/lib/commands.ts:588
 msgid "No more notifications for {name}."
 msgstr "Keine Benachrichtigungen mehr für {name}."
 
-#: src-tauri/src/plugins.rs:869
+#: src-tauri/src/plugins.rs:894
 msgid "no more than one account"
 msgstr "nicht mehr als ein Konto"
 
-#: src/components/Rooms.svelte:143
+#: src/components/Rooms.svelte:148
 msgid "No network is connected yet."
 msgstr "Noch kein Netzwerk verbunden."
 
-#: src/components/Prefs.svelte:613
+#: src/components/Prefs.svelte:616
 msgid "No plugins found."
 msgstr "Keine Plugins gefunden."
 
-#: src/lib/commands.ts:154
+#: src/lib/commands.ts:158
 msgid ""
 "No room {room} found. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2722,7 +2775,7 @@ msgstr "diesen Server gibt es nicht"
 msgid "Nobody"
 msgstr "Niemand"
 
-#: src/lib/commands.ts:513 crates/mz-core/src/actions.rs:23
+#: src/lib/commands.ts:517 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "Niemand gefunden für „{text}“."
 
@@ -2730,11 +2783,11 @@ msgstr "Niemand gefunden für „{text}“."
 msgid "Nobody is blocked."
 msgstr "Niemand ist blockiert."
 
-#: src/lib/commands.ts:575
+#: src/lib/commands.ts:579
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "Niemand auf der Liste. /notify <Name> fügt jemanden hinzu."
 
-#: src/components/Prefs.svelte:613
+#: src/components/Prefs.svelte:616
 msgid ""
 "None yet: a plugin with “type”: “feature” in its plugin.json adds "
 "commands or reacts to new messages."
@@ -2742,15 +2795,19 @@ msgstr ""
 "Noch keine: ein Plugin mit „type“: „feature“ in seiner plugin.json "
 "fügt Befehle hinzu oder reagiert auf neue Nachrichten."
 
-#: src/lib/store.svelte.ts:1221
+#: src/lib/store.svelte.ts:1269
 msgid "Not an IRC link: {link}"
 msgstr "Kein IRC-Link: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1377 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:733 plugins/irc/src/irc.rs:1532 plugins/irc/src/irc.rs:1533 plugins/irc/src/irc.rs:1655 plugins/irc/src/irc.rs:1667 plugins/irc/src/irc.rs:1677 plugins/irc/src/irc.rs:1718 plugins/irc/src/irc.rs:1851 plugins/irc/src/irc.rs:1918 plugins/irc/src/irc.rs:1923 plugins/irc/src/irc.rs:1931 plugins/irc/src/irc.rs:1948 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:733 plugins/irc/src/irc.rs:1532 plugins/irc/src/irc.rs:1533 plugins/irc/src/irc.rs:1655 plugins/irc/src/irc.rs:1667 plugins/irc/src/irc.rs:1677 plugins/irc/src/irc.rs:1718 plugins/irc/src/irc.rs:1851 plugins/irc/src/irc.rs:1918 plugins/irc/src/irc.rs:1923 plugins/irc/src/irc.rs:1931 plugins/irc/src/irc.rs:1948 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:579 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "nicht verbunden"
 
-#: src/lib/accounts.ts:89 src/lib/accounts.ts:114 plugins/telegram/src/telegram.rs:241
+#: plugins/signal/src/signal.rs:473 plugins/signal/src/signal.rs:505
+msgid "not linked: link it in Add an account"
+msgstr "nicht gekoppelt: koppeln unter Konto hinzufügen"
+
+#: src/lib/accounts.ts:94 src/lib/accounts.ts:119 plugins/telegram/src/telegram.rs:241
 msgid "not logged in"
 msgstr "nicht angemeldet"
 
@@ -2758,19 +2815,19 @@ msgstr "nicht angemeldet"
 msgid "Not logged in"
 msgstr "Nicht angemeldet"
 
-#: src/lib/accounts.ts:77
+#: src/lib/accounts.ts:82
 msgid "not logged in yet"
 msgstr "noch nicht angemeldet"
 
-#: src/lib/store.svelte.ts:1296
+#: src/lib/store.svelte.ts:1344
 msgid "Not now"
 msgstr "Nicht jetzt"
 
-#: src-tauri/src/plugins.rs:1234
+#: src-tauri/src/plugins.rs:1259
 msgid "not responding"
 msgstr "reagiert nicht"
 
-#: src/components/Prefs.svelte:263
+#: src/components/Prefs.svelte:264
 msgid "Nothing (like ChatZilla)"
 msgstr "Nichts (wie ChatZilla)"
 
@@ -2782,15 +2839,15 @@ msgstr "Nichts gefunden."
 msgid "Nothing here yet."
 msgstr "Noch nichts hier."
 
-#: src/lib/store.svelte.ts:448
+#: src/lib/store.svelte.ts:474
 msgid "Nothing unread there."
 msgstr "Dort ist nichts ungelesen."
 
-#: src/components/Prefs.svelte:22 src/components/Prefs.svelte:389
+#: src/components/Prefs.svelte:23 src/components/Prefs.svelte:390
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: src/components/Prefs.svelte:390
+#: src/components/Prefs.svelte:391
 msgid "Notifications for private messages and mentions"
 msgstr "Benachrichtigungen für private Nachrichten und Erwähnungen"
 
@@ -2802,15 +2859,15 @@ msgstr "Bei jeder Nachricht benachrichtigen"
 msgid "Notify only when mentioned"
 msgstr "Nur bei Erwähnung benachrichtigen"
 
-#: src/components/Prefs.svelte:421 src/components/Sidebar.svelte:178
+#: src/components/Prefs.svelte:422 src/components/Sidebar.svelte:178
 msgid "Notify when online"
 msgstr "Benachrichtigen, wenn online"
 
-#: src/lib/commands.ts:575
+#: src/lib/commands.ts:579
 msgid "Notify when online: {list}"
 msgstr "Benachrichtigen, wenn online: {list}"
 
-#: src/components/Prefs.svelte:304
+#: src/components/Prefs.svelte:305
 msgid ""
 "Now: {engine}. Another engine counts from the next start. Servo uses "
 "more memory and can't play video or sound itself (they open in your "
@@ -2824,15 +2881,15 @@ msgstr ""
 msgid "Objects"
 msgstr "Objekte"
 
-#: src/components/Prefs.svelte:609
+#: src/components/Prefs.svelte:612
 msgid "Off"
 msgstr "Aus"
 
-#: src/components/Prefs.svelte:603
+#: src/components/Prefs.svelte:606
 msgid "Off: click to switch it on"
 msgstr "Aus: klicken zum Einschalten"
 
-#: src/components/Prefs.svelte:570 src/components/Prefs.svelte:609
+#: src/components/Prefs.svelte:573 src/components/Prefs.svelte:612
 msgid "On"
 msgstr "An"
 
@@ -2840,11 +2897,19 @@ msgstr "An"
 msgid "On Discord, roles are given in the server settings."
 msgstr "Auf Discord werden Rollen in den Servereinstellungen vergeben."
 
-#: src/components/Prefs.svelte:603
+#: plugins/signal/src/signal.rs:488
+msgid ""
+"On your phone, open Signal › Settings › Linked devices › Link new "
+"device, and scan this QR code."
+msgstr ""
+"Öffne auf deinem Telefon Signal › Einstellungen › Gekoppelte Geräte › "
+"Neues Gerät koppeln und scanne diesen QR-Code."
+
+#: src/components/Prefs.svelte:606
 msgid "On: click to switch it off"
 msgstr "An: klicken zum Ausschalten"
 
-#: src/components/Prefs.svelte:345
+#: src/components/Prefs.svelte:346
 msgid "One list"
 msgstr "Eine Liste"
 
@@ -2852,11 +2917,11 @@ msgstr "Eine Liste"
 msgid "One moment…"
 msgstr "Einen Moment…"
 
-#: src/components/AddAccount.svelte:253
+#: src/components/AddAccount.svelte:294
 msgid "one more account, next to the one you use"
 msgstr "noch ein Konto, neben dem, das du verwendest"
 
-#: src/components/AddAccount.svelte:283
+#: src/components/AddAccount.svelte:321
 msgid ""
 "One more Telegram account, connected at the same time as the one you "
 "use now. Its chats join the others in the list."
@@ -2872,7 +2937,7 @@ msgstr "online"
 msgid "Online"
 msgstr "Online"
 
-#: src/components/Prefs.svelte:565 src/lib/store.svelte.ts:1290
+#: src/components/Prefs.svelte:568 src/lib/store.svelte.ts:1338
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -2888,11 +2953,11 @@ msgstr "Das kann nur ein Admin dieser Gruppe."
 msgid "Only in a server."
 msgstr "Nur in einem Server."
 
-#: src/components/Prefs.svelte:393 src/components/Prefs.svelte:399
+#: src/components/Prefs.svelte:394 src/components/Prefs.svelte:400
 msgid "Only when you are mentioned"
 msgstr "Nur wenn du erwähnt wirst"
 
-#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1420
+#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1468
 msgid "Open"
 msgstr "Öffnen"
 
@@ -2912,7 +2977,7 @@ msgstr "&Einstellungsordner öffnen"
 msgid "Open a chat first: this only works in a chat."
 msgstr "Öffne zuerst einen Chat: Das geht nur in einem Chat."
 
-#: src/lib/commands.ts:86
+#: src/lib/commands.ts:85
 msgid "Open a chat first."
 msgstr "Öffne zuerst einen Chat."
 
@@ -2924,15 +2989,15 @@ msgstr "Chat öffnen"
 msgid "Open in the viewer"
 msgstr "Im Betrachter öffnen"
 
-#: src/components/Prefs.svelte:548
+#: src/components/Prefs.svelte:549
 msgid "Open irc:// links (IRC channels on web pages) with MultiZilla"
 msgstr "irc://-Links (IRC-Kanäle auf Webseiten) mit MultiZilla öffnen"
 
-#: src/components/AddAccount.svelte:305
+#: src/components/AddAccount.svelte:343
 msgid "Open its settings…"
 msgstr "Seine Einstellungen öffnen…"
 
-#: src/components/Prefs.svelte:275 src/components/Wizard.svelte:128
+#: src/components/Prefs.svelte:276 src/components/Wizard.svelte:126
 msgid "Open new private conversations in a tab automatically"
 msgstr "Neue private Gespräche automatisch in einem Tab öffnen"
 
@@ -2948,15 +3013,15 @@ msgstr ""
 "Öffne Telegram auf deinem Telefon, gehe zu Einstellungen › Geräte › "
 "Desktop-Gerät verbinden und richte die Kamera auf diesen Code."
 
-#: src/components/Prefs.svelte:617
+#: src/components/Prefs.svelte:620
 msgid "Open the plugins folder"
 msgstr "Plugin-Ordner öffnen"
 
-#: src/components/Prefs.svelte:384
+#: src/components/Prefs.svelte:385
 msgid "Open the themes folder"
 msgstr "Themen-Ordner öffnen"
 
-#: src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1420
+#: src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1468
 msgid "Open this link? {url}"
 msgstr "Diesen Link öffnen? {url}"
 
@@ -2968,13 +3033,13 @@ msgstr "Chat öffnen"
 msgid "Opening a private chat"
 msgstr "Privaten Chat öffnen"
 
-#: src/lib/matrixservers.ts:12
+#: plugins/matrix/plugin.json
 msgid "openSUSE Linux"
 msgstr "openSUSE Linux"
 
-#: src/components/AddAccount.svelte:345
-msgid "or with a password"
-msgstr "oder mit einem Passwort"
+#: src/components/AddAccount.svelte:370
+msgid "or"
+msgstr "oder"
 
 #: src/components/FriendsMap.svelte:87
 msgid "Other contacts"
@@ -2984,7 +3049,7 @@ msgstr "Andere Kontakte"
 msgid "owner"
 msgstr "Besitzer"
 
-#: src/components/AddAccount.svelte:347 src/components/TgLogin.svelte:115
+#: src/components/TgLogin.svelte:115
 msgid "Password"
 msgstr "Passwort"
 
@@ -2992,7 +3057,7 @@ msgstr "Passwort"
 msgid "Password (only to log in)"
 msgstr "Passwort (nur zum Anmelden)"
 
-#: src/components/AddAccount.svelte:318 src/components/Prefs.svelte:525
+#: src/components/AddAccount.svelte:398 src/components/Prefs.svelte:526
 msgid "Password (SASL, optional)"
 msgstr "Passwort (SASL, optional)"
 
@@ -3000,7 +3065,7 @@ msgstr "Passwort (SASL, optional)"
 msgid "People and body"
 msgstr "Menschen und Körper"
 
-#: src/components/Prefs.svelte:342
+#: src/components/Prefs.svelte:343
 msgid "People and groups"
 msgstr "Personen und Gruppen"
 
@@ -3008,7 +3073,7 @@ msgstr "Personen und Gruppen"
 msgid "Phone"
 msgstr "Telefon"
 
-#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:465 src/components/Prefs.svelte:496 src/components/TgLogin.svelte:102 src/components/Whois.svelte:36
+#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:466 src/components/Prefs.svelte:497 src/components/TgLogin.svelte:102 src/components/Whois.svelte:36
 msgid "Phone number"
 msgstr "Telefonnummer"
 
@@ -3028,7 +3093,7 @@ msgstr "Fotos, Videos, Dateien und Links dieses Chats"
 msgid "Pick a time in the future."
 msgstr "Wähle eine Zeit in der Zukunft."
 
-#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:397
+#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:401
 msgid "Pictures"
 msgstr "Bilder"
 
@@ -3056,7 +3121,7 @@ msgstr "Chat anheften"
 msgid "Pinning a message"
 msgstr "Nachricht anheften"
 
-#: src/components/Prefs.svelte:338
+#: src/components/Prefs.svelte:339
 msgid "Play GIFs by themselves"
 msgstr "GIFs von selbst abspielen"
 
@@ -3068,15 +3133,15 @@ msgstr "Im eigenen Player abspielen"
 msgid "Playing a video while it downloads"
 msgstr "Video abspielen, während es herunterlädt"
 
-#: src/components/AddAccount.svelte:262
+#: src/components/AddAccount.svelte:300
 msgid "plugin"
 msgstr "Plugin"
 
-#: src/lib/store.svelte.ts:178
+#: src/lib/store.svelte.ts:191
 msgid "Plugin not loaded: {problem}"
 msgstr "Plugin nicht geladen: {problem}"
 
-#: src/components/Prefs.svelte:30 src/components/Prefs.svelte:594
+#: src/components/Prefs.svelte:31 src/components/Prefs.svelte:597
 msgid "Plugins"
 msgstr "Plugins"
 
@@ -3084,7 +3149,7 @@ msgstr "Plugins"
 msgid "Polls"
 msgstr "Umfragen"
 
-#: src/components/AddAccount.svelte:316 src/components/Prefs.svelte:522
+#: src/components/AddAccount.svelte:396 src/components/Prefs.svelte:523
 msgid "Port"
 msgstr "Port"
 
@@ -3092,7 +3157,7 @@ msgstr "Port"
 msgid "Position"
 msgstr "Position"
 
-#: src/components/Prefs.svelte:253 src/lib/store.svelte.ts:1585
+#: src/components/Prefs.svelte:254 src/lib/store.svelte.ts:1633
 msgid "Preferences"
 msgstr "Einstellungen"
 
@@ -3124,7 +3189,7 @@ msgstr "Profilfoto"
 msgid "public"
 msgstr "öffentlich"
 
-#: src/components/TgLogin.svelte:98
+#: src/components/LoginStep.svelte:23 src/components/TgLogin.svelte:98
 msgid "QR code"
 msgstr "QR-Code"
 
@@ -3144,7 +3209,7 @@ msgstr "Reagieren"
 msgid "Reacting with an emoji"
 msgstr "Mit einem Emoji reagieren"
 
-#: src/components/Prefs.svelte:556
+#: src/components/Prefs.svelte:557
 msgid "Reads every new message, on every network."
 msgstr "Liest jede neue Nachricht, in jedem Netz."
 
@@ -3160,15 +3225,15 @@ msgstr "Zuletzt verwendet"
 msgid "Recording…"
 msgstr "Nehme auf…"
 
-#: src/components/Contacts.svelte:30 src/components/Manage.svelte:54 src/components/Prefs.svelte:399 src/components/Prefs.svelte:420 src/components/Prefs.svelte:427 src/components/Prefs.svelte:532 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:328
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:54 src/components/Prefs.svelte:400 src/components/Prefs.svelte:421 src/components/Prefs.svelte:428 src/components/Prefs.svelte:533 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:332
 msgid "Remove"
 msgstr "Entfernen"
 
-#: src/components/AddAccount.svelte:332
+#: src/components/AddAccount.svelte:358
 msgid "Remove {who} and start over"
 msgstr "{who} entfernen und neu beginnen"
 
-#: src/components/Prefs.svelte:475 src/components/Prefs.svelte:502 src/components/Prefs.svelte:586
+#: src/components/Prefs.svelte:476 src/components/Prefs.svelte:503 src/components/Prefs.svelte:589
 msgid "Remove account…"
 msgstr "Konto entfernen…"
 
@@ -3188,15 +3253,15 @@ msgstr "Aus der Gruppe entfernen"
 msgid "Remove imported contacts…"
 msgstr "Importierte Kontakte entfernen…"
 
-#: src/components/Prefs.svelte:529
+#: src/components/Prefs.svelte:530
 msgid "Remove server…"
 msgstr "Server entfernen…"
 
-#: src/lib/accounts.ts:135
+#: src/lib/accounts.ts:140
 msgid "Remove the {network} account {who}?"
 msgstr "Das {network}-Konto {who} entfernen?"
 
-#: src/lib/accounts.ts:136
+#: src/lib/accounts.ts:141
 msgid "Remove the {network} account?"
 msgstr "Das {network}-Konto entfernen?"
 
@@ -3208,11 +3273,11 @@ msgstr ""
 "Die importierten Kontakte aus MultiZilla entfernen? Dein Google-Konto "
 "ändert sich nicht."
 
-#: src/components/Prefs.svelte:438
+#: src/components/Prefs.svelte:439
 msgid "Remove…"
 msgstr "Entfernen…"
 
-#: src/lib/accounts.ts:191
+#: src/lib/accounts.ts:196
 msgid "Removed: {account}"
 msgstr "Entfernt: {account}"
 
@@ -3228,7 +3293,7 @@ msgstr "Telegram-Konto entfernen"
 msgid "Removing an account"
 msgstr "Konto entfernen"
 
-#: src/lib/accounts.ts:146
+#: src/lib/accounts.ts:151
 msgid "Removing an account is not possible in demo mode."
 msgstr "Ein Konto entfernen ist im Demomodus nicht möglich."
 
@@ -3260,7 +3325,7 @@ msgstr "Antworten"
 msgid "Reply to {name}"
 msgstr "{name} antworten"
 
-#: src/components/Prefs.svelte:301
+#: src/components/Prefs.svelte:302
 msgid "Restart now"
 msgstr "Jetzt neu starten"
 
@@ -3272,13 +3337,13 @@ msgstr "eingeschränkt"
 msgid "Retract vote"
 msgstr "Stimme zurückziehen"
 
-#: src/components/Prefs.svelte:422
+#: src/components/Prefs.svelte:423
 msgid "Right-click a friend › Notify when online, or /notify name."
 msgstr ""
 "Rechtsklick auf einen Freund › Benachrichtigen, wenn online, oder "
 "/notify Name."
 
-#: src/components/Rooms.svelte:154
+#: src/components/Rooms.svelte:159
 msgid "Rooms of another server (optional)"
 msgstr "Räume eines anderen Servers (optional)"
 
@@ -3286,11 +3351,11 @@ msgstr "Räume eines anderen Servers (optional)"
 msgid "S&tories"
 msgstr "S&torys"
 
-#: src/components/Prefs.svelte:318
+#: src/components/Prefs.svelte:319
 msgid "Sans serif"
 msgstr "Serifenlos"
 
-#: src/components/Manage.svelte:43 src/components/Manage.svelte:44 src/components/Prefs.svelte:583
+#: src/components/Manage.svelte:43 src/components/Manage.svelte:44 src/components/Prefs.svelte:586
 msgid "Save"
 msgstr "Speichern"
 
@@ -3298,11 +3363,11 @@ msgstr "Speichern"
 msgid "Save {name} as…"
 msgstr "{name} speichern unter…"
 
-#: src/components/Prefs.svelte:583
+#: src/components/Prefs.svelte:586
 msgid "Save and (re)start"
 msgstr "Speichern und (neu) starten"
 
-#: src/components/Prefs.svelte:541
+#: src/components/Prefs.svelte:542
 msgid "Save and connect"
 msgstr "Speichern und verbinden"
 
@@ -3330,7 +3395,7 @@ msgstr "Benutzernamen speichern"
 msgid "Save…"
 msgstr "Speichern…"
 
-#: src/lib/store.svelte.ts:383
+#: src/lib/store.svelte.ts:409
 msgid "Saved Messages"
 msgstr "Gespeicherte Nachrichten"
 
@@ -3362,7 +3427,7 @@ msgstr "Planen"
 msgid "Scheduled &messages"
 msgstr "Geplante &Nachrichten"
 
-#: src/components/InputLine.svelte:188 src/lib/commands.ts:356
+#: src/components/InputLine.svelte:188 src/lib/commands.ts:360
 msgid "Scheduled for {when}: {text}"
 msgstr "Geplant für {when}: {text}"
 
@@ -3378,7 +3443,7 @@ msgstr "Nachricht planen"
 msgid "Search"
 msgstr "Suchen"
 
-#: src/components/Rooms.svelte:151
+#: src/components/Rooms.svelte:156
 msgid "Search by name or topic"
 msgstr "Nach Name oder Thema suchen"
 
@@ -3402,11 +3467,11 @@ msgstr "In diesem Chat suchen (Strg+F)"
 msgid "Searching messages"
 msgstr "Nachrichten durchsuchen"
 
-#: src/components/Rooms.svelte:167 src/components/Search.svelte:72
+#: src/components/Rooms.svelte:172 src/components/Search.svelte:72
 msgid "Searching…"
 msgstr "Suche…"
 
-#: src/components/AddAccount.svelte:317 src/components/Prefs.svelte:523
+#: src/components/AddAccount.svelte:397 src/components/Prefs.svelte:524
 msgid "Secure connection (TLS)"
 msgstr "Sichere Verbindung (TLS)"
 
@@ -3438,7 +3503,7 @@ msgstr "Später senden…"
 msgid "Send now"
 msgstr "Jetzt senden"
 
-#: src/lib/store.svelte.ts:1390
+#: src/lib/store.svelte.ts:1438
 msgid "Sending {n} file(s)…"
 msgstr "Sende {n} Datei(en)…"
 
@@ -3466,17 +3531,21 @@ msgstr "Eine Rohzeile an den Server senden"
 msgid "Sending a scheduled message now"
 msgstr "Geplante Nachricht jetzt senden"
 
-#: src/components/Prefs.svelte:317
+#: src/components/Prefs.svelte:318
 msgid "Serif"
 msgstr "Serifen"
 
-#: src/components/AddAccount.svelte:309 src/components/AddAccount.svelte:315 src/components/ChatHeader.svelte:45 src/components/Prefs.svelte:521
+#: src/components/AddAccount.svelte:389 src/components/AddAccount.svelte:395 src/components/ChatHeader.svelte:45 src/components/Prefs.svelte:522
 msgid "Server"
 msgstr "Server"
 
-#: src/components/Prefs.svelte:298
+#: src/components/Prefs.svelte:299
 msgid "Servo (experimental)"
 msgstr "Servo (experimentell)"
+
+#: plugins/signal/src/signal.rs:729
+msgid "set disappearing messages"
+msgstr "hat verschwindende Nachrichten eingestellt"
 
 #: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
@@ -3486,7 +3555,11 @@ msgstr "Einrichtungs&assistent…"
 msgid "Settings and session: {folder}"
 msgstr "Einstellungen und Sitzung: {folder}"
 
-#: src/components/Prefs.svelte:401
+#: plugins/telegram/src/more.rs:340
+msgid "Several members are called “{name}”: {list}. Type more of the name."
+msgstr "Mehrere Mitglieder heißen „{name}“: {list}. Gib mehr vom Namen ein."
+
+#: src/components/Prefs.svelte:402
 msgid ""
 "Several messages in a row from one chat come as one notification, "
 "with the messages in it. Muted and archived chats stay quiet."
@@ -3511,17 +3584,17 @@ msgstr "Geteilte Medien von {chat}"
 msgid "Show"
 msgstr "Zeigen"
 
-#: src/components/Wizard.svelte:129
+#: src/components/Wizard.svelte:127
 msgid "Show a notification for private messages and when someone mentions me"
 msgstr ""
 "Eine Benachrichtigung für private Nachrichten zeigen und wenn mich "
 "jemand erwähnt"
 
-#: src/components/Prefs.svelte:356
+#: src/components/Prefs.svelte:357
 msgid "Show archived chats (Ctrl+Shift+A)"
 msgstr "Archivierte Chats anzeigen (Strg+Umschalt+A)"
 
-#: src/components/Prefs.svelte:295
+#: src/components/Prefs.svelte:296
 msgid "Show MultiZilla with"
 msgstr "MultiZilla anzeigen mit"
 
@@ -3529,43 +3602,77 @@ msgstr "MultiZilla anzeigen mit"
 msgid "Show only {server}"
 msgstr "Nur {server} anzeigen"
 
-#: src/components/Prefs.svelte:339
+#: src/components/Prefs.svelte:340
 msgid "Show the chat header (name, topic and buttons above the conversation)"
 msgstr "Chatkopf anzeigen (Name, Thema und Knöpfe über dem Gespräch)"
 
-#: src/components/Prefs.svelte:510
+#: src/components/Prefs.svelte:511
 msgid "Show the Discord &window"
 msgstr "Das Discord-&Fenster zeigen"
 
-#: src/components/Prefs.svelte:354
+#: src/components/Prefs.svelte:355
 msgid "Show the last message under each chat"
 msgstr "Die letzte Nachricht unter jedem Chat anzeigen"
 
-#: src/components/Prefs.svelte:364
+#: src/components/Prefs.svelte:365
 msgid "Show the MultiZilla tab"
 msgstr "Den MultiZilla-Tab anzeigen"
 
-#: src/components/Prefs.svelte:336 src/components/Wizard.svelte:121
+#: plugins/signal/plugin.json
+msgid "Show the QR code"
+msgstr "QR-Code anzeigen"
+
+#: src/components/Prefs.svelte:337 src/components/Wizard.svelte:119
 msgid "Show timestamps with every message"
 msgstr "Zeitstempel bei jeder Nachricht zeigen"
 
-#: src/components/Prefs.svelte:546
+#: src/components/Prefs.svelte:547
 msgid "Show who joins and leaves a channel"
 msgstr "Zeigen, wer einen Kanal betritt und verlässt"
+
+#: plugins/signal/plugin.json
+msgid "Shown on your phone in Settings › Linked devices"
+msgstr "Auf deinem Telefon zu sehen unter Einstellungen › Gekoppelte Geräte"
 
 #: src/App.svelte:340
 msgid "Shown with {engine}"
 msgstr "Dargestellt mit {engine}"
 
+#: plugins/signal/plugin.json
+msgid ""
+"Signal doesn't pass old messages on to a new device: chats start with "
+"what comes after linking. Messages are end-to-end encrypted, also "
+"here."
+msgstr ""
+"Signal gibt alte Nachrichten nicht an ein neues Gerät weiter: Chats "
+"beginnen mit dem, was nach dem Koppeln kommt. Nachrichten sind "
+"Ende-zu-Ende-verschlüsselt, auch hier."
+
+#: plugins/signal/src/signal.rs:292
+msgid "Signal is not linked yet: link it in Add an account."
+msgstr "Signal ist noch nicht gekoppelt: koppeln unter Konto hinzufügen."
+
+#: plugins/signal/src/signal.rs:883
+msgid "Signal no longer has that message on this computer."
+msgstr "Signal hat diese Nachricht auf diesem Computer nicht mehr."
+
+#: plugins/signal/plugin.json
+msgid ""
+"Signal, linked to the app on your phone as one of its devices, as "
+"Signal Desktop is."
+msgstr ""
+"Signal, als eines seiner Geräte mit der App auf deinem Telefon "
+"gekoppelt, wie Signal Desktop."
+
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
 msgstr "Smileys und Emotionen"
 
-#: src/components/Prefs.svelte:348
+#: src/components/Prefs.svelte:349
 msgid "Sort friends and groups"
 msgstr "Freunde und Gruppen sortieren"
 
-#: src/components/Prefs.svelte:290
+#: src/components/Prefs.svelte:291
 msgid ""
 "Spelling is checked by the system's own spell checker, in the "
 "languages of your system."
@@ -3573,11 +3680,11 @@ msgstr ""
 "Die Rechtschreibung wird von der eigenen Rechtschreibprüfung des "
 "Systems geprüft, in den Sprachen deines Systems."
 
-#: src/components/Prefs.svelte:282
+#: src/components/Prefs.svelte:283
 msgid "Spelling languages"
 msgstr "Rechtschreibsprachen"
 
-#: src/components/Prefs.svelte:129
+#: src/components/Prefs.svelte:130
 msgid "Starting {name}…"
 msgstr "{name} startet…"
 
@@ -3585,7 +3692,7 @@ msgstr "{name} startet…"
 msgid "Starting a plugin"
 msgstr "Plugin starten"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1176
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1201
 msgid "starting…"
 msgstr "startet…"
 
@@ -3601,7 +3708,7 @@ msgstr "Sticker"
 msgid "Stickers"
 msgstr "Sticker"
 
-#: src/components/Rooms.svelte:168
+#: src/components/Rooms.svelte:173
 msgid "Still receiving the list: {n} channels so far…"
 msgstr "Die Liste kommt noch: bisher {n} Kanäle…"
 
@@ -3609,11 +3716,11 @@ msgstr "Die Liste kommt noch: bisher {n} Kanäle…"
 msgid "Stop poll"
 msgstr "Umfrage beenden"
 
-#: src-tauri/src/plugins.rs:1338
+#: src-tauri/src/plugins.rs:1363
 msgid "stopped (exit code {code})"
 msgstr "beendet (Exit-Code {code})"
 
-#: src-tauri/src/plugins.rs:1336
+#: src-tauri/src/plugins.rs:1361
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
@@ -3621,7 +3728,7 @@ msgstr ""
 "beendet (Exit-Code {code}), {n}-mal in zehn Minuten: bleibt aus. "
 "Starte es wieder unter Einstellungen › Netzwerke & Konten."
 
-#: src-tauri/src/plugins.rs:1343
+#: src-tauri/src/plugins.rs:1368
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "beendet (Exit-Code {code}); wird neu gestartet…"
 
@@ -3641,19 +3748,19 @@ msgstr "Abonnenten hinzufügen (optional)"
 msgid "Symbols"
 msgstr "Symbole"
 
-#: src/components/Prefs.svelte:333
+#: src/components/Prefs.svelte:334
 msgid "System emoji"
 msgstr "System-Emoji"
 
-#: src/components/Prefs.svelte:409
+#: src/components/Prefs.svelte:410
 msgid "System tray"
 msgstr "Infobereich"
 
-#: src/components/Prefs.svelte:362
+#: src/components/Prefs.svelte:363
 msgid "Tabs"
 msgstr "Tabs"
 
-#: src/components/Menubar.svelte:101 src/components/Prefs.svelte:363
+#: src/components/Menubar.svelte:101 src/components/Prefs.svelte:364
 msgid "Tabs at the &top"
 msgstr "Tabs &oben"
 
@@ -3669,7 +3776,7 @@ msgstr "Tabs oben"
 msgid "Taking admin rights away"
 msgstr "Adminrechte entziehen"
 
-#: src/components/Wizard.svelte:132
+#: src/components/Wizard.svelte:130
 msgid ""
 "Tap Finish to apply the settings.\n"
 "\n"
@@ -3772,15 +3879,15 @@ msgstr ""
 msgid "Text"
 msgstr "Text"
 
-#: src/components/Prefs.svelte:312
+#: src/components/Prefs.svelte:313
 msgid "Text size (10 = normal; Ctrl++, Ctrl+- and Ctrl+0):"
 msgstr "Textgröße (10 = normal; Strg++, Strg+- und Strg+0):"
 
-#: src/components/Wizard.svelte:120
+#: src/components/Wizard.svelte:118
 msgid "Text size (10 = normal):"
 msgstr "Textgröße (10 = normal):"
 
-#: src-tauri/src/plugins.rs:1555
+#: src-tauri/src/plugins.rs:1592
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
@@ -3809,7 +3916,7 @@ msgstr ""
 "Das ist keine Gruppe und kein Kanal. /query öffnet ein privates "
 "Gespräch."
 
-#: plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319 plugins/discord/src/more.rs:395 plugins/discord/src/more.rs:412
+#: plugins/discord/src/more.rs:395 plugins/discord/src/more.rs:412 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
 msgid "That is not a person."
 msgstr "Das ist keine Person."
 
@@ -3821,7 +3928,7 @@ msgstr "Diese Nachricht hat keine Umfrage."
 msgid "That message is no longer there."
 msgstr "Diese Nachricht gibt es nicht mehr."
 
-#: plugins/telegram/src/more.rs:898
+#: plugins/telegram/src/more.rs:931
 msgid "That number isn't on Telegram."
 msgstr "Diese Nummer ist nicht bei Telegram."
 
@@ -3872,11 +3979,11 @@ msgstr "die Verbindung wurde geschlossen"
 msgid "The contact list"
 msgstr "Die Kontaktliste"
 
-#: src/components/Manage.svelte:22 src/lib/commands.ts:460
+#: src/components/Manage.svelte:22 src/lib/commands.ts:464
 msgid "The description is changed."
 msgstr "Die Beschreibung ist geändert."
 
-#: src/components/Prefs.svelte:511
+#: src/components/Prefs.svelte:512
 msgid ""
 "The Discord page MultiZilla runs in the background, for a captcha or "
 "a warning from Discord."
@@ -3884,7 +3991,7 @@ msgstr ""
 "Die Discord-Seite, die MultiZilla im Hintergrund ausführt, für ein "
 "Captcha oder eine Warnung von Discord."
 
-#: src-tauri/src/plugins.rs:2192
+#: src-tauri/src/plugins.rs:2229
 msgid "the file is not in the plugin's own folder"
 msgstr "die Datei liegt nicht im eigenen Ordner des Plugins"
 
@@ -3924,11 +4031,11 @@ msgstr ""
 msgid "The member list"
 msgstr "Die Mitgliederliste"
 
-#: src/lib/store.svelte.ts:1046
+#: src/lib/store.svelte.ts:1094
 msgid "The message wasn't sent: {error}"
 msgstr "Die Nachricht wurde nicht gesendet: {error}"
 
-#: src/components/Prefs.svelte:516
+#: src/components/Prefs.svelte:517
 msgid ""
 "The network ChatZilla was made for. Add a server with your nickname "
 "and the channels to join; a password logs in with SASL (Libera.Chat, "
@@ -3938,19 +4045,19 @@ msgstr ""
 "deinem Spitznamen und den Kanälen zum Beitreten hinzu; ein Passwort "
 "meldet mit SASL an (Libera.Chat, OFTC, …)."
 
-#: src-tauri/src/plugins.rs:1449
+#: src-tauri/src/plugins.rs:1474
 msgid "the plugin did not answer"
 msgstr "das Plugin hat nicht geantwortet"
 
-#: src-tauri/src/plugins.rs:1433 src-tauri/src/plugins.rs:1438
+#: src-tauri/src/plugins.rs:1458 src-tauri/src/plugins.rs:1463
 msgid "The plugin is not running."
 msgstr "Das Plugin läuft nicht."
 
-#: src-tauri/src/plugins.rs:1375 src-tauri/src/plugins.rs:1443
+#: src-tauri/src/plugins.rs:1400 src-tauri/src/plugins.rs:1468
 msgid "The plugin stopped."
 msgstr "Das Plugin wurde beendet."
 
-#: src/components/Prefs.svelte:404
+#: src/components/Prefs.svelte:405
 msgid "The system's own"
 msgstr "Die des Systems"
 
@@ -3958,7 +4065,7 @@ msgstr "Die des Systems"
 msgid "The text in the input line goes out then."
 msgstr "Der Text in der Eingabezeile wird dann gesendet."
 
-#: src/components/Prefs.svelte:412
+#: src/components/Prefs.svelte:413
 msgid ""
 "The tray icon gets a red dot when there are unread messages. Click it "
 "to bring MultiZilla back; right-click for the next unread chat, "
@@ -3969,38 +4076,38 @@ msgstr ""
 "Rechtsklick für den nächsten ungelesenen Chat, Benachrichtigungen und "
 "Beenden."
 
-#: src/components/Prefs.svelte:382
+#: src/components/Prefs.svelte:383
 msgid "Theme not loaded: {problem}"
 msgstr "Thema nicht geladen: {problem}"
 
-#: src/components/Prefs.svelte:21 src/components/Prefs.svelte:368
+#: src/components/Prefs.svelte:22 src/components/Prefs.svelte:369
 msgid "Themes"
 msgstr "Themen"
 
-#: src/lib/commands.ts:210
+#: src/lib/commands.ts:214
 msgid "Themes: {list}"
 msgstr "Themen: {list}"
 
-#: src/components/Prefs.svelte:310
+#: src/components/Prefs.svelte:311
 msgid "Themes…"
 msgstr "Themen…"
 
-#: src/lib/store.svelte.ts:1293
+#: src/lib/store.svelte.ts:1341
 msgid "then log in on its page"
 msgstr "dann meldest du dich auf seiner Seite an"
 
-#: src/components/AddAccount.svelte:333
+#: src/components/AddAccount.svelte:359
 msgid "Then you log in with another account."
 msgstr "Dann meldest du dich mit einem anderen Konto an."
 
-#: src/lib/commands.ts:161
+#: src/lib/commands.ts:165
 msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr ""
 "Einen Raum {room} gibt es auf mehr als einem Server. Welchen meinst "
 "du?"
 
-#: src/components/Prefs.svelte:398
+#: src/components/Prefs.svelte:399
 msgid "These differ (right-click a group in the list to change):"
 msgstr ""
 "Diese weichen ab (Rechtsklick auf eine Gruppe in der Liste zum "
@@ -4015,7 +4122,7 @@ msgstr ""
 "Telegram-Passwort ein (nicht den Code und nicht das Passwort deiner "
 "E-Mail)."
 
-#: src/components/Prefs.svelte:470
+#: src/components/Prefs.svelte:471
 msgid "This account is logged out. Remove it and add it again to log in."
 msgstr ""
 "Dieses Konto ist abgemeldet. Entferne es und füge es erneut hinzu, um "
@@ -4037,7 +4144,7 @@ msgstr ""
 "Dieser Homeserver hat keine Anmeldung über den Browser: Gib deine "
 "Matrix-ID und dein Passwort ein."
 
-#: src/components/Prefs.svelte:407
+#: src/components/Prefs.svelte:408
 msgid ""
 "This is how a notification looks.\n"
 "A second line, as from a second message."
@@ -4045,7 +4152,7 @@ msgstr ""
 "So sieht eine Benachrichtigung aus.\n"
 "Eine zweite Zeile, wie von einer zweiten Nachricht."
 
-#: src/components/AddAccount.svelte:304
+#: src/components/AddAccount.svelte:342
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr ""
 "Dieses Plugin wird in den Einstellungen auf seiner eigenen Seite "
@@ -4055,11 +4162,11 @@ msgstr ""
 msgid "This server doesn't share its list of rooms."
 msgstr "Dieser Server teilt seine Raumliste nicht."
 
-#: src/components/Prefs.svelte:325
+#: src/components/Prefs.svelte:326
 msgid "Time with &seconds  [14:03:27]"
 msgstr "Uhrzeit mit &Sekunden  [14:03:27]"
 
-#: src/components/Prefs.svelte:321
+#: src/components/Prefs.svelte:322
 msgid "Time&stamp"
 msgstr "Zeit&stempel"
 
@@ -4079,11 +4186,15 @@ msgstr "Themen von {chat}"
 msgid "Travel and places"
 msgstr "Reisen und Orte"
 
-#: src/components/Prefs.svelte:407
+#: src/components/Prefs.svelte:408
 msgid "Try"
 msgstr "Ausprobieren"
 
-#: src/components/Prefs.svelte:344
+#: plugins/signal/src/signal.rs:729
+msgid "turned disappearing messages off"
+msgstr "hat verschwindende Nachrichten ausgeschaltet"
+
+#: src/components/Prefs.svelte:345
 msgid "Two lists, each with its own scroll bar"
 msgstr "Zwei Listen, jede mit eigener Bildlaufleiste"
 
@@ -4099,7 +4210,7 @@ msgstr "Tippe einen /Befehl, z. B. /help"
 msgid "Type a message"
 msgstr "Schreibe eine Nachricht"
 
-#: src/components/Rooms.svelte:166
+#: src/components/Rooms.svelte:171
 msgid ""
 "Type at least two letters to search Telegram's public groups and "
 "channels."
@@ -4123,11 +4234,11 @@ msgstr "Aus dem Archiv holen"
 msgid "Unbanning someone"
 msgstr "Jemanden entsperren"
 
-#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:380
+#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:384
 msgid "Unblock"
 msgstr "Freigeben"
 
-#: src/lib/commands.ts:379
+#: src/lib/commands.ts:383
 msgid "Unblock {name}?"
 msgstr "{name} freigeben?"
 
@@ -4135,7 +4246,7 @@ msgstr "{name} freigeben?"
 msgid "Unfold {server}"
 msgstr "{server} ausklappen"
 
-#: src/lib/commands.ts:611
+#: src/lib/commands.ts:615
 msgid ""
 "Unknown command or missing argument: /{command}. Try /help, or type "
 "//{line} to send it literally."
@@ -4153,6 +4264,10 @@ msgstr ""
 "Unbekannte Zeit: {text}. Z. B. 18:30, +30m, tomorrow 9:00 oder 24/12 "
 "18:00."
 
+#: plugins/signal/src/signal.rs:570
+msgid "unlinked by the phone: link it again in Add an account"
+msgstr "vom Telefon entkoppelt: erneut koppeln unter Konto hinzufügen"
+
 #: src/components/Sidebar.svelte:165
 msgid "Unmute"
 msgstr "Ton an"
@@ -4161,7 +4276,7 @@ msgstr "Ton an"
 msgid "Unmute all"
 msgstr "Alle wieder laut schalten"
 
-#: src/lib/store.svelte.ts:475
+#: src/lib/store.svelte.ts:501
 msgid "Unmuting {n} chats…"
 msgstr "Stummschaltung von {n} Chats wird aufgehoben…"
 
@@ -4177,7 +4292,7 @@ msgstr "{n} Tabs lösen"
 msgid "Unpin tab"
 msgstr "Tab lösen"
 
-#: src-tauri/src/plugins.rs:1075
+#: src-tauri/src/plugins.rs:1100
 msgid "updated: {old} → {new}"
 msgstr "aktualisiert: {old} → {new}"
 
@@ -4185,7 +4300,7 @@ msgstr "aktualisiert: {old} → {new}"
 msgid "updating…"
 msgstr "aktualisiere…"
 
-#: src/lib/commands.ts:474
+#: src/lib/commands.ts:478
 msgid "Usage: /add +32470… First name [Last name]"
 msgstr "Verwendung: /add +32470… Vorname [Nachname]"
 
@@ -4197,11 +4312,11 @@ msgstr "Verwendung: /poll Frage? | Option 1 | Option 2 [| …]"
 msgid "Use another phone number"
 msgstr "Eine andere Telefonnummer verwenden"
 
-#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:464 src/components/Prefs.svelte:494 src/components/Whois.svelte:35
+#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:465 src/components/Prefs.svelte:495 src/components/Whois.svelte:35
 msgid "Username"
 msgstr "Benutzername"
 
-#: src/components/Prefs.svelte:508
+#: src/components/Prefs.svelte:509
 msgid ""
 "Uses far less memory: the Discord page only opens to log in, for a "
 "captcha or for a call. Discord may notice sooner that this isn't its "
@@ -4256,15 +4371,19 @@ msgstr "warte auf Netzwerk…"
 msgid "waiting for the login…"
 msgstr "warte auf die Anmeldung…"
 
-#: src/components/Prefs.svelte:294
+#: plugins/signal/src/signal.rs:481
+msgid "waiting for the QR code to be scanned"
+msgstr "wartet darauf, dass der QR-Code gescannt wird"
+
+#: src/components/Prefs.svelte:295
 msgid "Web engine"
 msgstr "Web-Engine"
 
-#: src/components/Wizard.svelte:96
+#: src/components/Wizard.svelte:94
 msgid "Welcome to {app}"
 msgstr "Willkommen bei {app}"
 
-#: src/components/AddAccount.svelte:250
+#: src/components/AddAccount.svelte:291
 msgid ""
 "What kind of account? IRC needs no account: you only choose a "
 "nickname."
@@ -4272,7 +4391,7 @@ msgstr ""
 "Welche Art Konto? IRC braucht kein Konto: Du wählst nur einen "
 "Spitznamen."
 
-#: src/components/Wizard.svelte:102
+#: src/components/Wizard.svelte:100
 msgid ""
 "Which networks do you want to use in {app}? You can choose more than "
 "one: their chats then sit side by side in the same window. You log in "
@@ -4283,7 +4402,7 @@ msgstr ""
 "Telegram und Discord meldest du dich direkt nach diesem Assistenten "
 "an."
 
-#: src/lib/commands.ts:161
+#: src/lib/commands.ts:165
 msgid "Which room?"
 msgstr "Welcher Raum?"
 
@@ -4307,7 +4426,7 @@ msgstr "Wer dich zu Gruppen hinzufügen darf"
 msgid "Whole history"
 msgstr "Ganzer Verlauf"
 
-#: src/components/Prefs.svelte:283
+#: src/components/Prefs.svelte:284
 msgid ""
 "Windows checks spelling in the languages you tick; each message gets "
 "the language with the fewest errors. More languages: Windows Settings "
@@ -4317,7 +4436,7 @@ msgstr ""
 "jede Nachricht bekommt die Sprache mit den wenigsten Fehlern. Mehr "
 "Sprachen: Windows-Einstellungen › Zeit und Sprache › Sprache."
 
-#: src/components/AddAccount.svelte:253
+#: src/components/AddAccount.svelte:294
 msgid "with your phone number"
 msgstr "mit deiner Telefonnummer"
 
@@ -4325,7 +4444,7 @@ msgstr "mit deiner Telefonnummer"
 msgid "Work"
 msgstr "Arbeit"
 
-#: src/components/Prefs.svelte:619
+#: src/components/Prefs.svelte:622
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -4335,21 +4454,21 @@ msgstr ""
 "MultiZilla. Ein Plugin ist ein eigenes Programm, in jeder Sprache, "
 "das mit MultiZilla in JSON-Zeilen spricht."
 
-#: src/components/Manage.svelte:36 src/components/Members.svelte:68 src/components/Sidebar.svelte:192 src/lib/commands.ts:450
+#: src/components/Manage.svelte:36 src/components/Members.svelte:68 src/components/Sidebar.svelte:192 src/lib/commands.ts:454
 msgid "Yes"
 msgstr "Ja"
 
-#: src/components/MessageList.svelte:109
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:311 plugins/signal/src/signal.rs:762 plugins/signal/src/signal.rs:845
 msgid "you"
 msgstr "du"
 
-#: src/components/AddAccount.svelte:324
-msgid "You already have {n} Matrix accounts. What do you want to do?"
-msgstr "Du hast schon {n} Matrix-Konten. Was möchtest du tun?"
+#: src/components/AddAccount.svelte:348
+msgid "You already have {n} {network} accounts. What do you want to do?"
+msgstr "Du hast schon {n} {network}-Konten. Was möchtest du tun?"
 
-#: src/components/AddAccount.svelte:323
-msgid "You already have a Matrix account: {who}. What do you want to do?"
-msgstr "Du hast schon ein Matrix-Konto: {who}. Was möchtest du tun?"
+#: src/components/AddAccount.svelte:347
+msgid "You already have a {network} account: {who}. What do you want to do?"
+msgstr "Du hast schon ein {network}-Konto: {who}. Was möchtest du tun?"
 
 #: plugins/matrix/src/matrix.rs:1303
 msgid ""
@@ -4367,25 +4486,23 @@ msgstr "Du bist jetzt angemeldet als {who}."
 msgid "You can't write in this chat."
 msgstr "Du kannst in diesem Chat nicht schreiben."
 
-#: src/lib/commands.ts:584
+#: src/lib/commands.ts:588
 msgid "You get a notification when {name} comes online."
 msgstr "Du bekommst eine Benachrichtigung, wenn {name} online kommt."
 
-#: src/components/Wizard.svelte:110
-msgid "You log in after this wizard, in Preferences › Networks & accounts."
-msgstr ""
-"Du meldest dich nach diesem Assistenten an, in Einstellungen › "
-"Netzwerke & Konten."
+#: src/components/Wizard.svelte:108
+msgid "You log in right after this wizard."
+msgstr "Du meldest dich gleich nach diesem Assistenten an."
 
-#: src/lib/commands.ts:389
+#: src/lib/commands.ts:393
 msgid "Your bio is changed."
 msgstr "Deine Bio ist geändert."
 
-#: src/lib/commands.ts:223
+#: src/lib/commands.ts:227
 msgid "Your name is now {name}"
 msgstr "Dein Name ist jetzt {name}"
 
-#: src/components/Rooms.svelte:155 src/components/Rooms.svelte:157
+#: src/components/Rooms.svelte:160 src/components/Rooms.svelte:162
 msgid "your own server"
 msgstr "dein eigener Server"
 
@@ -4393,11 +4510,11 @@ msgstr "dein eigener Server"
 msgid "Your profile"
 msgstr "Dein Profil"
 
-#: src/lib/commands.ts:398
+#: src/lib/commands.ts:402
 msgid "Your profile photo is changed."
 msgstr "Dein Profilfoto ist geändert."
 
-#: src/lib/commands.ts:393
+#: src/lib/commands.ts:397
 msgid "Your username is now @{name}."
 msgstr "Dein Benutzername ist jetzt @{name}."
 
@@ -4407,6 +4524,10 @@ msgstr "Dein Benutzername ist jetzt @{name}."
 #~ msgstr ""
 #~ "{name} bleibt aus. Du kannst es in Einstellungen › Netzwerke & Konten "
 #~ "einschalten."
+
+#~ msgid "{room} is an IRC or Matrix name: connect IRC or Matrix first."
+#~ msgstr ""
+#~ "{room} ist ein IRC- oder Matrix-Name: Verbinde zuerst IRC oder Matrix."
 
 #~ msgid ""
 #~ "/join <name|@channel|t.me or discord.gg link> — open or join a chat; "
@@ -4472,6 +4593,9 @@ msgstr "Dein Benutzername ist jetzt @{name}."
 #~ "Ein anderes Konto auf diesem Computer entfernst du in Netzwerke & "
 #~ "Konten."
 
+#~ msgid "Both stay logged in; their rooms sit side by side."
+#~ msgstr "Beide bleiben angemeldet; ihre Räume stehen nebeneinander."
+
 #~ msgid "Chat &header"
 #~ msgstr "Chat-&Kopfzeile"
 
@@ -4501,6 +4625,9 @@ msgstr "Dein Benutzername ist jetzt @{name}."
 #~ msgid "Emoticons: &system emoji"
 #~ msgstr "Emoticons: &System-Emoji"
 
+#~ msgid "Homeserver"
+#~ msgstr "Homeserver"
+
 #~ msgid "Last messa&ge in the list"
 #~ msgstr "Letzte Nachricht in der &Liste"
 
@@ -4516,6 +4643,9 @@ msgstr "Dein Benutzername ist jetzt @{name}."
 #~ msgid "Log in in your browser; MultiZilla waits for it (5 minutes)."
 #~ msgstr ""
 #~ "Melde dich in deinem Browser an; MultiZilla wartet darauf (5 Minuten)."
+
+#~ msgid "Matrix: one more account"
+#~ msgstr "Matrix: noch ein Konto"
 
 #~ msgid "Nobody found."
 #~ msgstr "Niemand gefunden."
@@ -4538,6 +4668,9 @@ msgstr "Dein Benutzername ist jetzt @{name}."
 #~ msgstr ""
 #~ "Noch ein Telegram-Konto, neben dem, das du jetzt verwendest. Wechsle "
 #~ "zwischen ihnen in Einstellungen › Netzwerke & Konten › Telegram."
+
+#~ msgid "or with a password"
+#~ msgstr "oder mit einem Passwort"
 
 #~ msgid "Really log out? Click again"
 #~ msgstr "Wirklich abmelden? Klicke noch einmal"
@@ -4606,3 +4739,14 @@ msgstr "Dein Benutzername ist jetzt @{name}."
 #~ "Welche Netzwerke willst du in {app} benutzen? Du kannst beide wählen: "
 #~ "Ihre Chats stehen dann nebeneinander im selben Fenster. Du meldest "
 #~ "dich direkt nach diesem Assistenten bei jedem an."
+
+#~ msgid "You already have {n} Matrix accounts. What do you want to do?"
+#~ msgstr "Du hast schon {n} Matrix-Konten. Was möchtest du tun?"
+
+#~ msgid "You already have a Matrix account: {who}. What do you want to do?"
+#~ msgstr "Du hast schon ein Matrix-Konto: {who}. Was möchtest du tun?"
+
+#~ msgid "You log in after this wizard, in Preferences › Networks & accounts."
+#~ msgstr ""
+#~ "Du meldest dich nach diesem Assistenten an, in Einstellungen › "
+#~ "Netzwerke & Konten."

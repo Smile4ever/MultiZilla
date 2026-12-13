@@ -1,6 +1,6 @@
 # MultiZilla
 
-Telegram, Discord, Matrix and IRC side by side, in the style of the classic chat client ChatZilla: tabs at the bottom, a sidebar with friends and groups, and a message window with time and name in columns.
+Telegram, Discord, Matrix, Signal and IRC side by side, in the style of the classic chat client ChatZilla: tabs at the bottom, a sidebar with friends and groups, and a message window with time and name in columns.
 Runs on Windows, macOS and Linux.
 
 ![A group chat in MultiZilla](docs/screenshots/chat.png)
@@ -76,6 +76,10 @@ MultiZilla connects to every saved server when it starts and reconnects by itsel
 - Who joins and leaves a channel is hidden; turn on *Show who joins and leaves a channel* on the IRC page to see it. Messages from the server itself appear in the *MultiZilla* tab.
 - Bold, italics, underline, strike and monospace from other IRC clients show as such, and what you type as `**bold**` and the like goes out as IRC's own codes. Colours are left out; the text stays.
 - IRC keeps no history on the server: you see what was said since you connected, the last 500 messages per chat. Editing, deleting, reactions, files, polls and search don't exist on IRC.
+
+### Signal
+
+*MultiZilla › Add an account… › Signal* links MultiZilla to Signal on your phone, as Signal Desktop does: choose *Show the QR code*, then on your phone open Signal › Settings › Linked devices › Link new device and scan it. Your phone stays the main device; MultiZilla keeps its keys and messages in `plugin-data\signal` in the settings folder. Signal doesn't pass old messages on to a new device, so chats start with what comes after linking. Removing the account in *Preferences › Networks & accounts* unlinks this computer.
 
 ### Matrix
 

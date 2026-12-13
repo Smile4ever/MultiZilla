@@ -5,9 +5,46 @@
   "description": "Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption.",
   "command": ["multizilla-matrix"],
   "settings": [
-    { "key": "user", "label": "Matrix ID", "type": "text", "default": "", "help": "@name:matrix.org" },
-    { "key": "password", "label": "Password (only to log in)", "type": "password", "default": "" },
-    { "key": "homeserver", "label": "Homeserver (optional)", "type": "text", "default": "", "help": "For example matrix.org; empty: found from your Matrix ID" },
+    { "key": "user", "label": "Matrix ID", "type": "text", "default": "", "help": "@name:matrix.org", "required": true, "pattern": "^@[^:\\s]+:\\S+$", "invalid": "Fill in your whole Matrix ID, for example @name:matrix.org" },
+    { "key": "password", "label": "Password (only to log in)", "type": "password", "default": "", "required": true, "invalid": "Fill in your password." },
+    { "key": "homeserver", "label": "Homeserver (optional)", "type": "text", "default": "", "placeholder": "matrix.org", "help": "For example matrix.org; empty: found from your Matrix ID" },
     { "key": "sso", "label": "Log in via the browser (GitHub, Google, Apple, …)", "type": "checkbox", "default": false }
-  ]
+  ],
+  "login": {
+    "summary": "Matrix ID and password, or GitHub, Google … via the browser",
+    "ways": [
+      {
+        "label": "Log in via the browser (GitHub, Google, Apple, …)",
+        "help": "For an account you made with GitHub, Google or another service: your browser opens the homeserver's login page.",
+        "fields": ["homeserver"],
+        "set": { "sso": true, "user": "", "password": "" },
+        "defaults": { "homeserver": "matrix.org" }
+      },
+      {
+        "label": "Log in with password",
+        "fields": ["user", "password", "homeserver"],
+        "set": { "sso": false }
+      }
+    ],
+    "note": "MultiZilla logs in once and then keeps a session, not your password. Encrypted rooms can't be read yet.",
+    "account": ["user", "sso"],
+    "forget": ["password"]
+  },
+  "rooms": {
+    "directory": true,
+    "names": "^[#!][^:\\s]+:\\S+$",
+    "short": "^#[^:\\s]+$",
+    "hash": true,
+    "servers": [
+      { "name": "matrix.org", "about": "Matrix itself, the biggest server", "rooms": 93 },
+      { "name": "mozilla.org", "about": "Mozilla: Firefox, Thunderbird and more", "rooms": 1200 },
+      { "name": "tchncs.de", "about": "a big public server, rooms from everywhere", "rooms": 1577 },
+      { "name": "gnome.org", "about": "GNOME desktop and apps", "rooms": 174 },
+      { "name": "fedoraproject.org", "about": "Fedora Linux", "rooms": 125 },
+      { "name": "opensuse.org", "about": "openSUSE Linux", "rooms": 99 },
+      { "name": "archlinux.org", "about": "Arch Linux", "rooms": 4 },
+      { "name": "grapheneos.org", "about": "GrapheneOS, the private Android", "rooms": 9 },
+      { "name": "4d2.org", "about": "a small community server", "rooms": 22 }
+    ]
+  }
 }

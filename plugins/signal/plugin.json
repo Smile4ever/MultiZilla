@@ -1,0 +1,19 @@
+{
+  "id": "signal",
+  "name": "Signal",
+  "version": "0.7.0",
+  "description": "Signal, linked to the app on your phone as one of its devices, as Signal Desktop is.",
+  "command": ["multizilla-signal"],
+  "settings": [
+    { "key": "device_name", "label": "Name of this computer in Signal", "type": "text", "default": "MultiZilla", "required": true, "help": "Shown on your phone in Settings › Linked devices" }
+  ],
+  "login": {
+    "summary": "link to Signal on your phone with a QR code",
+    "intro": "MultiZilla becomes one of your Signal devices, as Signal Desktop does. Your phone stays the main one.",
+    "ways": [
+      { "label": "Show the QR code", "fields": ["device_name"], "set": { "linked": true } }
+    ],
+    "note": "Signal doesn't pass old messages on to a new device: chats start with what comes after linking. Messages are end-to-end encrypted, also here.",
+    "account": ["linked"]
+  }
+}
