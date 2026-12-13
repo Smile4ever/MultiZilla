@@ -18,6 +18,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - The *MultiZilla* tab shows at the top which plugins you use, each with its version, a dot for whether it is connected, and as whom; a click opens its page in Preferences. Every line in the tab starts with a label saying who said it, MultiZilla or a plugin, with its version.
 - Reacting with an emoji on IRC. On servers with IRCv3 message tags it is a real reaction (`+draft/react`) that other modern IRC clients show under the message, and you see theirs too; on servers without (Libera, OFTC) it goes out as a short message, `nick: 👍`. It used to say "Reacting with an emoji is not possible on IRC".
 - Right-click a Discord server or *Rarely read* in the chat list to mark all of its chats as read, or to mute or unmute them all, without opening them one by one.
+- A tab shows three moving dots while someone types in its conversation, so you see it without opening the tab; its tooltip says who.
 
 ### Fixed
 

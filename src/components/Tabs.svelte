@@ -183,10 +183,12 @@
       onpointerdown={(e) => down(e, key)}
       ondblclick={() => dblclick(key)}
       oncontextmenu={(e) => context(e, key)}
-      title={store.title(key)}
+      title={store.typing[key] ? `${store.title(key)}: ${t("{name} is typing…", { name: store.typing[key].name })}` : store.title(key)}
     >
       {#if key === HOME}◆{:else if key === MAP}🗺{:else if key === PREFS}⚙{:else}<Avatar name={store.title(key)} photo={chatOf(key)?.photo ?? null} size={18} />{/if}
       <span class="name">{store.title(key)}</span>
+      <!-- someone is typing in this conversation -->
+      {#if store.typing[key]}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
     </button>
   {/each}
 </div>
@@ -227,4 +229,16 @@
   .tab.before { box-shadow: inset 3px 0 0 var(--accent); }
   .tab.after { box-shadow: inset -3px 0 0 var(--accent); }
   .name { overflow: hidden; text-overflow: ellipsis; }
+  /* three dots that bob one after the other while someone types */
+  .typing { display: inline-flex; gap: 2px; align-items: center; flex: none; }
+  .typing i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.4; animation: bob 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: 0.2s; }
+  .typing i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bob {
+    0%, 60%, 100% { opacity: 0.4; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-2px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .typing i { animation: none; opacity: 0.8; }
+  }
 </style>
