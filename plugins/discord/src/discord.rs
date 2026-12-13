@@ -84,6 +84,12 @@ fn s(v: &Value, k: &str) -> Option<String> {
     v.get(k).and_then(|x| x.as_str().map(String::from).or_else(|| x.as_i64().map(|n| n.to_string())))
 }
 
+/// More query parameters on a URL that may have some already (Discord's attachment links
+/// carry "?ex=…&is=…&hm=…").
+fn with_query(url: &str, q: &str) -> String {
+    format!("{url}{}{q}", if url.contains('?') { '&' } else { '?' })
+}
+
 /// Writes a file whole or not at all.
 fn write_atomic(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     let tmp = path.with_extension("tmp");
@@ -1029,8 +1035,13 @@ impl Discord {
                 width: a.get("width").and_then(Value::as_i64).unwrap_or(0) as i32,
                 height: a.get("height").and_then(Value::as_i64).unwrap_or(0) as i32,
                 duration: a.get("duration_secs").and_then(Value::as_f64).unwrap_or(0.0) as i32,
-                // images: Discord's resized preview, the full file on click
-                preview: if kind == "photo" { s(a, "proxy_url").map(|u| format!("{u}?width=640&height=480")) } else { None },
+                // images: Discord's resized preview, the full file on click; videos: the first
+                // frame as a picture from Discord's media proxy, as Discord shows it
+                preview: match kind {
+                    "photo" => s(a, "proxy_url").map(|u| with_query(&u, "width=640&height=480")),
+                    "video" => s(a, "proxy_url").map(|u| with_query(&u, "format=jpeg")),
+                    _ => None,
+                },
                 path: url.clone(),
                 file: url,
                 mime: Some(ctype),
@@ -1044,6 +1055,24 @@ impl Discord {
         }
         if msg.media.is_empty() {
             for e in &embeds {
+                // a video Discord passes on itself (a GIF from Tenor, a link to an .mp4): the
+                // video, with its picture as preview; a GIF then plays by itself
+                let video = e.get("video").and_then(|v| s(v, "proxy_url").map(|u| (v, u)));
+                if let Some((v, u)) = video {
+                    let gif = s(e, "type").as_deref() == Some("gifv");
+                    let poster = e.get("thumbnail").and_then(|t| s(t, "proxy_url").or_else(|| s(t, "url")));
+                    msg.media.push(Media {
+                        kind: if gif { "gif" } else { "video" }.into(),
+                        width: v.get("width").and_then(Value::as_i64).unwrap_or(0) as i32,
+                        height: v.get("height").and_then(Value::as_i64).unwrap_or(0) as i32,
+                        preview: poster.or_else(|| Some(with_query(&u, "format=jpeg"))),
+                        path: Some(u.clone()),
+                        file: Some(u),
+                        mime: Some("video/mp4".into()),
+                        ..Default::default()
+                    });
+                    break;
+                }
                 let img = e.get("image").or_else(|| e.get("thumbnail"));
                 if let Some(img) = img {
                     if let Some(u) = s(img, "proxy_url").or_else(|| s(img, "url")) {
@@ -1216,6 +1245,12 @@ impl Discord {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adds_query_parameters() {
+        assert_eq!(with_query("https://media.discordapp.net/a/v.mp4?ex=1&hm=2", "format=jpeg"), "https://media.discordapp.net/a/v.mp4?ex=1&hm=2&format=jpeg");
+        assert_eq!(with_query("https://media.discordapp.net/a/v.mp4", "format=jpeg"), "https://media.discordapp.net/a/v.mp4?format=jpeg");
+    }
 
     #[test]
     fn snowflakes() {

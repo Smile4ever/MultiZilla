@@ -21,6 +21,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Fixed
 
+- Discord: a video shows its first frame with ▶ instead of only its file name, and a click plays it in the chat. GIFs from Tenor and links to a video play as in Discord (a GIF by itself, in a loop) instead of showing a still picture.
 - IRC: a line in another encoding than UTF-8 (Latin-1 or Windows-1252, from older clients) broke the connection; it now shows correctly.
 - IRC: long messages were cut in the middle of a word, and a long `/me` arrived partly as plain text. They are now cut at a space into lines that fit, each part of an action an action.
 - IRC: pasting many lines could get you thrown off the server for flooding. Lines now go out at a pace servers accept.
