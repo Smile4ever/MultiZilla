@@ -113,6 +113,22 @@
     ]],
   ]);
 
+  /** Keeps an open menu on screen: shifted left when it would stick out on the right (Tabs and
+   *  Help on a phone), and scrolling when it is taller than the space below the bar. */
+  function fit(node: HTMLElement) {
+    const place = () => {
+      node.style.left = "0px";
+      node.style.maxHeight = "";
+      const r = node.getBoundingClientRect();
+      const over = r.right - (window.innerWidth - 4);
+      if (over > 0) node.style.left = `${-Math.min(over, r.left - 4)}px`;
+      node.style.maxHeight = `${Math.max(120, window.innerHeight - r.top - 8)}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return { destroy: () => window.removeEventListener("resize", place) };
+  }
+
   function choose(item: Item) {
     open = null;
     hi = -1;
@@ -171,7 +187,7 @@
         onmouseenter={() => { if (open) { open = name; hi = -1; } }}
       >{#each [parts(name)] as [a, k, b]}{a}<u>{k}</u>{b}{/each}</button>
       {#if open === name}
-        <div class="drop" role="menu">
+        <div class="drop" role="menu" use:fit>
           {#each items as item, i}
             {#if item === "-"}
               <hr />
@@ -190,14 +206,17 @@
 </div>
 
 <style>
-  .menubar { display: flex; background: var(--panel); border-bottom: 1px solid var(--sep); padding: 0 2px; }
+  .menubar { display: flex; flex-wrap: wrap; background: var(--panel); border-bottom: 1px solid var(--sep); padding: 0 2px; }
   .menu { position: relative; }
   .menu > button { border: 0; background: none; padding: 4px 9px; border-radius: 0; }
   .menu > button.open, .menu > button:hover { background: var(--select); }
   .drop {
-    position: absolute; top: 100%; left: 0; z-index: 50; min-width: min(320px, 100vw); max-width: 100vw; padding: 3px 0;
+    position: absolute; top: 100%; left: 0; z-index: 50; min-width: min(320px, calc(100vw - 8px)); padding: 3px 0;
     background: var(--list-bg); border: 1px solid var(--sep); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    max-width: calc(100vw - 8px); overflow-y: auto; overscroll-behavior: contain;
   }
+  /* a touch screen has no keyboard shortcuts to show: room for the text instead */
+  @media (pointer: coarse) { .key { display: none; } }
   .drop button {
     display: grid; grid-template-columns: 18px 1fr auto; width: 100%; text-align: left;
     border: 0; border-radius: 0; background: none; padding: 4px 12px 4px 6px; gap: 4px;

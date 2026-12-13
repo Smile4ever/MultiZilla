@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Called from Rust through JNI only (src-tauri/src/lib.rs, open_file): R8 sees no caller
+-keepclassmembers class org.itsafeature.MultiZilla.MainActivity {
+   public java.lang.String openFile(java.lang.String);
+}

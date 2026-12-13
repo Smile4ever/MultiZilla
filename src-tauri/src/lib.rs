@@ -690,6 +690,10 @@ fn open_file<RT: Runtime>(app: &AppHandle<RT>, path: &str) -> R<()> {
                 let err: String = env.get_string(&ret.into()).map_err(|e| e.to_string())?.into();
                 Err(format!("{path}: {err}"))
             })();
+            // a Java exception left pending ends the whole app once this returns to Android
+            if env.exception_check().unwrap_or(false) {
+                let _ = env.exception_clear();
+            }
             let _ = tx.send(r);
         });
     })
