@@ -235,16 +235,22 @@
   const groupExceptions = $derived(Object.entries((store.config.notify_chat as Record<string, string> | undefined) ?? {}));
 </script>
 
-<div class="prefs">
+<!-- A narrow screen (a phone): the list of pages fills the screen, a page opens over it with
+     a way back (the ‹ button, or the phone's back button: see App.svelte). -->
+<div class="prefs" class:narrow={store.narrow}>
+  {#if !store.narrow || store.prefsMenu}
   <nav class="tree">
     {#each pages as [key, name, depth]}
-      <button class:active={store.prefsPage === key} style:padding-left="{10 + depth * 16}px" onclick={() => (store.prefsPage = key)}>
+      <button class:active={store.prefsPage === key && !store.narrow} style:padding-left="{(store.narrow ? 14 : 10) + depth * 16}px" onclick={() => { store.prefsPage = key; store.prefsMenu = false; }}>
         {#if isTg(key) || key === "dc" || key === "irc" || key.startsWith("plugin:")}<span class="dot" class:on={store.netState[netOfPage(key)]?.connected}></span>{/if}{name}
       </button>
     {/each}
   </nav>
+  {/if}
 
+  {#if !store.narrow || !store.prefsMenu}
   <section class="page">
+    {#if store.narrow}<button class="back" onclick={() => (store.prefsMenu = true)}>‹ {t("Preferences")}</button>{/if}
     {#if store.prefsPage === "general"}
       <h2>{t("General")}</h2>
       <label class="row">{t("Language")}
@@ -613,6 +619,7 @@
       <p class="muted">{t("Writing a plugin: see docs/plugins/README.md in MultiZilla's source. A plugin is a program of its own, in any language, that talks to MultiZilla in JSON lines.")}</p>
     {/if}
   </section>
+  {/if}
 </div>
 
 <style>
@@ -664,4 +671,24 @@
   .plugrow { display: flex; gap: 6px; align-items: center; }
   .plugrow .overview { flex: 1; min-width: 0; }
   .overview { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; margin: 6px 0; padding: 8px 10px; }
+
+  /* a phone: one column; the list of pages with fingertip-sized rows, a label above its field */
+  .prefs.narrow { grid-template-columns: minmax(0, 1fr); }
+  .narrow .tree { border-right: 0; padding: 0; }
+  .narrow .tree button { padding-top: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--sep); }
+  .narrow .tree button::after { content: "›"; margin-left: auto; color: var(--list-off); }
+  .narrow .page { padding: 4px 12px 24px; }
+  .back { border: 0; background: none; padding: 8px 0 2px; color: var(--link); }
+  .narrow .row { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 10px 0; }
+  .narrow .row > :global(:not(button):not(.number)) { width: 100%; box-sizing: border-box; }
+  .narrow .row > button { justify-self: start; }
+  .narrow .grid { grid-template-columns: minmax(0, 1fr); }
+  .narrow .check { align-items: flex-start; margin: 10px 0; }
+  .narrow .check input { margin-top: 2px; flex: none; }
+  /* an account: network and name, its state, then its buttons, each on a line */
+  .narrow .account { flex-wrap: wrap; row-gap: 4px; padding: 8px 4px; }
+  .narrow .account .state { flex-basis: 100%; white-space: normal; }
+  .narrow .account button { padding: 4px 12px; }
+  .narrow .themes { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .narrow .irc { padding: 4px 8px 8px; }
 </style>

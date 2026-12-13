@@ -95,6 +95,8 @@
     pushed = false;
     if (store.viewer) store.viewer = null;
     else if (store.panel && !(store.panel === "wizard" && store.isNew)) store.panel = null;
+    // a page of Preferences: back to its list of pages
+    else if (store.active === PREFS && !store.prefsMenu) store.prefsMenu = true;
     else store.listOpen = true;
   }
 
@@ -186,7 +188,7 @@
     const actions: Record<string, () => void> = {
       o: () => { store.panel = null; store.focusInput(); },
       j: () => (store.panel = "open"),
-      ",": () => prefs("general"),
+      ",": () => store.openPrefs(),
       w: () => (e.shiftKey ? store.closeTabs("all") : store.closeTab(store.active)),
       pagedown: () => (e.shiftKey ? store.moveTab(1) : store.step(1)),
       pageup: () => (e.shiftKey ? store.moveTab(-1) : store.step(-1)),

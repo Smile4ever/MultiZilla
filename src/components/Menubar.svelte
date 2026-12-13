@@ -33,7 +33,7 @@
 
   const cfg = (k: string) => Boolean(store.config[k]);
   const toggle = (k: string) => store.setConfig({ [k]: !store.config[k] });
-  const prefs = (page = "general") => store.openPrefs(page);
+  const prefs = (page?: string) => store.openPrefs(page);
   const inChat = $derived(isChat(store.active));
   const c = $derived(store.chats[store.active.split("~")[0]]);
   const tg = $derived(store.active.startsWith("tg:"));

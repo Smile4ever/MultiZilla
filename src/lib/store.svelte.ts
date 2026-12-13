@@ -109,6 +109,8 @@ class Store {
   /** the Add a network dialog opened for one kind (from the wizard): "irc" or "matrix" */
   addAccount = $state<"irc" | "matrix" | "tg" | "dc" | null>(null);
   prefsPage = $state<string>("general");
+  /** on a narrow screen: Preferences shows its list of pages instead of one page */
+  prefsMenu = $state(true);
   replyTo = $state<Message | null>(null);
   editing = $state<Message | null>(null);
   showArchived = $state(false);
@@ -749,9 +751,11 @@ class Store {
     }
   }
 
-  /** Preferences on one of its pages, in its tab; a panel in the way closes. */
-  openPrefs(page = "general") {
-    this.prefsPage = page;
+  /** Preferences on one of its pages, in its tab; a panel in the way closes. Without a page,
+   *  a narrow screen shows the list of pages first (the first page elsewhere). */
+  openPrefs(page?: string) {
+    this.prefsPage = page ?? "general";
+    this.prefsMenu = !page;
     this.panel = null;
     this.addTab(PREFS);
   }
