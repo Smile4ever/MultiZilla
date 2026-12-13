@@ -2106,11 +2106,7 @@ impl Plugins {
                 let mut st = self.st.lock().unwrap();
                 st.dirty = true;
                 let h = st.history.entry(key.to_string()).or_default();
-                for m in &msgs {
-                    if !h.iter().any(|o| o.id == m.id) {
-                        h.push_back(m.clone());
-                    }
-                }
+                merge_kept(h, &msgs);
                 h.make_contiguous().sort_by_key(|m| m.date);
                 while h.len() > KEEP {
                     h.pop_front();
@@ -2321,6 +2317,51 @@ pub fn irc_notify(values: &serde_json::Map<String, Value>) -> Value {
 
 /// One reaction more (`delta` 1) or less (-1) on a message, as the interface counts them
 /// (store.svelte.ts): the same emoji with or without its variation selector is one.
+/// How far apart (seconds) a kept message and the server's copy of it may be: a message kept
+/// with the time it arrived here, the server's with its own (server-time, clocks, the send queue).
+const SAME_WITHIN: i64 = 30;
+
+/// The plugin's history merged into the kept one. A message the plugin now gives another id
+/// (IRC: the server's msgid instead of our own number, since IRCv3 chathistory) replaces the
+/// kept copy of it, so it doesn't show twice: same sender, kind and text, at most
+/// `SAME_WITHIN` apart, and its old id not among the plugin's. Its reactions and reply stay
+/// when the new copy has none, and replies to it point to the new id.
+fn merge_kept(h: &mut VecDeque<Message>, msgs: &[Message]) {
+    let ids: HashSet<&str> = msgs.iter().map(|m| m.id.as_str()).collect();
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    for m in msgs {
+        if h.iter().any(|o| o.id == m.id) {
+            continue;
+        }
+        let old = h.iter_mut().find(|o| {
+            !ids.contains(o.id.as_str()) && o.kind == m.kind && o.sender_id == m.sender_id && o.text == m.text && (o.date - m.date).abs() <= SAME_WITHIN
+        });
+        match old {
+            Some(o) => {
+                let mut new = m.clone();
+                if new.reactions.is_empty() {
+                    new.reactions = std::mem::take(&mut o.reactions);
+                }
+                if new.reply.is_none() {
+                    new.reply = o.reply.take();
+                }
+                renamed.insert(std::mem::take(&mut o.id), new.id.clone());
+                *o = new;
+            }
+            None => h.push_back(m.clone()),
+        }
+    }
+    if !renamed.is_empty() {
+        for o in h.iter_mut() {
+            if let Some(r) = o.reply.as_mut() {
+                if let Some(new) = renamed.get(&r.id) {
+                    r.id = new.clone();
+                }
+            }
+        }
+    }
+}
+
 fn add_reaction(list: &mut Vec<Reaction>, emoji: &str, delta: i64, mine: bool) {
     let bare = |e: &str| e.replace('\u{fe0f}', "");
     if let Some(i) = list.iter().position(|r| bare(&r.emoji) == bare(emoji)) {
@@ -2354,6 +2395,35 @@ mod tests {
         add_reaction(&mut list, "👍", -1, true);
         add_reaction(&mut list, "👍", -1, false);
         assert_eq!(list.len(), 1);
+    }
+
+    #[test]
+    fn kept_messages_take_the_servers_id() {
+        let m = |id: &str, date: i64, sender: &str, text: &str| Message {
+            id: id.into(),
+            date,
+            sender_id: Some(sender.into()),
+            kind: "msg".into(),
+            text: text.into(),
+            ..Default::default()
+        };
+        // kept from before chathistory: our own numbers; "ok" twice, a reaction, a reply
+        let mut first = m("1797069600001", 100, "me", "ok");
+        first.reactions = vec![Reaction { emoji: "👍".into(), count: 1, mine: false, ..Default::default() }];
+        let mut reply = m("1797069600003", 103, "bob", "fine");
+        reply.reply = Some(ReplyTo { id: "1797069600001".into(), sender: "me".into(), snippet: "ok".into() });
+        let mut h: VecDeque<Message> = vec![first, m("1797069600002", 101, "me", "ok"), reply, m("1797069600004", 104, "me", "kept only")].into();
+        // the server's copies, a second or two off, and one new message
+        let server = [m("a1", 98, "me", "ok"), m("a2", 99, "me", "ok"), m("a3", 102, "bob", "fine"), m("a4", 200, "bob", "new")];
+        merge_kept(&mut h, &server);
+        h.make_contiguous().sort_by_key(|m| m.date);
+        let ids: Vec<&str> = h.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, ["a1", "a2", "a3", "1797069600004", "a4"]);
+        assert_eq!(h[0].reactions.len(), 1);
+        assert_eq!(h[2].reply.as_ref().map(|r| r.id.as_str()), Some("a1"));
+        // again: nothing changes
+        merge_kept(&mut h, &server);
+        assert_eq!(h.len(), 5);
     }
 
     #[test]

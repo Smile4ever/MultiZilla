@@ -6,7 +6,7 @@ import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, t
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
-import { mergeNewest } from "./catchup";
+import { mergeNewest, olderOnly } from "./catchup";
 import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
 import { bump, frequent, pruned, type Use } from "./frequent";
@@ -958,8 +958,7 @@ class Store {
     this.loading[key] = true;
     try {
       const r = await api.loadOlder(key, list[0].id);
-      const have = new Set(list.map((m) => m.id));
-      this.messages[key] = [...r.messages.filter((m) => !have.has(m.id)), ...list];
+      this.messages[key] = [...olderOnly(list, r.messages), ...list];
       this.more[key] = r.more;
     } catch (e) {
       this.error(String(e));
