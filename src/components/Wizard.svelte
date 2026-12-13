@@ -6,6 +6,8 @@
   import { store, PREFS } from "../lib/store.svelte";
   import { label, languages, setLanguage, t } from "../lib/i18n.svelte";
 
+  // Android: no keyboard shortcuts or middle click to tell about, but touch
+  const android = /Android/i.test(navigator.userAgent);
   const hasIrcServers = () => ((store.config.irc_servers as unknown[]) ?? []).length > 0;
   let step = $state(0);
   const first = store.isNew;
@@ -118,11 +120,19 @@
     <label class="row">{t("Text size (10 = normal):")} <NumberField min="7" max="20" bind:value={fontSize} /></label>
     <label class="check"><input type="checkbox" bind:checked={showTime} /> {t("Show timestamps with every message")}</label>
   {:else if steps[step] === "chats"}
-    <p>{t("As in ChatZilla, every conversation has its own tab at the bottom. Middle-clicking a tab closes it.")}</p>
+    {#if android}
+      <p>{t("As in ChatZilla, every conversation has its own tab at the bottom. Press and hold a tab to close or pin it.")}</p>
+    {:else}
+      <p>{t("As in ChatZilla, every conversation has its own tab at the bottom. Middle-clicking a tab closes it.")}</p>
+    {/if}
     <label class="check"><input type="checkbox" bind:checked={autoOpen} /> {t("Open new private conversations in a tab automatically")}</label>
     <label class="check"><input type="checkbox" bind:checked={notify} /> {t("Show a notification for private messages and when someone mentions me")}</label>
   {:else}
+    {#if android}
+    <p class="pre">{t("Tap Finish to apply the settings.\n\nGood to know:\n•  ☰ at the top left shows your chats; the back button goes back to them.\n•  Press and hold a tab to close or pin it.\n•  Type /help in the input field for all commands.")}</p>
+    {:else}
     <p class="pre">{t("Click Finish to apply the settings.\n\nGood to know:\n•  Ctrl+J opens a chat, Ctrl+O goes to the input line, Ctrl+K finds a friend or group, Ctrl+F searches in a conversation.\n•  Ctrl+S saves the current conversation as a text file.\n•  Type /help in the input field for all commands.")}</p>
+    {/if}
   {/if}
 
   <div class="buttons">

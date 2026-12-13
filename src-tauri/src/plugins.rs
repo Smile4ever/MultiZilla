@@ -439,6 +439,7 @@ impl<RT: Runtime> Host for tauri::AppHandle<RT> {
 
     fn destroy_window(&self, label: &str) {
         if let Some(w) = self.get_webview_window(label) {
+            finish_activity(&w);
             let _ = w.destroy();
         }
     }
@@ -459,6 +460,8 @@ impl<RT: Runtime> Host for tauri::AppHandle<RT> {
 
     fn hide_window(&self, label: &str) {
         if let Some(w) = self.get_webview_window(label) {
+            // Android can't hide an activity: it closes (the plugin hears webview_closed)
+            finish_activity(&w);
             let _ = w.hide();
             low_memory(&w, true);
         }
@@ -639,6 +642,26 @@ fn low_memory<RT: Runtime>(w: &tauri::WebviewWindow<RT>, low: bool) {
 
 #[cfg(not(windows))]
 fn low_memory<RT: Runtime>(_w: &tauri::WebviewWindow<RT>, _low: bool) {}
+
+/// Android: a plugin's window is an activity of its own (PluginActivity), and destroying the
+/// window leaves that activity on screen, empty, in front of MultiZilla (Discord after its
+/// login). Finishing it brings MultiZilla back.
+#[cfg(target_os = "android")]
+fn finish_activity<RT: Runtime>(w: &tauri::WebviewWindow<RT>) {
+    let done = w.with_webview(|pw| {
+        pw.jni_handle().exec(|env, activity, _webview| {
+            if let Err(e) = env.call_method(activity, "finish", "()V", &[]) {
+                log::warn!("plugin window: finishing its activity: {e}");
+            }
+        });
+    });
+    if let Err(e) = done {
+        log::warn!("plugin window: {e}");
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn finish_activity<RT: Runtime>(_w: &tauri::WebviewWindow<RT>) {}
 
 /// Whether an address matches one of plugin.json's "webview" patterns: the same, or what a
 /// pattern ending in "*" starts with ("https://discord.com/*"). Only https.
@@ -1227,6 +1250,10 @@ impl Plugins {
 
     /// A plugin program: JSON lines over its stdin and stdout.
     fn start_process(self: &Arc<Self>, m: &Manifest) -> R<()> {
+        // tokio's child process needs the runtime: synchronous commands (plugin_start) run
+        // outside it, on Android on the WebView's IPC thread, where the panic ended the app
+        let rt = tauri::async_runtime::handle();
+        let _rt = rt.inner().enter();
         let id = m.id.as_str();
         let mut cmd = tokio::process::Command::new(m.program());
         cmd.args(&m.command[1..])
