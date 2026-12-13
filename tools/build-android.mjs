@@ -119,6 +119,22 @@ for (const t of targets) {
   const cxx = join(target, "android-cxx", triple);
   mkdirSync(cxx, { recursive: true });
   for (const f of ["libc++_static.a", "libc++abi.a"]) copyFileSync(join(bin, "..", "sysroot", "usr", "lib", triple, f), join(cxx, f));
+  // ARM64 Android refuses to start a program whose TLS segment is aligned to less than 64
+  // bytes ("executable's TLS segment is underaligned"; TDLib's thread_locals give the
+  // Telegram plugin one aligned to 8). The NDK's crtbegin only adds an empty .tdata aligned
+  // to 64 from API 29 on; for API 24 this object does the same, with one byte and kept
+  // ("R") so that --gc-sections doesn't throw it away.
+  let tlsAlign = "";
+  if (t === "aarch64") {
+    const src = join(cxx, "tls-align.s");
+    tlsAlign = join(cxx, "tls-align.o");
+    writeFileSync(
+      src,
+      ['\t.section .tdata.mz_tls_align,"awTR",@progbits', "\t.p2align 6", "\t.globl __mz_tls_align", "\t.type __mz_tls_align,@object",
+        "__mz_tls_align:", "\t.byte 0", "\t.size __mz_tls_align, 1", ""].join("\n"),
+    );
+    execFileSync(join(bin, `clang${win ? ".exe" : ""}`), [`--target=${triple}${API}`, "-c", src, "-o", tlsAlign], { stdio: "inherit", env });
+  }
   const tenv = {
     ...env,
     [`CARGO_TARGET_${up}_LINKER`]: join(bin, `${clang}${API}-clang${ext}`),
@@ -128,7 +144,7 @@ for (const t of targets) {
     [`RANLIB_${low}`]: join(bin, `llvm-ranlib${win ? ".exe" : ""}`),
     // only for this target, so nothing else in the build folder is compiled again
     // (tdlib-rs names libc++_static, which needs libc++abi: added for the final link only)
-    [`CARGO_TARGET_${up}_RUSTFLAGS`]: `-L native=${cxx} -C link-arg=-lc++abi`,
+    [`CARGO_TARGET_${up}_RUSTFLAGS`]: `-L native=${cxx} -C link-arg=-lc++abi${tlsAlign ? ` -C link-arg=${tlsAlign}` : ""}`,
   };
   console.log(`build-android: plugin programs for ${triple}`);
   execFileSync("cargo", ["build", "--release", "--target", triple, "--manifest-path", join(root, "plugins", "Cargo.toml")], { stdio: "inherit", env: tenv });
