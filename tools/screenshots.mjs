@@ -8,6 +8,7 @@
 //   npm i --no-save playwright && npx playwright install chromium     (once)
 //   node tools/screenshots.mjs
 //   node tools/screenshots.mjs --lang nl --only chat,dark      (Dutch, two of them)
+//   OUT=somewhere node tools/screenshots.mjs --size 412x860 --only chat,private   (a phone)
 //
 // Set CHROME=/path/to/chrome to use an installed Chrome instead of Playwright's Chromium.
 import { createServer } from "node:http";
@@ -77,12 +78,17 @@ function TAURI({ lang, version }) {
 
 // --------------------------------------------------------------- the shots
 
-const W = 1100, H = 720;
+// --size 412x860: a phone (the narrow layout below 700 pixels); the README's are 1100x720
+const [W, H] = (arg("--size", "1100x720") ?? "1100x720").split("x").map(Number);
 
 // Each shot starts from a fresh window; `go` brings it to the right place.
 const click = (page, text) => page.getByText(text, { exact: true }).first().click();
 const menu = async (page, top, item) => { await click(page, top); await click(page, item); };
-const open = (page, title) => page.locator(".sidebar button.row").filter({ hasText: title }).first().click();
+// on a phone the list closes after choosing a chat: ☰ opens it again
+const open = async (page, title) => {
+  if (!(await page.locator(".sidebar").isVisible())) await page.locator("button.tolist").click();
+  await page.locator(".sidebar button.row").filter({ hasText: title }).first().click();
+};
 const message = (page, text) => page.locator(".messages .row").filter({ hasText: text }).first();
 
 const shots = {

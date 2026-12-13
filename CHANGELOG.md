@@ -30,6 +30,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Changed
 
+- On a phone (or a window narrower than 700 pixels) a message uses the whole width: the name and time stand above it instead of in two columns beside it, which left the text a strip of a third of the screen. The chat header is one line of facts with icon buttons, the status bar shows each network as a dot and its name (the state is in its tooltip), and the tab bar leaves out ← and →, as the phone has its own back button.
 - Messages for you appear in one place: in a bar above the input line, where you are. An error is red and stays until you close it (✕); a message that something worked goes away by itself after a few seconds. An error no longer switches to the *MultiZilla* tab (it still keeps a copy of it), and the status bar now only shows the connections.
 - A question (delete this message? open this link?) is now a small popup in the middle of the conversation, which dims behind it, instead of a bar above the input line that was easy to miss. *Enter* answers yes, *Esc* or a click beside it no.
 - The log file (*Help › Open log file*) now also holds every line of the *MultiZilla* tab, so it contains everything MultiZilla told you.

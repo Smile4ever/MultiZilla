@@ -30,7 +30,7 @@
 
 {#if c && store.config.show_header !== false}
   <header class="head">
-    <Avatar name={c.title} photo={c.photo} size={40} online={c.online} />
+    <Avatar name={c.title} photo={c.photo} size={store.narrow ? 32 : 40} online={c.online} />
     <div class="facts">
       <div class="title">{c.title}{#if topic} <span class="muted">› {store.title(chat).split("›").pop()}</span>{/if}</div>
       <div class="line">
@@ -46,7 +46,7 @@
         {#if f.link}<button class="val link" onclick={() => openUrl(f.link!)} title={f.link}>{t("link")}</button>{/if}
         {#if c.muted}<span class="val">{t("muted")}</span>{/if}
       </div>
-      {#if g}
+      {#if g && !store.narrow}
         <div class="line">
           {#if g.addresses[0]}<span class="lab">{t("Address")}</span><button class="val link" onclick={() => store.addTab(MAP)}>{g.addresses[0].text}</button>{/if}
           {#if g.birthday}<span class="lab">{t("Birthday")}</span><span class="val">{prettyBirthday(g.birthday)}</span>{/if}
@@ -54,7 +54,7 @@
           {#if g.emails[0]}<span class="lab">{t("E-mail")}</span><span class="val selectable">{g.emails[0]}</span>{/if}
         </div>
       {/if}
-      {#if f.description || f.bio}
+      {#if (f.description || f.bio) && !store.narrow}
         <button class="line desc" class:long={longDesc} onclick={() => (longDesc = !longDesc)}>{f.description || f.bio}</button>
       {/if}
       {#if pinned}
@@ -62,11 +62,12 @@
       {/if}
     </div>
     <div class="tools">
-      {#if c.net === "dc"}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞 {t("Call")}</button>{/if}
-      <button onclick={() => (store.panel = "shared")} title={t("Photos, videos, files and links of this chat")}>{t("Shared media")}</button>
-      {#if c.forum && !topic}<button onclick={() => (store.panel = "topics")}>{t("Topics")}</button>{/if}
-      {#if isGroup}<button class:on={store.showMembers} onclick={members}>{t("Members")}</button>{/if}
-      {#if isGroup && admin}<button onclick={() => { store.managing = base; store.panel = "manage"; }}>{t("Manage")}</button>{/if}
+      <!-- a phone: only the icon (the text is the button's title) -->
+      {#if c.net === "dc"}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞<span class="txt"> {t("Call")}</span></button>{/if}
+      <button onclick={() => (store.panel = "shared")} title={t("Photos, videos, files and links of this chat")}><span class="ico">🖼</span><span class="txt">{t("Shared media")}</span></button>
+      {#if c.forum && !topic}<button onclick={() => (store.panel = "topics")} title={t("Topics")}><span class="ico">#</span><span class="txt">{t("Topics")}</span></button>{/if}
+      {#if isGroup}<button class:on={store.showMembers} onclick={members} title={t("Members")}><span class="ico">👥</span><span class="txt">{t("Members")}</span></button>{/if}
+      {#if isGroup && admin}<button onclick={() => { store.managing = base; store.panel = "manage"; }} title={t("Manage")}><span class="ico">⚙</span><span class="txt">{t("Manage")}</span></button>{/if}
       <button onclick={() => { store.searchIn = chat; store.panel = "search"; }} title={t("Search in this chat (Ctrl+F)")}>🔍</button>
     </div>
   </header>
@@ -86,4 +87,16 @@
   .tools { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
   .tools button { padding: 2px 8px; font-size: 0.92rem; }
   .tools button.on { background: var(--select); border-color: var(--accent); }
+  .ico { display: none; }
+  /* a phone: one line of facts without their labels, the buttons as icons beside the name */
+  @media (max-width: 700px) {
+    .head { gap: 8px; padding: 4px 8px; }
+    .title { font-size: 1.05em; }
+    .lab { display: none; }
+    .line { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+    .tools { flex-wrap: nowrap; max-width: none; }
+    .tools button { padding: 4px 8px; }
+    .ico { display: inline; }
+    .txt { display: none; }
+  }
 </style>

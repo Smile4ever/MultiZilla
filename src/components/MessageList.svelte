@@ -594,6 +594,17 @@
   .row.part .nick, .row.part .body { color: var(--part); }
   .row.service .body { color: var(--info); font-style: italic; }
   .row.mentioned { background: var(--hilite); }
+  /* a phone: name and time on a line of their own, the message below over the whole width
+     (three columns left the text a strip of a third of the screen) */
+  @media (max-width: 700px) {
+    .row, .row:not(:has(.time)) { grid-template-columns: auto minmax(0, 1fr); padding: 0 2px; }
+    .row:not(:has(.time)) .nick { grid-column: 1 / -1; }
+    .nick { grid-row: 1; grid-column: 1; text-align: left; background: none; border-right: 0; padding: 4px 6px 0; }
+    .time { grid-row: 1; grid-column: 2; padding: 5px 0 0; font-size: 0.8em; }
+    .body { grid-column: 1 / -1; padding: 0 6px 2px; }
+    .row.cont .nick, .row.cont .time { display: none; }
+    .media img, .media video { max-width: 100%; }
+  }
   .row.deleted .body { color: var(--list-off); }
   .row.flash { animation: flash 2.4s ease-out; }
   @keyframes flash { 0%, 40% { background: var(--attention); } 100% { background: transparent; } }

@@ -198,6 +198,10 @@
   .tabbar.top { border-top: 0; border-bottom: 1px solid var(--sep); align-items: flex-end; }
   .nav { display: flex; gap: 1px; padding: 2px 2px 0 4px; flex: none; align-items: flex-start; }
   .top .nav { align-items: flex-end; padding: 2px 2px 2px 4px; }
+  /* a phone has its own back button: the tabs get the room */
+  @media (max-width: 700px) {
+    .nav { display: none; }
+  }
   .go {
     border: 1px solid var(--sep); border-radius: 4px; background: var(--tab); color: var(--tab-fg);
     padding: 1px 7px; line-height: 1.3; font-size: 1.05em;

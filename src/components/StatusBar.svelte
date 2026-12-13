@@ -12,16 +12,21 @@
   {#each nets as n}
     {@const hang = store.netState[n].text === "not responding"}
     <button class="net" class:hang onclick={() => store.openPrefs(store.extraPlugins.some((p) => p.id === n) ? `plugin:${n}` : n)}
-      title={hang ? t("{name} does not answer. Click to stop or restart it.", { name: netName[n] }) : t("Accounts")}>
+      title={hang ? t("{name} does not answer. Click to stop or restart it.", { name: netName[n] }) : `${netName[n]}: ${t(store.netState[n].text || "not connected", store.netState[n].vars)}`}>
       {#if hang}⚠{:else}<span class="dot" class:on={store.netState[n].connected}></span>{/if}
-      {netName[n]}: {t(store.netState[n].text || "not connected", store.netState[n].vars)}
+      {netName[n]}<span class="state">: {t(store.netState[n].text || "not connected", store.netState[n].vars)}</span>
     </button>
   {/each}
 </footer>
 
 <style>
   .status { display: flex; gap: 14px; align-items: center; padding: 2px 8px; background: var(--panel); border-top: 1px solid var(--sep); font-size: 0.92rem; min-height: 22px; }
-  .net { border: 0; background: none; padding: 0; display: flex; gap: 5px; align-items: center; }
+  .net { border: 0; background: none; padding: 0; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+  /* a phone: a dot and the name on one line; the state is in the title (and the dot) */
+  @media (max-width: 700px) {
+    .status { gap: 10px; overflow-x: auto; }
+    .state { display: none; }
+  }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--list-off); }
   .dot.on { background: #2ea043; }
   /* a network or plugin that hangs: impossible to miss */
