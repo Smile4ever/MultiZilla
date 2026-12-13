@@ -16,7 +16,13 @@
   const c = $derived(store.chats[base]);
   const f = $derived(store.facts[base] ?? {});
   const topic = $derived(chat.includes("~"));
-  const pinned = $derived(f.pinned ?? [...(store.messages[chat] ?? [])].reverse().find((m) => m.pinned));
+  // the network's pinned message, unless the loaded copy says it was unpinned since
+  const pinned = $derived.by(() => {
+    const list = store.messages[chat] ?? [];
+    const own = f.pinned && list.find((m) => m.id === f.pinned!.id);
+    if (f.pinned && (!own || own.pinned)) return f.pinned;
+    return [...list].reverse().find((m) => m.pinned);
+  });
   const kinds: Record<string, string> = { private: /* i18n */ "private", group: /* i18n */ "group", channel: /* i18n */ "channel", bot: /* i18n */ "bot" };
   let longDesc = $state(false);
   const isGroup = $derived(c?.kind === "group" || c?.kind === "channel");

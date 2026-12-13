@@ -533,7 +533,26 @@ class Store {
       const list = key ? this.messages[key] : null;
       if (!list) continue;
       const i = list.findIndex((m) => m.id === msg.id);
-      if (i >= 0) list[i] = { ...msg, chat: key!, mentioned: msg.mentioned || list[i].mentioned };
+      if (i >= 0) {
+        if (list[i].pinned !== msg.pinned) this.pinChanged(msg, msg.pinned);
+        list[i] = { ...msg, chat: key!, mentioned: msg.mentioned || list[i].mentioned };
+      }
+    }
+    // not loaded here, but the header shows it as pinned: it no longer is
+    if (!msg.pinned && this.facts[msg.chat.split("~")[0]]?.pinned?.id === msg.id) this.pinChanged(msg, false);
+  }
+
+  /** A message was pinned or unpinned (by you or someone else, on any network): the pinned
+   *  message above the chat follows. Pinned: it is the newest pin, so the header shows it.
+   *  Unpinned while the header shows it: the network says which pin is left, if any. */
+  private pinChanged(msg: Message, pinned: boolean) {
+    const base = msg.chat.split("~")[0];
+    const f = this.facts[base];
+    if (!f) return;
+    if (pinned) f.pinned = { ...msg, pinned: true };
+    else if (f.pinned?.id === msg.id) {
+      f.pinned = null;
+      void this.loadInfo(base);
     }
   }
 
@@ -1124,6 +1143,7 @@ class Store {
     try {
       await api.pinMessage(msg.chat, msg.id, pin);
       msg.pinned = pin;
+      this.pinChanged(msg, pin);
     } catch (e) {
       this.error(String(e));
     }

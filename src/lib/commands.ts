@@ -422,7 +422,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
       return true;
     }
     case "unpinmsg": {
-      const m = [...(store.messages[chat] ?? [])].reverse().find((x) => x.pinned) ?? store.facts[chat]?.pinned;
+      // the one the header shows
+      const m = store.facts[chat.split("~")[0]]?.pinned ?? [...(store.messages[chat] ?? [])].reverse().find((x) => x.pinned);
       if (m) await store.pinMessage(m as Message, false);
       return true;
     }
