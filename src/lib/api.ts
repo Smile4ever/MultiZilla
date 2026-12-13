@@ -286,6 +286,8 @@ export const api = {
   storeSet: (name: string, value: unknown) => invoke<void>("store_set", { name, value }),
   geocode: (address: string) => invoke<[number, number] | null>("geocode", { address }),
   isRisky: (path: string) => invoke<boolean>("is_risky", { path }),
+  /** a line the user was told, in multizilla.log too */
+  uiLog: (error: boolean, text: string) => invoke<void>("ui_log", { error, text }),
   logPath: () => invoke<string | null>("log_path"),
   /** opens the log, the settings file or the settings folder with the system's program */
   openOwn: (what: "log" | "log_dir" | "settings" | "settings_dir") => invoke<void>("open_own", { what }),

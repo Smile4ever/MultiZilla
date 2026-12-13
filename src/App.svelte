@@ -1,7 +1,8 @@
 <script lang="ts">
   // The main window: menu bar; friends and groups next to the conversation; tabs at the
   // bottom; status bar. Panels (preferences, wizard, search, …) appear in the window, one
-  // at a time; questions appear as a bar above the input line, never as extra windows.
+  // at a time; a question is a small popup in the middle of the conversation, messages for
+  // you (errors, something done) a bar above the input line; never extra windows.
   import { onMount } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -29,7 +30,8 @@
   import Members from "./components/Members.svelte";
   import Viewer from "./components/Viewer.svelte";
   import Player from "./components/Player.svelte";
-  import AskBar from "./components/AskBar.svelte";
+  import AskPopup from "./components/AskPopup.svelte";
+  import Notices from "./components/Notices.svelte";
   import Search from "./components/Search.svelte";
   import SharedMedia from "./components/SharedMedia.svelte";
   import Picker from "./components/Picker.svelte";
@@ -54,6 +56,47 @@
   let width = $state(260);
   let dropping = $state(false);
 
+  // A narrow screen (a phone, or a narrow window): the chat list fills the screen, choosing a
+  // chat shows the conversation instead, and Back (Android's back button too) returns to it.
+  const narrowQuery = window.matchMedia("(max-width: 700px)");
+  store.narrow = narrowQuery.matches;
+  narrowQuery.addEventListener("change", (e) => (store.narrow = e.matches));
+  let shownChat = store.active;
+  $effect(() => {
+    // another chat or tab became active (the list, a notification, a tab): show it
+    const now = store.active;
+    if (now !== shownChat) {
+      shownChat = now;
+      store.listOpen = false;
+    }
+  });
+  // Android's back button goes back in the page's history: an entry of our own while there
+  // is something to go back from (a panel, the picture viewer, a conversation)
+  const backable = $derived(store.narrow && (!store.listOpen || !!store.viewer || (!!store.panel && !(store.panel === "wizard" && store.isNew))));
+  let pushed = false;
+  let skipPop = false;
+  $effect(() => {
+    if (backable && !pushed) {
+      history.pushState({ mz: 1 }, "");
+      pushed = true;
+    } else if (!backable && pushed) {
+      // gone back with a button on screen: take our entry away again
+      pushed = false;
+      skipPop = true;
+      history.back();
+    }
+  });
+  function onPop() {
+    if (skipPop) {
+      skipPop = false;
+      return;
+    }
+    pushed = false;
+    if (store.viewer) store.viewer = null;
+    else if (store.panel && !(store.panel === "wizard" && store.isNew)) store.panel = null;
+    else store.listOpen = true;
+  }
+
   onMount(async () => {
     try {
       await store.init();
@@ -72,7 +115,8 @@
     });
     // minimizing (to the tray, or not at all from the taskbar button) is handled in Rust
     // files dragged onto the window: send them to the open chat
-    getCurrentWebview().onDragDropEvent((e) => {
+    getCurrentWebview()
+      .onDragDropEvent((e) => {
       const p = e.payload;
       if (p.type === "enter" || p.type === "over") dropping = isChat(store.active);
       else if (p.type === "leave") dropping = false;
@@ -80,7 +124,9 @@
         dropping = false;
         if (isChat(store.active) && p.paths.length) store.sendFiles(store.active, p.paths);
       }
-    });
+      })
+      // Android has no dropping of files
+      .catch((e) => console.warn("drag and drop:", e));
   });
 
   // the tray icon: a red dot with unread messages, and the count in the tooltip and title
@@ -208,14 +254,20 @@
   });
 </script>
 
-<svelte:window onkeydown={keys} oncontextmenu={fallbackMenu} oncopy={trimCopy} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
+<svelte:window onpopstate={onPop} onkeydown={keys} oncontextmenu={fallbackMenu} oncopy={trimCopy} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
 
-<div class="app">
-  <Menubar />
+<div class="app" class:narrow={store.narrow}>
+  <div class="top">
+    {#if store.narrow && !store.listOpen}
+      <button class="tolist" onclick={() => (store.listOpen = true)} title={t("Chats")} aria-label={t("Chats")}>☰</button>
+    {/if}
+    <Menubar />
+  </div>
   {#if store.config.tabs_top}<Tabs top />{/if}
-  <div class="main" class:right={store.config.sidebar_right} style:grid-template-columns={store.config.sidebar_right ? `1fr 4px ${width}px` : `${width}px 4px 1fr`}>
-    <Sidebar />
-    <div class="sash" role="separator" onpointerdown={drag}></div>
+  <div class="main" class:right={store.config.sidebar_right} class:list={store.narrow && store.listOpen} style:grid-template-columns={store.narrow ? "minmax(0, 1fr)" : store.config.sidebar_right ? `1fr 4px ${width}px` : `${width}px 4px 1fr`}>
+    {#if !store.narrow || store.listOpen}<Sidebar />{/if}
+    {#if !store.narrow}<div class="sash" role="separator" onpointerdown={drag}></div>{/if}
+    {#if !store.narrow || !store.listOpen}
     <section class="chat" class:dropping>
       {#if store.active === MAP || store.active === PREFS}
         <header class="home"><b>{store.title(store.active)}</b></header>
@@ -247,15 +299,22 @@
             <MessageList chat={store.active} />
           {/key}
         {/if}
-        {#if store.showMembers && membersFit && isChat(store.active)}
+        {#if store.showMembers && membersFit && isChat(store.active) && !store.narrow}
           <Members chat={store.active} />
         {/if}
       </div>
-      {#if store.ask}<AskBar />{/if}
+      <Notices />
       {#if store.active !== PREFS}<InputLine chat={isChat(store.active) ? store.active : HOME} />{/if}
       {#if dropping}<div class="drop">{t("Drop to send to {chat}", { chat: store.title(store.active) })}</div>{/if}
+      {#if store.ask}<AskPopup />{/if}
     </section>
+    {/if}
   </div>
+  <!-- a phone showing the chat list: no conversation to put them in -->
+  {#if store.narrow && store.listOpen}
+    <Notices />
+    {#if store.ask}<AskPopup fixed />{/if}
+  {/if}
   {#if store.player}<Player />{/if}
   {#if !store.config.tabs_top}<Tabs />{/if}
   <StatusBar />
@@ -324,6 +383,9 @@
 
 <style>
   .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .top { display: flex; align-items: stretch; background: var(--panel); }
+  .top > :global(.menubar) { flex: 1; min-width: 0; flex-wrap: wrap; }
+  .tolist { border: 0; border-bottom: 1px solid var(--sep); border-radius: 0; background: none; padding: 2px 12px; font-size: 1.2em; }
   /* the window never scrolls as a whole: only the friends list and the messages do */
   .main { display: grid; flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .main.right :global(.sidebar) { order: 3; }

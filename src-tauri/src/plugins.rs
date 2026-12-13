@@ -201,6 +201,14 @@ impl Manifest {
     }
 
     fn program(&self) -> PathBuf {
+        // Android: MultiZilla's own programs are in the APK as lib<name>.so (see
+        // install_mobile_plugins)
+        #[cfg(target_os = "android")]
+        if self.origin == Origin::Installed {
+            if let Some(p) = android_program(&self.command[0]) {
+                return p;
+            }
+        }
         let local = self.dir.join(&self.command[0]);
         let exe = local.with_extension(std::env::consts::EXE_EXTENSION);
         if local.is_file() {
@@ -246,6 +254,8 @@ pub fn valid_id(id: &str) -> bool {
 /// Linux package).
 pub fn folders() -> Vec<PathBuf> {
     let mut out = vec![config::app_dir().join("plugins")];
+    #[cfg(mobile)]
+    out.push(mobile_plugins_dir());
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)) {
         out.push(exe_dir.join("plugins"));
         out.push(exe_dir.join("../Resources/plugins"));
@@ -256,6 +266,63 @@ pub fn folders() -> Vec<PathBuf> {
     #[cfg(debug_assertions)]
     out.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../build/plugins"));
     out
+}
+
+/// Android: where MultiZilla's own plugins get their folder (plugin.json and files); the
+/// programs themselves stay where Android put them (android_program).
+#[cfg(mobile)]
+fn mobile_plugins_dir() -> PathBuf {
+    config::app_dir().join("own-plugins")
+}
+
+/// Android: MultiZilla's own plugins, as tools/build-plugins.mjs gives the desktops a folder
+/// per plugin. An APK is no folder, so their files are built in and written to the app's data
+/// folder at every start (an update brings new ones).
+#[cfg(mobile)]
+pub fn install_mobile_plugins() {
+    const OWN: &[(&str, &[(&str, &str)])] = &[
+        ("telegram", &[("plugin.json", include_str!("../../plugins/telegram/plugin.json"))]),
+        ("discord", &[("plugin.json", include_str!("../../plugins/discord/plugin.json")), ("agent.js", include_str!("../../plugins/discord/agent.js"))]),
+        ("irc", &[("plugin.json", include_str!("../../plugins/irc/plugin.json"))]),
+        ("matrix", &[("plugin.json", include_str!("../../plugins/matrix/plugin.json"))]),
+    ];
+    for (name, files) in OWN {
+        let dir = mobile_plugins_dir().join(name);
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            log::warn!("plugin {name}: {}: {e}", dir.display());
+            continue;
+        }
+        for (file, text) in *files {
+            let p = dir.join(file);
+            if std::fs::read_to_string(&p).ok().as_deref() != Some(*text) {
+                if let Err(e) = std::fs::write(&p, text) {
+                    log::warn!("plugin {name}: {}: {e}", p.display());
+                }
+            }
+        }
+    }
+}
+
+/// Android: the program `name` ("multizilla-telegram") as the APK brings it:
+/// lib<name>.so (dashes as underscores) in the app's native library folder, the one place an
+/// app may run programs from. That folder is where MultiZilla's own library was loaded from.
+#[cfg(target_os = "android")]
+fn android_program(name: &str) -> Option<PathBuf> {
+    static LIB_DIR: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    let dir = LIB_DIR.get_or_init(|| {
+        let maps = std::fs::read_to_string("/proc/self/maps").ok()?;
+        let lib = maps.lines().filter_map(|l| l.split_whitespace().nth(5)).find(|p| p.ends_with("/libmultizilla_lib.so"))?;
+        let dir = Path::new(lib).parent()?.to_path_buf();
+        log::info!("plugin programs in {}", dir.display());
+        Some(dir)
+    });
+    let p = dir.as_ref()?.join(format!("lib{}.so", name.replace('-', "_")));
+    if p.is_file() {
+        Some(p)
+    } else {
+        log::warn!("plugin program {} is missing", p.display());
+        None
+    }
 }
 
 /// Every plugin found (the first one with an id wins), and what was wrong with the others.
@@ -397,7 +464,12 @@ impl<RT: Runtime> Host for tauri::AppHandle<RT> {
     fn open_window(&self, spec: WindowSpec) -> R<()> {
         use tauri::{WebviewUrl, WebviewWindowBuilder};
         let patterns = spec.patterns;
-        let w = WebviewWindowBuilder::new(self, &spec.label, WebviewUrl::External(spec.url))
+        let b = WebviewWindowBuilder::new(self, &spec.label, WebviewUrl::External(spec.url));
+        // Android: every window is an activity of its own, declared in the app's manifest
+        // (src-tauri/gen/android: PluginActivity)
+        #[cfg(target_os = "android")]
+        let b = b.activity_name("PluginActivity");
+        let w = b
             .title(spec.title)
             .inner_size(spec.width, spec.height)
             .visible(spec.visible)
@@ -1488,6 +1560,25 @@ impl Plugins {
                 }
                 self.emit("message-delete", json!({"chat": chat, "ids": ids}));
             }
+            // someone reacted (delta 1) or took a reaction back (delta -1): kept with the message
+            "reaction" => {
+                let chat = format!("{id}:{}", v.get("chat").and_then(id_of).unwrap_or_default());
+                let msg = v.get("id").and_then(id_of).unwrap_or_default();
+                let emoji = s("emoji");
+                let delta = v.get("delta").and_then(Value::as_i64).unwrap_or(1).signum();
+                let mine = v.get("mine").and_then(Value::as_bool).unwrap_or(false);
+                if emoji.is_empty() || delta == 0 {
+                    return;
+                }
+                {
+                    let mut st = self.st.lock().unwrap();
+                    if let Some(m) = st.history.get_mut(&chat).and_then(|h| h.iter_mut().find(|m| m.id == msg)) {
+                        add_reaction(&mut m.reactions, &emoji, delta, mine);
+                        st.dirty = true;
+                    }
+                }
+                self.emit("reaction", json!({"chat": chat, "id": msg, "emoji": emoji, "delta": delta, "mine": mine}));
+            }
             "info" => self.info(id, &s("text")),
             // a file the plugin downloaded by itself (a picture in a message)
             "file" => {
@@ -1555,25 +1646,6 @@ impl Plugins {
         };
         let label = Self::window_label(id);
         match ev {
-            // someone reacted (delta 1) or took a reaction back (delta -1): kept with the message
-            "reaction" => {
-                let chat = format!("{id}:{}", v.get("chat").and_then(id_of).unwrap_or_default());
-                let msg = v.get("id").and_then(id_of).unwrap_or_default();
-                let emoji = s("emoji");
-                let delta = v.get("delta").and_then(Value::as_i64).unwrap_or(1).signum();
-                let mine = v.get("mine").and_then(Value::as_bool).unwrap_or(false);
-                if emoji.is_empty() || delta == 0 {
-                    return;
-                }
-                {
-                    let mut st = self.st.lock().unwrap();
-                    if let Some(m) = st.history.get_mut(&chat).and_then(|h| h.iter_mut().find(|m| m.id == msg)) {
-                        add_reaction(&mut m.reactions, &emoji, delta, mine);
-                        st.dirty = true;
-                    }
-                }
-                self.emit("reaction", json!({"chat": chat, "id": msg, "emoji": emoji, "delta": delta, "mine": mine}));
-            }
             "webview_open" => {
                 if let Err(e) = self.open_window(&m, &label, v) {
                     log::warn!("plugin {id}: window: {e}");
@@ -2105,9 +2177,42 @@ impl Proc {
     }
 }
 
+/// One reaction more (`delta` 1) or less (-1) on a message, as the interface counts them
+/// (store.svelte.ts): the same emoji with or without its variation selector is one.
+fn add_reaction(list: &mut Vec<Reaction>, emoji: &str, delta: i64, mine: bool) {
+    let bare = |e: &str| e.replace('\u{fe0f}', "");
+    if let Some(i) = list.iter().position(|r| bare(&r.emoji) == bare(emoji)) {
+        let r = &mut list[i];
+        r.count += delta;
+        if mine {
+            r.mine = delta > 0;
+        }
+        if r.count <= 0 {
+            list.remove(i);
+        }
+    } else if delta > 0 {
+        list.push(Reaction { emoji: emoji.to_string(), count: 1, mine, who: Vec::new() });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_reactions() {
+        let mut list = Vec::new();
+        add_reaction(&mut list, "👍", 1, false);
+        add_reaction(&mut list, "👍", 1, true);
+        add_reaction(&mut list, "❤️", -1, true);
+        assert_eq!((list.len(), list[0].count, list[0].mine), (1, 2, true));
+        add_reaction(&mut list, "❤\u{fe0f}", 1, false);
+        add_reaction(&mut list, "❤", 1, false);
+        assert_eq!(list[1].count, 2);
+        add_reaction(&mut list, "👍", -1, true);
+        add_reaction(&mut list, "👍", -1, false);
+        assert_eq!(list.len(), 1);
+    }
 
     #[test]
     fn history_round_trip() {
@@ -2172,43 +2277,10 @@ mod tests {
         assert!(Manifest::parse(r#"{"id": "tg-2", "command": "x"}"#, Path::new("x")).is_err());
         assert!(Manifest::parse(r#"{"id": "nocmd"}"#, Path::new("x")).is_err());
     }
-/// One reaction more (`delta` 1) or less (-1) on a message, as the interface counts them
-/// (store.svelte.ts): the same emoji with or without its variation selector is one.
-fn add_reaction(list: &mut Vec<Reaction>, emoji: &str, delta: i64, mine: bool) {
-    let bare = |e: &str| e.replace('\u{fe0f}', "");
-    if let Some(i) = list.iter().position(|r| bare(&r.emoji) == bare(emoji)) {
-        let r = &mut list[i];
-        r.count += delta;
-        if mine {
-            r.mine = delta > 0;
-        }
-        if r.count <= 0 {
-            list.remove(i);
-        }
-    } else if delta > 0 {
-        list.push(Reaction { emoji: emoji.to_string(), count: 1, mine, who: Vec::new() });
-    }
-}
-
 
     #[test]
     fn chats_and_messages() {
         let c = chat_from("echo", &json!({"id": 42, "title": "Bot", "kind": "bot", "photo": "C:/secret.png"})).unwrap();
-    #[test]
-    fn counts_reactions() {
-        let mut list = Vec::new();
-        add_reaction(&mut list, "👍", 1, false);
-        add_reaction(&mut list, "👍", 1, true);
-        add_reaction(&mut list, "❤️", -1, true);
-        assert_eq!((list.len(), list[0].count, list[0].mine), (1, 2, true));
-        add_reaction(&mut list, "❤\u{fe0f}", 1, false);
-        add_reaction(&mut list, "❤", 1, false);
-        assert_eq!(list[1].count, 2);
-        add_reaction(&mut list, "👍", -1, true);
-        add_reaction(&mut list, "👍", -1, false);
-        assert_eq!(list.len(), 1);
-    }
-
         assert_eq!(c.key, "echo:42");
         assert_eq!(c.kind, "bot");
         assert!(c.photo.is_none());

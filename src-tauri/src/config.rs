@@ -11,8 +11,37 @@ use std::path::{Path, PathBuf};
 
 pub const APP: &str = "MultiZilla";
 
+/// Android: the app's own settings and cache folders (Tauri knows them; `dirs` doesn't),
+/// set once at the start before anything reads the settings.
+#[cfg(mobile)]
+static MOBILE_DIRS: std::sync::OnceLock<(PathBuf, PathBuf)> = std::sync::OnceLock::new();
+
+#[cfg(mobile)]
+pub fn set_mobile_dirs(config: PathBuf, cache: PathBuf) {
+    // the plugin programs inherit these: their temporary files and $HOME in the app's folders
+    // (std's default temporary folder on Android, /data/local/tmp, is not the app's)
+    let tmp = cache.join(APP);
+    let _ = fs::create_dir_all(&tmp);
+    std::env::set_var("TMPDIR", &tmp);
+    std::env::set_var("HOME", &config);
+    let _ = MOBILE_DIRS.set((config, cache));
+}
+
+/// Temporary files (Android: the app's cache folder).
+pub fn temp_base() -> PathBuf {
+    #[cfg(mobile)]
+    if let Some((_, cache)) = MOBILE_DIRS.get() {
+        return cache.clone();
+    }
+    std::env::temp_dir()
+}
+
 pub fn app_dir() -> PathBuf {
-    let d = dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join(APP);
+    #[cfg(mobile)]
+    let base = MOBILE_DIRS.get().map(|(c, _)| c.clone());
+    #[cfg(not(mobile))]
+    let base: Option<PathBuf> = None;
+    let d = base.or_else(dirs::config_dir).unwrap_or_else(|| PathBuf::from(".")).join(APP);
     let _ = fs::create_dir_all(&d);
     d
 }

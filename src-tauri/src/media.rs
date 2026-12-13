@@ -11,7 +11,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 // ------------------------------------------------------------------ files
 
 pub fn temp_dir() -> PathBuf {
-    let d = std::env::temp_dir().join("MultiZilla");
+    let d = crate::config::temp_base().join("MultiZilla");
     let _ = std::fs::create_dir_all(&d);
     d
 }

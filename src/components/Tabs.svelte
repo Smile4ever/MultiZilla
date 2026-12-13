@@ -41,6 +41,8 @@
       return;
     }
     selected = [];
+    // a phone: the tab you tap shows its conversation, also the one that is already active
+    store.listOpen = false;
     // a click on the tab you are in: back to the one before. With a double-click action set,
     // wait a moment first: the second click of a double-click is not "back"
     if (key === store.active) {

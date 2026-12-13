@@ -7,13 +7,14 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Added
 
+- MultiZilla for Android: every release has an APK for phones and tablets (`arm64-v8a`) and one for the emulator and Chromebooks (`x86_64`). Telegram, Discord, Matrix and IRC work as on the desktop. On a narrow screen the chat list fills the screen, choosing a chat shows the conversation, and ☰ or the back button goes back to the list. Discord always connects directly there; its window only opens to log in, for a captcha or a call.
 - MultiZilla looks on GitHub once a day for a newer version, and says so in its own tab with a link to the release (it doesn't download or install anything itself). *About MultiZilla* has a button *Check for a new version*, and *Preferences › General* switches the daily look off.
 - The chat list stays manageable with hundreds of groups. Groups you haven't opened for four weeks fold away under *► Rarely read (n)*, as archived chats do; a mention, one of your keywords or opening the group brings it back up (*Preferences › Appearance › Chat list* sets the number of days, 0 switches it off). The channels of a Discord server stand together under that server, folded, as in Discord; a click unfolds them.
-- Right-click a Discord server or *Rarely read* in the chat list to mark all of its chats as read, or to mute or unmute them all, without opening them one by one.
 - IRC: `/away` and `/back`, `/ctcp` (`/ctcp nick PING` shows the lag), `/notice`, `/mode`, `/bans`, and `/kick`, `/ban`, `/unban`, `/op`, `/deop` and `/topic` now work on IRC too. Any other /command in an IRC chat goes to the server as it is (`/who`, `/motd`, …) instead of into the channel as text; the answer appears in the *MultiZilla* tab. `/join #channel key` joins a channel with a key.
 - IRC: *Who is it?* and `/whois` show what the server knows (real name, user@host, account, server, channels, idle time, away message) instead of only the nick. The member list shows away people as offline, and on joining a channel a line says the topic and who set it.
 - IRC: several hosts for one server, separated by commas in *Preferences › Networks & accounts › IRC*; when one can't be reached, the next is tried. Servers with IRCv3 server-time (bouncers such as ZNC) give messages their real time.
 - Reacting with an emoji on IRC. On servers with IRCv3 message tags it is a real reaction (`+draft/react`) that other modern IRC clients show under the message, and you see theirs too; on servers without (Libera, OFTC) it goes out as a short message, `nick: 👍`. It used to say "Reacting with an emoji is not possible on IRC".
+- Right-click a Discord server or *Rarely read* in the chat list to mark all of its chats as read, or to mute or unmute them all, without opening them one by one.
 
 ### Fixed
 
@@ -22,6 +23,12 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - IRC: pasting many lines could get you thrown off the server for flooding. Lines now go out at a pace servers accept.
 - IRC: the member list didn't follow mode changes (someone getting or losing @ or +), and didn't know the symbols of networks with other ones. Nicks with `[]\` and `{}|` were seen as different people where the server sees them as the same.
 - IRC: kicks are always shown in the channel, with the reason, and parts and quits carry their reason.
+
+### Changed
+
+- Messages for you appear in one place: in a bar above the input line, where you are. An error is red and stays until you close it (✕); a message that something worked goes away by itself after a few seconds. An error no longer switches to the *MultiZilla* tab (it still keeps a copy of it), and the status bar now only shows the connections.
+- A question (delete this message? open this link?) is now a small popup in the middle of the conversation, which dims behind it, instead of a bar above the input line that was easy to miss. *Enter* answers yes, *Esc* or a click beside it no.
+- The log file (*Help › Open log file*) now also holds every line of the *MultiZilla* tab, so it contains everything MultiZilla told you.
 
 ## 0.6.0 (2026-12-11)
 

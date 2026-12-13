@@ -10,7 +10,9 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
+#[cfg(desktop)]
+use tauri::{Emitter, Manager};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Note {
@@ -49,9 +51,13 @@ async fn picture(icon: Option<&str>) -> Option<PathBuf> {
 
 /// Shows `note`: in MultiZilla's own window (`own`), otherwise as the system's notification.
 pub async fn show<RT: Runtime>(app: &AppHandle<RT>, note: Note, own: bool) -> Result<(), String> {
+    // MultiZilla's own window: desktops only (Android shows one window at a time, full screen)
+    #[cfg(desktop)]
     if own {
         return popup(app, note);
     }
+    #[cfg(mobile)]
+    let _ = own;
     let pic = picture(note.icon.as_deref()).await;
     #[cfg(windows)]
     {
@@ -130,6 +136,7 @@ fn esc(s: &str) -> String {
 
 /// MultiZilla's own notification: a small window bottom right (top right on macOS), above
 /// everything, that doesn't take the focus. A new note replaces what it shows.
+#[cfg(desktop)]
 fn popup<RT: Runtime>(app: &AppHandle<RT>, note: Note) -> Result<(), String> {
     let payload = serde_json::to_string(&note).map_err(|e| e.to_string())?;
     if let Some(w) = app.get_webview_window(LABEL) {
@@ -158,6 +165,7 @@ fn popup<RT: Runtime>(app: &AppHandle<RT>, note: Note) -> Result<(), String> {
     b.build().map(|_| ()).map_err(|e| e.to_string())
 }
 
+#[cfg_attr(mobile, allow(dead_code))]
 fn urlencode(s: &str) -> String {
     s.bytes()
         .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })

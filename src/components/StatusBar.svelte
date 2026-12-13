@@ -1,6 +1,6 @@
 <script lang="ts">
   import { netName } from "../lib/api";
-  // The status bar: both connections, and short messages.
+  // The status bar: the connections (messages for you are above the input line).
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import type { NetId } from "../lib/api";
@@ -17,9 +17,6 @@
       {netName[n]}: {t(store.netState[n].text || "not connected", store.netState[n].vars)}
     </button>
   {/each}
-  {#if store.toast}
-    <span class="toast" class:error-text={store.toast.kind === "error"}>{store.toast.text}</span>
-  {/if}
 </footer>
 
 <style>
@@ -29,5 +26,4 @@
   .dot.on { background: #2ea043; }
   /* a network or plugin that hangs: impossible to miss */
   .net.hang { color: #fff; background: #c62828; border-radius: 3px; padding: 0 6px; font-weight: 600; }
-  .toast { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

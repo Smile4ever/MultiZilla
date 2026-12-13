@@ -195,7 +195,7 @@
   .menu > button { border: 0; background: none; padding: 4px 9px; border-radius: 0; }
   .menu > button.open, .menu > button:hover { background: var(--select); }
   .drop {
-    position: absolute; top: 100%; left: 0; z-index: 50; min-width: 320px; padding: 3px 0;
+    position: absolute; top: 100%; left: 0; z-index: 50; min-width: min(320px, 100vw); max-width: 100vw; padding: 3px 0;
     background: var(--list-bg); border: 1px solid var(--sep); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   }
   .drop button {

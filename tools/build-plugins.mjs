@@ -14,6 +14,9 @@
 //
 // --vite: builds the interface (npm run build) at the same time, as tauri.conf.json's
 // beforeBuildCommand asks: Vite needs no cargo, so it costs no time next to the plugins.
+//
+// Android (Tauri sets TAURI_ENV_PLATFORM): only the interface. tools/build-android.mjs builds
+// the plugin programs for Android itself, before it starts Tauri.
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -51,6 +54,12 @@ const vite = process.argv.includes("--vite")
     })
   : Promise.resolve();
 vite.catch(() => {}); // reported below, after cargo
+
+if (["android", "ios"].includes(process.env.TAURI_ENV_PLATFORM ?? "")) {
+  console.log("plugins: built by tools/build-android.mjs for Android; only the interface here");
+  await vite;
+  process.exit(0);
+}
 
 console.log(`plugins: building ${plugins.map((p) => p.bin).join(", ")} (profile ${profile}, TDLib ${tdlib})`);
 execFileSync("cargo", ["build", "--profile", profile, ...features, "--manifest-path", join(root, "plugins", "Cargo.toml")], {

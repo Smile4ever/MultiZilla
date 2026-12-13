@@ -27,7 +27,10 @@ use config::Config;
 use model::{Chat, Message};
 use serde_json::{json, Map, Value};
 use std::sync::{Arc, Mutex, OnceLock};
+// the tray icon and its menu: desktops only (Android has neither)
+#[cfg(desktop)]
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+#[cfg(desktop)]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
@@ -52,6 +55,8 @@ fn engine() -> String {
         "WebView2"
     } else if cfg!(target_os = "macos") {
         "WKWebView"
+    } else if cfg!(target_os = "android") {
+        "Android System WebView"
     } else {
         "WebKitGTK"
     };
@@ -593,6 +598,17 @@ fn is_risky(path: String) -> bool {
     media::risky(&path)
 }
 
+/// A line of MultiZilla's own tab (or a notice above the input line) in multizilla.log
+/// too, so the log holds everything the user was told.
+#[tauri::command]
+fn ui_log(error: bool, text: String) {
+    if error {
+        log::warn!(target: "ui", "{text}");
+    } else {
+        log::info!(target: "ui", "{text}");
+    }
+}
+
 #[tauri::command]
 fn log_path<RT: Runtime>(app: AppHandle<RT>) -> Option<String> {
     app.path().app_log_dir().ok().map(|d| d.join("multizilla.log").to_string_lossy().to_string())
@@ -652,6 +668,7 @@ pub(crate) fn open_from_notification<RT: Runtime>(app: &AppHandle<RT>, chat: Opt
 
 // ------------------------------------------------------------------ tray
 
+#[cfg(desktop)]
 struct Tray<RT: Runtime> {
     icon: TrayIcon<RT>,
     notify: CheckMenuItem<RT>,
@@ -660,6 +677,7 @@ struct Tray<RT: Runtime> {
 }
 
 /// The app icon with a red dot top right: there are unread messages.
+#[cfg(desktop)]
 fn with_dot(img: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
     let (w, h) = (img.width(), img.height());
     let mut px = img.rgba().to_vec();
@@ -682,7 +700,7 @@ fn with_dot(img: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
 }
 
 /// A red badge with the number in white (9+ above nine), for the taskbar button.
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#[cfg(target_os = "windows")]
 fn badge(n: i64) -> tauri::image::Image<'static> {
     // 3×5 digits, each row 3 bits (left = 4); the last one is the plus of "9+"
     const DIGITS: [[u8; 5]; 11] = [
@@ -730,7 +748,9 @@ fn badge(n: i64) -> tauri::image::Image<'static> {
 /// Unread count on the tray icon (a red dot and the number in the tooltip) and on the
 /// taskbar button (a badge with the number; Windows: overlay icon, elsewhere the badge count).
 #[tauri::command]
+#[cfg_attr(mobile, allow(unused_variables))]
 fn set_tray<RT: Runtime>(app: AppHandle<RT>, unread: i64, notify: bool, tooltip: String) {
+    #[cfg(desktop)]
     if let Some(t) = app.try_state::<Tray<RT>>() {
         let _ = t.icon.set_icon(Some(if unread > 0 { t.dotted.clone() } else { t.plain.clone() }));
         let _ = t.icon.set_tooltip(Some(tooltip));
@@ -739,7 +759,7 @@ fn set_tray<RT: Runtime>(app: AppHandle<RT>, unread: i64, notify: bool, tooltip:
     if let Some(w) = app.get_webview_window("main") {
         #[cfg(target_os = "windows")]
         let _ = w.set_overlay_icon(if unread > 0 { Some(badge(unread)) } else { None });
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(all(desktop, not(target_os = "windows")))]
         let _ = w.set_badge_count(if unread > 0 { Some(unread) } else { None });
     }
 }
@@ -786,6 +806,7 @@ fn restart<RT: Runtime>(app: AppHandle<RT>) {
 }
 
 /// Linux: a tray icon only works with (ayatana-)appindicator; without it Tauri would stop.
+#[cfg(desktop)]
 fn tray_possible() -> bool {
     #[cfg(target_os = "linux")]
     {
@@ -800,6 +821,7 @@ fn tray_possible() -> bool {
     }
 }
 
+#[cfg(desktop)]
 fn build_tray<RT: Runtime>(app: &tauri::App<RT>) -> tauri::Result<()> {
     if !tray_possible() {
         log::warn!("no tray icon: appindicator is not installed");
@@ -858,6 +880,7 @@ fn build_tray<RT: Runtime>(app: &tauri::App<RT>) -> tauri::Result<()> {
 
 /// The cursor is on the taskbar (outside the work area of its screen): a minimize that
 /// happens now comes from clicking MultiZilla's taskbar button.
+#[cfg(desktop)]
 fn cursor_on_taskbar<RT: Runtime>(app: &AppHandle<RT>) -> bool {
     let Ok(c) = app.cursor_position() else { return false };
     let Ok(Some(m)) = app.monitor_from_point(c.x, c.y) else { return false };
@@ -874,6 +897,7 @@ fn cursor_on_taskbar<RT: Runtime>(app: &AppHandle<RT>) -> bool {
 /// MultiZilla, the next one minimizes it), and that minimize stays on the taskbar: never to
 /// the tray, or the button you just clicked would vanish. The minimize button of the window
 /// goes to the tray when the preference says so.
+#[cfg(desktop)]
 fn on_minimized<RT: Runtime>(app: &AppHandle<RT>, w: &tauri::Window<RT>) {
     if cursor_on_taskbar(app) {
         return;
@@ -909,6 +933,7 @@ fn clear_notifications<RT: Runtime>(app: &AppHandle<RT>) {
 
 fn show_main<RT: Runtime>(app: &AppHandle<RT>) {
     if let Some(w) = app.get_webview_window("main") {
+        #[cfg(desktop)]
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -931,6 +956,15 @@ pub fn run() {
 
 /// MultiZilla on the engine `RT` (see SERVO).
 fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
+    // starting it again brings the window forward (desktops; Android has one app instance itself)
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+    }));
     builder
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -959,14 +993,17 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
-            }
-        }))
         .setup(|app| {
+            // Android: the settings, plugin data and temporary files in the app's own folders
+            // (the desktop's folders don't exist there), the plugin programs from the APK
+            #[cfg(mobile)]
+            {
+                let p = app.path();
+                // the app's data folder and its cache (tauri.android.conf.json lets the asset
+                // protocol read MultiZilla's folder in each)
+                config::set_mobile_dirs(p.config_dir()?, p.app_cache_dir()?);
+                plugins::install_mobile_plugins();
+            }
             log::info!("MultiZilla {} (built {BUILD_TIME})", env!("CARGO_PKG_VERSION"));
             crash::take_report();
             let mut cfg = Config::load();
@@ -982,6 +1019,7 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             let handle = app.handle().clone();
             let plugins = plugins::Plugins::new(Arc::new(handle.clone()), cfg.clone());
             app.manage(App { plugins: plugins.clone(), cfg });
+            #[cfg(desktop)]
             if let Err(e) = build_tray(app) {
                 log::warn!("no tray icon: {e}");
             }
@@ -1007,6 +1045,7 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
                 return;
             }
             match e {
+                #[cfg(desktop)]
                 tauri::WindowEvent::Resized(_) if w.is_minimized().unwrap_or(false) => on_minimized(w.app_handle(), w),
                 tauri::WindowEvent::Focused(true) => {
                     // off the window's own thread: the WinRT call may take a moment
@@ -1069,6 +1108,7 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             geocode,
             is_risky,
             log_path,
+            ui_log,
             set_tray,
             open_own,
             irc_start,

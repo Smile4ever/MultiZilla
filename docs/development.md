@@ -69,6 +69,19 @@ tools/flatpak.sh bundle     # MultiZilla.flatpak, a single file to pass on
 
 The tray icon needs libayatana-appindicator, which the runtime doesn't have; the manifest builds it (with its dependencies) from the recipe of [flathub/shared-modules](https://github.com/flathub/shared-modules), copied into `packaging/flatpak/shared-modules/`. That makes the first build take a few minutes longer. Flathub wants a build from source without network (cargo and npm sources vendored); that is not done yet.
 
+**Android.** `node tools/build-android.mjs` makes one APK per processor type in `build/android/`: `arm64-v8a` for phones and tablets, `x86_64` for the emulator and Chromebooks (`--target aarch64` or `--target x86_64` builds only one). It needs the Android SDK with an NDK (Android Studio › *SDK Manager* › *SDK Tools* › *NDK (Side by side)*), Java (Android Studio's own is found by itself) and `rustup target add aarch64-linux-android x86_64-linux-android`. It works on Windows, macOS and Linux.
+
+- The plugin programs are built for Android and go into the APK as native libraries (`lib/<abi>/libmultizilla_telegram.so` and so on): Android only lets an app run programs from its native library folder. MultiZilla finds them next to its own `libmultizilla_lib.so` (`plugins.rs`, `android_program`). Their `plugin.json` and `agent.js` are built into MultiZilla and written to the app's data folder at every start (`install_mobile_plugins`).
+- Tauri wants `crate-type = ["staticlib", "cdylib", "rlib"]` for Android; the desktops only need `rlib`, and the quick build would otherwise link a DLL every time. The script changes `src-tauri/Cargo.toml` only while it runs and puts it back afterwards (also on Ctrl+C).
+- The Rust build folder is `%LOCALAPPDATA%\MultiZilla-android-build` (`~/.cache/multizilla-android-build`), never the quick build's.
+- `src-tauri/gen/android` is the Gradle project (made once with `npx tauri android init`, then changed by hand: signing, `extractNativeLibs`); it is part of the repository. To run it from Android Studio, build once with the script (it puts the plugin programs in `app/src/main/jniLibs`), then open `src-tauri/gen/android`.
+- Signing: with MultiZilla's release key when `MZ_ANDROID_KEYSTORE` (the `.jks` file), `MZ_ANDROID_KEYSTORE_PASSWORD`, `MZ_ANDROID_KEY_ALIAS` and `MZ_ANDROID_KEY_PASSWORD` are set; otherwise with Android's debug key (`~/.android/debug.keystore`), fine for your own phone. An APK with the debug key can't be updated with one signed with the release key: uninstall it first. Make the release key once and never lose it, or users can't update any more:
+  ```
+  keytool -genkeypair -v -keystore multizilla.jks -keyalg RSA -keysize 4096 -validity 36500 -alias multizilla
+  ```
+  In CI the file goes base64-encoded into the secret `MZ_ANDROID_KEYSTORE_BASE64`, with `MZ_ANDROID_KEYSTORE_PASSWORD`, `MZ_ANDROID_KEY_ALIAS` and `MZ_ANDROID_KEY_PASSWORD` next to it. Never put the key in the repository.
+- On a narrow screen (up to 700 pixels wide) the chat list fills the screen; choosing a chat shows the conversation, and ☰ or Android's back button goes back to the list. Panels fill the screen. Discord always connects directly there (*Connect directly*), because the web app would need its window open the whole time; the window (an activity of its own) opens only to log in, for a captcha or a call. There is no tray icon and no notification window of MultiZilla's own: notifications are Android's.
+
 A package only works on the kind of system it was built on (build on Windows for Windows, on a Mac for macOS).
 Without a code signing certificate, Windows SmartScreen shows "Unknown publisher" the first time (*More info › Run anyway*), and macOS asks you to allow the app in *System Settings › Privacy & Security*.
 
@@ -98,7 +111,7 @@ CI makes a GitHub release by itself. To release:
 2. In `CHANGELOG.md`, change the heading `## 0.5.0 (not released yet)` into `## 0.5.0 (2027-01-15)`.
 3. Get it onto `main` and push.
 
-When the version is higher than the newest release tag (such as `0.4.0`, without a `v`) and the changelog no longer says *not released yet*, a push to `main` builds on all three systems and creates the release `0.5.0` with every package and that version's changelog section as its text. Any other push only builds; the packages are under *Artifacts* with the run.
+When the version is higher than the newest release tag (such as `0.4.0`, without a `v`) and the changelog no longer says *not released yet*, a push to `main` builds on all three systems and for Android, and creates the release `0.5.0` with every package (the APKs too) and that version's changelog section as its text. Any other push only builds; the packages are under *Artifacts* with the run.
 
 ## Translations
 
@@ -154,7 +167,7 @@ A new language: copy `locale/multizilla.pot` to `locale/<code>.po`, fill it in, 
 | `src/lib/i18n.svelte.ts` | language choice and reading the `.po` files |
 | `src/lib/commands.ts`, `cmdparse.ts` | the /commands and their arguments (times, polls, coordinates, keywords) |
 | `src/lib/contacts.ts`, `emoticons.ts`, `save.ts`, `demo.ts` | Google Contacts, emesene emoticons, saving a conversation, demo mode |
-| `src/components/` | menu bar, sidebar, header, member list, message list, input line, tabs, status bar, viewer, mini player, question bar, and the panels (preferences, search, shared media, picker, topics, stories, …) |
+| `src/components/` | menu bar, sidebar, header, member list, message list, input line, tabs, status bar, viewer, mini player, question popup, message bar above the input line, and the panels (preferences, search, shared media, picker, topics, stories, …) |
 | `public/` | emesene emoticons and Leaflet (the friends map) |
 | `tools/i18n.mjs` | collecting texts for translation |
 

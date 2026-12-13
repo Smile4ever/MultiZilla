@@ -32,6 +32,8 @@ type Panel = null | "wizard" | "open" | "about" | "addaccount" | "search" | "sha
 /** A question with several answers, in a small window ("which room do you mean?"). */
 export interface Choice { title: string; text: string; options: { text: string; sub?: string; run: () => void }[] }
 
+/** A message above the input line: an error stays until closed, the rest goes by itself. */
+export interface Notice { id: number; text: string; kind: "info" | "error" }
 export interface Ask { text: string; ok: string; run: () => void; danger?: boolean; alt?: { text: string; run: () => void } }
 
 /** What the viewer shows: the photos and videos of a chat, and which one. */
@@ -109,8 +111,13 @@ class Store {
   /** the folded "Rarely read" block of the chat list is open */
   showRare = $state(false);
   filter = $state("");
-  /** a short message at the bottom (error, done) */
-  toast = $state<{ text: string; kind: "info" | "error" } | null>(null);
+  /** a narrow screen (a phone): the chat list and the conversation each fill the screen */
+  narrow = $state(false);
+  /** on a narrow screen: the chat list is shown instead of the conversation */
+  listOpen = $state(true);
+  /** short messages above the input line (an error, something done), newest last */
+  notices = $state<Notice[]>([]);
+  private noticeId = 0;
 
   demo = $state(false);
   streamPort = $state<number | null>(null);
@@ -632,11 +639,10 @@ class Store {
       pinned: false, mentioned: false, forwarded: null, read: false, album: null, poll: null, buttons: [],
       comments: null, scheduled: null, thread: null,
     });
-    if (kind === "error") {
-      this.flash(text, "error");
-      // the error is in MultiZilla's own tab: go there, so it can be read (Back returns)
-      if (this.active !== HOME) this.activate(HOME);
-    }
+    // the log holds what MultiZilla's tab says (not in demo mode: those lines are made up)
+    if (!this.demo) api.uiLog(kind === "error", text).catch((e) => console.warn("log:", e));
+    // an error is said where you are, above the input line; MultiZilla's tab keeps it
+    if (kind === "error") this.flash(text, "error");
   }
 
   /** Looks on GitHub for a newer release. By itself (manual false): at most once a day,
@@ -669,9 +675,16 @@ class Store {
     return u;
   }
 
+  /** A message above the input line, where you look: info goes after 6 seconds, an error
+   *  stays until you close it. At most three; the same text again replaces the older one. */
   flash(text: string, kind: "info" | "error" = "info") {
-    this.toast = { text, kind };
-    setTimeout(() => { if (this.toast?.text === text) this.toast = null; }, 6000);
+    const id = ++this.noticeId;
+    this.notices = [...this.notices.filter((n) => n.text !== text), { id, text, kind }].slice(-3);
+    if (kind === "info") setTimeout(() => this.dismiss(id), 6000);
+  }
+
+  dismiss(id: number) {
+    this.notices = this.notices.filter((n) => n.id !== id);
   }
 
   private expireTyping() {

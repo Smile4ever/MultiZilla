@@ -37,7 +37,8 @@ fn stderr_path() -> PathBuf {
 /// The guard, when this process is it: runs MultiZilla until it ends without a crash, then
 /// ends the process with its exit code. Returns only in MultiZilla itself.
 pub fn guard() {
-    if supervised() || cfg!(debug_assertions) || std::env::var_os("MZ_NO_GUARD").is_some_and(|v| v == "1") {
+    // Android starts the app itself (no program to run again; its own crash dialog)
+    if cfg!(mobile) || supervised() || cfg!(debug_assertions) || std::env::var_os("MZ_NO_GUARD").is_some_and(|v| v == "1") {
         return;
     }
     let Ok(exe) = std::env::current_exe() else { return };
