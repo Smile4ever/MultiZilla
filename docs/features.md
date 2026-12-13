@@ -48,7 +48,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Hover bar with quick reactions, Reply and a menu with everything else
 - Forward (to another network as a copy), copy link, save attachment as…
 - Keep messages others delete, in light grey
-- `/silent`, `//text`, `/me` and many more commands (`/help` lists them)
+- `/silent`, `//text`, `/me` and many more commands (`/help` lists them); on Discord also `@silent` at the start
+- `/autodelete 1d|1w|30d|off`: messages in a Telegram chat disappear after that time
 - Scheduled messages (`/schedule`, `/scheduled`: send now or delete)
 - Polls: voting, multiple answers, quizzes, retracting, stopping; `/poll` (Discord polls too)
 - Bot buttons (Telegram); link buttons (Discord)
@@ -118,6 +119,11 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Member list with owners and admins (power levels), room topic and pinned message in the header; `/whois`
 - Managing a room: `/kick`, `/ban`, `/unban`, `/op`, `/deop` (a member by name or Matrix ID), `/topic`, `/title`, `/invite @name:server`, pinning messages; `/nick` changes your display name
 - Mute and unmute rooms (a push rule, so Element and other apps see it too); a mention still comes through
+- Pin a room to the top of the list: Element's favourites, both ways
+- Online status of people in direct chats and the member list (where the homeserver shares it), `/notify`, and `/away [text]`, `/back`
+- Search with the homeserver (Ctrl+Shift+F, Ctrl+F in a room; unencrypted rooms), shared media of a room
+- `/query @name:server` opens the direct chat with someone, or starts one; `/block` puts them on your ignore list
+- `/location` sends a location (shown as a map link), `/photo` changes your avatar
 - More than one Matrix account side by side (`matrix`, `matrix-2`, …)
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
 - `/join #room:server`; invitations in the *MultiZilla* tab
@@ -159,7 +165,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | | Telegram | Discord | Matrix | IRC |
 |---|---|---|---|---|
 | Several accounts at once | yes | no | yes | yes (one per server) |
-| History | whole history, searchable | whole history, searchable | whole history, not searchable | from the server with IRCv3 chathistory, otherwise this session only |
+| History | whole history, searchable | whole history, searchable | whole history, searchable (unencrypted rooms) | from the server with IRCv3 chathistory, otherwise this session only |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
 | Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
 | Files, voice messages | yes | yes (up to 10 MB) | yes | no |

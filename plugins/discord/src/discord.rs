@@ -290,7 +290,15 @@ impl Discord {
                 self.close_chat(&chat);
                 Ok(Value::Null)
             }
-            "send" => Ok(json!(self.send_text(&chat, st("text"), p["reply_to"].as_str().map(String::from)).await?)),
+            "send" => {
+                // "@silent …" as in Discord's own client, or MultiZilla's /silent
+                let text = st("text");
+                let (text, silent) = match text.strip_prefix("@silent ") {
+                    Some(rest) => (rest.to_string(), true),
+                    None => (text, p["silent"].as_bool().unwrap_or(false)),
+                };
+                Ok(json!(self.send_text(&chat, text, p["reply_to"].as_str().map(String::from), silent).await?))
+            }
             "edit" => Ok(json!(self.edit_text(&chat, &st("id"), st("text")).await?)),
             "delete" => {
                 let ids = p["ids"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
@@ -1195,9 +1203,9 @@ impl Discord {
         self.st.lock().unwrap().open.remove(&Net::Dc.key(channel));
     }
 
-    pub async fn send_text(&self, channel: &str, text: String, reply_to: Option<String>) -> Result<Message, String> {
+    pub async fn send_text(&self, channel: &str, text: String, reply_to: Option<String>, silent: bool) -> Result<Message, String> {
         let r = self
-            .call(json!({"c": "send", "channelId": channel, "content": text, "replyId": reply_to}))
+            .call(json!({"c": "send", "channelId": channel, "content": text, "replyId": reply_to, "silent": silent}))
             .await?;
         Ok(self.convert(&r))
     }

@@ -44,6 +44,8 @@ struct Room {
     pinned: Vec<String>,
     /// who is typing now (m.typing), ourselves left out
     typing: Vec<String>,
+    /// tagged m.favourite (Element's favourites): pinned in MultiZilla's list
+    favourite: bool,
 }
 
 #[derive(Default)]
@@ -54,6 +56,10 @@ struct State {
     my_name: String,
     rooms: HashMap<String, Room>,
     direct: HashSet<String>,
+    /// direct room -> the person it is with (m.direct)
+    direct_user: HashMap<String, String>,
+    /// user id -> online (m.presence)
+    online: HashMap<String, bool>,
     invites: HashSet<String>,
     generation: u64,
     txn: u64,
@@ -239,6 +245,13 @@ fn reaction_of(ev: &Value) -> Option<(String, String)> {
     Some((rel["event_id"].as_str()?.to_string(), rel["key"].as_str()?.to_string()))
 }
 
+/// "geo:51.05,3.72;u=35" -> (51.05, 3.72)
+fn geo(uri: &str) -> Option<(f64, f64)> {
+    let (lat, rest) = uri.strip_prefix("geo:")?.split_once(',')?;
+    let lon = rest.split([';', ',', '?']).next()?;
+    Some((lat.trim().parse().ok()?, lon.trim().parse().ok()?))
+}
+
 /// The type of a file to send, from its name.
 fn mime_of(name: &str) -> &'static str {
     match name.rsplit_once('.').map(|x| x.1.to_ascii_lowercase()).as_deref() {
@@ -331,7 +344,8 @@ fn strip_reply_fallback(body: &str) -> String {
 
 /// A room as a chat for MultiZilla: what the room's state and the push rules say.
 fn room_chat(st: &State, id: &str, rm: &Room, direct: bool) -> Value {
-    let mut chat = json!({"id": id, "title": rm.title(id), "kind": if direct { "private" } else { "group" }, "muted": st.muted.contains(id)});
+    let online = st.direct_user.get(id).and_then(|u| st.online.get(u)).copied().unwrap_or(false);
+    let mut chat = json!({"id": id, "title": rm.title(id), "kind": if direct { "private" } else { "group" }, "muted": st.muted.contains(id), "pinned": rm.favourite, "online": online});
     if let Some(a) = &rm.alias {
         chat["username"] = json!(a);
     }
@@ -524,6 +538,17 @@ impl Matrix {
             "pin_message" => self.pin(&chat, &s("id"), p["pin"].as_bool().unwrap_or(true)).await.map(|_| Value::Null),
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
             "set_muted" => self.set_muted(&chat, p["seconds"].as_i64().unwrap_or(0)).await.map(|_| Value::Null),
+            // pinning a chat: Element's favourites (the room tag m.favourite)
+            "set_pinned" => {
+                let me = self.st.lock().unwrap().me.clone();
+                let path = ["_matrix", "client", "v3", "user", me.as_str(), "rooms", chat.as_str(), "tags", "m.favourite"];
+                if p["pinned"].as_bool().unwrap_or(true) {
+                    self.api(reqwest::Method::PUT, &path, &[], Some(json!({"order": 0.5}))).await?;
+                } else {
+                    self.api(reqwest::Method::DELETE, &path, &[], None).await?;
+                }
+                Ok(Value::Null)
+            }
             "download" => self.fetch(&s("file")).await.map(|p| json!(p.to_string_lossy())),
             "login_closed" => {
                 self.st.lock().unwrap().login_closed = true;
@@ -650,6 +675,102 @@ impl Matrix {
         // so its redaction, coming back with sync, counts it down
         self.st.lock().unwrap().reactions.insert(id.clone(), (room.into(), target.into(), emoji.into(), me));
         Ok(id)
+    }
+
+    /// A room's files of one kind ("media", "files", "music", "voice", "links"), a few pages
+    /// at a time, newest first; `next` goes on where the last answer stopped.
+    async fn shared(&self, room: &str, kind: &str, next: &str) -> R<Value> {
+        let filter = json!({"types": ["m.room.message"], "contains_url": kind != "links", "lazy_load_members": true}).to_string();
+        let mut from = (!next.is_empty()).then(|| next.to_string());
+        let mut found: Vec<Value> = Vec::new();
+        let mut end = None;
+        for _ in 0..HISTORY_PAGES {
+            let mut q = vec![("dir", "b".to_string()), ("limit", "100".to_string()), ("filter", filter.clone())];
+            if let Some(f) = &from {
+                q.push(("from", f.clone()));
+            }
+            let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "messages"], &q, None).await?;
+            {
+                let mut st = self.st.lock().unwrap();
+                let rm = st.rooms.entry(room.to_string()).or_default();
+                for ev in r["state"].as_array().into_iter().flatten() {
+                    rm.apply(ev);
+                }
+            }
+            let chunk = r["chunk"].as_array().cloned().unwrap_or_default();
+            for ev in &chunk {
+                let c = &ev["content"];
+                let voice = c.get("org.matrix.msc3245.voice").is_some();
+                let fits = match (kind, c["msgtype"].as_str().unwrap_or("")) {
+                    ("media", "m.image" | "m.video") => true,
+                    ("files", "m.file") => true,
+                    ("music", "m.audio") => !voice,
+                    ("voice", "m.audio") => voice,
+                    ("links", "m.text" | "m.notice" | "m.emote") => c["body"].as_str().is_some_and(|b| b.contains("https://") || b.contains("http://")),
+                    _ => false,
+                };
+                if fits {
+                    found.extend(self.message(room, ev));
+                }
+            }
+            end = r["end"].as_str().filter(|_| !chunk.is_empty()).map(String::from);
+            from = end.clone();
+            if end.is_none() || found.len() >= HISTORY_ENOUGH {
+                break;
+            }
+        }
+        Ok(json!({"messages": found, "next": end, "total": found.len()}))
+    }
+
+    /// The direct room with someone ("@ann:matrix.org", "@ann" or "ann" on your own server, or
+    /// a member's name in `here`): the one in m.direct, or a new one (with m.direct updated, as
+    /// Element does; only when `start`). Its chat id, after a chat event for it.
+    async fn direct_room(&self, who: &str, here: Option<&str>, start: bool) -> R<Value> {
+        let who = who.trim();
+        if who.is_empty() {
+            return Err(crate::actions::nobody_found(who));
+        }
+        let me = self.st.lock().unwrap().me.clone();
+        let user = if who.starts_with('@') && who.contains(':') {
+            who.to_string()
+        } else if let Some(r) = here.filter(|_| !who.contains(':')) {
+            match self.member(r, who, false).await {
+                Ok(u) => u,
+                Err(_) => format!("@{}:{}", who.trim_start_matches('@'), me.split_once(':').map(|x| x.1).unwrap_or("")),
+            }
+        } else {
+            format!("@{}:{}", who.trim_start_matches('@').split(':').next().unwrap_or(who), who.split_once(':').map(|x| x.1).or(me.split_once(':').map(|x| x.1)).unwrap_or(""))
+        };
+        let known = self.st.lock().unwrap().direct_user.iter().find(|(_, u)| **u == user).map(|(r, _)| r.clone());
+        if let Some(r) = known {
+            return Ok(json!(r));
+        }
+        if !start {
+            return Err(crate::actions::nobody_found(who));
+        }
+        // does the person exist at all? (a typo makes a room with nobody in it)
+        self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "profile", &user], &[], None).await.map_err(|_| crate::actions::nobody_found(who))?;
+        let r = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "createRoom"], &[], Some(json!({"is_direct": true, "invite": [user], "preset": "trusted_private_chat"}))).await?;
+        let room = r["room_id"].as_str().ok_or("createRoom: no room id")?.to_string();
+        let path = ["_matrix", "client", "v3", "user", me.as_str(), "account_data", "m.direct"];
+        let mut direct = self.api(reqwest::Method::GET, &path, &[], None).await.unwrap_or_else(|_| json!({}));
+        if !direct.is_object() {
+            direct = json!({});
+        }
+        let list = direct[&user].as_array().cloned().unwrap_or_default();
+        direct[&user] = json!(list.into_iter().chain([json!(room)]).collect::<Vec<_>>());
+        let _ = self.api(reqwest::Method::PUT, &path, &[], Some(direct)).await;
+        let chat = {
+            let mut st = self.st.lock().unwrap();
+            st.direct.insert(room.clone());
+            st.direct_user.insert(room.clone(), user.clone());
+            let rm = st.rooms.entry(room.clone()).or_default();
+            rm.heroes = vec![user.clone()];
+            let rm = rm.clone();
+            room_chat(&st, &room, &rm, true)
+        };
+        self.event("chat", json!({"chat": chat}));
+        Ok(json!(room))
     }
 
     /// Pins or unpins a message (m.room.pinned_events, as Element does).
@@ -891,14 +1012,17 @@ impl Matrix {
                 let room = need()?;
                 let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", &room, "joined_members"], &[], None).await?;
                 let q = s("query").to_lowercase();
-                let rm = self.st.lock().unwrap().rooms.get(&room).cloned().unwrap_or_default();
+                let (rm, online) = {
+                    let st = self.st.lock().unwrap();
+                    (st.rooms.get(&room).cloned().unwrap_or_default(), st.online.clone())
+                };
                 let list: Vec<Value> = r["joined"]
                     .as_object()
                     .map(|m| {
                         m.iter()
                             .map(|(user, v)| {
                                 let name = v["display_name"].as_str().filter(|n| !n.is_empty()).map(String::from).unwrap_or_else(|| localpart(user));
-                                json!({"user": user, "name": name, "role": rm.role_of(user), "online": false, "username": user})
+                                json!({"user": user, "name": name, "role": rm.role_of(user), "online": online.get(user).copied().unwrap_or(false), "username": user})
                             })
                             .filter(|m| q.is_empty() || m["name"].as_str().unwrap_or("").to_lowercase().contains(&q) || m["user"].as_str().unwrap_or("").contains(&q))
                             .collect()
@@ -1106,6 +1230,87 @@ impl Matrix {
             "leave" | "delete_chat" => {
                 let room = need()?;
                 self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "rooms", &room, "leave"], &[], Some(json!({}))).await?;
+                Ok(Value::Null)
+            }
+            // /away [text] and /back: presence
+            "away" => {
+                let me = self.st.lock().unwrap().me.clone();
+                let away = a["away"].as_bool().unwrap_or(true);
+                let mut body = json!({"presence": if away { "unavailable" } else { "online" }});
+                if away && !s("text").is_empty() {
+                    body["status_msg"] = json!(s("text"));
+                }
+                self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "presence", &me, "status"], &[], Some(body)).await?;
+                Ok(Value::Null)
+            }
+            // the homeserver's search (unencrypted rooms): in this room, or in all of them
+            "search" => {
+                let mut events = json!({"search_term": s("query"), "order_by": "recent", "filter": {"limit": 20}});
+                if let Some(r) = room {
+                    events["filter"]["rooms"] = json!([r]);
+                }
+                let q: Vec<(&str, String)> = if s("next").is_empty() { vec![] } else { vec![("next_batch", s("next"))] };
+                let r = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "search"], &q, Some(json!({"search_categories": {"room_events": events}}))).await?;
+                let found = &r["search_categories"]["room_events"];
+                let msgs: Vec<Value> = found["results"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|x| {
+                        let ev = &x["result"];
+                        self.message(ev["room_id"].as_str()?, ev)
+                    })
+                    .collect();
+                Ok(json!({"messages": msgs, "next": found["next_batch"], "total": found["count"].as_i64().unwrap_or(msgs.len() as i64)}))
+            }
+            // shared media of a room: its files of one kind, newest first
+            "shared" => self.shared(&need()?, &s("kind"), &s("next")).await,
+            // a chat with a person: the direct room you have; /query ("start": true) and the
+            // member list start one when there is none (a plain "find", for /block and /notify,
+            // never invites anyone)
+            "find" | "query" | "open_user" => {
+                let who = [s("user"), s("query"), s("nick")].into_iter().find(|x| !x.is_empty()).unwrap_or_default();
+                let start = op != "find" || a["start"].as_bool() == Some(true);
+                self.direct_room(&who, room, start).await
+            }
+            // blocking: Matrix's ignore list (m.ignored_user_list)
+            "block" => {
+                let room = need()?;
+                let user = self.st.lock().unwrap().direct_user.get(&room).cloned().ok_or_else(|| crate::actions::not_possible("Matrix", "block"))?;
+                let me = self.st.lock().unwrap().me.clone();
+                let path = ["_matrix", "client", "v3", "user", me.as_str(), "account_data", "m.ignored_user_list"];
+                let mut list = match self.api(reqwest::Method::GET, &path, &[], None).await {
+                    Ok(v) => v,
+                    Err(e) if e.contains("M_NOT_FOUND") => json!({}),
+                    Err(e) => return Err(e),
+                };
+                if !list["ignored_users"].is_object() {
+                    list["ignored_users"] = json!({});
+                }
+                if a["on"].as_bool().unwrap_or(true) {
+                    list["ignored_users"][&user] = json!({});
+                } else {
+                    list["ignored_users"].as_object_mut().map(|u| u.remove(&user));
+                }
+                self.api(reqwest::Method::PUT, &path, &[], Some(list)).await?;
+                Ok(Value::Null)
+            }
+            // /location: m.location (it arrives with sync, as everything sent does)
+            "location" => {
+                let room = need()?;
+                let (lat, lon) = (a["lat"].as_f64().unwrap_or(0.0), a["lon"].as_f64().unwrap_or(0.0));
+                let uri = format!("geo:{lat},{lon}");
+                let content = json!({"msgtype": "m.location", "body": format!("{} {uri}", tr!("Location")), "geo_uri": uri, "org.matrix.msc3488.location": {"uri": uri}});
+                self.put_event(&room, "m.room.message", content).await?;
+                Ok(Value::Null)
+            }
+            // /photo: your avatar
+            "set_photo" => {
+                let path = PathBuf::from(s("path"));
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("avatar.jpg").to_string();
+                let (mxc, _) = self.upload(&path, &name, mime_of(&name)).await?;
+                let me = self.st.lock().unwrap().me.clone();
+                self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "profile", &me, "avatar_url"], &[], Some(json!({"avatar_url": mxc}))).await?;
                 Ok(Value::Null)
             }
             "whois" => {
@@ -1443,7 +1648,7 @@ impl Matrix {
                     "timeline": {"limit": if since.is_some() { 50 } else { 1 }, "lazy_load_members": true},
                     "ephemeral": {"types": ["m.typing"]},
                 },
-                "presence": {"types": []},
+                "presence": {"types": ["m.presence"]},
                 "account_data": {"types": ["m.direct", "m.push_rules"]},
             });
             let mut q = vec![("filter", filter.to_string()), ("timeout", if since.is_some() { "30000" } else { "0" }.to_string())];
@@ -1487,8 +1692,15 @@ impl Matrix {
         // which rooms are direct chats
         for ev in r["account_data"]["events"].as_array().into_iter().flatten() {
             if ev["type"] == "m.direct" {
-                let rooms: HashSet<String> = ev["content"].as_object().into_iter().flat_map(|m| m.values()).filter_map(Value::as_array).flatten().filter_map(Value::as_str).map(String::from).collect();
-                self.st.lock().unwrap().direct = rooms;
+                let mut by_room: HashMap<String, String> = HashMap::new();
+                for (user, rooms) in ev["content"].as_object().into_iter().flatten() {
+                    for room in rooms.as_array().into_iter().flatten().filter_map(Value::as_str) {
+                        by_room.insert(room.to_string(), user.clone());
+                    }
+                }
+                let mut st = self.st.lock().unwrap();
+                st.direct = by_room.keys().cloned().collect();
+                st.direct_user = by_room;
             }
             if ev["type"] == "m.push_rules" {
                 self.on_push_rules(&ev["content"], first);
@@ -1497,6 +1709,22 @@ impl Matrix {
         if let Some(joined) = r["rooms"]["join"].as_object() {
             for (id, room) in joined {
                 self.on_room(id, room, first);
+            }
+        }
+        // online or not: the direct chats with them say so (and /notify notifies)
+        for ev in r["presence"]["events"].as_array().into_iter().flatten() {
+            let (Some(user), Some(p)) = (ev["sender"].as_str(), ev["content"]["presence"].as_str()) else { continue };
+            let on = p == "online";
+            let chats: Vec<Value> = {
+                let mut st = self.st.lock().unwrap();
+                if st.online.insert(user.to_string(), on) == Some(on) {
+                    continue;
+                }
+                let rooms: Vec<String> = st.direct_user.iter().filter(|(_, u)| *u == user).map(|(r, _)| r.clone()).collect();
+                rooms.iter().filter_map(|r| st.rooms.get(r).map(|rm| room_chat(&st, r, rm, true))).collect()
+            };
+            for chat in chats {
+                self.event("chat", json!({"chat": chat}));
             }
         }
         for id in r["rooms"]["leave"].as_object().into_iter().flat_map(|m| m.keys()) {
@@ -1534,6 +1762,9 @@ impl Matrix {
             }
             if let Some(n) = room["summary"]["m.joined_member_count"].as_i64() {
                 rm.joined = Some(n);
+            }
+            if let Some(tags) = room["account_data"]["events"].as_array().into_iter().flatten().find(|e| e["type"] == "m.tag") {
+                rm.favourite = tags["content"]["tags"].get("m.favourite").is_some();
             }
             if first {
                 rm.older = room["timeline"]["prev_batch"].as_str().map(String::from);
@@ -1678,6 +1909,10 @@ impl Matrix {
                     "m.video" => format!("[{}] {body}", tr!("video")),
                     "m.audio" => format!("[{}] {body}", tr!("audio")),
                     "m.file" => format!("[{}] {body}", tr!("file")),
+                    "m.location" => match c["geo_uri"].as_str().and_then(geo) {
+                        Some((lat, lon)) => format!("📍 https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=16/{lat}/{lon}"),
+                        None => body,
+                    },
                     _ => body,
                 };
                 (text, "msg")
@@ -1808,6 +2043,13 @@ mod tests {
         m.sort();
         assert_eq!(m, ["!a:x", "!d:x"]);
         assert!(muted_rooms(&Value::Null).is_empty());
+    }
+
+    #[test]
+    fn places() {
+        assert_eq!(geo("geo:51.05,3.72;u=35"), Some((51.05, 3.72)));
+        assert_eq!(geo("geo:-1.5,2"), Some((-1.5, 2.0)));
+        assert_eq!(geo("https://x"), None);
     }
 
     #[test]

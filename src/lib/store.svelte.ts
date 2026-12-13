@@ -81,6 +81,10 @@ class Store {
     const p = this.plugins.find((x) => x.id === net);
     return p?.account_of ? (this.plugins.find((x) => x.id === p.account_of) ?? p) : p;
   }
+  /** Whether a network's plugin says it can do this (plugin.json "can": "search", "away" …). */
+  pluginCan(net: NetId, what: string): boolean {
+    return !!this.plugins.find((x) => x.id === net)?.can?.includes(what);
+  }
   /** What a network's plugin.json says about its rooms ("rooms"), if anything. */
   roomsOf(net: NetId): PluginRooms | null {
     return this.basePlugin(net)?.rooms ?? null;

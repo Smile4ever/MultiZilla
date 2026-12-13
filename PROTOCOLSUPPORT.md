@@ -22,9 +22,9 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
 | Several accounts at once | ✅ | ❌ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
-| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`) | 🟡 `/nick` | ❌ |
+| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | ❌ |
 | Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |
-| Block people | ✅ | 🟡 list of blocked people | ❌ ignore list | — (server-side `/silence` on some networks) | ❌ |
+| Block people | ✅ | 🟡 list of blocked people | ✅ ignore list (`/block`) | — (server-side `/silence` on some networks) | ❌ |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ## Chats and history
@@ -33,14 +33,14 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 |---|---|---|---|---|---|
 | Chat list | ✅ people, groups, channels | ✅ DMs, servers with their channels | ✅ rooms and direct chats | ✅ channels and private chats | ✅ people and groups |
 | History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju), elsewhere this session only | ✅ since linking, and from the phone when you choose *Transfer message history* while linking |
-| Search in history | ✅ | ✅ | ❌ (server-side search exists for unencrypted rooms) | — | ❌ (local) |
+| Search in history | ✅ | ✅ | ✅ the homeserver's search (unencrypted rooms) | — | ❌ (local) |
 | Unread and mention counters | ✅ | ✅ | ✅ | ✅ (counted by MultiZilla) | ✅ |
 | Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | ✅ sent when on in Signal; read here = read on the phone |
 | Typing notifications | ✅ | ✅ | ✅ | ✅ IRCv3 `+typing`, where the server passes it on | ✅ both ways |
 | Drafts synced with other apps | ✅ | — | ❌ | — | — |
 | Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ❌ spaces | 🟡 a folder per server | — |
 | Archive | ✅ | — | — | — | ❌ |
-| Pin chats | ✅ | — | ❌ favourites | — | ❌ |
+| Pin chats | ✅ | — | ✅ favourites (as Element) | — | ❌ |
 | Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
 | Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | ❌ group invite links |
@@ -62,10 +62,10 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Pin messages | ✅ | ✅ | ✅ (pinned events, as Element) | — | ❌ |
 | Polls | ✅ incl. quizzes | ✅ | ❌ | — | ❌ |
 | Scheduled messages | ✅ | — | — | — | — |
-| Silent messages | ✅ | ❌ (`@silent`) | — | — | — |
-| Disappearing messages | ❌ (auto-delete timer) | — | — | — | ❌ |
+| Silent messages | ✅ | ✅ `/silent` or `@silent` | — | — | — |
+| Disappearing messages | ✅ `/autodelete` | — | — | — | ❌ |
 | Bot buttons | ✅ | 🟡 link buttons only | — | — | — |
-| Location, contact | ✅ | — | ❌ | — | ❌ |
+| Location, contact | ✅ | — | ✅ location; contacts: — | — | ❌ |
 
 ## Photos, videos and files
 
@@ -77,7 +77,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ❌ |
 | Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
-| Shared media of a chat | ✅ | ✅ | ❌ | — | ❌ |
+| Shared media of a chat | ✅ | ✅ | ✅ | — | ❌ |
 
 ## Groups and moderation
 
@@ -88,7 +88,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ❌ |
 | Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ❌ |
-| Create a group or channel | ✅ | ❌ | ❌ | ✅ (by joining a new channel) | ❌ |
+| Create a group or channel | ✅ | ❌ | 🟡 direct chats (`/query @name:server`); rooms ❌ | ✅ (by joining a new channel) | ❌ |
 | Add people to a group | ✅ | ❌ | ✅ invite | ✅ `/invite` | ❌ |
 | Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ❌ |
 | Modes, ban list, raw commands | — | — | — | ✅ `/mode`, `/bans`, `/quote` | — |
@@ -97,9 +97,9 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
-| Online status of others | ✅ | ✅ | ❌ (presence switched off in sync) | ✅ `MONITOR`/`ISON`, `away-notify` | — |
-| Own away status | ✅ (online/offline) | ✅ | ❌ | ✅ `/away`, `/back` | — |
-| Notify when someone comes online | ✅ | ✅ | ❌ | ✅ | — |
+| Online status of others | ✅ | ✅ | ✅ presence, where the homeserver has it on | ✅ `MONITOR`/`ISON`, `away-notify` | — |
+| Own away status | ✅ (online/offline) | ✅ | ✅ `/away`, `/back` | ✅ `/away`, `/back` | — |
+| Notify when someone comes online | ✅ | ✅ | ✅ | ✅ | — |
 | CTCP (VERSION, PING, TIME) | — | — | — | ✅ | — |
 | Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | ❌ (answer on the phone) |
 
@@ -132,7 +132,7 @@ From the tables above, the largest ones per network:
 
 - **Telegram**: calls, starting secret chats.
 - **Discord**: several accounts at once, threads and forum channels, member list of servers.
-- **Matrix**: end-to-end encryption, threads and spaces, polls, presence, search.
+- **Matrix**: end-to-end encryption, threads and spaces, polls, creating rooms.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
 - **Signal**: voice messages, group management, calls.
 

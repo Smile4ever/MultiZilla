@@ -18,6 +18,8 @@ export interface PluginInfo {
   id: string; name: string; version: string; description: string; dir: string; builtin: boolean;
   /** one more account of another plugin ("matrix-2" of "matrix") */
   account_of?: string | null;
+  /** what else it answers (plugin.json "can"): "search", "shared", "away", "photo" */
+  can?: string[];
   settings: PluginSetting[];
   /** how Add an account logs in (plugin.json "login"); without it, one form with every setting */
   login?: PluginLogin | null;

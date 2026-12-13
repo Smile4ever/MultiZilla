@@ -29,6 +29,7 @@ export const HELP: string[] = [
   /* i18n */ "/part — close the tab · /closeall — close all tabs except pinned ones · /logout · /quit",
   /* i18n */ "/mute [1h|8h|2d|forever] · /unmute — mute the current chat or unmute it",
   /* i18n */ "/silent <text> — send without a notification for the recipient",
+  /* i18n */ "/autodelete <1d|1w|30d|off> — new messages in this chat disappear after that time (Telegram)",
   /* i18n */ "/schedule <time> <text> — send later (18:30, +30m, tomorrow 9:00, 24/12 18:00) · /scheduled — the list",
   /* i18n */ "/poll [-m] [-o] Question? | option 1 | option 2 — poll (-m: multiple answers, -o: public, *option: quiz answer)",
   /* i18n */ "/pinmsg · /unpinmsg — pin the last message / unpin the pinned message",
@@ -110,7 +111,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
       if (!target) return false;
       const key = net === "irc"
         ? await store.run<string>("query", chat, { nick: target }, "irc")
-        : (await store.run<string>("find", null, { query: target }, net)) ?? null;
+        : (await store.run<string>("find", null, { query: target, start: true }, net)) ?? null;
       if (key) {
         await store.addTab(key);
         if (rest.length) await store.send(key, rest.join(" "));
@@ -346,6 +347,27 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "unmute":
       if (needChat()) await store.setMuted(chat, 0);
       return true;
+    // away with a text, and back, where the plugin says it can (plugin.json "can": "away");
+    // otherwise on (IRC: to its server, below)
+    case "away":
+    case "back":
+      if (!store.pluginCan(net, "away")) break;
+      if (await store.done("away", chat, { away: cmd === "away", text: arg }, net)) out(cmd === "away" ? t("You are away.") : t("You are back."));
+      return true;
+    case "autodelete": {
+      if (!arg || !needChat()) return false;
+      const off = ["off", "uit", "0"].includes(arg.trim().toLowerCase());
+      let secs = 0;
+      try {
+        secs = off ? 0 : (parseDuration(arg) ?? 0);
+      } catch (e) {
+        err(String((e as Error).message ?? e));
+        return true;
+      }
+      if (await store.done("autodelete", chat, { seconds: secs }))
+        out(secs ? t("New messages in this chat now disappear after {time}.", { time: arg.trim() }) : t("Messages in this chat no longer disappear."));
+      return true;
+    }
     case "silent":
     case "stil":
       if (arg && needChat()) await store.send(chat, `/silent ${arg}`);
@@ -399,7 +421,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "photo":
     case "avatar": {
       const picked = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }] });
-      if (picked && (await store.done("set_photo", null, { path: String(picked) }, tg))) out(t("Your profile photo is changed."));
+      // the chat's network when its plugin can (plugin.json "can": "photo"), otherwise Telegram
+      const where = store.pluginCan(net, "photo") ? net : tg;
+      if (picked && (await store.done("set_photo", null, { path: String(picked) }, where))) out(t("Your profile photo is changed."));
       return true;
     }
     case "search":

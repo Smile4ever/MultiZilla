@@ -158,6 +158,10 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   lists the two kinds apart.
 - **`commands`** and **`watch`**: for feature plugins only, see below.
 - **`login`** (optional): how *Add an account* shows the plugin, see *Logging in* below.
+- **`can`** (optional): what else it answers, for parts of the interface that ask every
+  network: `"search"` (the search in all chats, `act` `search`), `"shared"` (a chat's shared
+  media, `act` `shared`), `"away"` (`/away` and `/back`, `act` `away` with `args.away` and
+  `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`). Example: Matrix.
 - **`rooms`** (optional): its groups and channels for *Join a group or channel* and `/join`,
   see *Rooms* below.
 
@@ -283,8 +287,15 @@ operations:
 - `files`, with `args.paths` (files on the user's disk), `args.caption`, `args.reply` (a
   message id or `null`) and `args.as_file`: sends the files, with the caption as their text.
   The answer is a list of the messages as sent, like `send`'s.
+- `search`, with `args.query` and `args.next` (`chat` is null for all chats), and `shared`,
+  with `args.kind` (`media`, `files`, `links`, `music`, `voice`) and `args.next`:
+  `{"messages": [...], "next"?, "total"?}`; in a search of all chats every message names its
+  `chat`.
+- `location` (`args.lat`, `args.lon`), `block` (`args.on`), `set_name` (`args.name`),
+  `autodelete` (`args.seconds`, 0: off): as the built-in networks use them.
 - `find`, with `args.query`: a person to chat with (`/query Ann` in one of its chats): the
-  chat id, after a `chat` event for it.
+  chat id, after a `chat` event for it. `/query` adds `args.start: true`: start a chat when
+  there is none yet. Without it (`/block`, `/notify`) only look up an existing one.
 - `logout`: the user removes this account. End the session on the server too; MultiZilla
   stops the plugin afterwards and deletes its `data_dir`.
 - `whois`, `join`, `leave` and the like: the same names as the built-in networks, see

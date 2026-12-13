@@ -348,6 +348,7 @@
     } else if (c === "send") {
       var body = { content: o.content, nonce: o.nonce || String(Date.now()), tts: false };
       if (o.replyId) body.message_reference = { message_id: o.replyId, channel_id: o.channelId };
+      if (o.silent) body.flags = 4096; // SUPPRESS_NOTIFICATIONS, as Discord's @silent
       api("POST", "/channels/" + o.channelId + "/messages", body).then(function (m) { done(o.rid, m); }).catch(function (e) { fail(o.rid, e); });
     } else if (c === "edit") {
       api("PATCH", "/channels/" + o.channelId + "/messages/" + o.messageId, { content: o.content })

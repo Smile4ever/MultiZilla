@@ -119,6 +119,9 @@ pub struct Manifest {
     /// its groups and channels for Find channels and /join (plugin.json "rooms"): a
     /// directory, servers to look on, which names are its own; read by the interface as it is
     pub rooms: Value,
+    /// what else it answers, for parts of the interface that ask every network
+    /// (plugin.json "can"): "search" (all chats), "shared" (a chat's media), "away", "photo"
+    pub can: Vec<String>,
     pub dir: PathBuf,
     /// one more account of another plugin ("matrix-2" of "matrix"): the same program,
     /// settings and data of its own
@@ -174,6 +177,7 @@ impl Manifest {
             settings: v.get("settings").and_then(Value::as_array).cloned().unwrap_or_default(),
             login: v.get("login").cloned().filter(Value::is_object).unwrap_or(Value::Null),
             rooms: v.get("rooms").cloned().filter(Value::is_object).unwrap_or(Value::Null),
+            can: v.get("can").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
             dir: dir.to_path_buf(),
             account_of: None,
             // discover() knows the folder; a plugin.json on its own counts as the user's
@@ -1136,7 +1140,7 @@ impl Plugins {
                     "new": m.origin == Origin::User && m.account_of.is_none() && !conf[&m.id].2,
                     "account_of": m.account_of,
                     "type": m.kind.as_str(), "commands": m.commands, "watch_messages": m.watch_messages,
-                    "dir": m.dir, "settings": m.settings, "login": m.login, "rooms": m.rooms, "enabled": conf[&m.id].0,
+                    "dir": m.dir, "settings": m.settings, "login": m.login, "rooms": m.rooms, "can": m.can, "enabled": conf[&m.id].0,
                     "values": conf[&m.id].1,
                     "running": p.is_some_and(|p| p.running),
                     "connected": p.is_some_and(|p| p.connected),
@@ -2218,6 +2222,22 @@ impl Plugins {
                 e
             }
         })?;
+        // found messages ("search", "shared") in the plugin's shape: as MultiZilla's, each in
+        // its own chat (a search in all chats names it per message)
+        if method == "act" && (op == "search" || op == "shared") && !self.full_model(&id) {
+            let here = params.get("chat").and_then(id_of).unwrap_or_default();
+            let msgs: Vec<Message> = r
+                .get("messages")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .map(|m| {
+                    let chat = m.get("chat").and_then(id_of).unwrap_or_else(|| here.clone());
+                    message_from(&id, &chat, m, 0)
+                })
+                .collect();
+            return Ok(json!({"messages": msgs, "next": r.get("next").cloned().unwrap_or(Value::Null), "total": r.get("total").cloned().unwrap_or(json!(msgs.len()))}));
+        }
         // the pinned message of "info" in the plugin's shape: as MultiZilla's, for the header
         if method == "act" && op == "info" && !self.full_model(&id) {
             if let Some(p) = r.get("pinned").filter(|p| p.is_object()) {

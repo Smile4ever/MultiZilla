@@ -221,6 +221,10 @@ impl Direct {
                 if let Some(r) = s(o, "replyId") {
                     body["message_reference"] = json!({"message_id": r, "channel_id": ch});
                 }
+                // SUPPRESS_NOTIFICATIONS, as Discord's @silent
+                if o.get("silent").and_then(Value::as_bool) == Some(true) {
+                    body["flags"] = json!(4096);
+                }
                 self.api("POST", &format!("/channels/{ch}/messages"), Some(body)).await
             }
             "edit" => self.api("PATCH", &format!("/channels/{ch}/messages/{mid}"), Some(json!({"content": s(o, "content")}))).await,

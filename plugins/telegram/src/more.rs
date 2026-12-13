@@ -835,6 +835,12 @@ impl Telegram {
                 f::set_chat_title(need()?, arg_str(a, "text"), id).await.map_err(err)?;
                 Ok(Value::Null)
             }
+            // /autodelete: messages disappear this many seconds after they are sent (0: off)
+            "autodelete" => {
+                let secs = a.get("seconds").and_then(Value::as_i64).unwrap_or(0).clamp(0, i32::MAX as i64) as i32;
+                f::set_chat_message_auto_delete_time(need()?, secs, id).await.map_err(err)?;
+                Ok(Value::Null)
+            }
             "topic" => {
                 f::set_chat_description(need()?, arg_str(a, "text"), id).await.map_err(err)?;
                 Ok(Value::Null)
