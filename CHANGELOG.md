@@ -22,6 +22,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Fixed
 
+- Telegram: `/op`, `/deop`, `/kick` and `/ban` with a name looked for that name in all your chats and on all of Telegram, not among the members of the group, so they could hit someone else or seem to do nothing. They now take the member of the group with that name or @username, say so when nobody in the group is called that, and list the names when several are. `/unban` still finds people who are no longer in the group.
 - Discord: a chat that was open no longer misses the messages that came while Discord wasn't connected (MultiZilla starting, sleep, a new connection). Once Discord is connected again, every open chat fetches its newest messages; a chat opened before Discord was ready no longer stays empty.
 - Android: *Help › Open log file* and *Open settings file*, and opening a downloaded file or photo in another app, gave "Cannot construct instance of `app.tauri.opener.OpenArgs`". The file now opens in the app you choose. A folder can't be opened on Android: that now says so.
 - Menus on a phone fell partly off the screen (*Tabs* and *Help* on the right, the long *Chat* menu at the bottom). A menu now moves left to fit and scrolls when it is too long; on a touch screen it leaves out the keyboard shortcuts, and the menu bar takes a second line when its names don't fit on one.

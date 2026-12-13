@@ -319,6 +319,30 @@ impl Telegram {
         self.private_user(cid).ok_or_else(|| tr!("That is not a person.").to_string())
     }
 
+    /// The member of `chat` that `q` names: @username or the exact name, otherwise the one member
+    /// whose name contains it. None when no member matches; an error when several do.
+    async fn member_named(&self, chat: i64, q: &str, id: i32) -> R<Option<i64>> {
+        let q = q.trim();
+        let name = q.strip_prefix('@').unwrap_or(q).to_lowercase();
+        if name.is_empty() {
+            return Ok(None);
+        }
+        let list = self.members(chat, &name, id).await?;
+        let list = list.as_array().cloned().unwrap_or_default();
+        let field = |m: &Value, k: &str| m[k].as_str().unwrap_or("").to_lowercase();
+        let exact: Vec<&Value> = list.iter().filter(|m| field(m, "username") == name || field(m, "name") == name).collect();
+        let pick = if exact.len() == 1 { exact } else { list.iter().filter(|m| field(m, "name").contains(&name)).collect() };
+        match pick.as_slice() {
+            [] => Ok(None),
+            [m] => Ok(m["user"].as_str().and_then(|u| u.parse().ok())),
+            many => {
+                let names: Vec<&str> = many.iter().filter_map(|m| m["name"].as_str()).take(8).collect();
+                Err(json!({"text": tr!("Several members are called “{name}”: {list}. Type more of the name."), "vars": {"name": q, "list": names.join(", ")}})
+                    .to_string())
+            }
+        }
+    }
+
     fn private_user(&self, chat_id: i64) -> Option<i64> {
         let st = self.st.lock().unwrap();
         match &st.chats.get(&chat_id)?.r#type {
@@ -759,7 +783,16 @@ impl Telegram {
             }
             "kick" | "ban" | "unban" | "op" | "deop" => {
                 let chat = need()?;
-                let uid = self.user_of_chat_or_arg(None, a, id).await?;
+                // a name means a member of this group, not whoever has that name somewhere on
+                // Telegram; only /unban looks further, as banned people are no longer members
+                let q = arg_str(a, "query");
+                let uid = match self.member_named(chat, &q, id).await? {
+                    Some(uid) => uid,
+                    None if op != "unban" && !q.trim().is_empty() => {
+                        return Err(json!({"text": tr!("“{name}” is not a member of this group."), "vars": {"name": q.trim()}}).to_string());
+                    }
+                    None => self.user_of_chat_or_arg(None, a, id).await?,
+                };
                 let who = enums::MessageSender::User(t::MessageSenderUser { user_id: uid });
                 let status = match op {
                     "kick" => {
@@ -1236,7 +1269,9 @@ impl Telegram {
         }
         if !query.is_empty() {
             let q = query.to_lowercase();
-            out.retain(|v| v["name"].as_str().map(|n| n.to_lowercase().contains(&q)).unwrap_or(false));
+            // the name or the @username (Telegram's own search matches both)
+            let has = |v: &Value, k: &str| v[k].as_str().is_some_and(|n| n.to_lowercase().contains(&q));
+            out.retain(|v| has(v, "name") || has(v, "username"));
         }
         Ok(json!(out))
     }
