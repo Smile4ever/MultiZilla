@@ -21,6 +21,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Fixed
 
+- Discord: a chat that was open no longer misses the messages that came while Discord wasn't connected (MultiZilla starting, sleep, a new connection). Once Discord is connected again, every open chat fetches its newest messages; a chat opened before Discord was ready no longer stays empty.
 - Android: *Help › Open log file* and *Open settings file*, and opening a downloaded file or photo in another app, gave "Cannot construct instance of `app.tauri.opener.OpenArgs`". The file now opens in the app you choose. A folder can't be opened on Android: that now says so.
 - Unpinning a message (Discord, Telegram) left it as the pinned message above the chat until you opened the chat again. The header now follows right away: after unpinning it shows the pin that is left, if any, and a message pinned by you or someone else shows up there at once. `/unpinmsg` unpins the message the header shows.
 - Discord: a video shows its first frame with ▶ instead of only its file name, and a click plays it in the chat. GIFs from Tenor and links to a video play as in Discord (a GIF by itself, in a loop) instead of showing a still picture.

@@ -6,6 +6,7 @@ import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, t
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
+import { mergeNewest } from "./catchup";
 import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
 import { bump, frequent, pruned, type Use } from "./frequent";
@@ -290,6 +291,9 @@ class Store {
         if (isTg(s.net) && this.contacts.length) setTimeout(() => this.linkContacts(), 3000);
       }
       if (!s.connected && s.text === "not connected") this.ready[s.net] = false;
+      // Discord sends nothing of what came while it wasn't connected: the open chats fetch
+      // their newest messages again (also the ones that couldn't load before it was ready)
+      if (s.connected && !before.connected && s.net === "dc" && !this.demo) void this.catchUp(s.net);
       if (before.text !== s.text && s.text) this.info(`${netName[s.net]}: ${t(s.text, s.vars ?? undefined)}`);
     });
     await on<{ net: NetId; identity: Identity }>("me", ({ net, identity }) => {
@@ -900,6 +904,28 @@ class Store {
       this.error(t("Couldn't load the messages: {error}", { error: String(e) }));
     } finally {
       this.loading[key] = false;
+    }
+  }
+
+  /** The newest messages of every loaded chat of `net` again, merged with what is shown. */
+  async catchUp(net: NetId) {
+    for (const key of Object.keys(this.messages).filter((k) => isChat(k) && netOfKey(k) === net)) {
+      if (this.loading[key]) continue;
+      this.loading[key] = true;
+      try {
+        const r = await api.openChat(key);
+        const list = this.messages[key];
+        if (!list) continue; // closed meanwhile
+        const merged = mergeNewest(list, r.messages, r.more);
+        if (!merged) continue;
+        this.messages[key] = merged.list;
+        if (merged.replaced) this.more[key] = r.more;
+        if (key === this.active) this.readIfSeen(key);
+      } catch (e) {
+        console.warn(`catch up ${key}: ${e}`);
+      } finally {
+        this.loading[key] = false;
+      }
     }
   }
 
