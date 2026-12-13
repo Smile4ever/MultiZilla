@@ -146,6 +146,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 Discord, Matrix and IRC can do less than Telegram.
 
+A fuller table, with Signal and with what each network has but MultiZilla doesn't support yet, is in [PROTOCOLSUPPORT.md](../PROTOCOLSUPPORT.md).
+
 | | Telegram | Discord | Matrix | IRC |
 |---|---|---|---|---|
 | Several accounts at once | yes | no | yes | yes (one per server) |

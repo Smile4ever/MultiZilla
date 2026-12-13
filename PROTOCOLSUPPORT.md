@@ -1,0 +1,140 @@
+# Protocol support
+
+What each network can do, and how much of that MultiZilla supports today. For how to use these
+features see the [README](README.md) and [docs/features.md](docs/features.md); for what changed
+when, the [changelog](CHANGELOG.md).
+
+| Sign | Meaning |
+|---|---|
+| ✅ | the network has it and MultiZilla supports it |
+| 🟡 | partly supported (see the note in the cell) |
+| ❌ | the network has it, MultiZilla doesn't yet |
+| — | the network itself doesn't have it |
+
+Plugins: Telegram (`plugins/telegram`, TDLib), Discord (`plugins/discord`, discord.com window or
+a direct connection), Matrix (`plugins/matrix`, client-server API), IRC (`plugins/irc`, our own
+client), Signal (`plugins/signal`, presage, as a linked device).
+
+## Accounts and connection
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
+| Several accounts at once | ✅ | ❌ | ✅ | ✅ one per server | ✅ |
+| Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
+| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | ❌ | 🟡 `/nick` | ❌ |
+| Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |
+| Block people | ✅ | 🟡 list of blocked people | ❌ ignore list | — (server-side `/silence` on some networks) | ❌ |
+| Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+## Chats and history
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Chat list | ✅ people, groups, channels | ✅ DMs, servers with their channels | ✅ rooms and direct chats | ✅ channels and private chats | ✅ people and groups |
+| History | ✅ whole history | ✅ whole history | ✅ whole history | 🟡 this session only; IRCv3 `chathistory` ❌ | 🟡 since linking; history transfer from the phone ❌ |
+| Search in history | ✅ | ✅ | ❌ (server-side search exists for unencrypted rooms) | — | ❌ (local) |
+| Unread and mention counters | ✅ | ✅ | ✅ | ✅ (counted by MultiZilla) | ✅ |
+| Read receipts | ✅ | — | ✅ | ❌ IRCv3 `read-marker` | 🟡 not sent (a setting of the phone) |
+| Typing notifications | ✅ | ✅ | ✅ | ❌ IRCv3 `+typing` | ✅ both ways |
+| Drafts synced with other apps | ✅ | — | ❌ | — | — |
+| Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ❌ spaces | 🟡 a folder per server | — |
+| Archive | ✅ | — | — | — | ❌ |
+| Pin chats | ✅ | — | ❌ favourites | — | ❌ |
+| Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
+| Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
+| Invitations | ✅ invite links | ✅ invite links | 🟡 shown, `/join` accepts | ✅ `/invite` | ❌ group invite links |
+| Threads / forum topics | ✅ topics, channel comments | ❌ threads and forum channels | ❌ threads | — | — |
+| Stories | ✅ | — | — | — | ❌ |
+
+## Messages
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Send and receive text | ✅ | ✅ | ✅ | ✅ (cut into lines, flood-safe pace) | ✅ |
+| Formatting | ✅ | ✅ markdown | ✅ HTML | ✅ bold, italics, underline, strike, monospace | ✅ bold, italics, strike, monospace, spoiler |
+| Mentions | ✅ | ✅ | ✅ | ✅ (nick in the text) | 🟡 shown as @name, not sent |
+| Reply | ✅ | ✅ | ✅ | ✅ IRCv3 `+draft/reply` | ✅ |
+| Edit | ✅ | ✅ | ✅ | — (draft `message-redaction`/edit, hardly used) | ✅ |
+| Delete | ✅ | ✅ | ✅ | — | ✅ for everyone or only here |
+| Reactions | ✅ | ✅ | 🟡 adding yes, taking back ❌ | 🟡 IRCv3 `+draft/react` where the server has message tags, else a short message | ✅ |
+| Forward | ✅ | ✅ | 🟡 as a copy | 🟡 as a copy | 🟡 as a copy |
+| Pin messages | ✅ | ✅ | ❌ | — | ❌ |
+| Polls | ✅ incl. quizzes | ✅ | ❌ | — | ❌ |
+| Scheduled messages | ✅ | — | — | — | — |
+| Silent messages | ✅ | ❌ (`@silent`) | — | — | — |
+| Disappearing messages | ❌ (auto-delete timer) | — | — | — | ❌ |
+| Bot buttons | ✅ | 🟡 link buttons only | — | — | — |
+| Location, contact | ✅ | — | ❌ | — | ❌ |
+
+## Photos, videos and files
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Receive photos, videos | ✅ | ✅ | ✅ (by themselves up to 10 MB) | — | ✅ (by themselves up to 10 MB) |
+| Receive files | ✅ | ✅ | ✅ | ❌ DCC (offer shown, not accepted) | ✅ on a click |
+| Send files | ✅ | ✅ up to 10 MB | ❌ | ❌ DCC | ❌ |
+| Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ❌ | — | ✅ / ❌ |
+| Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
+| GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
+| Shared media of a chat | ✅ | ✅ | ❌ | — | ❌ |
+
+## Groups and moderation
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Member list | ✅ | 🟡 DMs and small groups, not servers | ✅ | ✅ owners, ops, voices (`PREFIX`) | ✅ |
+| Topic / description in the header | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Change topic, title | ✅ | ✅ | ❌ | ✅ `/topic` | ❌ |
+| Kick, ban, unban | ✅ | ✅ | ❌ | ✅ | ❌ |
+| Op / deop (admin rights) | ✅ | ✅ (roles) | ❌ power levels | ✅ | ❌ |
+| Create a group or channel | ✅ | ❌ | ❌ | ✅ (by joining a new channel) | ❌ |
+| Add people to a group | ✅ | ❌ | ❌ invite | ✅ `/invite` | ❌ |
+| Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ❌ |
+| Modes, ban list, raw commands | — | — | — | ✅ `/mode`, `/bans`, `/quote` | — |
+
+## Presence and calls
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Online status of others | ✅ | ✅ | ❌ (presence switched off in sync) | ✅ `MONITOR`/`ISON`, `away-notify` | — |
+| Own away status | ✅ (online/offline) | ✅ | ❌ | ✅ `/away`, `/back` | — |
+| Notify when someone comes online | ✅ | ✅ | ❌ | ✅ | — |
+| CTCP (VERSION, PING, TIME) | — | — | — | ✅ | — |
+| Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | ❌ (answer on the phone) |
+
+## Security
+
+| | Telegram | Discord | Matrix | IRC | Signal |
+|---|---|---|---|---|---|
+| Transport encryption | ✅ MTProto | ✅ HTTPS / WSS | ✅ HTTPS | ✅ TLS (optional on the server's side) | ✅ |
+| End-to-end encryption | 🟡 secret chats shown, starting one ❌ | — (only calls) | ❌ encrypted rooms show only that a message came | — | ✅ always |
+
+## Network-specific extras MultiZilla supports
+
+- **Telegram**: bots and inline commands, chat folders, archive, stories, forum topics,
+  scheduled messages, polls and quizzes, drafts synced across devices, privacy settings,
+  active sessions.
+- **Discord**: servers with folded channels, roles, polls, direct connection without the web
+  app (experimental), calls through Discord's own window.
+- **Matrix**: any homeserver, single sign-on, public room directory of any server, muting as
+  a push rule that Element sees too.
+- **IRC**: IRCv3 (SASL, message tags, server-time, multi-prefix, away-notify, MONITOR),
+  005 ISUPPORT (PREFIX, CHANTYPES, CASEMAPPING, CHANMODES), several hosts per server,
+  `irc://` and `ircs://` links, text in Latin-1/Windows-1252.
+- **Signal**: linked device as Signal Desktop is, typing both ways, formatting both ways.
+
+## Most wanted gaps
+
+From the tables above, the largest ones per network:
+
+- **Telegram**: calls, starting secret chats.
+- **Discord**: several accounts at once, threads and forum channels, member list of servers.
+- **Matrix**: end-to-end encryption, sending files, taking back reactions, threads and spaces,
+  moderation.
+- **IRC**: IRCv3 `chathistory` (history from the server or bouncer), `+typing`, DCC files.
+- **Signal**: sending files and voice messages, read receipts, history from the phone,
+  group management, calls.
+
+Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
+this file together with `docs/features.md`.
