@@ -1492,7 +1492,7 @@ impl Plugins {
             "status" => self.status_vars(id, &s("text"), v.get("vars").cloned().unwrap_or(Value::Null), v.get("connected").and_then(Value::as_bool).unwrap_or(false)),
             // in a chat: a line there, for you only; without one: in MultiZilla's tab
             "info" if !s("chat").is_empty() => self.emit("plugin-info", json!({"chat": s("chat"), "name": name, "text": s("text")})),
-            "info" => self.info(id, &s("text")),
+            "info" => self.info_vars(id, &s("text"), v.get("vars").cloned().unwrap_or(Value::Null)),
             "notify" => self.emit("plugin-notify", json!({"name": name, "title": s("title"), "body": s("body"), "chat": v.get("chat")})),
             "log" => log::info!("plugin {id}: {}", s("text")),
             "open_url" => {
@@ -1686,7 +1686,7 @@ impl Plugins {
                 }
                 self.emit("reaction", json!({"chat": chat, "id": msg, "emoji": emoji, "delta": delta, "mine": mine}));
             }
-            "info" => self.info(id, &s("text")),
+            "info" => self.info_vars(id, &s("text"), v.get("vars").cloned().unwrap_or(Value::Null)),
             // a file the plugin downloaded by itself (a picture in a message)
             "file" => {
                 let Some(path) = plugin_path(id, &s("path")) else {

@@ -260,7 +260,7 @@ always the plugin's own chat id, without the `<id>:` prefix.
 | `set_pinned` / `set_muted` | `chat`, `pinned` / `seconds` | `null`, or an error. |
 | `download` | `file` (the plugin's own id from a message's `media`) | The absolute path of the file once it is on disk, inside the plugin's `data_dir`. MultiZilla waits as long as it takes. |
 | `act` | `op`, `chat` (or `null`), `args` | Depends on `op` (see below). Answer with the error `unsupported` for an `op` the plugin doesn't know. |
-| `mark_read` (notification) | `chat`, `ids` | an empty `ids`: read up to the chat's newest message, also when it was never opened (marking a whole server read) |
+| `mark_read` (notification) | `chat`, `ids` | The user read these messages (or, with an empty `ids`, everything up to the chat's newest message, also when it was never opened: marking a whole server read). Send read receipts here if the network has them. |
 | `typing` (notification) | `chat` | |
 | `close_chat` (notification) | `chat` | The tab was closed. |
 
@@ -280,6 +280,9 @@ operations:
   "partial"?, "next"?}`. `id` is what `join` gets; `next` is the `since` of the next page;
   `partial: true` makes MultiZilla ask again after 3 seconds. Answer with the error
   `unsupported` if the network has no such list.
+- `files`, with `args.paths` (files on the user's disk), `args.caption`, `args.reply` (a
+  message id or `null`) and `args.as_file`: sends the files, with the caption as their text.
+  The answer is a list of the messages as sent, like `send`'s.
 - `find`, with `args.query`: a person to chat with (`/query Ann` in one of its chats): the
   chat id, after a `chat` event for it.
 - `logout`: the user removes this account. End the session on the server too; MultiZilla
@@ -321,6 +324,9 @@ example in the middle of a request.
 - **`status`**: appears in the status bar and Preferences. `connected: true` marks the
   network as ready. The usual texts `connecting…`, `connected` and `not connected` are
   translated; other texts are shown as they are.
+- **`info`**: a line in MultiZilla's tab, or with `chat` in that chat, for the user only.
+  Without `chat` the text is translated as a status text, with `vars` for its
+  `{placeholders}` (`{"event": "info", "text": "{n} messages", "vars": {"n": 3}}`).
 - **`chat`**: adds a chat or updates one. Fields the plugin leaves out keep their earlier
   value: `rank`, `last_text`, `unread` and `mentions`.
 - **`reaction`**: someone reacted to a message (`delta: 1`) or took a reaction back

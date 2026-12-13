@@ -30,6 +30,17 @@ presage = { git = "https://github.com/whisperfish/presage", rev = "81815abf15f7c
 presage-store-sqlite = { git = "https://github.com/whisperfish/presage", rev = "81815abf15f7c7efe476f7476481a86171cd2e40", default-features = false }
 libsqlite3-sys = { version = "0.36", features = ["bundled"] }
 sqlx = { version = "0.9", default-features = false, features = ["sqlite"] }
+# the message history the phone hands over when linking (src/history.rs): Signal's backup
+# format, the same versions as libsignal and libsignal-service use
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+prost = "0.14"
+hkdf = "0.13"
+hmac = "0.13"
+sha2 = "0.11"
+aes = "0.9"
+cbc = { version = "0.2", features = ["alloc", "block-padding"] }
+flate2 = "1"
+uuid = "1"
 
 [profile.release]
 opt-level = "s"

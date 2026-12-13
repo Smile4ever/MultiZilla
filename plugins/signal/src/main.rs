@@ -9,6 +9,7 @@
 #[macro_use]
 extern crate mz_core;
 
+mod history;
 mod signal;
 
 use mz_core::{actions, format};

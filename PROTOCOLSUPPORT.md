@@ -32,10 +32,10 @@ client), Signal (`plugins/signal`, presage, as a linked device).
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
 | Chat list | ✅ people, groups, channels | ✅ DMs, servers with their channels | ✅ rooms and direct chats | ✅ channels and private chats | ✅ people and groups |
-| History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju), elsewhere this session only | 🟡 since linking; history transfer from the phone ❌ |
+| History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju), elsewhere this session only | ✅ since linking, and from the phone when you choose *Transfer message history* while linking |
 | Search in history | ✅ | ✅ | ❌ (server-side search exists for unencrypted rooms) | — | ❌ (local) |
 | Unread and mention counters | ✅ | ✅ | ✅ | ✅ (counted by MultiZilla) | ✅ |
-| Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | 🟡 not sent (a setting of the phone) |
+| Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | ✅ sent when on in Signal; read here = read on the phone |
 | Typing notifications | ✅ | ✅ | ✅ | ✅ IRCv3 `+typing`, where the server passes it on | ✅ both ways |
 | Drafts synced with other apps | ✅ | — | ❌ | — | — |
 | Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ❌ spaces | 🟡 a folder per server | — |
@@ -73,7 +73,7 @@ client), Signal (`plugins/signal`, presage, as a linked device).
 |---|---|---|---|---|---|
 | Receive photos, videos | ✅ | ✅ | ✅ (by themselves up to 10 MB) | — | ✅ (by themselves up to 10 MB) |
 | Receive files | ✅ | ✅ | ✅ | ❌ DCC (offer shown, not accepted) | ✅ on a click |
-| Send files | ✅ | ✅ up to 10 MB | ❌ | ❌ DCC | ❌ |
+| Send files | ✅ | ✅ up to 10 MB | ❌ | ❌ DCC | ✅ up to 100 MB |
 | Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ❌ | — | ✅ / ❌ |
 | Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
@@ -134,8 +134,7 @@ From the tables above, the largest ones per network:
 - **Matrix**: end-to-end encryption, sending files, taking back reactions, threads and spaces,
   moderation.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
-- **Signal**: sending files and voice messages, read receipts, history from the phone,
-  group management, calls.
+- **Signal**: voice messages, group management, calls.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.

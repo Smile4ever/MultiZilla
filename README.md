@@ -79,7 +79,7 @@ MultiZilla connects to every saved server when it starts and reconnects by itsel
 
 ### Signal
 
-*MultiZilla › Add an account… › Signal* links MultiZilla to Signal on your phone, as Signal Desktop does: choose *Show the QR code*, then on your phone open Signal › Settings › Linked devices › Link new device and scan it. Your phone stays the main device; MultiZilla keeps its keys and messages in `plugin-data\signal` in the settings folder. Signal doesn't pass old messages on to a new device, so chats start with what comes after linking. Removing the account in *Preferences › Networks & accounts* unlinks this computer.
+*MultiZilla › Add an account… › Signal* links MultiZilla to Signal on your phone, as Signal Desktop does: choose *Show the QR code*, then on your phone open Signal › Settings › Linked devices › Link new device and scan it. Your phone stays the main device; MultiZilla keeps its keys and messages in `plugin-data\signal` in the settings folder. To bring your earlier messages along, choose *Transfer message history* when the phone asks while linking; files older than 45 days stay on the phone, as with Signal Desktop. Removing the account in *Preferences › Networks & accounts* unlinks this computer.
 
 ### Matrix
 

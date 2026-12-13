@@ -145,6 +145,10 @@ msgstr "{name} jest zablokowany."
 msgid "{name} is connected."
 msgstr "{name} jest połączony."
 
+#: plugins/signal/src/signal.rs:977
+msgid "{name} is larger than Signal allows (100 MB)."
+msgstr "{name} jest większy, niż pozwala Signal (100 MB)."
+
 #: src/components/Prefs.svelte:130
 msgid "{name} is off."
 msgstr "{name} jest wyłączony."
@@ -744,7 +748,7 @@ msgstr "Dodaj konto"
 msgid "Add an account…"
 msgstr "Dodaj konto…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:1802 plugins/irc/src/irc.rs:1824
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2317 plugins/irc/src/irc.rs:2339
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "Najpierw dodaj serwer IRC: Preferencje › Sieci i konta › IRC."
 
@@ -998,7 +1002,7 @@ msgstr ""
 "Połączenia w Telegramie nie są jeszcze możliwe w MultiZilli: "
 "biblioteka Telegrama sama nie obsługuje dźwięku i obrazu."
 
-#: plugins/signal/src/signal.rs:712
+#: plugins/signal/src/signal.rs:787
 msgid ""
 "calls you on Signal: answer on your phone (calls don't work in "
 "MultiZilla)"
@@ -1218,7 +1222,7 @@ msgstr "Połącz"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Łącz bezpośrednio, bez aplikacji webowej Discorda (eksperymentalne)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:550 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "połączono"
 
@@ -1230,7 +1234,7 @@ msgstr "Łączenie z IRC"
 msgid "Connecting to IRC…"
 msgstr "Łączenie z IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:537 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "łączenie…"
 
@@ -1963,7 +1967,7 @@ msgstr "Link z zaproszeniem (discord.gg/…)"
 msgid "Invited: {list}"
 msgstr "Zaproszeni: {list}"
 
-#: plugins/irc/src/irc.rs:1875
+#: plugins/irc/src/irc.rs:2390
 msgid "Inviting is only possible in a channel."
 msgstr "Zapraszać można tylko na kanale."
 
@@ -2138,11 +2142,11 @@ msgstr "Link w przekazanych wiadomościach"
 msgid "link to Signal on your phone with a QR code"
 msgstr "połącz z Signal na telefonie kodem QR"
 
-#: plugins/signal/src/signal.rs:499
+#: plugins/signal/src/signal.rs:549
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "połączono: ten komputer jest teraz jednym z twoich urządzeń Signal."
 
-#: plugins/signal/src/signal.rs:504
+#: plugins/signal/src/signal.rs:560
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr ""
 "Połączenie nie powiodło się: {error}. Spróbuj ponownie z nowym kodem "
@@ -2343,6 +2347,38 @@ msgstr "Członkowie"
 #: src/lib/commands.ts:254
 msgid "Members of {name}: {list}"
 msgstr "Członkowie {name}: {list}"
+
+#: plugins/signal/src/signal.rs:1059
+msgid ""
+"Message history from your phone didn't come through: {error}. Chats "
+"start with the messages from now on."
+msgstr ""
+"Historia wiadomości z telefonu nie dotarła: {error}. Czaty zaczynają "
+"się od wiadomości od teraz."
+
+#: plugins/signal/src/signal.rs:1054
+msgid "Message history from your phone: {n} messages in {chats} chats."
+msgstr "Historia wiadomości z telefonu: {n} wiadomości w {chats} czatach."
+
+#: plugins/signal/src/signal.rs:1076
+msgid "Message history: downloading it from Signal…"
+msgstr "Historia wiadomości: pobieranie z Signal…"
+
+#: plugins/signal/src/signal.rs:1046
+msgid ""
+"Message history: waiting for your phone. Choose \"Transfer message "
+"history\" there to get your earlier messages here."
+msgstr ""
+"Historia wiadomości: czekam na telefon. Wybierz tam „Przenieś "
+"historię wiadomości”, aby mieć tu wcześniejsze wiadomości."
+
+#: plugins/signal/src/signal.rs:1056
+msgid ""
+"Message history: your phone didn't send it. Chats start with the "
+"messages from now on."
+msgstr ""
+"Historia wiadomości: telefon jej nie wysłał. Czaty zaczynają się od "
+"wiadomości od teraz."
 
 #: src/components/Prefs.svelte:411
 msgid "Minimising sends MultiZilla to the system tray"
@@ -2769,11 +2805,11 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "To nie jest link IRC: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:733 plugins/irc/src/irc.rs:1532 plugins/irc/src/irc.rs:1533 plugins/irc/src/irc.rs:1655 plugins/irc/src/irc.rs:1667 plugins/irc/src/irc.rs:1677 plugins/irc/src/irc.rs:1718 plugins/irc/src/irc.rs:1851 plugins/irc/src/irc.rs:1918 plugins/irc/src/irc.rs:1923 plugins/irc/src/irc.rs:1931 plugins/irc/src/irc.rs:1948 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:579 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2167 plugins/irc/src/irc.rs:2179 plugins/irc/src/irc.rs:2189 plugins/irc/src/irc.rs:2230 plugins/irc/src/irc.rs:2366 plugins/irc/src/irc.rs:2433 plugins/irc/src/irc.rs:2438 plugins/irc/src/irc.rs:2446 plugins/irc/src/irc.rs:2463 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "brak połączenia"
 
-#: plugins/signal/src/signal.rs:473 plugins/signal/src/signal.rs:505
+#: plugins/signal/src/signal.rs:523 plugins/signal/src/signal.rs:561
 msgid "not linked: link it in Add an account"
 msgstr "niepołączone: połącz w Dodaj konto"
 
@@ -2867,7 +2903,7 @@ msgstr "Włączone"
 msgid "On Discord, roles are given in the server settings."
 msgstr "Na Discordzie role nadaje się w ustawieniach serwera."
 
-#: plugins/signal/src/signal.rs:488
+#: plugins/signal/src/signal.rs:538
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -3513,7 +3549,7 @@ msgstr "Serwer"
 msgid "Servo (experimental)"
 msgstr "Servo (eksperymentalne)"
 
-#: plugins/signal/src/signal.rs:729
+#: plugins/signal/src/signal.rs:804
 msgid "set disappearing messages"
 msgstr "ustawił(a) znikające wiadomości"
 
@@ -3608,23 +3644,21 @@ msgstr "Widoczne na telefonie w Ustawienia › Połączone urządzenia"
 msgid "Shown with {engine}"
 msgstr "Wyświetlane przez {engine}"
 
-#: plugins/signal/plugin.json
-msgid ""
-"Signal doesn't pass old messages on to a new device: chats start with "
-"what comes after linking. Messages are end-to-end encrypted, also "
-"here."
-msgstr ""
-"Signal nie przekazuje starych wiadomości na nowe urządzenie: czaty "
-"zaczynają się od tego, co przyjdzie po połączeniu. Wiadomości są "
-"szyfrowane end-to-end, także tutaj."
-
-#: plugins/signal/src/signal.rs:292
+#: plugins/signal/src/signal.rs:329
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal nie jest jeszcze połączony: połącz go w Dodaj konto."
 
-#: plugins/signal/src/signal.rs:883
+#: plugins/signal/src/signal.rs:958
 msgid "Signal no longer has that message on this computer."
 msgstr "Signal nie ma już tej wiadomości na tym komputerze."
+
+#: plugins/signal/src/signal.rs:1215
+msgid ""
+"Signal no longer has this file: it is older than the 45 days Signal "
+"keeps files for new devices."
+msgstr ""
+"Signal nie ma już tego pliku: jest starszy niż 45 dni, przez które "
+"Signal przechowuje pliki dla nowych urządzeń."
 
 #: plugins/signal/plugin.json
 msgid ""
@@ -3866,7 +3900,7 @@ msgid ""
 "code."
 msgstr "To nie wygląda na numer telefonu. Zacznij od + i kodu kraju."
 
-#: plugins/irc/src/irc.rs:1525
+#: plugins/irc/src/irc.rs:1853
 msgid "That IRC server is no longer in your settings."
 msgstr "Tego serwera IRC nie ma już w twoich ustawieniach."
 
@@ -3928,7 +3962,7 @@ msgstr "Konto, którego teraz używasz, pozostaje w tym czasie połączone."
 msgid "The code changes now and then; that's normal."
 msgstr "Kod co jakiś czas się zmienia; to normalne."
 
-#: plugins/irc/src/irc.rs:881
+#: plugins/irc/src/irc.rs:1048
 msgid "the connection was closed"
 msgstr "połączenie zostało zamknięte"
 
@@ -4120,6 +4154,16 @@ msgstr "Godzina z &sekundami  [14:03:27]"
 msgid "Time&stamp"
 msgstr "&Znacznik czasu"
 
+#: plugins/signal/plugin.json
+msgid ""
+"To bring your earlier messages along, choose Transfer message history "
+"on your phone while linking. Messages are end-to-end encrypted, also "
+"here."
+msgstr ""
+"Aby zabrać wcześniejsze wiadomości, podczas łączenia wybierz na "
+"telefonie Przenieś historię wiadomości. Wiadomości są szyfrowane "
+"end-to-end, także tutaj."
+
 #: src/components/Menubar.svelte:68
 msgid "To&pics"
 msgstr "&Tematy"
@@ -4140,7 +4184,7 @@ msgstr "Podróże i miejsca"
 msgid "Try"
 msgstr "Wypróbuj"
 
-#: plugins/signal/src/signal.rs:729
+#: plugins/signal/src/signal.rs:804
 msgid "turned disappearing messages off"
 msgstr "wyłączył(a) znikające wiadomości"
 
@@ -4214,7 +4258,7 @@ msgstr ""
 "Nieznana godzina: {text}. Np. 18:30, +30m, tomorrow 9:00 lub 24/12 "
 "18:00."
 
-#: plugins/signal/src/signal.rs:570
+#: plugins/signal/src/signal.rs:626
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "odłączono przez telefon: połącz ponownie w Dodaj konto"
 
@@ -4321,7 +4365,7 @@ msgstr "czekanie na sieć…"
 msgid "waiting for the login…"
 msgstr "oczekiwanie na zalogowanie…"
 
-#: plugins/signal/src/signal.rs:481
+#: plugins/signal/src/signal.rs:531
 msgid "waiting for the QR code to be scanned"
 msgstr "czeka na zeskanowanie kodu QR"
 
@@ -4405,7 +4449,7 @@ msgstr ""
 msgid "Yes"
 msgstr "Tak"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:311 plugins/signal/src/signal.rs:762 plugins/signal/src/signal.rs:845
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:348 plugins/signal/src/signal.rs:837 plugins/signal/src/signal.rs:920
 msgid "you"
 msgstr "ty"
 
@@ -4626,6 +4670,15 @@ msgstr "Twoja nazwa użytkownika to teraz @{name}."
 
 #~ msgid "Show &timestamps"
 #~ msgstr "Pokaż &znaczniki czasu"
+
+#~ msgid ""
+#~ "Signal doesn't pass old messages on to a new device: chats start with "
+#~ "what comes after linking. Messages are end-to-end encrypted, also "
+#~ "here."
+#~ msgstr ""
+#~ "Signal nie przekazuje starych wiadomości na nowe urządzenie: czaty "
+#~ "zaczynają się od tego, co przyjdzie po połączeniu. Wiadomości są "
+#~ "szyfrowane end-to-end, także tutaj."
 
 #~ msgid "Sort alpha&betically"
 #~ msgstr "Sortuj &alfabetycznie"

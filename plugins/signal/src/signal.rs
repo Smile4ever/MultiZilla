@@ -12,6 +12,7 @@
 //! edits, deletions).
 
 use crate::format::{self, Entity};
+use crate::history;
 use futures::{channel::oneshot, future, StreamExt};
 use presage::libsignal_service::configuration::SignalServers;
 use presage::libsignal_service::content::{Content, ContentBody};
@@ -20,9 +21,10 @@ use presage::libsignal_service::protocol::{Aci, ServiceId};
 use presage::manager::Registered;
 use presage::model::messages::Received;
 use presage::proto::{
-    body_range, data_message, sync_message, typing_message, AttachmentPointer, BodyRange, DataMessage, EditMessage, GroupContextV2,
-    SyncMessage, TypingMessage,
+    body_range, data_message, receipt_message, sync_message, typing_message, AttachmentPointer, BodyRange, DataMessage, EditMessage,
+    GroupContextV2, ReceiptMessage, SyncMessage, TypingMessage,
 };
+use presage::libsignal_service::sender::AttachmentSpec;
 use presage::store::{ContentExt, ContentsStore, StateStore, Thread};
 use presage::Manager;
 use presage_store_sqlite::{OnNewIdentity, SqliteConnectOptions, SqliteStore};
@@ -46,6 +48,8 @@ const VOICE: u32 = 1;
 const GIF: u32 = 8;
 /// a data message that only changes the disappearing-messages timer
 const TIMER_UPDATE: u32 = 2;
+/// the largest attachment Signal takes
+const MAX_UPLOAD: u64 = 100 * 1024 * 1024;
 
 #[derive(Default)]
 struct State {
@@ -62,6 +66,13 @@ struct State {
     /// file id -> where Signal keeps it
     files: HashMap<String, AttachmentPointer>,
     fetching: HashSet<String>,
+    /// chat -> messages from others not read yet (sender, id): their read receipts go out
+    /// once MultiZilla marks them read (kept in unread.json across restarts)
+    unread: HashMap<String, Vec<(String, u64)>>,
+    /// from the history the phone handed over: names of people and groups that the store
+    /// doesn't know (kept in history.json)
+    old_names: HashMap<String, String>,
+    old_groups: HashMap<String, ([u8; 32], String)>,
 }
 
 pub struct Signal {
@@ -108,6 +119,10 @@ pub fn spawn(out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    (0..s.len()).step_by(2).map(|i| s.get(i..i + 2).and_then(|b| u8::from_str_radix(b, 16).ok())).collect()
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -172,6 +187,28 @@ fn ext_for(a: &AttachmentPointer) -> String {
 }
 
 /// The id MultiZilla gets for a file: the start of its digest (unique per upload).
+/// The content type Signal expects for a file, from its name.
+fn mime_of(name: &str) -> &'static str {
+    let ext = std::path::Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "heic" => "image/heic",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
+        "mp3" => "audio/mpeg",
+        "ogg" | "oga" | "opus" => "audio/ogg",
+        "m4a" | "aac" => "audio/aac",
+        "pdf" => "application/pdf",
+        "txt" => "text/plain",
+        "zip" => "application/zip",
+        _ => "application/octet-stream",
+    }
+}
+
 fn file_id(a: &AttachmentPointer, ts: u64, index: usize) -> String {
     match a.digest.as_deref().filter(|d| d.len() >= 16) {
         Some(d) => hex(&d[..16]),
@@ -367,8 +404,12 @@ impl Signal {
                 }
                 Ok(Value::Null)
             }
-            // read receipts are a setting of the phone; MultiZilla doesn't send them
-            "mark_read" | "close_chat" => Ok(Value::Null),
+            "mark_read" => {
+                let ids: Vec<u64> = p["ids"].as_array().into_iter().flatten().filter_map(|v| v.as_str().and_then(|s| s.parse().ok()).or_else(|| v.as_u64())).collect();
+                self.mark_read(&chat, &ids).await;
+                Ok(Value::Null)
+            }
+            "close_chat" => Ok(Value::Null),
             "download" => self.fetch(p["file"].as_str().unwrap_or("")).await.map(|p| json!(p.to_string_lossy())),
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
             _ => Err(crate::actions::not_possible("Signal", method)),
@@ -377,6 +418,12 @@ impl Signal {
 
     async fn act(self: &Rc<Self>, op: &str, chat: Option<&str>, args: &Value) -> R<Value> {
         match op {
+            "files" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("files"))?;
+                let paths: Vec<PathBuf> = args["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
+                let reply = args["reply"].as_str().and_then(|s| s.parse().ok()).or_else(|| args["reply"].as_u64());
+                self.send_files(chat, &paths, args["caption"].as_str().unwrap_or(""), reply).await
+            }
             "members" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("members"))?;
                 let Thread::Group(key) = self.thread_of(chat)? else { return Ok(json!([])) };
@@ -452,6 +499,9 @@ impl Signal {
             self.status(&format!("{}: {e}", data.display()), false);
             return;
         }
+        let unread = std::fs::read(data.join("unread.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        self.st.borrow_mut().unread = unread;
+        self.load_old_names();
         let options = SqliteConnectOptions::new().filename(data.join("signal.db3")).create_if_missing(true).foreign_keys(true);
         let store = match SqliteStore::open_with_options(options, OnNewIdentity::Trust).await {
             Ok(s) => s,
@@ -485,7 +535,7 @@ impl Signal {
             if let Ok(url) = rx.await {
                 me.event(
                     "login",
-                    json!({"text": tr!("On your phone, open Signal › Settings › Linked devices › Link new device, and scan this QR code."), "qr": url.to_string()}),
+                    json!({"text": tr!("On your phone, open Signal › Settings › Linked devices › Link new device, and scan this QR code."), "qr": history::with_sync(url).to_string()}),
                 );
             }
         };
@@ -497,6 +547,12 @@ impl Signal {
             Ok(m) => {
                 self.event("login", json!({"done": true}));
                 self.info(tr!("linked: this computer is one of your Signal devices now."));
+                // the phone hands over its messages when the user chose to
+                if let Some(key) = m.registration_data().ephemeral_backup_key() {
+                    let me = self.clone();
+                    let mm = m.clone();
+                    tokio::task::spawn_local(async move { me.import_history(mm, key, generation).await });
+                }
                 self.run(m, generation).await;
             }
             Err(e) => {
@@ -607,6 +663,15 @@ impl Signal {
                 chats.push((Thread::Group(key), json!({"id": id, "title": g.title, "kind": "group"})));
             }
         }
+        // groups only the handed-over history knows (the store learns them with their next message)
+        let old: Vec<(String, [u8; 32], String)> = self.st.borrow().old_groups.iter().map(|(id, (k, t))| (id.clone(), *k, t.clone())).collect();
+        for (id, key, title) in old {
+            if chats.iter().any(|(_, c)| c["id"] == json!(id)) {
+                continue;
+            }
+            self.st.borrow_mut().groups.insert(id.clone(), key);
+            chats.push((Thread::Group(key), json!({"id": id, "title": title, "kind": "group"})));
+        }
         let names: Vec<(String, String)> = self.st.borrow().names.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         for (id, name) in names {
             if let Some(sid) = ServiceId::parse_from_service_id_string(&id) {
@@ -649,6 +714,12 @@ impl Signal {
     // ------------------------------------------------------------ messages in
 
     async fn received(&self, m: &Mgr, c: &Content) {
+        // read on the phone or another device: no receipt from here any more
+        if let ContentBody::SynchronizeMessage(SyncMessage { read, .. }) = &c.body {
+            if !read.is_empty() {
+                self.forget_unread(|sender, ts| read.iter().any(|r| r.timestamp == Some(ts) && r.sender_aci.as_deref().is_none_or(|a| a == sender)));
+            }
+        }
         let Ok(thread) = Thread::try_from(c) else {
             // typing in a group names the group by its public id
             if let ContentBody::TypingMessage(t) = &c.body {
@@ -674,7 +745,11 @@ impl Signal {
                 let id = id.service_id_string();
                 self.event("chat", json!({"chat": {"id": id, "title": self.name_of(&id), "kind": "private", "contact": true}}));
             }
-            let _ = msg;
+            if !msg["out"].as_bool().unwrap_or(true) && matches!(c.body, ContentBody::DataMessage(_)) {
+                let sender = c.metadata.sender.service_id_string();
+                self.st.borrow_mut().unread.entry(chat.clone()).or_default().push((sender, c.timestamp()));
+                self.save_unread();
+            }
         }
         self.emit(seen);
     }
@@ -887,6 +962,222 @@ impl Signal {
         self.deliver(&mut m, &thread, ContentBody::DataMessage(dm), ts).await
     }
 
+    /// Files as one message (with the caption as its text), as Signal sends an album.
+    async fn send_files(&self, chat: &str, paths: &[PathBuf], caption: &str, reply_to: Option<u64>) -> R<Value> {
+        let thread = self.thread_of(chat)?;
+        if paths.is_empty() {
+            return Ok(json!([]));
+        }
+        let mut m = self.ready().await?;
+        let mut specs = vec![];
+        for path in paths {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+            let size = tokio::fs::metadata(path).await.map_err(|e| format!("{}: {e}", path.display()))?.len();
+            if size > MAX_UPLOAD {
+                return Err(json!({"text": tr!("{name} is larger than Signal allows (100 MB)."), "vars": {"name": name}}).to_string());
+            }
+            let bytes = tokio::fs::read(path).await.map_err(|e| format!("{}: {e}", path.display()))?;
+            let spec = AttachmentSpec { content_type: mime_of(&name).into(), length: bytes.len(), file_name: Some(name), ..Default::default() };
+            specs.push((spec, bytes));
+        }
+        let local: Vec<(PathBuf, usize)> = paths.iter().cloned().zip(specs.iter().map(|(_, b)| b.len())).collect();
+        let uploaded = m.upload_attachments(specs).await.map_err(|e| format!("Signal: {e}"))?;
+        let mut attachments = vec![];
+        for (r, (path, _)) in uploaded.into_iter().zip(&local) {
+            attachments.push(r.map_err(|e| format!("{}: {e}", path.display()))?);
+        }
+        let ts = now_ms();
+        let mut dm = self.data_message(&m, &thread, ts).await;
+        if !caption.trim().is_empty() {
+            dm.body = Some(caption.to_string());
+        }
+        dm.attachments = attachments;
+        if let Some(id) = reply_to {
+            if let Some((author, quoted)) = self.author_of(&m, &thread, id).await {
+                dm.quote = Some(data_message::Quote { id: Some(id), author_aci: Some(author), text: Some(quoted), ..Default::default() });
+            }
+        }
+        // a copy where downloads go, so that the message shows it without fetching it back
+        for (i, ((path, len), a)) in local.iter().zip(&dm.attachments).enumerate() {
+            if *len as u32 <= AUTO_DOWNLOAD {
+                let _ = tokio::fs::copy(path, self.media_path(&file_id(a, ts, i), &ext_for(a))).await;
+            }
+        }
+        self.deliver(&mut m, &thread, ContentBody::DataMessage(dm.clone()), ts).await?;
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        let mut msg = self.message_json(chat, &dm, ts, &me, true);
+        if let Some(id) = reply_to {
+            msg["reply_to"] = json!(id.to_string());
+        }
+        Ok(json!([msg]))
+    }
+
+    // ------------------------------------------------------------ history from before linking
+
+    fn load_old_names(&self) {
+        let path = self.st.borrow().data.join("history.json");
+        let Some(v) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { return };
+        let mut st = self.st.borrow_mut();
+        for (id, name) in v["names"].as_object().into_iter().flatten() {
+            if let Some(n) = name.as_str() {
+                st.old_names.insert(id.clone(), n.to_string());
+                st.names.entry(id.clone()).or_insert_with(|| n.to_string());
+            }
+        }
+        for (id, g) in v["groups"].as_object().into_iter().flatten() {
+            if let Some(key) = g["key"].as_str().and_then(unhex).and_then(|k| <[u8; 32]>::try_from(k).ok()) {
+                st.old_groups.insert(id.clone(), (key, g["title"].as_str().unwrap_or("").to_string()));
+            }
+        }
+    }
+
+    fn save_old_names(&self) {
+        let st = self.st.borrow();
+        let groups: serde_json::Map<String, Value> = st.old_groups.iter().map(|(id, (k, t))| (id.clone(), json!({"key": hex(k), "title": t}))).collect();
+        let path = st.data.join("history.json");
+        if let Err(e) = std::fs::write(&path, json!({"names": st.old_names, "groups": groups}).to_string()) {
+            self.log(&format!("{}: {e}", path.display()));
+        }
+    }
+
+    /// Right after linking: waits for the phone's archive of the chats ("Transfer message
+    /// history" on the phone), then puts its messages in the store.
+    async fn import_history(self: Rc<Self>, m: Mgr, key: [u8; 32], generation: u64) {
+        self.info(tr!("Message history: waiting for your phone. Choose \"Transfer message history\" there to get your earlier messages here."));
+        let r = self.fetch_history(&m, key).await;
+        if !self.current(generation) {
+            return;
+        }
+        match r {
+            Ok(Some((messages, chats))) => {
+                self.load_chats(&m).await;
+                self.event("info", json!({"text": tr!("Message history from your phone: {n} messages in {chats} chats."), "vars": {"n": messages, "chats": chats}}));
+            }
+            Ok(None) => self.info(tr!("Message history: your phone didn't send it. Chats start with the messages from now on.")),
+            Err(e) => {
+                self.log(&format!("message history: {e}"));
+                self.event("info", json!({"text": tr!("Message history from your phone didn't come through: {error}. Chats start with the messages from now on."), "vars": {"error": e}}));
+            }
+        }
+    }
+
+    /// The archive into the store: (messages, chats), or None when the phone sent none.
+    async fn fetch_history(&self, m: &Mgr, key: [u8; 32]) -> R<Option<(usize, usize)>> {
+        let aci = Aci::from(m.registration_data().service_ids.aci);
+        // the account's password is only in the registration data's serialised form
+        let password = serde_json::to_value(m.registration_data()).ok().and_then(|v| v["password"].as_str().map(String::from)).ok_or("no password in the registration")?;
+        let (cdn, at) = match history::wait(&aci, m.device_id(), &password, Duration::from_secs(30 * 60)).await? {
+            history::Archive::At(cdn, at) => (cdn, at),
+            history::Archive::None(why) => {
+                self.log(&format!("message history: none ({why})"));
+                return Ok(None);
+            }
+        };
+        self.info(tr!("Message history: downloading it from Signal…"));
+        let file = history::download(cdn, &at).await?;
+        let device = m.device_id();
+        let imported = tokio::task::spawn_blocking(move || history::decrypt(&key, &aci, &file).and_then(|data| history::read(&data, aci, device, now_ms())))
+            .await
+            .map_err(err)??;
+        let store = m.store();
+        let mut chats = HashSet::new();
+        let mut saved = 0;
+        for (thread, content) in imported.messages {
+            // a message that already came in since linking stays as it is
+            if store.message(&thread, content.timestamp()).await.ok().flatten().is_some() {
+                continue;
+            }
+            match store.save_message(&thread, content).await {
+                Ok(()) => {
+                    saved += 1;
+                    chats.insert(chat_of(&thread));
+                }
+                Err(e) => self.log(&format!("message history: {e}")),
+            }
+        }
+        {
+            let mut st = self.st.borrow_mut();
+            for (id, name) in imported.names {
+                st.names.entry(id.clone()).or_insert_with(|| name.clone());
+                st.old_names.insert(id, name);
+            }
+            for (k, title) in imported.groups {
+                st.old_groups.insert(group_chat(&k), (k, title));
+            }
+        }
+        self.save_old_names();
+        Ok(Some((saved, chats.len())))
+    }
+
+    // ------------------------------------------------------------ read
+
+    fn save_unread(&self) {
+        let st = self.st.borrow();
+        let path = st.data.join("unread.json");
+        if let Err(e) = std::fs::write(&path, json!(st.unread).to_string()) {
+            self.log(&format!("{}: {e}", path.display()));
+        }
+    }
+
+    /// Drops what `read` says was read; the rest stays.
+    fn forget_unread(&self, read: impl Fn(&str, u64) -> bool) -> Vec<(String, u64)> {
+        let mut gone = vec![];
+        {
+            let mut st = self.st.borrow_mut();
+            for list in st.unread.values_mut() {
+                let (r, keep): (Vec<_>, Vec<_>) = list.drain(..).partition(|(s, t)| read(s, *t));
+                *list = keep;
+                gone.extend(r);
+            }
+            st.unread.retain(|_, l| !l.is_empty());
+        }
+        if !gone.is_empty() {
+            self.save_unread();
+        }
+        gone
+    }
+
+    /// Read in MultiZilla (up to the newest of `ids`, or all): a read receipt to each sender
+    /// when read receipts are on in Signal, and "read" to your other devices, so that the
+    /// phone doesn't show them as unread.
+    async fn mark_read(&self, chat: &str, ids: &[u64]) {
+        let upto = ids.iter().max().copied().unwrap_or(u64::MAX);
+        let read: Vec<(String, u64)> = {
+            let mut st = self.st.borrow_mut();
+            let Some(list) = st.unread.get_mut(chat) else { return };
+            let (r, keep): (Vec<_>, Vec<_>) = list.drain(..).partition(|(_, t)| *t <= upto);
+            *list = keep;
+            r
+        };
+        if read.is_empty() {
+            return;
+        }
+        self.save_unread();
+        let Ok(mut m) = self.ready().await else { return };
+        let now = now_ms();
+        if m.settings().read_receipts {
+            let mut by: HashMap<&str, Vec<u64>> = HashMap::new();
+            for (s, t) in &read {
+                by.entry(s.as_str()).or_default().push(*t);
+            }
+            for (to, ts) in by {
+                let Some(to) = ServiceId::parse_from_service_id_string(to) else { continue };
+                let body = ContentBody::ReceiptMessage(ReceiptMessage { r#type: Some(receipt_message::Type::Read as i32), timestamp: ts });
+                if let Err(e) = m.send_message(to, body, now).await {
+                    self.log(&format!("read receipt to {}: {e}", to.service_id_string()));
+                }
+            }
+        }
+        let Some(me) = self.st.borrow().me else { return };
+        let sync = SyncMessage {
+            read: read.iter().map(|(s, t)| sync_message::Read { sender_aci: Some(s.clone()), timestamp: Some(*t), ..Default::default() }).collect(),
+            ..Default::default()
+        };
+        if let Err(e) = m.send_message(me, ContentBody::SynchronizeMessage(sync), now).await {
+            self.log(&format!("read on your other devices: {e}"));
+        }
+    }
+
     // ------------------------------------------------------------ files
 
     fn media_path(&self, id: &str, ext: &str) -> PathBuf {
@@ -915,7 +1206,14 @@ impl Signal {
         let path = self.media_path(id, &ext_for(&a));
         if !path.is_file() {
             let m = self.manager()?;
-            let bytes = m.get_attachment(&a).await.map_err(|e| format!("Signal: {e}"))?;
+            let bytes = if a.digest.is_some() {
+                m.get_attachment(&a).await.map_err(|e| format!("Signal: {e}"))?
+            } else if a.attachment_identifier.is_some() {
+                // from the handed-over history: checked by its own HMAC
+                history::attachment(&a).await.map_err(|e| format!("Signal: {e}"))?
+            } else {
+                return Err(tr!("Signal no longer has this file: it is older than the 45 days Signal keeps files for new devices.").to_string());
+            };
             let part = path.with_extension("part");
             tokio::fs::write(&part, &bytes).await.map_err(|e| format!("{}: {e}", part.display()))?;
             tokio::fs::rename(&part, &path).await.map_err(|e| format!("{}: {e}", path.display()))?;

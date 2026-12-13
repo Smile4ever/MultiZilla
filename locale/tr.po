@@ -150,6 +150,10 @@ msgstr "{name} engellendi."
 msgid "{name} is connected."
 msgstr "{name} bağlı."
 
+#: plugins/signal/src/signal.rs:977
+msgid "{name} is larger than Signal allows (100 MB)."
+msgstr "{name}, Signal'in izin verdiğinden büyük (100 MB)."
+
 #: src/components/Prefs.svelte:130
 msgid "{name} is off."
 msgstr "{name} kapalı."
@@ -744,7 +748,7 @@ msgstr "Hesap ekle"
 msgid "Add an account…"
 msgstr "Hesap ekle…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:1802 plugins/irc/src/irc.rs:1824
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2317 plugins/irc/src/irc.rs:2339
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "Önce bir IRC sunucusu ekleyin: Tercihler › Ağlar ve hesaplar › IRC."
 
@@ -996,7 +1000,7 @@ msgstr ""
 "Telegram aramaları MultiZilla'da henüz mümkün değil: Telegram'ın "
 "kütüphanesi sesi ve görüntüyü kendisi işlemiyor."
 
-#: plugins/signal/src/signal.rs:712
+#: plugins/signal/src/signal.rs:787
 msgid ""
 "calls you on Signal: answer on your phone (calls don't work in "
 "MultiZilla)"
@@ -1216,7 +1220,7 @@ msgstr "Bağlan"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Doğrudan bağlan, Discord web uygulaması olmadan (deneysel)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:550 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "bağlı"
 
@@ -1228,7 +1232,7 @@ msgstr "IRC'ye bağlanılıyor"
 msgid "Connecting to IRC…"
 msgstr "IRC'ye bağlanılıyor…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:733 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:537 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "bağlanılıyor…"
 
@@ -1964,7 +1968,7 @@ msgstr "Davet bağlantısı (discord.gg/…)"
 msgid "Invited: {list}"
 msgstr "Davet edildi: {list}"
 
-#: plugins/irc/src/irc.rs:1875
+#: plugins/irc/src/irc.rs:2390
 msgid "Inviting is only possible in a channel."
 msgstr "Davet yalnızca bir kanalda yapılabilir."
 
@@ -2138,11 +2142,11 @@ msgstr "İletilen mesajlarda bağlantı"
 msgid "link to Signal on your phone with a QR code"
 msgstr "telefonundaki Signal’e QR koduyla bağla"
 
-#: plugins/signal/src/signal.rs:499
+#: plugins/signal/src/signal.rs:549
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "bağlandı: bu bilgisayar artık Signal cihazlarından biri."
 
-#: plugins/signal/src/signal.rs:504
+#: plugins/signal/src/signal.rs:560
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr "Bağlama işe yaramadı: {error}. Yeni bir QR koduyla tekrar dene."
 
@@ -2341,6 +2345,38 @@ msgstr "Üyeler"
 #: src/lib/commands.ts:254
 msgid "Members of {name}: {list}"
 msgstr "{name} üyeleri: {list}"
+
+#: plugins/signal/src/signal.rs:1059
+msgid ""
+"Message history from your phone didn't come through: {error}. Chats "
+"start with the messages from now on."
+msgstr ""
+"Telefonundaki mesaj geçmişi gelmedi: {error}. Sohbetler bundan "
+"sonraki mesajlarla başlar."
+
+#: plugins/signal/src/signal.rs:1054
+msgid "Message history from your phone: {n} messages in {chats} chats."
+msgstr "Telefonundaki mesaj geçmişi: {chats} sohbette {n} mesaj."
+
+#: plugins/signal/src/signal.rs:1076
+msgid "Message history: downloading it from Signal…"
+msgstr "Mesaj geçmişi: Signal'den indiriliyor…"
+
+#: plugins/signal/src/signal.rs:1046
+msgid ""
+"Message history: waiting for your phone. Choose \"Transfer message "
+"history\" there to get your earlier messages here."
+msgstr ""
+"Mesaj geçmişi: telefonun bekleniyor. Önceki mesajlarını burada görmek "
+"için orada \"Mesaj geçmişini aktar\"ı seç."
+
+#: plugins/signal/src/signal.rs:1056
+msgid ""
+"Message history: your phone didn't send it. Chats start with the "
+"messages from now on."
+msgstr ""
+"Mesaj geçmişi: telefonun göndermedi. Sohbetler bundan sonraki "
+"mesajlarla başlar."
 
 #: src/components/Prefs.svelte:411
 msgid "Minimising sends MultiZilla to the system tray"
@@ -2764,11 +2800,11 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "IRC bağlantısı değil: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:733 plugins/irc/src/irc.rs:1532 plugins/irc/src/irc.rs:1533 plugins/irc/src/irc.rs:1655 plugins/irc/src/irc.rs:1667 plugins/irc/src/irc.rs:1677 plugins/irc/src/irc.rs:1718 plugins/irc/src/irc.rs:1851 plugins/irc/src/irc.rs:1918 plugins/irc/src/irc.rs:1923 plugins/irc/src/irc.rs:1931 plugins/irc/src/irc.rs:1948 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:579 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2167 plugins/irc/src/irc.rs:2179 plugins/irc/src/irc.rs:2189 plugins/irc/src/irc.rs:2230 plugins/irc/src/irc.rs:2366 plugins/irc/src/irc.rs:2433 plugins/irc/src/irc.rs:2438 plugins/irc/src/irc.rs:2446 plugins/irc/src/irc.rs:2463 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "bağlı değil"
 
-#: plugins/signal/src/signal.rs:473 plugins/signal/src/signal.rs:505
+#: plugins/signal/src/signal.rs:523 plugins/signal/src/signal.rs:561
 msgid "not linked: link it in Add an account"
 msgstr "bağlı değil: Hesap ekle’den bağla"
 
@@ -2862,7 +2898,7 @@ msgstr "Açık"
 msgid "On Discord, roles are given in the server settings."
 msgstr "Discord'da roller sunucu ayarlarından verilir."
 
-#: plugins/signal/src/signal.rs:488
+#: plugins/signal/src/signal.rs:538
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -3508,7 +3544,7 @@ msgstr "Sunucu"
 msgid "Servo (experimental)"
 msgstr "Servo (deneysel)"
 
-#: plugins/signal/src/signal.rs:729
+#: plugins/signal/src/signal.rs:804
 msgid "set disappearing messages"
 msgstr "kaybolan mesajları ayarladı"
 
@@ -3601,22 +3637,21 @@ msgstr "Telefonunda Ayarlar › Bağlı cihazlar altında görünür"
 msgid "Shown with {engine}"
 msgstr "{engine} ile gösteriliyor"
 
-#: plugins/signal/plugin.json
-msgid ""
-"Signal doesn't pass old messages on to a new device: chats start with "
-"what comes after linking. Messages are end-to-end encrypted, also "
-"here."
-msgstr ""
-"Signal eski mesajları yeni bir cihaza aktarmaz: sohbetler bağlantıdan "
-"sonra gelenlerle başlar. Mesajlar burada da uçtan uca şifrelidir."
-
-#: plugins/signal/src/signal.rs:292
+#: plugins/signal/src/signal.rs:329
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal henüz bağlı değil: Hesap ekle’den bağla."
 
-#: plugins/signal/src/signal.rs:883
+#: plugins/signal/src/signal.rs:958
 msgid "Signal no longer has that message on this computer."
 msgstr "Signal bu bilgisayarda o mesaja artık sahip değil."
+
+#: plugins/signal/src/signal.rs:1215
+msgid ""
+"Signal no longer has this file: it is older than the 45 days Signal "
+"keeps files for new devices."
+msgstr ""
+"Signal'de bu dosya artık yok: Signal'in yeni cihazlar için dosyaları "
+"sakladığı 45 günden daha eski."
 
 #: plugins/signal/plugin.json
 msgid ""
@@ -3858,7 +3893,7 @@ msgid ""
 "code."
 msgstr "Bu bir telefon numarasına benzemiyor. + ve ülke koduyla başlayın."
 
-#: plugins/irc/src/irc.rs:1525
+#: plugins/irc/src/irc.rs:1853
 msgid "That IRC server is no longer in your settings."
 msgstr "Bu IRC sunucusu artık ayarlarınızda yok."
 
@@ -3921,7 +3956,7 @@ msgstr "Şu an kullandığınız hesap bu sırada bağlı kalır."
 msgid "The code changes now and then; that's normal."
 msgstr "Kod ara sıra değişir; bu normaldir."
 
-#: plugins/irc/src/irc.rs:881
+#: plugins/irc/src/irc.rs:1048
 msgid "the connection was closed"
 msgstr "bağlantı kapandı"
 
@@ -4111,6 +4146,15 @@ msgstr "Saniyeli &saat  [14:03:27]"
 msgid "Time&stamp"
 msgstr "&Zaman damgası"
 
+#: plugins/signal/plugin.json
+msgid ""
+"To bring your earlier messages along, choose Transfer message history "
+"on your phone while linking. Messages are end-to-end encrypted, also "
+"here."
+msgstr ""
+"Önceki mesajlarını da getirmek için bağlarken telefonunda Mesaj "
+"geçmişini aktar'ı seç. Mesajlar uçtan uca şifrelidir, burada da."
+
 #: src/components/Menubar.svelte:68
 msgid "To&pics"
 msgstr "&Konular"
@@ -4131,7 +4175,7 @@ msgstr "Seyahat ve yerler"
 msgid "Try"
 msgstr "Dene"
 
-#: plugins/signal/src/signal.rs:729
+#: plugins/signal/src/signal.rs:804
 msgid "turned disappearing messages off"
 msgstr "kaybolan mesajları kapattı"
 
@@ -4205,7 +4249,7 @@ msgstr ""
 "Bilinmeyen saat: {text}. Ör. 18:30, +30m, tomorrow 9:00 veya 24/12 "
 "18:00."
 
-#: plugins/signal/src/signal.rs:570
+#: plugins/signal/src/signal.rs:626
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "telefon bağlantıyı kaldırdı: Hesap ekle’den yeniden bağla"
 
@@ -4312,7 +4356,7 @@ msgstr "ağ bekleniyor…"
 msgid "waiting for the login…"
 msgstr "giriş bekleniyor…"
 
-#: plugins/signal/src/signal.rs:481
+#: plugins/signal/src/signal.rs:531
 msgid "waiting for the QR code to be scanned"
 msgstr "QR kodunun taranması bekleniyor"
 
@@ -4399,7 +4443,7 @@ msgstr ""
 msgid "Yes"
 msgstr "Evet"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:311 plugins/signal/src/signal.rs:762 plugins/signal/src/signal.rs:845
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:348 plugins/signal/src/signal.rs:837 plugins/signal/src/signal.rs:920
 msgid "you"
 msgstr "siz"
 
@@ -4620,6 +4664,14 @@ msgstr "Kullanıcı adınız artık @{name}."
 
 #~ msgid "Show &timestamps"
 #~ msgstr "&Zaman damgalarını göster"
+
+#~ msgid ""
+#~ "Signal doesn't pass old messages on to a new device: chats start with "
+#~ "what comes after linking. Messages are end-to-end encrypted, also "
+#~ "here."
+#~ msgstr ""
+#~ "Signal eski mesajları yeni bir cihaza aktarmaz: sohbetler bağlantıdan "
+#~ "sonra gelenlerle başlar. Mesajlar burada da uçtan uca şifrelidir."
 
 #~ msgid "Sort alpha&betically"
 #~ msgstr "Alfabetik sı&rala"

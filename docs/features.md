@@ -124,8 +124,11 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 - Linked to Signal on your phone as one of its devices, as Signal Desktop is: *Add an account › Signal* shows a QR code to scan in Signal › Settings › Linked devices
 - People and groups as chats, with the history kept on this computer since linking; messages from your phone too
+- Messages from before linking: choose *Transfer message history* on the phone while linking, and the phone hands its chats over (files older than 45 days excepted, as in Signal Desktop)
+- Read receipts when they are on in Signal on your phone; what you read here is read on your phone too, and the other way round
 - Send, reply, edit, delete (for everyone or only here), react; bold, italics, strikethrough, monospace and spoilers both ways; mentions shown as @name
 - Pictures, GIFs and stickers shown in the chat (downloaded by themselves up to 10 MB); other files on a click
+- Sending files and pictures (📎, drag and drop, paste, `/files`), up to 100 MB each, with a caption
 - Typing shown both ways; `/query name` opens a chat with a contact; a call says to answer on the phone
 - More than one Signal account side by side (`signal`, `signal-2`, …)
 
@@ -168,6 +171,6 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 
 - Calls on Telegram
 - Matrix: end-to-end encrypted rooms, sending files
-- Signal: sending files, voice messages, calls, read receipts, history from before linking
+- Signal: voice messages, calls
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)
