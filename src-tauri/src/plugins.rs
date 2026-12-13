@@ -733,6 +733,21 @@ pub fn message_from(net: &str, chat_id: &str, v: &Value, seq: u64) -> Message {
         mentioned: v.get("mentioned").and_then(Value::as_bool).unwrap_or(false),
         reply: v.get("reply_to").and_then(id_of).map(|id| ReplyTo { id, sender: String::new(), snippet: String::new() }),
         media: v.get("media").and_then(Value::as_array).map(|a| a.iter().filter_map(|m| media_from(net, m)).collect()).unwrap_or_default(),
+        // the reactions so far ([{"emoji", "count", "mine"}]; later ones come as events)
+        reactions: v
+            .get("reactions")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|r| {
+                        let emoji = r.get("emoji").and_then(Value::as_str).filter(|e| !e.is_empty())?;
+                        let count = r.get("count").and_then(Value::as_i64).filter(|n| *n > 0)?;
+                        Some(Reaction { emoji: emoji.to_string(), count, mine: r.get("mine").and_then(Value::as_bool).unwrap_or(false), ..Default::default() })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        pinned: v.get("pinned").and_then(Value::as_bool).unwrap_or(false),
         read: true,
         ..Default::default()
     }
@@ -2203,6 +2218,16 @@ impl Plugins {
                 e
             }
         })?;
+        // the pinned message of "info" in the plugin's shape: as MultiZilla's, for the header
+        if method == "act" && op == "info" && !self.full_model(&id) {
+            if let Some(p) = r.get("pinned").filter(|p| p.is_object()) {
+                let chat = params.get("chat").and_then(id_of).unwrap_or_default();
+                let msg = message_from(&id, &chat, p, 0);
+                let mut r = r.clone();
+                r["pinned"] = serde_json::to_value(msg).unwrap_or(Value::Null);
+                return Ok(r);
+            }
+        }
         // "join", "query", "open_user", "find" answer with a chat: the interface wants its whole key
         if method == "act" && !multi && ["join", "query", "open_user", "find"].contains(&op) {
             if let Some(c) = r.as_str().filter(|c| !c.starts_with(&format!("{id}:"))) {

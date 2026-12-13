@@ -22,7 +22,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
 | Several accounts at once | ✅ | ❌ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
-| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | ❌ | 🟡 `/nick` | ❌ |
+| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`) | 🟡 `/nick` | ❌ |
 | Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |
 | Block people | ✅ | 🟡 list of blocked people | ❌ ignore list | — (server-side `/silence` on some networks) | ❌ |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -43,7 +43,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Pin chats | ✅ | — | ❌ favourites | — | ❌ |
 | Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
-| Invitations | ✅ invite links | ✅ invite links | 🟡 shown, `/join` accepts | ✅ `/invite` | ❌ group invite links |
+| Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | ❌ group invite links |
 | Threads / forum topics | ✅ topics, channel comments | ❌ threads and forum channels | ❌ threads | — | — |
 | Stories | ✅ | — | — | — | ❌ |
 
@@ -57,9 +57,9 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Reply | ✅ | ✅ | ✅ | ✅ IRCv3 `+draft/reply` | ✅ |
 | Edit | ✅ | ✅ | ✅ | — (no IRCv3 specification) | ✅ |
 | Delete | ✅ | ✅ | ✅ | ✅ IRCv3 `message-redaction` (Ergo), elsewhere only here | ✅ for everyone or only here |
-| Reactions | ✅ | ✅ | 🟡 adding yes, taking back ❌ | 🟡 IRCv3 `+draft/react` where the server has message tags, else a short message | ✅ |
+| Reactions | ✅ | ✅ | ✅ shown, sent and taken back | 🟡 IRCv3 `+draft/react` where the server has message tags, else a short message | ✅ |
 | Forward | ✅ | ✅ | 🟡 as a copy | 🟡 as a copy | 🟡 as a copy |
-| Pin messages | ✅ | ✅ | ❌ | — | ❌ |
+| Pin messages | ✅ | ✅ | ✅ (pinned events, as Element) | — | ❌ |
 | Polls | ✅ incl. quizzes | ✅ | ❌ | — | ❌ |
 | Scheduled messages | ✅ | — | — | — | — |
 | Silent messages | ✅ | ❌ (`@silent`) | — | — | — |
@@ -73,8 +73,8 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 |---|---|---|---|---|---|
 | Receive photos, videos | ✅ | ✅ | ✅ (by themselves up to 10 MB) | — | ✅ (by themselves up to 10 MB) |
 | Receive files | ✅ | ✅ | ✅ | ❌ DCC (offer shown, not accepted) | ✅ on a click |
-| Send files | ✅ | ✅ up to 10 MB | ❌ | ❌ DCC | ✅ up to 100 MB |
-| Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ❌ | — | ✅ / ❌ |
+| Send files | ✅ | ✅ up to 10 MB | ✅ up to what the homeserver allows | ❌ DCC | ✅ up to 100 MB |
+| Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ❌ |
 | Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | Shared media of a chat | ✅ | ✅ | ❌ | — | ❌ |
@@ -83,13 +83,13 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
-| Member list | ✅ | 🟡 DMs and small groups, not servers | ✅ | ✅ owners, ops, voices (`PREFIX`) | ✅ |
+| Member list | ✅ | 🟡 DMs and small groups, not servers | ✅ with roles (power levels) | ✅ owners, ops, voices (`PREFIX`) | ✅ |
 | Topic / description in the header | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Change topic, title | ✅ | ✅ | ❌ | ✅ `/topic` | ❌ |
-| Kick, ban, unban | ✅ | ✅ | ❌ | ✅ | ❌ |
-| Op / deop (admin rights) | ✅ | ✅ (roles) | ❌ power levels | ✅ | ❌ |
+| Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ❌ |
+| Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ❌ |
 | Create a group or channel | ✅ | ❌ | ❌ | ✅ (by joining a new channel) | ❌ |
-| Add people to a group | ✅ | ❌ | ❌ invite | ✅ `/invite` | ❌ |
+| Add people to a group | ✅ | ❌ | ✅ invite | ✅ `/invite` | ❌ |
 | Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ❌ |
 | Modes, ban list, raw commands | — | — | — | ✅ `/mode`, `/bans`, `/quote` | — |
 
@@ -118,7 +118,8 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 - **Discord**: servers with folded channels, roles, polls, direct connection without the web
   app (experimental), calls through Discord's own window.
 - **Matrix**: any homeserver, single sign-on, public room directory of any server, muting as
-  a push rule that Element sees too.
+  a push rule that Element sees too, voice messages as Element sends them (waveform), roles
+  from power levels.
 - **IRC**: IRCv3 (SASL, message tags, server-time, multi-prefix, away-notify, MONITOR, batch,
   chathistory, echo-message, read-marker, message-redaction, typing),
   005 ISUPPORT (PREFIX, CHANTYPES, CASEMAPPING, CHANMODES), several hosts per server,
@@ -131,8 +132,7 @@ From the tables above, the largest ones per network:
 
 - **Telegram**: calls, starting secret chats.
 - **Discord**: several accounts at once, threads and forum channels, member list of servers.
-- **Matrix**: end-to-end encryption, sending files, taking back reactions, threads and spaces,
-  moderation.
+- **Matrix**: end-to-end encryption, threads and spaces, polls, presence, search.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
 - **Signal**: voice messages, group management, calls.
 

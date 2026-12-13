@@ -7,9 +7,11 @@
 //! plugin-data/matrix/session.json; the homeserver comes from your Matrix ID
 //! (.well-known) unless you fill one in.
 //!
-//! Rooms are chats ("matrix:!room:server"); direct chats (m.direct) are private chats. Not
-//! (yet): end-to-end encryption, so an encrypted room shows that a message came, not what
-//! it says; files and images arrive as their name.
+//! Rooms are chats ("matrix:!room:server"); direct chats (m.direct) are private chats.
+//! Messages, edits, deletions, reactions (shown, sent and taken back), typing, files and voice
+//! messages both ways, roles (power levels), pinned messages, and kick, ban, op, topic and
+//! name of a room. Not (yet): end-to-end encryption, so an encrypted room shows that a
+//! message came, not what it says.
 
 use crate::format::{self, Entity};
 use serde_json::{json, Value};
@@ -35,6 +37,13 @@ struct Room {
     older: Option<String>,
     /// the newest event seen: to mark the room read without opening it
     last_event: Option<String>,
+    /// m.room.power_levels: user id -> level, and the level of everyone else
+    power: HashMap<String, i64>,
+    users_default: i64,
+    /// m.room.pinned_events, oldest first
+    pinned: Vec<String>,
+    /// who is typing now (m.typing), ourselves left out
+    typing: Vec<String>,
 }
 
 #[derive(Default)]
@@ -59,6 +68,11 @@ struct State {
     mute_until: HashMap<String, i64>,
     /// the login window (single sign-on) was closed before the login came back
     login_closed: bool,
+    /// reaction event id -> (room, the message it is on, emoji, sender): to take ours back,
+    /// and to count one down when it is redacted
+    reactions: HashMap<String, (String, String, String, String)>,
+    /// the homeserver's largest upload (bytes), once asked
+    upload_max: Option<i64>,
 }
 
 pub struct Matrix {
@@ -187,6 +201,21 @@ fn media_json(msgtype: &str, c: &Value) -> Option<Value> {
     Some(md)
 }
 
+/// Reactions as MultiZilla counts them: [{"emoji", "count", "mine"}], in the order first seen.
+fn count_reactions<'a>(list: impl Iterator<Item = (&'a str, bool)>) -> Vec<Value> {
+    let mut out: Vec<(String, i64, bool)> = Vec::new();
+    for (emoji, mine) in list {
+        match out.iter_mut().find(|x| x.0 == emoji) {
+            Some(x) => {
+                x.1 += 1;
+                x.2 |= mine;
+            }
+            None => out.push((emoji.to_string(), 1, mine)),
+        }
+    }
+    out.into_iter().map(|(emoji, count, mine)| json!({"emoji": emoji, "count": count, "mine": mine})).collect()
+}
+
 /// Whether a file message has a caption: then `body` is the caption and `filename` the name.
 fn has_caption(c: &Value) -> bool {
     c["filename"].as_str().is_some_and(|f| Some(f) != c["body"].as_str())
@@ -198,9 +227,68 @@ const HISTORY_PAGES: usize = 5;
 const HISTORY_ENOUGH: usize = 20;
 
 /// The room events filter for history: only what `message()` shows (and edits, which it
-/// skips), with the members who sent them.
+/// skips) and the reactions on it, with the members who sent them.
 fn history_filter() -> Value {
-    json!({"types": ["m.room.message", "m.sticker", "m.room.encrypted"], "lazy_load_members": true})
+    json!({"types": ["m.room.message", "m.sticker", "m.room.encrypted", "m.reaction"], "lazy_load_members": true})
+}
+
+/// A reaction event: (the message it is on, emoji).
+fn reaction_of(ev: &Value) -> Option<(String, String)> {
+    let rel = &ev["content"]["m.relates_to"];
+    (ev["type"] == "m.reaction" && rel["rel_type"] == "m.annotation").then_some(())?;
+    Some((rel["event_id"].as_str()?.to_string(), rel["key"].as_str()?.to_string()))
+}
+
+/// The type of a file to send, from its name.
+fn mime_of(name: &str) -> &'static str {
+    match name.rsplit_once('.').map(|x| x.1.to_ascii_lowercase()).as_deref() {
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("png") => "image/png",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        Some("mp4" | "m4v") => "video/mp4",
+        Some("webm") => "video/webm",
+        Some("mov") => "video/quicktime",
+        Some("mkv") => "video/x-matroska",
+        Some("ogg" | "oga" | "opus") => "audio/ogg",
+        Some("mp3") => "audio/mpeg",
+        Some("m4a") => "audio/mp4",
+        Some("wav") => "audio/wav",
+        Some("flac") => "audio/flac",
+        Some("pdf") => "application/pdf",
+        Some("txt" | "log") => "text/plain",
+        Some("zip") => "application/zip",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Width and height of a PNG, GIF or JPEG, from its first bytes (for m.image's info).
+fn image_size(b: &[u8]) -> Option<(u32, u32)> {
+    let be16 = |i: usize| Some(u16::from_be_bytes([*b.get(i)?, *b.get(i + 1)?]) as u32);
+    if b.starts_with(b"\x89PNG\r\n\x1a\n") {
+        let be32 = |i: usize| Some(u32::from_be_bytes(b.get(i..i + 4)?.try_into().ok()?));
+        return Some((be32(16)?, be32(20)?));
+    }
+    if b.starts_with(b"GIF8") {
+        let le16 = |i: usize| Some(u16::from_le_bytes([*b.get(i)?, *b.get(i + 1)?]) as u32);
+        return Some((le16(6)?, le16(8)?));
+    }
+    if b.starts_with(&[0xff, 0xd8]) {
+        // the segments up to a start of frame (SOF0–SOF15 but DHT, JPG and DAC)
+        let mut i = 2;
+        while i + 9 < b.len() {
+            if b[i] != 0xff {
+                return None;
+            }
+            let marker = b[i + 1];
+            if (0xc0..=0xcf).contains(&marker) && ![0xc4, 0xc8, 0xcc].contains(&marker) {
+                return Some((be16(i + 7)?, be16(i + 5)?));
+            }
+            i += 2 + be16(i + 2)? as usize;
+        }
+    }
+    None
 }
 
 fn now_ms() -> i64 {
@@ -264,6 +352,15 @@ impl Room {
         id.to_string()
     }
 
+    /// A member's role in MultiZilla's words: power level 100 owner, 50 admin.
+    fn role_of(&self, user: &str) -> &'static str {
+        match self.power.get(user).copied().unwrap_or(self.users_default) {
+            l if l >= 100 => "owner",
+            l if l >= 50 => "admin",
+            _ => "member",
+        }
+    }
+
     fn name_of(&self, user: &str) -> String {
         self.members.get(user).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| localpart(user))
     }
@@ -276,6 +373,13 @@ impl Room {
             "m.room.canonical_alias" => self.alias = c["alias"].as_str().map(String::from),
             "m.room.topic" => self.topic = c["topic"].as_str().map(String::from),
             "m.room.encryption" => self.encrypted = true,
+            "m.room.power_levels" => {
+                self.power = c["users"].as_object().map(|u| u.iter().filter_map(|(k, v)| Some((k.clone(), v.as_i64()?))).collect()).unwrap_or_default();
+                self.users_default = c["users_default"].as_i64().unwrap_or(0);
+            }
+            "m.room.pinned_events" => {
+                self.pinned = c["pinned"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
+            }
             "m.room.member" => {
                 if let Some(user) = ev["state_key"].as_str() {
                     match c["membership"].as_str() {
@@ -406,10 +510,18 @@ impl Matrix {
                 }
                 Ok(Value::Null)
             }
-            "react" if p["add"].as_bool() == Some(true) => {
+            "react" if p["add"].as_bool() != Some(false) => {
                 let content = json!({"m.relates_to": {"rel_type": "m.annotation", "event_id": s("id"), "key": s("emoji")}});
                 self.put_event(&chat, "m.reaction", content).await.map(|_| Value::Null)
             }
+            // taking a reaction back: redacting our reaction event
+            "react" => {
+                let ev = self.my_reaction(&chat, &s("id"), &s("emoji")).await?;
+                let txn = self.next_txn();
+                self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "rooms", &chat, "redact", &ev, &txn], &[], Some(json!({}))).await?;
+                Ok(Value::Null)
+            }
+            "pin_message" => self.pin(&chat, &s("id"), p["pin"].as_bool().unwrap_or(true)).await.map(|_| Value::Null),
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
             "set_muted" => self.set_muted(&chat, p["seconds"].as_i64().unwrap_or(0)).await.map(|_| Value::Null),
             "download" => self.fetch(&s("file")).await.map(|p| json!(p.to_string_lossy())),
@@ -417,7 +529,6 @@ impl Matrix {
                 self.st.lock().unwrap().login_closed = true;
                 Ok(Value::Null)
             }
-            "react" => Err(crate::actions::not_possible("Matrix", "unreact")),
             _ => Err(crate::actions::not_possible("Matrix", method)),
         }
     }
@@ -517,6 +628,177 @@ impl Matrix {
         Ok(r["event_id"].as_str().unwrap_or(&txn).to_string())
     }
 
+    /// Our reaction with this emoji on this message: its event id (from what sync and history
+    /// showed, else from the server's relations of the message).
+    async fn my_reaction(&self, room: &str, target: &str, emoji: &str) -> R<String> {
+        let me = self.st.lock().unwrap().me.clone();
+        let known = self.st.lock().unwrap().reactions.iter().find(|(_, (r, t, k, who))| r == room && t == target && k == emoji && *who == me).map(|(id, _)| id.clone());
+        if let Some(id) = known {
+            return Ok(id);
+        }
+        let r = self
+            .api(reqwest::Method::GET, &["_matrix", "client", "v1", "rooms", room, "relations", target, "m.annotation", "m.reaction"], &[("limit", "100".into())], None)
+            .await?;
+        let id = r["chunk"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|ev| ev["sender"] == me.as_str() && ev["content"]["m.relates_to"]["key"] == emoji)
+            .and_then(|ev| ev["event_id"].as_str())
+            .map(String::from)
+            .ok_or_else(|| tr!("That reaction isn't yours to take back.").to_string())?;
+        // so its redaction, coming back with sync, counts it down
+        self.st.lock().unwrap().reactions.insert(id.clone(), (room.into(), target.into(), emoji.into(), me));
+        Ok(id)
+    }
+
+    /// Pins or unpins a message (m.room.pinned_events, as Element does).
+    async fn pin(&self, room: &str, id: &str, pin: bool) -> R<()> {
+        let state = ["_matrix", "client", "v3", "rooms", room, "state", "m.room.pinned_events", ""];
+        let mut list: Vec<String> = match self.api(reqwest::Method::GET, &state, &[], None).await {
+            Ok(v) => v["pinned"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default(),
+            Err(e) if e.contains("M_NOT_FOUND") => vec![],
+            Err(e) => return Err(e),
+        };
+        list.retain(|x| x != id);
+        if pin {
+            list.push(id.to_string());
+        }
+        self.api(reqwest::Method::PUT, &state, &[], Some(json!({"pinned": list}))).await?;
+        Ok(())
+    }
+
+    /// A member of a room by Matrix ID, @name, name or display name (for /kick and the
+    /// like); `banned`: among the banned members instead (/unban).
+    async fn member(&self, room: &str, who: &str, banned: bool) -> R<String> {
+        let who = who.trim();
+        if who.starts_with('@') && who.contains(':') {
+            return Ok(who.to_string());
+        }
+        if who.is_empty() {
+            return Err(crate::actions::nobody_found(who));
+        }
+        let q = who.trim_start_matches('@').to_lowercase();
+        let found: Vec<(String, String)> = if banned {
+            let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "members"], &[("membership", "ban".into())], None).await?;
+            r["chunk"].as_array().into_iter().flatten().filter_map(|ev| Some((ev["state_key"].as_str()?.to_string(), ev["content"]["displayname"].as_str().unwrap_or("").to_string()))).collect()
+        } else {
+            let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "joined_members"], &[], None).await?;
+            r["joined"].as_object().into_iter().flatten().map(|(u, v)| (u.clone(), v["display_name"].as_str().unwrap_or("").to_string())).collect()
+        };
+        let hits: Vec<&(String, String)> = found.iter().filter(|(u, name)| localpart(u).to_lowercase() == q || name.to_lowercase() == q).collect();
+        match hits.as_slice() {
+            [one] => Ok(one.0.clone()),
+            [] => Err(crate::actions::nobody_found(who)),
+            many => Err(json!({"text": tr!("More than one member is called that: {list}"), "vars": {"list": many.iter().map(|(u, _)| u.as_str()).collect::<Vec<_>>().join(", ")}}).to_string()),
+        }
+    }
+
+    /// The homeserver's largest upload, asked once (0: it doesn't say).
+    async fn upload_max(&self) -> i64 {
+        if let Some(n) = self.st.lock().unwrap().upload_max {
+            return n;
+        }
+        let mut r = self.api(reqwest::Method::GET, &["_matrix", "client", "v1", "media", "config"], &[], None).await;
+        if r.is_err() {
+            r = self.api(reqwest::Method::GET, &["_matrix", "media", "v3", "config"], &[], None).await;
+        }
+        let n = r.ok().and_then(|v| v["m.upload.size"].as_i64()).unwrap_or(0);
+        self.st.lock().unwrap().upload_max = Some(n);
+        n
+    }
+
+    /// A file to the homeserver: its mxc address. A copy goes where downloads go, so the
+    /// message shows it without fetching it back.
+    async fn upload(&self, path: &std::path::Path, name: &str, mime: &str) -> R<(String, Vec<u8>)> {
+        let owned = path.to_path_buf();
+        let bytes = tokio::task::spawn_blocking(move || std::fs::read(owned)).await.map_err(|e| e.to_string())?.map_err(|e| format!("{}: {e}", path.display()))?;
+        let max = self.upload_max().await;
+        if max > 0 && bytes.len() as i64 > max {
+            return Err(json!({"text": tr!("{name} is larger than the homeserver allows ({max} MB)."), "vars": {"name": name, "max": max / 1024 / 1024}}).to_string());
+        }
+        let mut u = self.url(&["_matrix", "media", "v3", "upload"])?;
+        u.query_pairs_mut().append_pair("filename", name);
+        let resp = self
+            .http
+            .post(u)
+            .bearer_auth(self.token())
+            .header(reqwest::header::CONTENT_TYPE, mime)
+            .timeout(Duration::from_secs(3600))
+            .body(bytes.clone())
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        let code = resp.status();
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        let mxc = v["content_uri"].as_str().filter(|_| code.is_success()).map(String::from).ok_or_else(|| {
+            let text = v["error"].as_str().map(String::from).unwrap_or_else(|| code.to_string());
+            format!("{name}: {text}")
+        })?;
+        if let Some(copy) = self.media_path(&mxc, &ext_for(name, mime)) {
+            if let Some(dir) = copy.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(&copy, &bytes);
+        }
+        Ok((mxc, bytes))
+    }
+
+    /// Files as messages, the caption with the first (Matrix 1.10: `body` the caption,
+    /// `filename` the name). The messages arrive with sync, as everything sent does.
+    async fn send_files(&self, room: &str, paths: &[PathBuf], caption: &str, reply_to: Option<&str>, as_file: bool) -> R<Value> {
+        for (i, path) in paths.iter().enumerate() {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+            let mime = mime_of(&name);
+            let (mxc, bytes) = self.upload(path, &name, mime).await?;
+            let msgtype = match mime.split('/').next() {
+                _ if as_file => "m.file",
+                Some("image") => "m.image",
+                Some("video") => "m.video",
+                Some("audio") => "m.audio",
+                _ => "m.file",
+            };
+            let mut info = json!({"mimetype": mime, "size": bytes.len()});
+            if let Some((w, h)) = image_size(&bytes).filter(|_| msgtype == "m.image") {
+                info["w"] = json!(w);
+                info["h"] = json!(h);
+            }
+            let mut content = json!({"msgtype": msgtype, "body": name, "filename": name, "url": mxc, "info": info});
+            if i == 0 {
+                if !caption.trim().is_empty() {
+                    content["body"] = json!(caption);
+                }
+                if let Some(r) = reply_to {
+                    content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
+                }
+            }
+            self.put_event(room, "m.room.message", content).await?;
+        }
+        Ok(json!([]))
+    }
+
+    /// A voice message (Ogg/Opus from MultiZilla's recorder), as Element sends one: m.audio
+    /// with its length and waveform (MSC1767) and the voice flag (MSC3245).
+    async fn send_voice(&self, room: &str, path: &std::path::Path, waveform: &Value, duration: f64, reply_to: Option<&str>) -> R<Value> {
+        let name = format!("voice-{}.ogg", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S"));
+        let (mxc, bytes) = self.upload(path, &name, "audio/ogg").await?;
+        let ms = (duration * 1000.0).round() as i64;
+        let wave: Vec<f64> = waveform.as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
+        let top = wave.iter().cloned().fold(1.0_f64, f64::max);
+        let wave: Vec<i64> = wave.iter().map(|v| (v / top * 1024.0).round() as i64).collect();
+        let mut content = json!({
+            "msgtype": "m.audio", "body": tr!("Voice message"), "filename": name, "url": mxc,
+            "info": {"mimetype": "audio/ogg", "size": bytes.len(), "duration": ms},
+            "org.matrix.msc1767.audio": {"duration": ms, "waveform": wave},
+            "org.matrix.msc3245.voice": {},
+        });
+        if let Some(r) = reply_to {
+            content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
+        }
+        self.put_event(room, "m.room.message", content).await?;
+        Ok(json!([]))
+    }
+
     async fn send(&self, room: &str, typed: &(String, Vec<Entity>), reply_to: Option<&str>) -> R<Value> {
         let (text, ents) = typed;
         let (msgtype, body, ents) = match text.strip_prefix("/me ") {
@@ -573,6 +855,15 @@ impl Matrix {
                 rm.older = r["end"].as_str().map(String::from);
             }
             msgs.extend(chunk.iter().filter_map(|ev| self.message(room, ev)));
+            // the reactions of this page, remembered (to take ours back) and counted below
+            {
+                let mut st = self.st.lock().unwrap();
+                for ev in &chunk {
+                    if let (Some((target, key)), Some(id)) = (reaction_of(ev), ev["event_id"].as_str()) {
+                        st.reactions.insert(id.to_string(), (room.to_string(), target, key, ev["sender"].as_str().unwrap_or("").to_string()));
+                    }
+                }
+            }
             from = r["end"].as_str().map(String::from);
             more = from.is_some() && !chunk.is_empty();
             if !more || msgs.len() >= HISTORY_ENOUGH {
@@ -580,8 +871,14 @@ impl Matrix {
             }
         }
         msgs.reverse();
+        let (me, reactions) = {
+            let st = self.st.lock().unwrap();
+            (st.me.clone(), st.reactions.values().filter(|r| r.0 == room).cloned().collect::<Vec<_>>())
+        };
         for m in &mut msgs {
             m.as_object_mut().map(|o| o.remove("chat"));
+            let id = m["id"].as_str().unwrap_or("").to_string();
+            m["reactions"] = json!(count_reactions(reactions.iter().filter(|r| r.1 == id).map(|r| (r.2.as_str(), r.3 == me))));
         }
         Ok(json!({"messages": msgs, "more": more}))
     }
@@ -594,13 +891,14 @@ impl Matrix {
                 let room = need()?;
                 let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", &room, "joined_members"], &[], None).await?;
                 let q = s("query").to_lowercase();
+                let rm = self.st.lock().unwrap().rooms.get(&room).cloned().unwrap_or_default();
                 let list: Vec<Value> = r["joined"]
                     .as_object()
                     .map(|m| {
                         m.iter()
                             .map(|(user, v)| {
                                 let name = v["display_name"].as_str().filter(|n| !n.is_empty()).map(String::from).unwrap_or_else(|| localpart(user));
-                                json!({"user": user, "name": name, "role": "member", "online": false, "username": user})
+                                json!({"user": user, "name": name, "role": rm.role_of(user), "online": false, "username": user})
                             })
                             .filter(|m| q.is_empty() || m["name"].as_str().unwrap_or("").to_lowercase().contains(&q) || m["user"].as_str().unwrap_or("").contains(&q))
                             .collect()
@@ -610,10 +908,87 @@ impl Matrix {
             }
             "info" => {
                 let room = need()?;
-                let st = self.st.lock().unwrap();
-                let r = st.rooms.get(&room).cloned().unwrap_or_default();
+                let r = self.st.lock().unwrap().rooms.get(&room).cloned().unwrap_or_default();
                 let link = r.alias.as_ref().map(|a| format!("https://matrix.to/#/{a}"));
-                Ok(json!({"description": r.topic, "members": r.joined, "link": link, "can_members": true}))
+                let mut info = json!({"description": r.topic, "members": r.joined, "link": link, "can_members": true});
+                // the newest pinned message, for the header
+                if let Some(id) = r.pinned.last() {
+                    let ev = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", &room, "event", id], &[], None).await;
+                    if let Some(mut m) = ev.ok().and_then(|ev| self.message(&room, &ev)) {
+                        m.as_object_mut().map(|o| o.remove("chat"));
+                        info["pinned"] = m;
+                    }
+                }
+                Ok(info)
+            }
+            "files" => {
+                let room = need()?;
+                let paths: Vec<PathBuf> = a["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
+                self.send_files(&room, &paths, &s("caption"), a["reply"].as_str(), a["as_file"].as_bool().unwrap_or(false)).await
+            }
+            "voice" => {
+                let room = need()?;
+                self.send_voice(&room, &PathBuf::from(s("path")), &a["waveform"], a["duration"].as_f64().unwrap_or(0.0), a["reply"].as_str()).await
+            }
+            // /kick name [reason], /ban, /unban, /op, /deop: a member by name, @name or Matrix ID
+            "kick" | "ban" | "unban" | "op" | "deop" => {
+                let room = need()?;
+                let q = s("query");
+                let (who, why) = q.split_once(' ').map(|(a, b)| (a.to_string(), b.trim().to_string())).unwrap_or((q.clone(), String::new()));
+                let user = self.member(&room, &who, op == "unban").await?;
+                let path = |what: &'static str| ["_matrix", "client", "v3", "rooms", room.as_str(), what];
+                match op {
+                    "op" | "deop" => {
+                        let state = ["_matrix", "client", "v3", "rooms", room.as_str(), "state", "m.room.power_levels", ""];
+                        let mut pl = self.api(reqwest::Method::GET, &state, &[], None).await?;
+                        if !pl["users"].is_object() {
+                            pl["users"] = json!({});
+                        }
+                        if op == "op" {
+                            pl["users"][&user] = json!(50);
+                        } else {
+                            pl["users"].as_object_mut().map(|u| u.remove(&user));
+                        }
+                        self.api(reqwest::Method::PUT, &state, &[], Some(pl)).await?;
+                    }
+                    _ => {
+                        let mut body = json!({"user_id": user});
+                        if !why.is_empty() && op != "unban" {
+                            body["reason"] = json!(why);
+                        }
+                        self.api(reqwest::Method::POST, &path(if op == "kick" { "kick" } else if op == "ban" { "ban" } else { "unban" }), &[], Some(body)).await?;
+                    }
+                }
+                Ok(Value::Null)
+            }
+            "topic" | "title" => {
+                let room = need()?;
+                let (kind, body) = if op == "topic" { ("m.room.topic", json!({"topic": s("text")})) } else { ("m.room.name", json!({"name": s("text")})) };
+                self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "rooms", &room, "state", kind, ""], &[], Some(body)).await?;
+                Ok(Value::Null)
+            }
+            // invite people by Matrix ID; "ann" or "@ann" is someone on your own server
+            "invite" => {
+                let room = need()?;
+                let me = self.st.lock().unwrap().me.clone();
+                let server = me.split_once(':').map(|x| x.1.to_string()).unwrap_or_default();
+                for name in a["names"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::trim).filter(|n| !n.is_empty()) {
+                    let user = if name.contains(':') { format!("@{}", name.trim_start_matches('@')) } else { format!("@{}:{server}", name.trim_start_matches('@')) };
+                    self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "rooms", &room, "invite"], &[], Some(json!({"user_id": user}))).await.map_err(|e| format!("{user}: {e}"))?;
+                }
+                Ok(json!(0))
+            }
+            // your display name (/nick)
+            "nick" | "set_name" => {
+                let name = if s("name").is_empty() { s("nick") } else { s("name") };
+                if name.is_empty() {
+                    return Err(tr!("Which name?").into());
+                }
+                let me = self.st.lock().unwrap().me.clone();
+                self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "profile", &me, "displayname"], &[], Some(json!({"displayname": name}))).await?;
+                self.st.lock().unwrap().my_name = name.clone();
+                self.event("identity", json!({"name": name, "username": me, "id": me}));
+                Ok(Value::Null)
             }
             // "#addons" without a server: on which servers such a room exists (the room you are
             // in, your own server, the servers MultiZilla suggests), one entry per room
@@ -1041,13 +1416,33 @@ impl Matrix {
         self.st.lock().unwrap().my_name = name.clone();
         self.event("identity", json!({"name": name, "username": me, "id": me}));
         self.load_mutes();
+        // Matrix says once that someone types, MultiZilla forgets it after 6 seconds: say it again
+        {
+            let me = self.clone();
+            tokio::spawn(async move {
+                while me.current(generation) {
+                    tokio::time::sleep(Duration::from_secs(4)).await;
+                    let typing: Vec<(String, String)> = {
+                        let st = me.st.lock().unwrap();
+                        st.rooms.iter().filter_map(|(id, r)| r.typing.first().map(|u| (id.clone(), r.name_of(u)))).collect()
+                    };
+                    for (chat, name) in typing {
+                        me.event("typing", json!({"chat": chat, "name": name, "typing": true}));
+                    }
+                }
+            });
+        }
 
         let mut since: Option<String> = None;
         let mut delay = 2u64;
         while self.current(generation) {
             // the first sync: every room with its last message; after that, waiting for news
             let filter = json!({
-                "room": {"state": {"lazy_load_members": true}, "timeline": {"limit": if since.is_some() { 50 } else { 1 }, "lazy_load_members": true}},
+                "room": {
+                    "state": {"lazy_load_members": true},
+                    "timeline": {"limit": if since.is_some() { 50 } else { 1 }, "lazy_load_members": true},
+                    "ephemeral": {"types": ["m.typing"]},
+                },
                 "presence": {"types": []},
                 "account_data": {"types": ["m.direct", "m.push_rules"]},
             });
@@ -1166,12 +1561,30 @@ impl Matrix {
             return;
         }
         self.event("chat", json!({"chat": chat.clone()}));
+        self.on_typing(id, room);
+        let me = self.st.lock().unwrap().me.clone();
         for ev in &timeline {
             let rel = &ev["content"]["m.relates_to"];
             match ev["type"].as_str().unwrap_or("") {
                 "m.room.redaction" => {
                     let target = ev["redacts"].as_str().or(ev["content"]["redacts"].as_str()).unwrap_or("");
-                    self.event("message_delete", json!({"chat": id, "ids": [target]}));
+                    // a reaction taken back counts down; anything else is a deleted message
+                    let reaction = self.st.lock().unwrap().reactions.remove(target);
+                    match reaction {
+                        Some((_, msg, emoji, sender)) => {
+                            self.event("reaction", json!({"chat": id, "id": msg, "emoji": emoji, "delta": -1, "mine": sender == me}));
+                        }
+                        None => self.event("message_delete", json!({"chat": id, "ids": [target]})),
+                    }
+                }
+                "m.reaction" => {
+                    let (Some((msg, emoji)), Some(rid)) = (reaction_of(ev), ev["event_id"].as_str()) else { continue };
+                    let sender = ev["sender"].as_str().unwrap_or("").to_string();
+                    // known already (history fetched it, or we looked it up to take it back)
+                    let new = self.st.lock().unwrap().reactions.insert(rid.to_string(), (id.to_string(), msg.clone(), emoji.clone(), sender.clone())).is_none();
+                    if new {
+                        self.event("reaction", json!({"chat": id, "id": msg, "emoji": emoji, "delta": 1, "mine": sender == me}));
+                    }
                 }
                 "m.room.message" if rel["rel_type"] == "m.replace" => {
                     let mut edit = ev.clone();
@@ -1198,6 +1611,24 @@ impl Matrix {
             chat["unread"] = json!(n);
             chat["mentions"] = json!(counts["highlight_count"].as_i64().unwrap_or(0));
             self.event("chat", json!({"chat": chat}));
+        }
+    }
+
+    /// m.typing of a room: who started (shown) and who stopped.
+    fn on_typing(&self, id: &str, room: &Value) {
+        let Some(ev) = room["ephemeral"]["events"].as_array().into_iter().flatten().find(|e| e["type"] == "m.typing") else { return };
+        let (stopped, started, rm) = {
+            let mut st = self.st.lock().unwrap();
+            let me = st.me.clone();
+            let now: Vec<String> = ev["content"]["user_ids"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|u| *u != me).map(String::from).collect();
+            let rm = st.rooms.entry(id.to_string()).or_default();
+            let before = std::mem::replace(&mut rm.typing, now.clone());
+            (before.iter().any(|u| !now.contains(u)) && now.is_empty(), now.into_iter().find(|u| !before.contains(u)), rm.clone())
+        };
+        if let Some(u) = started {
+            self.event("typing", json!({"chat": id, "name": rm.name_of(&u), "typing": true}));
+        } else if stopped {
+            self.event("typing", json!({"chat": id, "name": "", "typing": false}));
         }
     }
 
@@ -1277,6 +1708,7 @@ impl Matrix {
             "mentioned": mentioned,
             "reply_to": c["m.relates_to"]["m.in_reply_to"]["event_id"],
             "media": media,
+            "pinned": ev["event_id"].as_str().is_some_and(|e| rm.pinned.iter().any(|p| p == e)),
         }))
     }
 }
@@ -1376,6 +1808,30 @@ mod tests {
         m.sort();
         assert_eq!(m, ["!a:x", "!d:x"]);
         assert!(muted_rooms(&Value::Null).is_empty());
+    }
+
+    #[test]
+    fn reactions_roles_and_pictures() {
+        let ev = json!({"type": "m.reaction", "content": {"m.relates_to": {"rel_type": "m.annotation", "event_id": "$m", "key": "👍"}}});
+        assert_eq!(reaction_of(&ev), Some(("$m".into(), "👍".into())));
+        assert_eq!(reaction_of(&json!({"type": "m.room.message"})), None);
+        let counted = count_reactions([("👍", false), ("🎉", false), ("👍", true)].into_iter());
+        assert_eq!(json!(counted), json!([{"emoji": "👍", "count": 2, "mine": true}, {"emoji": "🎉", "count": 1, "mine": false}]));
+
+        let mut rm = Room::default();
+        rm.apply(&json!({"type": "m.room.power_levels", "state_key": "", "content": {"users": {"@a:x": 100, "@b:x": 50}, "users_default": 0}}));
+        rm.apply(&json!({"type": "m.room.pinned_events", "state_key": "", "content": {"pinned": ["$1", "$2"]}}));
+        assert_eq!((rm.role_of("@a:x"), rm.role_of("@b:x"), rm.role_of("@c:x")), ("owner", "admin", "member"));
+        assert_eq!(rm.pinned, ["$1", "$2"]);
+
+        // 3×2 PNG and GIF headers, and a JPEG with a start of frame of 640×480
+        let png = [b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".as_slice(), &[0, 0, 0, 3, 0, 0, 0, 2]].concat();
+        assert_eq!(image_size(&png), Some((3, 2)));
+        assert_eq!(image_size(b"GIF89a\x03\0\x02\0"), Some((3, 2)));
+        let jpeg = [0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0x01, 0xe0, 0x02, 0x80, 3, 0, 0, 0];
+        assert_eq!(image_size(&jpeg), Some((640, 480)));
+        assert_eq!(image_size(b"nothing"), None);
+        assert_eq!((mime_of("a.JPG"), mime_of("x.ogg"), mime_of("noext")), ("image/jpeg", "audio/ogg", "application/octet-stream"));
     }
 
     #[test]

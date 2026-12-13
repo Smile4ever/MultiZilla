@@ -220,11 +220,11 @@ export async function command(chat: string, line: string): Promise<boolean> {
         await store.run("nick", chat, { nick: arg }, "irc");
         return true;
       }
-      store.confirm(t("Change your {net} name to “{name}”? Everyone sees the new name.", { net: isTg(net) ? netName[net] : "Discord", name: arg }), t("Change"), async () => {
+      store.confirm(t("Change your {net} name to “{name}”? Everyone sees the new name.", { net: netName[net] ?? store.basePlugin(net)?.name ?? net, name: arg }), t("Change"), async () => {
         const [first, ...last] = arg.split(" ");
-        if (isTg(net)) await store.run("set_name", null, { first, last: last.join(" ") }, net);
-        else await store.run("set_name", null, { name: arg }, "dc");
-        out(t("Your name is now {name}", { name: arg }));
+        // Telegram has a first and a last name; Discord and plugins (Matrix) one
+        const done = isTg(net) ? await store.done("set_name", null, { first, last: last.join(" ") }, net) : await store.done("set_name", chat, { name: arg }, net);
+        if (done) out(t("Your name is now {name}", { name: arg }));
       });
       return true;
     case "reply": {

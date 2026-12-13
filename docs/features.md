@@ -112,9 +112,11 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 - A plugin that comes with MultiZilla, without end-to-end encryption (encrypted rooms show only that a message arrived)
 - Log in via the browser (single sign-on: GitHub, Google, Apple, …, in a window of MultiZilla's own) or with Matrix ID and password; the session is kept, the password not
-- Rooms among the groups, direct chats among the friends; history, replies, editing, deleting, reactions, read receipts, typing
+- Rooms among the groups, direct chats among the friends; history, replies, editing, deleting, reactions (shown, also in history, and taken back), read receipts, typing both ways
 - Photos and stickers in the conversation (downloaded by themselves up to 10 MB); videos, voice messages, audio and files open with a click
-- Member list and room topic in the header; `/whois`
+- Sending files and pictures (📎, drag and drop, paste) with a caption, and voice messages with a waveform, as Element does; up to what the homeserver allows
+- Member list with owners and admins (power levels), room topic and pinned message in the header; `/whois`
+- Managing a room: `/kick`, `/ban`, `/unban`, `/op`, `/deop` (a member by name or Matrix ID), `/topic`, `/title`, `/invite @name:server`, pinning messages; `/nick` changes your display name
 - Mute and unmute rooms (a push rule, so Element and other apps see it too); a mention still comes through
 - More than one Matrix account side by side (`matrix`, `matrix-2`, …)
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
@@ -159,8 +161,8 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | Several accounts at once | yes | no | yes | yes (one per server) |
 | History | whole history, searchable | whole history, searchable | whole history, not searchable | from the server with IRCv3 chathistory, otherwise this session only |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
-| Edit, delete, react | yes | yes | yes (removing a reaction: no) | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
-| Files, voice messages | yes | yes (up to 10 MB) | received: yes; sending: no | no |
+| Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
+| Files, voice messages | yes | yes (up to 10 MB) | yes | no |
 | Polls | yes | yes | no | no |
 | Stickers, GIFs from the picker | yes | no | no | no |
 | Scheduled messages | yes | no | no | no |
@@ -173,7 +175,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 ## Not yet
 
 - Calls on Telegram
-- Matrix: end-to-end encrypted rooms, sending files
+- Matrix: end-to-end encrypted rooms
 - Signal: voice messages, calls
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)
