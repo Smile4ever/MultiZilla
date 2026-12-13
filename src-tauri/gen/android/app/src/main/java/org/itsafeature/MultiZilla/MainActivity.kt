@@ -1,10 +1,14 @@
 package org.itsafeature.MultiZilla
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.webkit.MimeTypeMap
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import java.io.File
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,5 +22,23 @@ class MainActivity : TauriActivity() {
       v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
       WindowInsetsCompat.CONSUMED
     }
+  }
+
+  /** Opens one of MultiZilla's own files (the log, the settings, a downloaded photo) in the app
+   *  Android has for it, through the FileProvider (res/xml/file_paths.xml). Called from Rust
+   *  (lib.rs, open_file); returns what went wrong, or null. */
+  fun openFile(path: String): String? = try {
+    val file = File(path)
+    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+    val ext = file.extension.lowercase()
+    val mime = when (ext) {
+      "log", "txt", "json" -> "text/plain"
+      else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+    }
+    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    startActivity(Intent.createChooser(view, file.name))
+    null
+  } catch (e: Exception) {
+    e.message ?: e.toString()
   }
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Preferences: categories on the left (General; Accounts › Telegram, Discord), the page
   // on the right. Logging in and adding an account happen in the page itself.
-  import { api, isTg, netName, type NetId } from "../lib/api";
+  import { api, isTg, netName, openPath, type NetId } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { label, languages, setLanguage, t } from "../lib/i18n.svelte";
   import TgLogin from "./TgLogin.svelte";
@@ -11,7 +11,7 @@
   import RemoveAccount from "./RemoveAccount.svelte";
   import { accountRows, ircId, tgAccount, type AccountRow } from "../lib/accounts";
   import { loadSmileys } from "../lib/emoticons";
-  import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { IRC_DIRECTORY, IRC_NETWORKS } from "../lib/ircnetworks";
   import { errText } from "../lib/actions";
 

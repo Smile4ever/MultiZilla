@@ -2,6 +2,12 @@
 // Ids are strings everywhere (Discord ids don't fit in a JavaScript number).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { openPath as openerOpenPath } from "@tauri-apps/plugin-opener";
+
+/** A file or folder in the system's program. On Android through MultiZilla itself (lib.rs,
+ *  open_file): the opener plugin can't open a path there. */
+export const openPath = (path: string): Promise<void> =>
+  /Android/i.test(navigator.userAgent) ? invoke<void>("open_file_android", { path }) : openerOpenPath(path);
 
 /** "tg", "dc", "irc", or the id of a plugin (see docs/plugins/README.md) */
 export type NetId = "tg" | "dc" | "irc" | (string & {});

@@ -3,9 +3,9 @@
   // (or ◀ ▶) browse all photos and videos of the chat, Esc closes. A Telegram video plays
   // while it is still downloading (the local stream); a photo shows its progress.
   import { convertFileSrc } from "@tauri-apps/api/core";
-  import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { save } from "@tauri-apps/plugin-dialog";
-  import { api, isTgFile, type Media } from "../lib/api";
+  import { api, isTgFile, openPath, type Media } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { size, stamp } from "../lib/time";

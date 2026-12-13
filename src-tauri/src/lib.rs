@@ -643,8 +643,7 @@ fn log_path<RT: Runtime>(app: AppHandle<RT>) -> Option<String> {
 /// log, the settings file, the settings folder. From Rust, because the log folder is outside
 /// the folders the interface may open (that gave "not allowed").
 #[tauri::command]
-fn open_own<RT: Runtime>(app: AppHandle<RT>, what: String) -> R<()> {
-    use tauri_plugin_opener::OpenerExt;
+async fn open_own<RT: Runtime>(app: AppHandle<RT>, what: String) -> R<()> {
     let path = match what.as_str() {
         "log" => app.path().app_log_dir().map_err(|e| e.to_string())?.join("multizilla.log"),
         "log_dir" => app.path().app_log_dir().map_err(|e| e.to_string())?,
@@ -655,7 +654,60 @@ fn open_own<RT: Runtime>(app: AppHandle<RT>, what: String) -> R<()> {
     if !path.exists() {
         return Err(format!("{} does not exist", path.display()));
     }
-    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    open_file(&app, &path.to_string_lossy())
+}
+
+/// A file (or, not on Android, a folder) in the program the system has for it.
+#[cfg(not(target_os = "android"))]
+fn open_file<RT: Runtime>(app: &AppHandle<RT>, path: &str) -> R<()> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Android: the opener plugin's open_path sends the bare path where its Kotlin side wants
+/// `{url}` ("Cannot construct instance of OpenArgs"), and a file:// address of the app's own
+/// storage may not go to another app anyway. MainActivity.openFile hands it over through the
+/// FileProvider instead. Runs on Android's main thread: waits for its answer here.
+#[cfg(target_os = "android")]
+fn open_file<RT: Runtime>(app: &AppHandle<RT>, path: &str) -> R<()> {
+    if std::path::Path::new(path).is_dir() {
+        return Err(format!("Android can't open a folder: {path}"));
+    }
+    let w = app.get_webview_window("main").ok_or("no main window")?;
+    let (tx, rx) = std::sync::mpsc::channel::<R<()>>();
+    let path = path.to_string();
+    w.with_webview(move |pw| {
+        pw.jni_handle().exec(move |env, activity, _webview| {
+            let r = (|| -> R<()> {
+                let s = env.new_string(&path).map_err(|e| e.to_string())?;
+                let ret = env
+                    .call_method(activity, "openFile", "(Ljava/lang/String;)Ljava/lang/String;", &[(&s).into()])
+                    .and_then(|v| v.l())
+                    .map_err(|e| e.to_string())?;
+                if ret.is_null() {
+                    return Ok(());
+                }
+                let err: String = env.get_string(&ret.into()).map_err(|e| e.to_string())?.into();
+                Err(format!("{path}: {err}"))
+            })();
+            let _ = tx.send(r);
+        });
+    })
+    .map_err(|e| e.to_string())?;
+    rx.recv_timeout(std::time::Duration::from_secs(10)).map_err(|_| "Android did not answer".to_string())?
+}
+
+/// For the interface: a downloaded file in the system's program. Only Android needs this
+/// (see open_file); elsewhere the interface uses the opener plugin with its scopes.
+#[tauri::command]
+async fn open_file_android<RT: Runtime>(app: AppHandle<RT>, path: String) -> R<()> {
+    #[cfg(target_os = "android")]
+    return open_file(&app, &path);
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, path);
+        Err("only on Android".into())
+    }
 }
 
 // ------------------------------------------------------------------ notifications
@@ -1141,6 +1193,7 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             ui_log,
             set_tray,
             open_own,
+            open_file_android,
             irc_start,
             irc_stop,
             take_link,

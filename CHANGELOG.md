@@ -21,6 +21,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Fixed
 
+- Android: *Help › Open log file* and *Open settings file*, and opening a downloaded file or photo in another app, gave "Cannot construct instance of `app.tauri.opener.OpenArgs`". The file now opens in the app you choose. A folder can't be opened on Android: that now says so.
 - Unpinning a message (Discord, Telegram) left it as the pinned message above the chat until you opened the chat again. The header now follows right away: after unpinning it shows the pin that is left, if any, and a message pinned by you or someone else shows up there at once. `/unpinmsg` unpins the message the header shows.
 - Discord: a video shows its first frame with ▶ instead of only its file name, and a click plays it in the chat. GIFs from Tenor and links to a video play as in Discord (a GIF by itself, in a loop) instead of showing a still picture.
 - IRC: a line in another encoding than UTF-8 (Latin-1 or Windows-1252, from older clients) broke the connection; it now shows correctly.

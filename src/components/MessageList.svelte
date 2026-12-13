@@ -4,10 +4,10 @@
   // a bar with quick reactions, Reply and a menu with everything else.
   import { tick } from "svelte";
   import { convertFileSrc } from "@tauri-apps/api/core";
-  import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { save } from "@tauri-apps/plugin-dialog";
   import type { Media, Message, Reaction } from "../lib/api";
-  import { api, netName } from "../lib/api";
+  import { api, netName, openPath } from "../lib/api";
   import { enginePlaysMedia, picture, saveOptions } from "../lib/media";
   import { HOME, store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
