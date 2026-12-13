@@ -24,6 +24,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Sidebar: friends, acquaintances, groups; network tag; sidebar left or right; draggable divider; stories ring
 - Chat folders: Telegram's own folders (per account), Discord DMs, each Discord server, each IRC server, and every Matrix account or plugin
 - The chats you use most at the top of the *MultiZilla* tab (opening and writing count; recent use more than old)
+- The *MultiZilla* tab's header: every plugin in use with its version, connected or not, and as whom; each line in the tab labelled with who said it (MultiZilla or a plugin, with its version)
 - Tabs: activity colours, middle-click, double-click action, pin tab (a pinned one closes from its menu), close others / to the right / all, move, select several, next unread, closing tabs you haven't looked at for a while
 - Back and forward through the tabs you looked at, as in a browser: buttons left of the tabs (right-click one for the list of steps, to jump several at once), Alt+← / Alt+→, the mouse's side buttons
 - Drafts per tab, synced with your other Telegram apps
@@ -101,6 +102,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Long messages are cut at a space into lines that fit, a long `/me` too; lines go out at a pace servers accept (5 at once, then one every 2 seconds), so pasting many lines doesn't get you thrown out for flooding
 - What the server tells about itself (005: PREFIX, CHANTYPES, CASEMAPPING, CHANMODES) is used: `Nick[a]` and `nick{a}` are the same person on most networks
 - IRCv3 where the server has it: SASL, message tags (reactions, replies), server-time (a bouncer's playback with the right times), multi-prefix, away-notify
+- `/notify nick` (or right-click a private chat): a notification when that person comes online, via the server's MONITOR or ISON every minute; private chats show who is online
+- irc:// and ircs:// links open the channel or person in MultiZilla, or *Add an account* filled in for a new server; on Windows the installer asks whether MultiZilla should open them (*Preferences › IRC* switches it)
 - Several hosts for one server, separated by commas (`irc.example.org, irc2.example.org`): when one can't be reached, the next is tried
 - Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a DCC offer is mentioned but not accepted
 - The last 500 messages per chat of this session (IRC servers keep no history)

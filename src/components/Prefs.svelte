@@ -13,6 +13,7 @@
   import { loadSmileys } from "../lib/emoticons";
   import { openPath, openUrl } from "@tauri-apps/plugin-opener";
   import { IRC_DIRECTORY, IRC_NETWORKS } from "../lib/ircnetworks";
+  import { errText } from "../lib/actions";
 
   const pages = $derived<[string, string, number][]>([
     ["general", t("General"), 0],
@@ -34,6 +35,18 @@
   let adding = $state(false);
   const cfg = store.config;
   const set = (k: string, v: unknown) => store.setConfig({ [k]: v });
+
+  // Windows: whether irc:// links open MultiZilla (the installer asks once; here it switches)
+  let ircLinks = $state(false);
+  if (store.windows) api.ircLinks().then((on) => (ircLinks = on)).catch((e) => store.error(errText(e)));
+  async function switchIrcLinks(on: boolean) {
+    try {
+      await api.setIrcLinks(on);
+      ircLinks = on;
+    } catch (e) {
+      store.error(errText(e));
+    }
+  }
 
   /** The Preferences page of a plugin: Telegram, Discord and IRC have their own. */
   function pluginPage(id: string): string {
@@ -525,6 +538,9 @@
       <p class="muted">{t("More networks, with how many people use them and their busiest channels:")}
         <a href={IRC_DIRECTORY} onclick={(e) => { e.preventDefault(); openUrl(IRC_DIRECTORY).catch((err) => store.error(String(err))); }}>irc.dbase.in.rs</a></p>
       <label class="check"><input type="checkbox" checked={Boolean(cfg.irc_joins)} onchange={(e) => set("irc_joins", e.currentTarget.checked)} /> {t("Show who joins and leaves a channel")}</label>
+      {#if store.windows}
+        <label class="check"><input type="checkbox" checked={ircLinks} onchange={(e) => switchIrcLinks(e.currentTarget.checked)} /> {t("Open irc:// links (IRC channels on web pages) with MultiZilla")}</label>
+      {/if}
       <p class="muted">{t("In an IRC chat: /join #channel, /part, /nick name, /msg nick text, /me does something, /quote sends a raw line.")}</p>
     {:else if pagePlugin}
       {@const p = pagePlugin}

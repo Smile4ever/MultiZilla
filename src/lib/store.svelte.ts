@@ -10,6 +10,7 @@ import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
 import { bump, frequent, pruned, type Use } from "./frequent";
 import { isRare, type RareRule } from "./chatlist";
+import { hostMatches, parseIrcLink, type IrcLink } from "./irclink";
 import * as demo from "./demo";
 import { needsAccount, pending, pluginsConfig } from "./newplugins";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
@@ -54,6 +55,9 @@ class Store {
   buildTime = $state("");
   engine = $state("");
   servoPossible = $state(false);
+  windows = $state(false);
+  /** an irc:// link to a server you don't have yet: Add an account opens with it filled in */
+  ircLink = $state<IrcLink | null>(null);
   networks = $state<NetId[]>([]);
   identity = $state<Record<NetId, Identity | null>>({ tg: null, dc: null, irc: null });
   netState = $state<Record<NetId, { text: string; vars?: Record<string, string | number>; connected: boolean }>>({
@@ -175,6 +179,7 @@ class Store {
     this.buildTime = s.build_time;
     this.engine = s.engine ?? "";
     this.servoPossible = Boolean(s.servo_possible);
+    this.windows = Boolean(s.windows);
     if (s.crash) this.crashed(s.crash);
     this.demo = s.demo;
     this.streamPort = s.stream_port;
@@ -217,6 +222,8 @@ class Store {
       // not awaited: a network that hangs or fails must never block the window
       api.startNetworks().catch((e) => this.error(String(e)));
       this.askNewPlugins();
+      // started from an irc:// link
+      api.takeLink().then((l) => { if (l) void this.openLink(l); }).catch((e) => console.warn("link:", e));
       // a newer release? Once a day, never in the way of the start
       setTimeout(() => void this.checkUpdate(false), 15_000);
       setInterval(() => void this.checkUpdate(false), 6 * 3600_000);
@@ -306,7 +313,11 @@ class Store {
       if (net && net !== "tg") this.config.tg_nets = { ...((this.config.tg_nets as Record<string, string>) ?? {}), [account]: net };
     });
     // IRC: what the server says (message of the day aside), errors
-    await on<{ name: string; text: string; vars?: Record<string, string | number> | null }>("irc-info", ({ name, text, vars }) => this.info(`${name}: ${t(text, vars ?? undefined)}`));
+    // a plugin's line: "IRC: …" (as the log keeps it), labelled with the plugin and its version
+    await on<{ id?: string; name: string; text: string; vars?: Record<string, string | number> | null }>("irc-info", ({ id, name, text, vars }) =>
+      this.info(`${name}: ${t(text, vars ?? undefined)}`, "info", undefined, id ?? undefined));
+    // MultiZilla started again with an irc:// link
+    await on<string>("open-link", (url) => void this.openLink(url));
     // feature plugins: a line in a chat for you only, and notifications
     await on<{ chat: string; name: string; text: string }>("plugin-info", ({ chat, name, text }) => this.chatInfo(chat, `${name}: ${text}`));
     await on<{ name: string; title: string; body: string; chat: string | null }>("plugin-notify", ({ name, title, body, chat }) => {
@@ -632,10 +643,11 @@ class Store {
     });
   }
 
-  info(text: string, kind: "info" | "error" = "info", links?: Message["links"]) {
+  /** A line in MultiZilla's own tab; `source`: the plugin it comes from (its label). */
+  info(text: string, kind: "info" | "error" = "info", links?: Message["links"], source?: string) {
     this.messages[HOME].push({
       chat: HOME, id: `i${Date.now()}${Math.random()}`, date: Math.floor(Date.now() / 1000), sender_id: null,
-      sender: "===", out: false, kind, links, html: "", text, media: [], reply: null, reactions: [], edited: false,
+      sender: "===", out: false, kind, links, source, html: "", text, media: [], reply: null, reactions: [], edited: false,
       pinned: false, mentioned: false, forwarded: null, read: false, album: null, poll: null, buttons: [],
       comments: null, scheduled: null, thread: null,
     });
@@ -1177,6 +1189,35 @@ class Store {
 
   /** A channel named in a line of MultiZilla's tab: its tab if you are in it, otherwise
    *  join it on that network (and IRC server). */
+  /** An irc:// link (MultiZilla started with it, or started again): that channel or person
+   *  on a server you have, once IRC is connected; a server you don't have yet goes to
+   *  Add an account, filled in. */
+  async openLink(url: string) {
+    const link = parseIrcLink(url);
+    if (!link) return this.error(t("Not an IRC link: {link}", { link: url }));
+    const servers = (this.config.irc_servers as { name?: string; host?: string }[] | undefined) ?? [];
+    const srv = servers.find((s) => hostMatches(String(s.host ?? ""), link.host));
+    if (!srv) {
+      this.ircLink = link;
+      this.openAddAccount("irc");
+      return;
+    }
+    const server = String(srv.name || srv.host);
+    if (!link.target) return;
+    // IRC is still connecting after a start from the link: wait for it (at most a minute)
+    for (let i = 0; i < 120 && !this.ready.irc; i++) await new Promise((r) => setTimeout(r, 500));
+    if (link.isNick) {
+      const key = await this.run<string>("query", null, { nick: link.target, server }, "irc");
+      if (key) await this.addTab(key);
+      return;
+    }
+    const known = Object.values(this.chats).find((c) => c.net === "irc" && c.server === server && c.title.toLowerCase() === link.target.toLowerCase());
+    if (known) return this.addTab(known.key);
+    const channel = link.key ? `${link.target} ${link.key}` : link.target;
+    const key = await this.run<string>("join", null, { channel, target: link.target, server }, "irc");
+    if (key) setTimeout(() => this.addTab(key), 1500);
+  }
+
   async joinFromInfo(net: string, server: string | null, channel: string) {
     const known = Object.values(this.chats).find((c) => c.net === net && (!server || c.server === server)
       && (c.title.toLowerCase() === channel.toLowerCase() || c.username === channel || c.id.endsWith(channel)));

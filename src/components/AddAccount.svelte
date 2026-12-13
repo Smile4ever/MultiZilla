@@ -101,7 +101,16 @@
   const direct = store.addAccount === "matrix" || store.addAccount === "tg" || store.addAccount === "dc";
   {
     const want = store.addAccount;
-    if (want === "irc") pick({ kind: "ircpick" });
+    const link = store.ircLink;
+    if (want === "irc" && link) {
+      // an irc:// link to a server you don't have yet: its form, filled in
+      store.ircLink = null;
+      pick({ kind: "irc", net: IRC_NETWORKS.find((n) => n.host.toLowerCase() === link.host) ?? null });
+      host = link.host;
+      port = link.port;
+      tls = link.tls;
+      if (link.target && !link.isNick) channels = link.target;
+    } else if (want === "irc") pick({ kind: "ircpick" });
     else if (want === "matrix") pick({ kind: "matrix" });
     else if (want === "tg") pick({ kind: "tg" });
     else if (want === "dc") pick({ kind: "dc" });

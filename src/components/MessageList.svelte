@@ -9,7 +9,7 @@
   import type { Media, Message, Reaction } from "../lib/api";
   import { api, netName } from "../lib/api";
   import { enginePlaysMedia, picture, saveOptions } from "../lib/media";
-  import { store } from "../lib/store.svelte";
+  import { HOME, store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { nickColour, size, stamp } from "../lib/time";
   import { copySelection, menu, type MenuItem } from "../lib/contextmenu.svelte";
@@ -173,6 +173,22 @@
   function sameSender(a: Message | undefined, b: Message): boolean {
     return !!a && collapse && a.kind === "msg" && b.kind === "msg" && a.sender_id === b.sender_id &&
       a.sender === b.sender && b.date - a.date < 300;
+  }
+
+  /** Who said a line in MultiZilla's tab: the plugin it came from, or MultiZilla itself. */
+  function sourceOf(m: Message): { name: string; version: string; title: string; prefix: string } {
+    const p = m.source ? store.plugins.find((x) => x.id === m.source) : undefined;
+    if (m.source) {
+      const name = p?.name ?? netName[m.source] ?? m.source;
+      return { name, version: p?.version ?? "", title: t("From the plugin {name}", { name }), prefix: `${name}: ` };
+    }
+    return { name: "MultiZilla", version: store.version, title: "MultiZilla", prefix: "" };
+  }
+
+  /** The line without "IRC: " in front when its label already says so. */
+  function withoutPrefix<P extends { text: string }>(parts: P[], prefix: string): P[] {
+    if (!prefix || !parts[0]?.text.startsWith(prefix)) return parts;
+    return [{ ...parts[0], text: parts[0].text.slice(prefix.length) }, ...parts.slice(1)];
   }
 
   function marker(m: Message): string {
@@ -418,8 +434,11 @@
           <span>{#each m.links as part}{#if part.url}<a href={part.url}>{part.text}</a>{:else if part.key}<button class="chan" title={t("Open {chat}", { chat: part.text })} onclick={() => store.addTab(part.key!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
         {:else if m.kind === "info" || m.kind === "error"}
           {@const line = infoLine(m.text, netName)}
+          {@const src = chat === HOME ? sourceOf(m) : null}
+          <!-- MultiZilla's tab: who said it, MultiZilla or a plugin, with its version -->
+          {#if src}<span class="src" class:plugin={!!m.source} title={src.title}>{src.name}{#if src.version}<small>{src.version}</small>{/if}</span>{/if}
           <!-- channels in lines from IRC and Matrix: a click joins (or opens) them -->
-          <span class:error-text={m.kind === "error"}>{#each line.parts as part}{#if part.channel && line.net}<button class="chan" title={t("Join {chat}", { chat: part.channel })} onclick={() => store.joinFromInfo(line.net!, line.server, part.channel!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
+          <span class:error-text={m.kind === "error"}>{#each withoutPrefix(line.parts, src?.prefix ?? "") as part}{#if part.channel && line.net}<button class="chan" title={t("Join {chat}", { chat: part.channel })} onclick={() => store.joinFromInfo(line.net!, line.server, part.channel!)}>{part.text}</button>{:else}{part.text}{/if}{/each}</span>
         {:else if m.kind === "join" || m.kind === "part"}
           <span>{m.text || m.sender} {m.kind === "join" ? t("joined") : t("left")}</span>
         {:else}
@@ -615,6 +634,12 @@
   .brow button { flex: 1; }
   .comments { display: block; margin-top: 3px; border: 0; background: none; color: var(--link); padding: 0; }
   .comments:hover { text-decoration: underline; }
+  .src {
+    display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 8px; font-size: 0.82em; line-height: 1.5;
+    background: var(--strip); color: var(--list-off); border: 1px solid var(--sep); vertical-align: 1px;
+  }
+  .src.plugin { color: var(--fg); border-color: var(--accent); }
+  .src small { margin-left: 4px; font-size: 0.95em; color: var(--list-off); }
   .reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
   .reactions button { padding: 0 6px; border-radius: 10px; font-size: 0.9em; }
   .reactions button.mine { border-color: var(--accent); background: var(--select); }

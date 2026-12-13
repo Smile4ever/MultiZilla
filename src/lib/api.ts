@@ -125,6 +125,8 @@ export interface Message {
   kind: "msg" | "join" | "part" | "service" | "info" | "error";
   /** Only in MultiZilla's own lines (/list): the text in pieces, those with a chat key clickable. */
   links?: { text: string; key?: string; url?: string }[];
+  /** Only in MultiZilla's own lines: the plugin that said it (its id), shown as a label */
+  source?: string;
   html: string;
   text: string;
   media: Media[];
@@ -208,6 +210,8 @@ export interface StartState {
   engine: string;
   /** whether this build can show the interface with Servo (Windows) */
   servo_possible: boolean;
+  /** Windows: irc:// links can be switched in Preferences */
+  windows?: boolean;
   /** the crash before this start (src-tauri/src/crash.rs), once */
   crash: CrashReport | null;
 }
@@ -253,6 +257,11 @@ export const api = {
   /** (re)connect the IRC servers of the settings, or disconnect them */
   ircStart: () => invoke<void>("irc_start"),
   ircStop: () => invoke<void>("irc_stop"),
+  /** the irc:// link MultiZilla was started with, once (later ones come as "open-link") */
+  takeLink: () => invoke<string | null>("take_link"),
+  /** whether MultiZilla opens irc:// links (Windows), and switching that */
+  ircLinks: () => invoke<boolean>("irc_links"),
+  setIrcLinks: (on: boolean) => invoke<void>("set_irc_links", { on }),
   /** an IRC server out of the settings at once, by its id ("libera"): the others reconnect */
   ircRemoveServer: (id: string) => invoke<void>("irc_remove_server", { id }),
 

@@ -233,6 +233,13 @@ struct Conn {
     topic_wait: HashMap<String, String>,
     /// the last CTCP answer (ms): one per 2 seconds, so a CTCP flood can't flood us off
     last_ctcp: i64,
+    /// 005 MONITOR: the server tells when watched nicks come and go (with its limit);
+    /// None: ISON every minute instead
+    monitor: Option<usize>,
+    /// folded nicks on the server's MONITOR list
+    watched: HashSet<String>,
+    /// folded nick -> online, as far as known (MONITOR, ISON, what they did)
+    online: HashMap<String, bool>,
 }
 
 /// A server's channel list (LIST), kept for a while: searching filters it here.
@@ -642,6 +649,22 @@ impl Irc {
                 self.start();
                 Ok(Value::Null)
             }
+            // MultiZilla's settings changed (the /notify list): watch accordingly
+            "config" => {
+                if let Some(values) = p.get("values").and_then(Value::as_object) {
+                    let mut cfg = self.cfg.lock().unwrap();
+                    if !cfg.is_object() {
+                        *cfg = json!({});
+                    }
+                    for (k, v) in values {
+                        cfg[k] = v.clone();
+                    }
+                }
+                for srv in self.servers() {
+                    self.watch(&srv.id);
+                }
+                Ok(Value::Null)
+            }
             "send" => {
                 // **bold** and the like as IRC's own codes
                 let text = match (p.get("plain").and_then(Value::as_str), p.get("entities")) {
@@ -782,6 +805,9 @@ impl Irc {
             c.isup = Isupport::default();
             c.me_prefix = 0;
             c.away.clear();
+            c.monitor = None;
+            c.watched.clear();
+            c.online.clear();
         }
         // what the server can do: SASL, message tags (reactions) and the like, asked for in on_line
         let _ = tx.send("CAP LS 302".into());
@@ -806,6 +832,20 @@ impl Irc {
                 }
             }
         });
+        // every minute: the watched nicks (MONITOR in step with the list, or ISON)
+        let ticker = {
+            let me = self.clone();
+            let srv = srv.clone();
+            tokio::spawn(async move {
+                loop {
+                    tokio::time::sleep(Duration::from_secs(60)).await;
+                    if !me.current(generation) {
+                        break;
+                    }
+                    me.watch(&srv.id);
+                }
+            })
+        };
         let mut rd = BufReader::new(rd);
         let mut buf = Vec::new();
         let mut tries = 0;
@@ -837,6 +877,7 @@ impl Irc {
             }
         }
         writer.abort();
+        ticker.abort();
         Err(tr!("the connection was closed").into())
     }
 
@@ -876,7 +917,94 @@ impl Irc {
 
     /// A chat as an event: only what IRC knows (no counts: plugins.rs keeps those).
     fn chat_event(&self, c: &Chat) {
-        self.event("chat", json!({"chat": {"id": c.id, "title": c.title, "kind": c.kind, "username": c.username, "server": c.server}}));
+        let online = {
+            let st = self.st.lock().unwrap();
+            let srv = c.id.split('/').next().unwrap_or("");
+            let nick = c.id.split_once('/').map(|x| x.1).unwrap_or("");
+            st.servers.get(srv).and_then(|x| x.online.get(nick)).copied().unwrap_or(false)
+        };
+        self.event("chat", json!({"chat": {"id": c.id, "title": c.title, "kind": c.kind, "username": c.username, "server": c.server, "online": online}}));
+    }
+
+    /// The nicks to watch on a server: the ones in /notify (MultiZilla's `notify_online`,
+    /// "irc_notify" of the config) first, then the people you have a private chat with.
+    fn watch_list(&self, srv: &str) -> Vec<String> {
+        let prefix = format!("{ID}:{srv}/");
+        let notify: Vec<String> = {
+            let cfg = self.cfg.lock().unwrap();
+            cfg.get("irc_notify").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter_map(|k| k.strip_prefix(&prefix)).map(String::from).collect()
+        };
+        let st = self.st.lock().unwrap();
+        let isup = st.isup(srv);
+        let mut out: Vec<String> = Vec::new();
+        let mut seen = HashSet::new();
+        let private = st.chats.values().filter(|c| c.kind == "private" && c.key.starts_with(&prefix)).map(|c| c.title.clone());
+        for nick in notify.into_iter().chain(private) {
+            if !nick.is_empty() && !isup.is_chan(&nick) && seen.insert(isup.fold(&nick)) {
+                out.push(nick);
+            }
+        }
+        out
+    }
+
+    /// Keeps the server's MONITOR list in step with `watch_list`, or asks ISON where the
+    /// server has no MONITOR.
+    fn watch(&self, srv: &str) {
+        let want = self.watch_list(srv);
+        let (monitor, isup, watched) = {
+            let st = self.st.lock().unwrap();
+            let Some(c) = st.servers.get(srv).filter(|c| c.connected) else { return };
+            (c.monitor, c.isup.clone(), c.watched.clone())
+        };
+        let Some(limit) = monitor else {
+            for nicks in batches(&want, "ISON ") {
+                let _ = self.send_raw(srv, format!("ISON {nicks}"));
+            }
+            return;
+        };
+        let want: Vec<String> = want.into_iter().take(limit).collect();
+        let folded: HashSet<String> = want.iter().map(|n| isup.fold(n)).collect();
+        let gone: Vec<String> = watched.iter().filter(|n| !folded.contains(*n)).cloned().collect();
+        let new: Vec<String> = want.iter().filter(|n| !watched.contains(&isup.fold(n))).cloned().collect();
+        for nicks in batches(&gone, "MONITOR - ") {
+            let _ = self.send_raw(srv, format!("MONITOR - {}", nicks.replace(' ', ",")));
+        }
+        for nicks in batches(&new, "MONITOR + ") {
+            let _ = self.send_raw(srv, format!("MONITOR + {}", nicks.replace(' ', ",")));
+        }
+        if let Some(c) = self.st.lock().unwrap().servers.get_mut(srv) {
+            c.watched = folded;
+        }
+    }
+
+    /// Someone watched came online or went offline: their private chat says so (MultiZilla
+    /// notifies when they are on the /notify list).
+    fn set_online(&self, srv: &ServerCfg, nick: &str, on: bool) {
+        let changed = {
+            let mut st = self.st.lock().unwrap();
+            let folded = st.isup(&srv.id).fold(nick);
+            let Some(c) = st.servers.get_mut(&srv.id) else { return };
+            c.online.insert(folded, on) != Some(on)
+        };
+        if changed {
+            let chat = {
+                let mut st = self.st.lock().unwrap();
+                self.chat(&mut st, srv, nick)
+            };
+            self.chat_event(&chat);
+        }
+    }
+
+    /// What someone did says whether they are online (a message, a join: yes; a quit: no),
+    /// for the nicks watched; with ISON that comes sooner than the next minute.
+    fn hint(&self, srv: &ServerCfg, nick: &str, on: bool) {
+        if nick.is_empty() || nick.contains('.') {
+            return;
+        }
+        let isup = self.isup(&srv.id);
+        if self.watch_list(&srv.id).iter().any(|n| isup.same(n, nick)) {
+            self.set_online(srv, nick, on);
+        }
     }
 
     fn gone(&self, key: &str) {
@@ -1007,6 +1135,11 @@ impl Irc {
                 let tokens: Vec<String> = p.iter().skip(1).take(p.len().saturating_sub(2)).cloned().collect();
                 if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
                     c.isup.apply(&tokens);
+                    for t in &tokens {
+                        if let Some(v) = t.strip_prefix("MONITOR") {
+                            c.monitor = Some(v.strip_prefix('=').and_then(|n| n.parse().ok()).filter(|n| *n > 0).unwrap_or(usize::MAX));
+                        }
+                    }
                 }
             }
             // nickname in use: try another
@@ -1034,6 +1167,7 @@ impl Irc {
                 if cmd == "NOTICE" {
                     text = format!("[notice] {text}");
                 }
+                self.hint(srv, &nick, true);
                 let chat = if isup.is_chan(&target) { target } else { nick.clone() };
                 let reply = tags.get("+draft/reply").and_then(|r| self.st.lock().unwrap().by_msgid.get(&(srv.id.clone(), r.clone())).cloned());
                 let m = self.message(srv, &chat, &nick, &text, "msg", false, Some(time_of(&tags)), reply);
@@ -1074,6 +1208,7 @@ impl Irc {
                     };
                     self.chat_event(&chat);
                 } else {
+                    self.hint(srv, &nick, true);
                     self.st.lock().unwrap().names.entry(key).or_default().insert(isup.fold(&nick), (nick.clone(), String::new()));
                     if self.show_joins() {
                         self.push(srv, &ch, &nick, &nick, "join", false);
@@ -1126,6 +1261,7 @@ impl Irc {
                     }
                     out.into_iter().filter_map(|k| st.chats.get(&k).map(|c| c.title.clone())).collect()
                 };
+                self.hint(srv, &nick, false);
                 if self.show_joins() {
                     let text = if reason.is_empty() { nick.clone() } else { format!("{nick} ({reason})") };
                     for ch in chans {
@@ -1135,6 +1271,8 @@ impl Irc {
             }
             "NICK" => {
                 let new = arg(0);
+                self.hint(srv, &nick, false);
+                self.hint(srv, &new, true);
                 if is_me(&nick) {
                     if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
                         c.nick = new.clone();
@@ -1277,7 +1415,25 @@ impl Irc {
             // a server without CAP: registration goes on without it
             "421" if arg(1).eq_ignore_ascii_case("CAP") => {}
             // the message of the day and the counts at logging in: not shown
-            "002" | "003" | "004" | "250" | "251" | "252" | "253" | "254" | "255" | "265" | "266" | "366" | "372" | "375" | "376" | "042" => {}
+            // logged in and the server's 005 known: start watching
+            "376" | "422" => self.watch(&srv.id),
+            // MONITOR: who is online ("nick!user@host,…") and who went offline ("nick,…")
+            "730" | "731" => {
+                for who in last().split(',').map(|w| w.split('!').next().unwrap_or("")).filter(|w| !w.is_empty()) {
+                    self.set_online(srv, who, cmd == "730");
+                }
+            }
+            "734" => self.info(&format!("{}: MONITOR: {}", srv.name, last())),
+            "732" | "733" => {}
+            // ISON: of the nicks asked about, these are online
+            "303" => {
+                let on: HashSet<String> = last().split_whitespace().map(|n| isup.fold(n)).collect();
+                for who in self.watch_list(&srv.id) {
+                    let here = on.contains(&isup.fold(&who));
+                    self.set_online(srv, &who, here);
+                }
+            }
+            "002" | "003" | "004" | "250" | "251" | "252" | "253" | "254" | "255" | "265" | "266" | "366" | "372" | "375" | "042" => {}
             // any other numeric (answers to /mode, /who, /away, errors): MultiZilla's tab
             c if c.len() == 3 && c.chars().all(|d| d.is_ascii_digit()) => {
                 self.info(&format!("{}: {}", srv.name, strip_codes(&p.iter().skip(1).cloned().collect::<Vec<_>>().join(" "))));
@@ -1769,8 +1925,28 @@ impl Irc {
                 Ok(Value::Null)
             }
             // a private chat with someone (from the member list or /query)
-            "open_user" | "query" => {
+            // "/notify nick": the private chat of a nick (made when needed), on this chat's
+            // server or the first one
+            "find" if !s("query").is_empty() => {
                 let srv = self.server_of(id, tr!("not connected"))?;
+                let nick = s("query").trim_start_matches('@').split_whitespace().next().unwrap_or("").to_string();
+                if self.isup(&srv.id).is_chan(&nick) {
+                    return Err(crate::actions::nobody_found(&nick));
+                }
+                let chat = {
+                    let mut st = self.st.lock().unwrap();
+                    self.chat(&mut st, &srv, &nick)
+                };
+                self.chat_event(&chat);
+                Ok(json!(chat.key))
+            }
+            "open_user" | "query" => {
+                // an irc:// link names its server
+                let named = s("server");
+                let srv = match self.servers().into_iter().find(|x| !named.is_empty() && x.name.eq_ignore_ascii_case(&named)) {
+                    Some(x) => x,
+                    None => self.server_of(id, tr!("not connected"))?,
+                };
                 let nick = s("user");
                 let nick = if nick.is_empty() { s("nick") } else { nick };
                 let chat = {
@@ -1787,6 +1963,25 @@ impl Irc {
             _ => Err(crate::actions::not_possible("IRC", op)),
         }
     }
+}
+
+/// Nicks joined by spaces, in groups that fit one line after `cmd`.
+fn batches(nicks: &[String], cmd: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for n in nicks {
+        if !cur.is_empty() && cmd.len() + cur.len() + 1 + n.len() > LINE_MAX - 10 {
+            out.push(std::mem::take(&mut cur));
+        }
+        if !cur.is_empty() {
+            cur.push(' ');
+        }
+        cur.push_str(n);
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
 }
 
 /// The answer to "directory": at most 300 channels matching `query`, the busiest first.
@@ -1922,6 +2117,15 @@ mod tests {
     fn strips_colours() {
         assert_eq!(strip_codes("\x02bold\x02 \x0304,12red\x03 x\x1funder"), "bold red xunder");
         assert_eq!(strip_codes("\x035,text"), ",text");
+    }
+
+    #[test]
+    fn batches_nicks() {
+        let nicks: Vec<String> = (0..200).map(|i| format!("nick{i:03}")).collect();
+        let b = batches(&nicks, "ISON ");
+        assert!(b.len() > 1 && b.iter().all(|l| l.len() + 5 <= LINE_MAX));
+        assert_eq!(b.join(" ").split(' ').count(), 200);
+        assert!(batches(&[], "ISON ").is_empty());
     }
 
     #[test]

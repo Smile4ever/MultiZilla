@@ -18,7 +18,7 @@
 // Android (Tauri sets TAURI_ENV_PLATFORM): only the interface. tools/build-android.mjs builds
 // the plugin programs for Android itself, before it starts Tauri.
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
@@ -77,6 +77,20 @@ function update(from, to) {
   return true;
 }
 
+// The version of MultiZilla's own plugins: that of their workspace (plugins/Cargo.toml),
+// written into the plugin.json next to the program, so Preferences and MultiZilla's tab show
+// the version that was built, never an old number from the source plugin.json.
+const pluginVersion = /\[workspace\.package\][^[]*?\bversion\s*=\s*"([^"]+)"/s.exec(readFileSync(join(root, "plugins", "Cargo.toml"), "utf8"))?.[1];
+if (!pluginVersion) throw new Error("no [workspace.package] version in plugins/Cargo.toml");
+
+/** plugin.json with the built version in it; written only when it changed. */
+function stamp(from, to) {
+  const data = Buffer.from(`${JSON.stringify({ ...JSON.parse(readFileSync(from, "utf8")), version: pluginVersion }, null, 2)}\n`);
+  if (existsSync(to) && readFileSync(to).equals(data)) return false;
+  writeFileSync(to, data);
+  return true;
+}
+
 // tdjson.dll with OpenSSL and zlib, as the Telegram plugin's build.rs unpacked them: the
 // newest copy under the build folder of multizilla-telegram (older builds keep their own).
 function tdlibDlls() {
@@ -112,7 +126,7 @@ for (const p of plugins) {
   // files of an older version that are no longer part of the plugin (the DLLs after a
   // release build, which links TDLib in)
   for (const f of readdirSync(out)) if (!files.some(([, name]) => name === f)) rmSync(join(out, f), { recursive: true, force: true });
-  const changed = files.filter(([from, name]) => update(from, join(out, name))).map(([, name]) => name);
+  const changed = files.filter(([from, name]) => (name === "plugin.json" ? stamp(from, join(out, name)) : update(from, join(out, name)))).map(([, name]) => name);
   console.log(`plugin ${manifest.id}: ${changed.length ? `updated ${changed.join(", ")}` : "unchanged"} in ${out}`);
 }
 

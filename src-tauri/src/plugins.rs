@@ -1091,9 +1091,10 @@ impl Plugins {
 
     /// As info, with values for the {placeholders} of a text that the interface translates.
     fn info_vars(&self, id: &str, text: &str, vars: Value) {
-        let name = self.manifest(id).map(|m| m.name.clone()).unwrap_or_else(|| id.to_string());
-        // the interface translates the text (built-in plugins send English from tr!)
-        self.emit("irc-info", json!({"name": name, "text": text, "vars": vars}));
+        let (name, version) = self.manifest(id).map(|m| (m.name.clone(), m.version.clone())).unwrap_or_else(|| (id.to_string(), String::new()));
+        // the interface translates the text (built-in plugins send English from tr!); id and
+        // version label the line in MultiZilla's tab
+        self.emit("irc-info", json!({"id": id, "name": name, "version": version, "text": text, "vars": vars}));
     }
 
     /// (Re)starts one plugin.
@@ -1124,6 +1125,7 @@ impl Plugins {
             if id == IRC && m.own() {
                 c["irc_servers"] = cfg.values.get("irc_servers").cloned().unwrap_or(json!([]));
                 c["irc_joins"] = cfg.values.get("irc_joins").cloned().unwrap_or(json!(false));
+                c["irc_notify"] = irc_notify(&cfg.values);
             }
             // Telegram's API key and accounts only for our own Telegram
             if id == TELEGRAM && m.own() {
@@ -2175,6 +2177,13 @@ impl Proc {
     fn drain_pending(&mut self) -> Vec<oneshot::Sender<R<Value>>> {
         self.pending.drain().map(|(_, w)| w).collect()
     }
+}
+
+/// The IRC chats of `notify_online` (Preferences › Notifications, /notify): the IRC plugin
+/// watches those nicks (MONITOR or ISON) and reports when they come online.
+pub fn irc_notify(values: &serde_json::Map<String, Value>) -> Value {
+    let list = values.get("notify_online").and_then(Value::as_array).cloned().unwrap_or_default();
+    Value::Array(list.into_iter().filter(|k| k.as_str().is_some_and(|k| k.starts_with("irc:"))).collect())
 }
 
 /// One reaction more (`delta` 1) or less (-1) on a message, as the interface counts them

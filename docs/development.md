@@ -107,7 +107,7 @@ CI (`.github/workflows/ci.yml`) runs all of these on every push, and builds the 
 
 CI makes a GitHub release by itself. To release:
 
-1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (CI refuses when they differ).
+1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (CI refuses when they differ), and in `plugins/Cargo.toml` (`[workspace.package]`): `tools/build-plugins.mjs` writes that version into the `plugin.json` of MultiZilla's own plugins, which Preferences and the *MultiZilla* tab show.
 2. In `CHANGELOG.md`, change the heading `## 0.5.0 (not released yet)` into `## 0.5.0 (2027-01-15)`.
 3. Get it onto `main` and push.
 
@@ -182,7 +182,12 @@ A few things you won't immediately see from the code:
 - **Files.** Downloaded files are shown through Tauri's asset protocol, limited to MultiZilla's own folders.
 - **IRC.** A small client of our own on tokio and rustls (the plugin program `plugins/irc`), not a crate with its own TLS stack. The servers are `irc_servers` in the settings, saved as `servers` in `plugin-data/irc/config.json`:
   `[{"name": "Libera", "host": "irc.libera.chat", "port": 6697, "tls": true, "nick": "me", "password": "", "channels": ["#multizilla"]}]`.
-  IRC starts at launch when `networks` lists `irc` (ticked in the wizard, or added by *Save and connect* in Preferences) and there are servers. A quiet connection gets a `PING`; no answer and it reconnects. Outgoing lines are cut at 400 bytes to stay under IRC's 512. Each start has a generation number, so a connection of an older start stops by itself. CTCP `VERSION` gets an answer, other CTCP is ignored.
+  `host` may hold several hosts separated by commas; after a failure the next one is tried.
+  IRC starts at launch when `networks` lists `irc` (ticked in the wizard, or added by *Save and connect* in Preferences) and there are servers. A quiet connection gets a `PING`; no answer and it reconnects. Each start has a generation number, so a connection of an older start stops by itself.
+  Lines are read as bytes: UTF-8, otherwise Windows-1252. Outgoing text is cut at a space to fit 510 bytes minus our own `nick!user@host` (learnt from our JOIN), and goes through a queue (5 lines at once, then one per 2 s; registration and `PONG` go first). `CAP LS 302` asks for `message-tags`, `server-time`, `multi-prefix`, `away-notify` and `sasl` as far as offered; 005 ISUPPORT (`PREFIX`, `CHANTYPES`, `CASEMAPPING`, `CHANMODES`, `MONITOR`) is used for the member list, modes and chat keys (folded with the server's casemapping).
+  `/notify` (MultiZilla's `notify_online`) reaches the plugin as `irc_notify` in its config at start and in a `config` message when it changes; the plugin watches those nicks and the people you have a private chat with, with `MONITOR` or else `ISON` every minute, and reports `online` in the `chat` event.
+  An unknown /command in an IRC chat goes to the plugin (`act` `command`): `/away`, `/ctcp`, `/notice`, `/mode`, `/bans` there, anything else to the server as a raw line. CTCP `VERSION`, `PING`, `TIME` and `CLIENTINFO` get an answer, at most one every 2 seconds.
+- **irc:// links.** `links.rs`: a link among the arguments (a start from the link, or a second start, which the single instance passes on as `open-link`) opens that channel or person (`openLink` in the store; `irclink.ts` reads the link); a server you don't have yet opens *Add an account*, filled in. On Windows the NSIS installer asks once whether MultiZilla should open such links (`src-tauri/nsis/hooks.nsh`, HKCU\Software\Classes\irc and \ircs), and *Preferences › IRC* switches it with `reg.exe`. Linux and macOS don't register MultiZilla for them yet.
 - **Video stream.** A small HTTP server on 127.0.0.1 in MultiZilla serves Telegram videos with Range support and asks the Telegram plugin (`act` `ensure_range`) for each part just before the player needs it.
 - **Voice messages.** The WebView records WebM/Opus; `voice.rs` in `crates/mz-core` rewraps the Opus packets as Ogg (no re-encoding), which Telegram and Discord need for voice messages.
 - **Demo mode.** `--demo` (or `npm run tauri dev -- -- --demo`) skips the networks; the interface fills itself from `src/lib/demo.ts`. It has Telegram, Discord, IRC and Matrix chats.

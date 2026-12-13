@@ -9,7 +9,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { store, HOME, MAP, PREFS, RELEASES, isChat } from "./lib/store.svelte";
   import { label, t } from "./lib/i18n.svelte";
-  import { api, netName } from "./lib/api";
+  import { api } from "./lib/api";
   import { saveConversation } from "./lib/save";
   import appIcon from "../src-tauri/icons/128x128.png";
   import Menubar from "./components/Menubar.svelte";
@@ -17,6 +17,7 @@
   import ChatHeader from "./components/ChatHeader.svelte";
   import MessageList from "./components/MessageList.svelte";
   import Frequent from "./components/Frequent.svelte";
+  import HomeHeader from "./components/HomeHeader.svelte";
   import InputLine from "./components/InputLine.svelte";
   import Tabs from "./components/Tabs.svelte";
   import StatusBar from "./components/StatusBar.svelte";
@@ -274,14 +275,8 @@
       {:else if isChat(store.active)}
         <ChatHeader chat={store.active} />
       {:else}
-        <header class="home">
-          <b>MultiZilla</b>
-          <!-- every network you are logged in to: Telegram accounts, Discord, IRC, Matrix and other plugins -->
-          {#each [...store.tgNets(), "dc", "irc", ...store.extraPlugins.map((p) => p.id)] as n}
-            {#if store.identity[n]}<span class="muted">· {netName[n]}: {store.identity[n]?.name}</span>{/if}
-          {/each}
-          {#if store.demo}<span class="demo">{t("demo mode: made-up chats")}</span>{/if}
-        </header>
+        <!-- MultiZilla's version and every plugin in use: version, connected, as whom -->
+        <HomeHeader />
       {/if}
       <div class="body">
         {#if store.active === MAP}
@@ -398,7 +393,6 @@
   .homebody { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .homebody > :global(.messages) { flex: 1; min-height: 0; }
   .home { padding: 8px 12px; background: var(--header-bg); border-bottom: 1px solid var(--sep); display: flex; gap: 8px; flex-wrap: wrap; }
-  .demo { background: var(--attention); padding: 0 6px; border-radius: 3px; }
   .about { padding: 6px 24px 18px; max-width: 460px; }
   .slow { position: fixed; z-index: 200; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 460px; padding: 14px 18px; background: #c62828; color: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
   .about .update { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }

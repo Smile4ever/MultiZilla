@@ -15,6 +15,7 @@ mod config;
 mod crash;
 // shared with the plugin programs (plugins/discord): crates/mz-core
 use mz_core::{actions, format, model};
+mod links;
 mod media;
 mod notify;
 mod plugins;
@@ -121,6 +122,7 @@ fn get_state(app: State<App>) -> Value {
         "build_time": BUILD_TIME,
         "engine": engine(),
         "servo_possible": cfg!(windows),
+        "windows": cfg!(windows),
         "crash": crash::report(),
     })
 }
@@ -129,6 +131,7 @@ fn get_state(app: State<App>) -> Value {
 #[tauri::command]
 fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
     let tg: Map<String, Value> = values.iter().filter(|(k, _)| plugins::TG_KEYS.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let notify = values.contains_key("notify_online");
     {
         let mut cfg = app.cfg.lock().unwrap();
         for (k, v) in values {
@@ -139,6 +142,11 @@ fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
     if !tg.is_empty() {
         app.plugins.tell(plugins::TELEGRAM, "config", json!({"values": tg}));
     }
+    // /notify for IRC: the plugin watches those nicks
+    if notify {
+        let list = plugins::irc_notify(&app.cfg.lock().unwrap().values);
+        app.plugins.tell(plugins::IRC, "config", json!({"values": {"irc_notify": list}}));
+    }
     Ok(())
 }
 
@@ -148,6 +156,23 @@ fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
 fn irc_start(app: State<App>) -> R<()> {
     app.plugins.switch_on(plugins::IRC);
     app.plugins.start(plugins::IRC)
+}
+
+/// The irc:// link MultiZilla was started with (once; later ones come as "open-link").
+#[tauri::command]
+fn take_link() -> Option<String> {
+    links::take()
+}
+
+/// Whether MultiZilla opens irc:// links (Windows).
+#[tauri::command]
+fn irc_links() -> bool {
+    links::registered()
+}
+
+#[tauri::command]
+fn set_irc_links(on: bool) -> R<()> {
+    links::set(on)
 }
 
 #[tauri::command]
@@ -957,12 +982,17 @@ pub fn run() {
 /// MultiZilla on the engine `RT` (see SERVO).
 fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
     // starting it again brings the window forward (desktops; Android has one app instance itself)
+    // an irc:// link that started this one is opened once the interface asks for it
+    links::keep_start_link();
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
         if let Some(w) = app.get_webview_window("main") {
             let _ = w.unminimize();
             let _ = w.show();
             let _ = w.set_focus();
+        }
+        if let Some(link) = links::in_args(&args) {
+            let _ = app.emit("open-link", link);
         }
     }));
     builder
@@ -1113,6 +1143,9 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             open_own,
             irc_start,
             irc_stop,
+            take_link,
+            irc_links,
+            set_irc_links,
             irc_remove_server,
             notify,
             notify_done,

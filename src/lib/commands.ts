@@ -575,7 +575,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
         return true;
       }
       const key = arg ? (Object.values(store.chats).find((x) => x.title.toLowerCase() === arg.toLowerCase() && (x.kind === "private"))?.key
-        ?? (await store.run<string>("find", null, { query: arg }, net))) : chat;
+        ?? (await store.run<string>("find", net === "irc" ? chat : null, { query: arg }, net))) : chat;
       if (!key) return true;
       const on = cmd === "notify" ? !list.includes(key) : false;
       const next = on ? [...list, key] : list.filter((k) => k !== key);
