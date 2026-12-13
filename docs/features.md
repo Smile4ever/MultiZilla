@@ -122,6 +122,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 
 ## Signal
 
+Experimental: it may work, or it may not.
+
 - Linked to Signal on your phone as one of its devices, as Signal Desktop is: *Add an account › Signal* shows a QR code to scan in Signal › Settings › Linked devices
 - People and groups as chats, with the history kept on this computer since linking; messages from your phone too
 - Messages from before linking: choose *Transfer message history* on the phone while linking, and the phone hands its chats over (files older than 45 days excepted, as in Signal Desktop)
@@ -142,6 +144,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - `npm run tauri build` for Windows (NSIS), macOS (app, DMG) and Linux (AppImage, .deb, .rpm)
 - Quick build for testing on Windows (`tools\build.bat`)
 - CI workflow that tests and builds on every push (`.github/workflows/ci.yml`)
+- Android APKs (`tools/build-android.mjs`), experimental: it may work, or it may not
 - Flatpak (`tools/flatpak.sh`, from the .deb; not yet for Flathub)
 - Screenshots for the documentation from demo mode (`tools/screenshots.mjs`)
 

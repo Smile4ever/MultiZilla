@@ -146,15 +146,19 @@ msgstr "{name} 已连接。"
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} 超过了 Signal 允许的大小（100 MB）。"
 
+#: plugins/matrix/src/matrix.rs:717
+msgid "{name} is larger than the homeserver allows ({max} MB)."
+msgstr ""
+
 #: src/components/Prefs.svelte:130
 msgid "{name} is off."
 msgstr "{name} 已关闭。"
 
-#: src/lib/store.svelte.ts:1366
+#: src/lib/store.svelte.ts:1365
 msgid "{name} is off. You can switch it on again in Preferences › Plugins."
 msgstr "{name} 已关闭。可在 首选项 › 插件 中重新开启。"
 
-#: src/lib/store.svelte.ts:1370
+#: src/lib/store.svelte.ts:1369
 msgid "{name} is on."
 msgstr "{name} 已开启。"
 
@@ -555,7 +559,7 @@ msgstr "< 上一步(&B)"
 msgid "< Back"
 msgstr "< 上一步"
 
-#: plugins/matrix/src/matrix.rs:1261
+#: plugins/matrix/src/matrix.rs:1691
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -640,11 +644,11 @@ msgstr "账号：{list}"
 msgid "Acquaintances"
 msgstr "熟人"
 
-#: src/components/Prefs.svelte:570 src/lib/store.svelte.ts:1342
+#: src/components/Prefs.svelte:570 src/lib/store.svelte.ts:1341
 msgid "Activate"
 msgstr "启用"
 
-#: src/lib/store.svelte.ts:1341
+#: src/lib/store.svelte.ts:1340
 msgid "Activate and add an account"
 msgstr "启用并添加账号"
 
@@ -684,7 +688,7 @@ msgstr "添加账号"
 msgid "Add an account…"
 msgstr "添加账号…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2317 plugins/irc/src/irc.rs:2339
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2324 plugins/irc/src/irc.rs:2346
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "请先添加 IRC 服务器：首选项 › 网络和账号 › IRC。"
 
@@ -816,7 +820,7 @@ msgid ""
 "Press and hold a tab to close or pin it."
 msgstr "与 ChatZilla 一样，每个对话在底部都有自己的标签页。长按标签页即可关闭或固定它。"
 
-#: src/lib/store.svelte.ts:1344
+#: src/lib/store.svelte.ts:1343
 msgid "asked again next time"
 msgstr "下次会再次询问"
 
@@ -828,7 +832,7 @@ msgstr "正在向服务器请求频道列表…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "附加文件…（或拖进来，或用 Ctrl+V 粘贴）"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:497 plugins/matrix/src/matrix.rs:1248
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:497 plugins/matrix/src/matrix.rs:1678
 msgid "audio"
 msgstr "音频"
 
@@ -934,7 +938,7 @@ msgid ""
 "MultiZilla)"
 msgstr "通过 Signal 给你打电话：请在手机上接听（MultiZilla 不支持通话）"
 
-#: src/lib/store.svelte.ts:1345
+#: src/lib/store.svelte.ts:1344
 msgid "can be switched on later in Preferences"
 msgstr "以后可在首选项中开启"
 
@@ -1143,7 +1147,7 @@ msgstr "连接"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "直接连接，不经过 Discord 网页版（实验性）"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1460 plugins/matrix/src/matrix.rs:1463 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "已连接"
 
@@ -1155,7 +1159,7 @@ msgstr "正在连接 IRC"
 msgid "Connecting to IRC…"
 msgstr "正在连接 IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1402 plugins/matrix/src/matrix.rs:1477 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "正在连接…"
 
@@ -1364,7 +1368,7 @@ msgstr "Discord 的窗口正在显示此对话：用其电话或摄像头按钮�
 msgid "Display name"
 msgstr "显示名称"
 
-#: src/lib/store.svelte.ts:1345
+#: src/lib/store.svelte.ts:1344
 msgid "Don't activate"
 msgstr "不启用"
 
@@ -1510,7 +1514,7 @@ msgstr "额外功能"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1249
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1679
 msgid "file"
 msgstr "文件"
 
@@ -1530,13 +1534,13 @@ msgstr "自行填写地址"
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "请填写服务器，例如 irc.libera.chat。"
 
-#: plugins/matrix/src/matrix.rs:922
+#: plugins/matrix/src/matrix.rs:1296
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
 msgstr "请在 首选项 › 网络和账号 › Matrix 中填写你的 Matrix ID 和密码。"
 
-#: plugins/matrix/src/matrix.rs:943
+#: plugins/matrix/src/matrix.rs:1317
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1546,7 +1550,7 @@ msgstr "请在 首选项 › 网络和账号 › Matrix 中填写 Matrix 密码�
 msgid "Fill in your password."
 msgstr "请填写密码。"
 
-#: plugins/matrix/src/matrix.rs:925 plugins/matrix/plugin.json
+#: plugins/matrix/src/matrix.rs:1299 plugins/matrix/plugin.json
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "请填写完整的 Matrix ID，例如 @name:matrix.org"
 
@@ -1602,7 +1606,7 @@ msgstr "旗帜"
 msgid "Fold {server}"
 msgstr "折叠 {server}"
 
-#: src/components/Prefs.svelte:569 src/lib/store.svelte.ts:1337
+#: src/components/Prefs.svelte:569 src/lib/store.svelte.ts:1336
 msgid "Folder: {path}"
 msgstr "文件夹：{path}"
 
@@ -1672,7 +1676,7 @@ msgstr "好友"
 msgid "Friends and groups on the &right"
 msgstr "好友和群组在右侧(&R)"
 
-#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1632
+#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1631
 msgid "Friends map"
 msgstr "好友地图"
 
@@ -1788,7 +1792,7 @@ msgstr "MultiZilla 的外观。深色方案在晚上更护眼。"
 msgid "Ignore"
 msgstr "忽略"
 
-#: plugins/matrix/src/matrix.rs:1246
+#: plugins/matrix/src/matrix.rs:1676
 msgid "image"
 msgstr "图片"
 
@@ -1853,7 +1857,7 @@ msgstr "邀请链接（discord.gg/…）"
 msgid "Invited: {list}"
 msgstr "已邀请：{list}"
 
-#: plugins/irc/src/irc.rs:2390
+#: plugins/irc/src/irc.rs:2397
 msgid "Inviting is only possible in a channel."
 msgstr "只能在频道中邀请。"
 
@@ -2061,7 +2065,7 @@ msgstr "登录"
 msgid "Log in &again…"
 msgstr "重新登录(&A)…"
 
-#: plugins/matrix/src/matrix.rs:990
+#: plugins/matrix/src/matrix.rs:1364
 msgid "Log in to Matrix"
 msgstr "登录 Matrix"
 
@@ -2085,7 +2089,7 @@ msgstr "改用电话号码登录"
 msgid "Log in with QR code instead"
 msgstr "改用二维码登录"
 
-#: plugins/matrix/src/matrix.rs:1303
+#: plugins/matrix/src/matrix.rs:1734
 msgid "Logged in"
 msgstr "已登录"
 
@@ -2105,7 +2109,7 @@ msgstr "退出登录"
 msgid "Login"
 msgstr "登录"
 
-#: plugins/matrix/src/matrix.rs:1003
+#: plugins/matrix/src/matrix.rs:1377
 msgid "Login via the browser stopped."
 msgstr "通过浏览器登录已停止。"
 
@@ -2282,6 +2286,10 @@ msgstr "更多结果"
 #: src/components/AddAccount.svelte:394
 msgid "More settings"
 msgstr "更多设置"
+
+#: plugins/matrix/src/matrix.rs:693
+msgid "More than one member is called that: {list}"
+msgstr ""
 
 #: src/components/Rooms.svelte:195
 msgid "More…"
@@ -2495,7 +2503,7 @@ msgstr "新消息"
 msgid "New name: {name}"
 msgstr "新名称：{name}"
 
-#: src/lib/store.svelte.ts:1347
+#: src/lib/store.svelte.ts:1346
 msgid "New plugin found: {name}"
 msgstr "发现新插件：{name}"
 
@@ -2555,11 +2563,11 @@ msgstr "未找到该名称的群组或频道。"
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "还没有关键词。/stalk <词> 可添加一个。"
 
-#: plugins/matrix/src/matrix.rs:1017
+#: plugins/matrix/src/matrix.rs:1391
 msgid "No login came back from the browser within 5 minutes."
 msgstr "5 分钟内浏览器没有返回登录。"
 
-#: plugins/matrix/src/matrix.rs:1305
+#: plugins/matrix/src/matrix.rs:1736
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "没有返回登录令牌。请在 MultiZilla 中重试。"
 
@@ -2575,7 +2583,7 @@ msgstr "没有麦克风：{error}"
 msgid "No more notifications for {name}."
 msgstr "不再通知 {name}。"
 
-#: src-tauri/src/plugins.rs:894
+#: src-tauri/src/plugins.rs:909
 msgid "no more than one account"
 msgstr "最多一个账号"
 
@@ -2593,7 +2601,7 @@ msgid ""
 "#addons:mozilla.org"
 msgstr "未找到房间 {room}。请给出完整名称，例如 #addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:678
+#: plugins/matrix/src/matrix.rs:1052
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2639,11 +2647,11 @@ msgid ""
 "commands or reacts to new messages."
 msgstr "暂无：plugin.json 中带有 “type”: “feature” 的插件可以添加命令或响应新消息。"
 
-#: src/lib/store.svelte.ts:1269
+#: src/lib/store.svelte.ts:1268
 msgid "Not an IRC link: {link}"
 msgstr "不是 IRC 链接：{link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2167 plugins/irc/src/irc.rs:2179 plugins/irc/src/irc.rs:2189 plugins/irc/src/irc.rs:2230 plugins/irc/src/irc.rs:2366 plugins/irc/src/irc.rs:2433 plugins/irc/src/irc.rs:2438 plugins/irc/src/irc.rs:2446 plugins/irc/src/irc.rs:2463 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1417 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1405 plugins/matrix/src/matrix.rs:1472 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "未连接"
 
@@ -2655,7 +2663,7 @@ msgstr "未关联：请在“添加账号”中关联"
 msgid "not logged in"
 msgstr "未登录"
 
-#: plugins/matrix/src/matrix.rs:1305
+#: plugins/matrix/src/matrix.rs:1736
 msgid "Not logged in"
 msgstr "未登录"
 
@@ -2663,11 +2671,11 @@ msgstr "未登录"
 msgid "not logged in yet"
 msgstr "尚未登录"
 
-#: src/lib/store.svelte.ts:1344
+#: src/lib/store.svelte.ts:1343
 msgid "Not now"
 msgstr "以后再说"
 
-#: src-tauri/src/plugins.rs:1259
+#: src-tauri/src/plugins.rs:1274
 msgid "not responding"
 msgstr "没有响应"
 
@@ -2774,7 +2782,7 @@ msgstr "在线"
 msgid "Online"
 msgstr "在线"
 
-#: src/components/Prefs.svelte:568 src/lib/store.svelte.ts:1338
+#: src/components/Prefs.svelte:568 src/lib/store.svelte.ts:1337
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -2792,7 +2800,7 @@ msgstr "仅限服务器。"
 msgid "Only when you are mentioned"
 msgstr "仅在你被提及时"
 
-#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1468
+#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1467
 msgid "Open"
 msgstr "打开"
 
@@ -2854,7 +2862,7 @@ msgstr "打开插件文件夹"
 msgid "Open the themes folder"
 msgstr "打开主题文件夹"
 
-#: src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1468
+#: src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1467
 msgid "Open this link? {url}"
 msgstr "打开此链接？{url}"
 
@@ -2990,7 +2998,7 @@ msgstr "端口"
 msgid "Position"
 msgstr "职位"
 
-#: src/components/Prefs.svelte:254 src/lib/store.svelte.ts:1633
+#: src/components/Prefs.svelte:254 src/lib/store.svelte.ts:1632
 msgid "Preferences"
 msgstr "首选项"
 
@@ -3328,7 +3336,7 @@ msgstr "稍后发送…"
 msgid "Send now"
 msgstr "立即发送"
 
-#: src/lib/store.svelte.ts:1438
+#: src/lib/store.svelte.ts:1437
 msgid "Sending {n} file(s)…"
 msgstr "正在发送 {n} 个文件…"
 
@@ -3475,8 +3483,8 @@ msgstr "Signal 已没有这个文件：它早于 Signal 为新设备保留文件
 #: plugins/signal/plugin.json
 msgid ""
 "Signal, linked to the app on your phone as one of its devices, as "
-"Signal Desktop is."
-msgstr "Signal，作为手机上应用的设备之一关联，就像 Signal Desktop。"
+"Signal Desktop is. Experimental: it may work, or it may not."
+msgstr "Signal，作为手机上应用的设备之一关联，就像 Signal Desktop。实验性：可能能用，也可能不能用。"
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
@@ -3504,7 +3512,7 @@ msgstr "正在启动 {name}…"
 msgid "Starting a plugin"
 msgstr "启动插件"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1201
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1216
 msgid "starting…"
 msgstr "正在启动…"
 
@@ -3528,17 +3536,17 @@ msgstr "仍在接收列表：目前已有 {n} 个频道…"
 msgid "Stop poll"
 msgstr "结束投票"
 
-#: src-tauri/src/plugins.rs:1363
+#: src-tauri/src/plugins.rs:1378
 msgid "stopped (exit code {code})"
 msgstr "已停止（退出代码 {code}）"
 
-#: src-tauri/src/plugins.rs:1361
+#: src-tauri/src/plugins.rs:1376
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
 msgstr "已停止（退出代码 {code}），十分钟内 {n} 次：保持关闭。请在 首选项 › 网络和账号 中重新启动。"
 
-#: src-tauri/src/plugins.rs:1368
+#: src-tauri/src/plugins.rs:1383
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "已停止（退出代码 {code}）；正在重新启动…"
 
@@ -3679,7 +3687,7 @@ msgstr "文字大小（10 = 正常；Ctrl++、Ctrl+- 和 Ctrl+0）："
 msgid "Text size (10 = normal):"
 msgstr "文字大小（10 = 正常）："
 
-#: src-tauri/src/plugins.rs:1592
+#: src-tauri/src/plugins.rs:1607
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
@@ -3737,6 +3745,10 @@ msgid ""
 "groups. Send them an invite link instead."
 msgstr "此人的隐私设置不允许他人将其添加到群组。请改为发送邀请链接。"
 
+#: plugins/matrix/src/matrix.rs:649
+msgid "That reaction isn't yours to take back."
+msgstr ""
+
 #: plugins/telegram/src/telegram.rs:625
 msgid ""
 "That Telegram account is already in MultiZilla. Log in with another "
@@ -3769,7 +3781,7 @@ msgid ""
 "a warning from Discord."
 msgstr "MultiZilla 在后台运行的 Discord 页面，用于验证码或 Discord 的警告。"
 
-#: src-tauri/src/plugins.rs:2229
+#: src-tauri/src/plugins.rs:2250
 msgid "the file is not in the plugin's own folder"
 msgstr "该文件不在插件自己的文件夹中"
 
@@ -3791,11 +3803,11 @@ msgstr "已屏蔽的人员列表"
 msgid "The list of sessions"
 msgstr "会话列表"
 
-#: plugins/matrix/src/matrix.rs:1006
+#: plugins/matrix/src/matrix.rs:1380
 msgid "The login window was closed before the login was done."
 msgstr "登录窗口在登录完成前被关闭。"
 
-#: plugins/matrix/src/matrix.rs:1077
+#: plugins/matrix/src/matrix.rs:1471
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -3805,7 +3817,7 @@ msgstr "Matrix 会话已结束。请在 首选项 › 网络和账号 › Matrix
 msgid "The member list"
 msgstr "成员列表"
 
-#: src/lib/store.svelte.ts:1094
+#: src/lib/store.svelte.ts:1093
 msgid "The message wasn't sent: {error}"
 msgstr "消息未发送：{error}"
 
@@ -3818,15 +3830,15 @@ msgstr ""
 "ChatZilla 当初为之打造的网络。添加一个服务器，填写你的昵称和要加入的频道；填写密码则通过 SASL "
 "登录（Libera.Chat、OFTC 等）。"
 
-#: src-tauri/src/plugins.rs:1474
+#: src-tauri/src/plugins.rs:1489
 msgid "the plugin did not answer"
 msgstr "插件没有响应"
 
-#: src-tauri/src/plugins.rs:1458 src-tauri/src/plugins.rs:1463
+#: src-tauri/src/plugins.rs:1473 src-tauri/src/plugins.rs:1478
 msgid "The plugin is not running."
 msgstr "插件没有运行。"
 
-#: src-tauri/src/plugins.rs:1400 src-tauri/src/plugins.rs:1468
+#: src-tauri/src/plugins.rs:1415 src-tauri/src/plugins.rs:1483
 msgid "The plugin stopped."
 msgstr "插件已停止。"
 
@@ -3861,7 +3873,7 @@ msgstr "主题：{list}"
 msgid "Themes…"
 msgstr "主题…"
 
-#: src/lib/store.svelte.ts:1341
+#: src/lib/store.svelte.ts:1340
 msgid "then log in on its page"
 msgstr "然后在它的页面上登录"
 
@@ -3896,7 +3908,7 @@ msgstr "此设备"
 msgid "This group has no topics."
 msgstr "此群组没有话题。"
 
-#: plugins/matrix/src/matrix.rs:980
+#: plugins/matrix/src/matrix.rs:1354
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -3914,7 +3926,7 @@ msgstr ""
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "此插件在首选项中它自己的页面上设置。"
 
-#: plugins/matrix/src/matrix.rs:873
+#: plugins/matrix/src/matrix.rs:1247
 msgid "This server doesn't share its list of rooms."
 msgstr "此服务器不公开它的房间列表。"
 
@@ -4049,7 +4061,7 @@ msgstr "取消置顶 {n} 个标签页"
 msgid "Unpin tab"
 msgstr "取消置顶标签页"
 
-#: src-tauri/src/plugins.rs:1100
+#: src-tauri/src/plugins.rs:1115
 msgid "updated: {old} → {new}"
 msgstr "已更新：{old} → {new}"
 
@@ -4082,7 +4094,7 @@ msgstr ""
 "占用内存少得多：Discord 页面只在登录、验证码或通话时打开。Discord "
 "可能更早发现这不是它自己的应用，并要求验证码或验证，或封禁账号。"
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1247
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1677
 msgid "video"
 msgstr "视频"
 
@@ -4097,6 +4109,10 @@ msgstr "语音和视频消息"
 #: src/components/MessageList.svelte:20
 msgid "voice message"
 msgstr "语音消息"
+
+#: plugins/matrix/src/matrix.rs:789
+msgid "Voice message"
+msgstr ""
 
 #: src/components/InputLine.svelte:413
 msgid "Voice message (Ctrl+R)"
@@ -4122,7 +4138,7 @@ msgstr "在投票中投票"
 msgid "waiting for network…"
 msgstr "正在等待网络…"
 
-#: plugins/matrix/src/matrix.rs:991
+#: plugins/matrix/src/matrix.rs:1365
 msgid "waiting for the login…"
 msgstr "正在等待登录…"
 
@@ -4144,6 +4160,10 @@ msgid ""
 "nickname."
 msgstr "哪种账号？IRC 不需要账号：你只需选择一个昵称。"
 
+#: plugins/matrix/src/matrix.rs:984
+msgid "Which name?"
+msgstr ""
+
 #: src/components/Wizard.svelte:100
 msgid ""
 "Which networks do you want to use in {app}? You can choose more than "
@@ -4157,7 +4177,7 @@ msgstr ""
 msgid "Which room?"
 msgstr "哪个房间？"
 
-#: plugins/matrix/src/matrix.rs:651
+#: plugins/matrix/src/matrix.rs:1025
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "哪个房间？例如 #matrix:matrix.org"
 
@@ -4217,7 +4237,7 @@ msgstr "你已经有 {n} 个 {network} 账号。你想做什么？"
 msgid "You already have a {network} account: {who}. What do you want to do?"
 msgstr "你已经有一个 {network} 账号：{who}。你想做什么？"
 
-#: plugins/matrix/src/matrix.rs:1303
+#: plugins/matrix/src/matrix.rs:1734
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
@@ -4417,6 +4437,11 @@ msgstr "你的用户名现在是 @{name}。"
 #~ "what comes after linking. Messages are end-to-end encrypted, also "
 #~ "here."
 #~ msgstr "Signal 不会把旧消息传给新设备：聊天从关联之后收到的消息开始。消息是端到端加密的，这里也一样。"
+
+#~ msgid ""
+#~ "Signal, linked to the app on your phone as one of its devices, as "
+#~ "Signal Desktop is."
+#~ msgstr "Signal，作为手机上应用的设备之一关联，就像 Signal Desktop。"
 
 #~ msgid "Sort alpha&betically"
 #~ msgstr "按字母顺序排序(&B)"

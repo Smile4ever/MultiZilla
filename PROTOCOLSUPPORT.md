@@ -13,7 +13,7 @@ when, the [changelog](CHANGELOG.md).
 
 Plugins: Telegram (`plugins/telegram`, TDLib), Discord (`plugins/discord`, discord.com window or
 a direct connection), Matrix (`plugins/matrix`, client-server API), IRC (`plugins/irc`, our own
-client), Signal (`plugins/signal`, presage, as a linked device).
+client), Signal (`plugins/signal`, presage, as a linked device; experimental: it may work, or it may not).
 
 ## Accounts and connection
 

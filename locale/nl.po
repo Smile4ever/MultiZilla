@@ -151,15 +151,19 @@ msgstr "{name} is verbonden."
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} is groter dan Signal toelaat (100 MB)."
 
+#: plugins/matrix/src/matrix.rs:717
+msgid "{name} is larger than the homeserver allows ({max} MB)."
+msgstr ""
+
 #: src/components/Prefs.svelte:130
 msgid "{name} is off."
 msgstr "{name} staat uit."
 
-#: src/lib/store.svelte.ts:1366
+#: src/lib/store.svelte.ts:1365
 msgid "{name} is off. You can switch it on again in Preferences › Plugins."
 msgstr "{name} staat uit. Je kunt het weer aanzetten in Voorkeuren › Plugins."
 
-#: src/lib/store.svelte.ts:1370
+#: src/lib/store.svelte.ts:1369
 msgid "{name} is on."
 msgstr "{name} staat aan."
 
@@ -605,7 +609,7 @@ msgstr "< &Vorige"
 msgid "< Back"
 msgstr "< Vorige"
 
-#: plugins/matrix/src/matrix.rs:1261
+#: plugins/matrix/src/matrix.rs:1691
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -703,11 +707,11 @@ msgstr "Accounts: {list}"
 msgid "Acquaintances"
 msgstr "Kennissen"
 
-#: src/components/Prefs.svelte:570 src/lib/store.svelte.ts:1342
+#: src/components/Prefs.svelte:570 src/lib/store.svelte.ts:1341
 msgid "Activate"
 msgstr "Activeren"
 
-#: src/lib/store.svelte.ts:1341
+#: src/lib/store.svelte.ts:1340
 msgid "Activate and add an account"
 msgstr "Activeren en account toevoegen"
 
@@ -747,7 +751,7 @@ msgstr "Account toevoegen"
 msgid "Add an account…"
 msgstr "Account toevoegen…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2317 plugins/irc/src/irc.rs:2339
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2324 plugins/irc/src/irc.rs:2346
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr ""
 "Voeg eerst een IRC-server toe: Voorkeuren › Netwerken & accounts › "
@@ -885,7 +889,7 @@ msgstr ""
 "Zoals in ChatZilla staat elk gesprek in een eigen tab onderaan. Houd "
 "een tab ingedrukt om hem te sluiten of vast te zetten."
 
-#: src/lib/store.svelte.ts:1344
+#: src/lib/store.svelte.ts:1343
 msgid "asked again next time"
 msgstr "wordt de volgende keer opnieuw gevraagd"
 
@@ -897,7 +901,7 @@ msgstr "De server om zijn kanalenlijst vragen…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "Bestanden bijvoegen… (of erin slepen, of plakken met Ctrl+V)"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:497 plugins/matrix/src/matrix.rs:1248
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:497 plugins/matrix/src/matrix.rs:1678
 msgid "audio"
 msgstr "audio"
 
@@ -1009,7 +1013,7 @@ msgstr ""
 "belt je via Signal: neem op met je telefoon (bellen werkt niet in "
 "MultiZilla)"
 
-#: src/lib/store.svelte.ts:1345
+#: src/lib/store.svelte.ts:1344
 msgid "can be switched on later in Preferences"
 msgstr "kan later aangezet worden in Voorkeuren"
 
@@ -1221,7 +1225,7 @@ msgstr "Verbinden"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Rechtstreeks verbinden, zonder de Discord-webapp (experimenteel)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1066 plugins/matrix/src/matrix.rs:1069 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:769 plugins/discord/src/native.rs:484 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1460 plugins/matrix/src/matrix.rs:1463 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "verbonden"
 
@@ -1233,7 +1237,7 @@ msgstr "Verbinden met IRC"
 msgid "Connecting to IRC…"
 msgstr "Verbinden met IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1028 plugins/matrix/src/matrix.rs:1083 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:370 plugins/discord/src/native.rs:336 plugins/discord/src/native.rs:434 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1402 plugins/matrix/src/matrix.rs:1477 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "verbinden…"
 
@@ -1462,7 +1466,7 @@ msgstr ""
 msgid "Display name"
 msgstr "Weergavenaam"
 
-#: src/lib/store.svelte.ts:1345
+#: src/lib/store.svelte.ts:1344
 msgid "Don't activate"
 msgstr "Niet activeren"
 
@@ -1616,7 +1620,7 @@ msgstr "Extra functionaliteit"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1249
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1679
 msgid "file"
 msgstr "bestand"
 
@@ -1636,7 +1640,7 @@ msgstr "vul het adres zelf in"
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "Vul de server in, bijvoorbeeld irc.libera.chat."
 
-#: plugins/matrix/src/matrix.rs:922
+#: plugins/matrix/src/matrix.rs:1296
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
@@ -1644,7 +1648,7 @@ msgstr ""
 "Vul je Matrix-ID en wachtwoord in bij Voorkeuren › Netwerken & "
 "accounts › Matrix."
 
-#: plugins/matrix/src/matrix.rs:943
+#: plugins/matrix/src/matrix.rs:1317
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1656,7 +1660,7 @@ msgstr ""
 msgid "Fill in your password."
 msgstr "Vul je wachtwoord in."
 
-#: plugins/matrix/src/matrix.rs:925 plugins/matrix/plugin.json
+#: plugins/matrix/src/matrix.rs:1299 plugins/matrix/plugin.json
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "Vul je volledige Matrix-ID in, bijvoorbeeld @naam:matrix.org"
 
@@ -1712,7 +1716,7 @@ msgstr "Vlaggen"
 msgid "Fold {server}"
 msgstr "{server} inklappen"
 
-#: src/components/Prefs.svelte:569 src/lib/store.svelte.ts:1337
+#: src/components/Prefs.svelte:569 src/lib/store.svelte.ts:1336
 msgid "Folder: {path}"
 msgstr "Map: {path}"
 
@@ -1784,7 +1788,7 @@ msgstr "Vrienden"
 msgid "Friends and groups on the &right"
 msgstr "Vrienden en groepen &rechts"
 
-#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1632
+#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1631
 msgid "Friends map"
 msgstr "Vriendenkaart"
 
@@ -1906,7 +1910,7 @@ msgstr ""
 msgid "Ignore"
 msgstr "Negeren"
 
-#: plugins/matrix/src/matrix.rs:1246
+#: plugins/matrix/src/matrix.rs:1676
 msgid "image"
 msgstr "afbeelding"
 
@@ -1976,7 +1980,7 @@ msgstr "Uitnodigingslink (discord.gg/…)"
 msgid "Invited: {list}"
 msgstr "Uitgenodigd: {list}"
 
-#: plugins/irc/src/irc.rs:2390
+#: plugins/irc/src/irc.rs:2397
 msgid "Inviting is only possible in a channel."
 msgstr "Uitnodigen kan alleen in een kanaal."
 
@@ -2193,7 +2197,7 @@ msgstr "Inloggen"
 msgid "Log in &again…"
 msgstr "&Opnieuw aanmelden…"
 
-#: plugins/matrix/src/matrix.rs:990
+#: plugins/matrix/src/matrix.rs:1364
 msgid "Log in to Matrix"
 msgstr "Inloggen bij Matrix"
 
@@ -2217,7 +2221,7 @@ msgstr "Liever inloggen met telefoonnummer"
 msgid "Log in with QR code instead"
 msgstr "Liever inloggen met QR-code"
 
-#: plugins/matrix/src/matrix.rs:1303
+#: plugins/matrix/src/matrix.rs:1734
 msgid "Logged in"
 msgstr "Ingelogd"
 
@@ -2237,7 +2241,7 @@ msgstr "Uitloggen"
 msgid "Login"
 msgstr "Aanmelding"
 
-#: plugins/matrix/src/matrix.rs:1003
+#: plugins/matrix/src/matrix.rs:1377
 msgid "Login via the browser stopped."
 msgstr "Inloggen via de browser gestopt."
 
@@ -2430,6 +2434,10 @@ msgstr "Meer resultaten"
 #: src/components/AddAccount.svelte:394
 msgid "More settings"
 msgstr "Meer instellingen"
+
+#: plugins/matrix/src/matrix.rs:693
+msgid "More than one member is called that: {list}"
+msgstr ""
 
 #: src/components/Rooms.svelte:195
 msgid "More…"
@@ -2662,7 +2670,7 @@ msgstr "nieuwe berichten"
 msgid "New name: {name}"
 msgstr "Nieuwe naam: {name}"
 
-#: src/lib/store.svelte.ts:1347
+#: src/lib/store.svelte.ts:1346
 msgid "New plugin found: {name}"
 msgstr "Nieuwe plugin gevonden: {name}"
 
@@ -2722,11 +2730,11 @@ msgstr "Geen groep of kanaal met die naam gevonden."
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "Nog geen trefwoorden. /stalk <woord> voegt er een toe."
 
-#: plugins/matrix/src/matrix.rs:1017
+#: plugins/matrix/src/matrix.rs:1391
 msgid "No login came back from the browser within 5 minutes."
 msgstr "Binnen 5 minuten kwam er geen login terug uit de browser."
 
-#: plugins/matrix/src/matrix.rs:1305
+#: plugins/matrix/src/matrix.rs:1736
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "Er kwam geen logincode terug. Probeer het opnieuw in MultiZilla."
 
@@ -2742,7 +2750,7 @@ msgstr "Geen microfoon: {error}"
 msgid "No more notifications for {name}."
 msgstr "Geen meldingen meer voor {name}."
 
-#: src-tauri/src/plugins.rs:894
+#: src-tauri/src/plugins.rs:909
 msgid "no more than one account"
 msgstr "niet meer dan één account"
 
@@ -2762,7 +2770,7 @@ msgstr ""
 "Geen kamer {room} gevonden. Geef de volledige naam, bijvoorbeeld "
 "#addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:678
+#: plugins/matrix/src/matrix.rs:1052
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2816,11 +2824,11 @@ msgstr ""
 "Nog geen: een plugin met “type”: “feature” in zijn plugin.json voegt "
 "commando's toe of reageert op nieuwe berichten."
 
-#: src/lib/store.svelte.ts:1269
+#: src/lib/store.svelte.ts:1268
 msgid "Not an IRC link: {link}"
 msgstr "Geen IRC-link: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1402 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2167 plugins/irc/src/irc.rs:2179 plugins/irc/src/irc.rs:2189 plugins/irc/src/irc.rs:2230 plugins/irc/src/irc.rs:2366 plugins/irc/src/irc.rs:2433 plugins/irc/src/irc.rs:2438 plugins/irc/src/irc.rs:2446 plugins/irc/src/irc.rs:2463 plugins/matrix/src/matrix.rs:1031 plugins/matrix/src/matrix.rs:1078 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1417 plugins/discord/src/discord.rs:404 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1405 plugins/matrix/src/matrix.rs:1472 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "niet verbonden"
 
@@ -2832,7 +2840,7 @@ msgstr "niet gekoppeld: koppel het via Account toevoegen"
 msgid "not logged in"
 msgstr "niet ingelogd"
 
-#: plugins/matrix/src/matrix.rs:1305
+#: plugins/matrix/src/matrix.rs:1736
 msgid "Not logged in"
 msgstr "Niet ingelogd"
 
@@ -2840,11 +2848,11 @@ msgstr "Niet ingelogd"
 msgid "not logged in yet"
 msgstr "nog niet ingelogd"
 
-#: src/lib/store.svelte.ts:1344
+#: src/lib/store.svelte.ts:1343
 msgid "Not now"
 msgstr "Niet nu"
 
-#: src-tauri/src/plugins.rs:1259
+#: src-tauri/src/plugins.rs:1274
 msgid "not responding"
 msgstr "reageert niet"
 
@@ -2958,7 +2966,7 @@ msgstr "online"
 msgid "Online"
 msgstr "Online"
 
-#: src/components/Prefs.svelte:568 src/lib/store.svelte.ts:1338
+#: src/components/Prefs.svelte:568 src/lib/store.svelte.ts:1337
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -2978,7 +2986,7 @@ msgstr "Alleen in een server."
 msgid "Only when you are mentioned"
 msgstr "Alleen als je genoemd wordt"
 
-#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1468
+#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1467
 msgid "Open"
 msgstr "Openen"
 
@@ -3042,7 +3050,7 @@ msgstr "Pluginmap openen"
 msgid "Open the themes folder"
 msgstr "Themamap openen"
 
-#: src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1468
+#: src/components/MessageList.svelte:369 src/lib/store.svelte.ts:1467
 msgid "Open this link? {url}"
 msgstr "Deze link openen? {url}"
 
@@ -3178,7 +3186,7 @@ msgstr "Poort"
 msgid "Position"
 msgstr "Positie"
 
-#: src/components/Prefs.svelte:254 src/lib/store.svelte.ts:1633
+#: src/components/Prefs.svelte:254 src/lib/store.svelte.ts:1632
 msgid "Preferences"
 msgstr "Voorkeuren"
 
@@ -3522,7 +3530,7 @@ msgstr "Later verzenden…"
 msgid "Send now"
 msgstr "Nu versturen"
 
-#: src/lib/store.svelte.ts:1438
+#: src/lib/store.svelte.ts:1437
 msgid "Sending {n} file(s)…"
 msgstr "{n} bestand(en) versturen…"
 
@@ -3673,10 +3681,11 @@ msgstr ""
 #: plugins/signal/plugin.json
 msgid ""
 "Signal, linked to the app on your phone as one of its devices, as "
-"Signal Desktop is."
+"Signal Desktop is. Experimental: it may work, or it may not."
 msgstr ""
 "Signal, gekoppeld aan de app op je telefoon als een van zijn "
-"apparaten, zoals Signal Desktop."
+"apparaten, zoals Signal Desktop. Experimenteel: het kan werken, of "
+"niet."
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
@@ -3706,7 +3715,7 @@ msgstr "{name} start…"
 msgid "Starting a plugin"
 msgstr "Een plugin starten"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1201
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1216
 msgid "starting…"
 msgstr "starten…"
 
@@ -3730,11 +3739,11 @@ msgstr "De lijst komt nog binnen: tot nu toe {n} kanalen…"
 msgid "Stop poll"
 msgstr "Peiling stoppen"
 
-#: src-tauri/src/plugins.rs:1363
+#: src-tauri/src/plugins.rs:1378
 msgid "stopped (exit code {code})"
 msgstr "gestopt (afsluitcode {code})"
 
-#: src-tauri/src/plugins.rs:1361
+#: src-tauri/src/plugins.rs:1376
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
@@ -3742,7 +3751,7 @@ msgstr ""
 "gestopt (afsluitcode {code}), {n} keer in tien minuten: blijft uit. "
 "Start het opnieuw in Voorkeuren › Netwerken & accounts."
 
-#: src-tauri/src/plugins.rs:1368
+#: src-tauri/src/plugins.rs:1383
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "gestopt (afsluitcode {code}); wordt opnieuw gestart…"
 
@@ -3901,7 +3910,7 @@ msgstr "Tekstgrootte (10 = normaal; Ctrl++, Ctrl+- en Ctrl+0):"
 msgid "Text size (10 = normal):"
 msgstr "Tekstgrootte (10 = normaal):"
 
-#: src-tauri/src/plugins.rs:1592
+#: src-tauri/src/plugins.rs:1607
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
@@ -3961,6 +3970,10 @@ msgstr ""
 "De privacyinstellingen van die persoon laten niet toe dat anderen hen "
 "aan groepen toevoegen. Stuur hen in de plaats een uitnodigingslink."
 
+#: plugins/matrix/src/matrix.rs:649
+msgid "That reaction isn't yours to take back."
+msgstr ""
+
 #: plugins/telegram/src/telegram.rs:625
 msgid ""
 "That Telegram account is already in MultiZilla. Log in with another "
@@ -3997,7 +4010,7 @@ msgstr ""
 "De Discord-pagina die MultiZilla op de achtergrond draait, voor een "
 "captcha of een waarschuwing van Discord."
 
-#: src-tauri/src/plugins.rs:2229
+#: src-tauri/src/plugins.rs:2250
 msgid "the file is not in the plugin's own folder"
 msgstr "het bestand staat niet in de eigen map van de plug-in"
 
@@ -4021,11 +4034,11 @@ msgstr "De lijst met geblokkeerde mensen"
 msgid "The list of sessions"
 msgstr "De lijst met sessies"
 
-#: plugins/matrix/src/matrix.rs:1006
+#: plugins/matrix/src/matrix.rs:1380
 msgid "The login window was closed before the login was done."
 msgstr "Het inlogvenster werd gesloten voordat het inloggen klaar was."
 
-#: plugins/matrix/src/matrix.rs:1077
+#: plugins/matrix/src/matrix.rs:1471
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -4037,7 +4050,7 @@ msgstr ""
 msgid "The member list"
 msgstr "De ledenlijst"
 
-#: src/lib/store.svelte.ts:1094
+#: src/lib/store.svelte.ts:1093
 msgid "The message wasn't sent: {error}"
 msgstr "Het bericht is niet verzonden: {error}"
 
@@ -4051,15 +4064,15 @@ msgstr ""
 "je bijnaam en de kanalen om te betreden; met een wachtwoord log je in "
 "via SASL (Libera.Chat, OFTC, …)."
 
-#: src-tauri/src/plugins.rs:1474
+#: src-tauri/src/plugins.rs:1489
 msgid "the plugin did not answer"
 msgstr "de plugin antwoordde niet"
 
-#: src-tauri/src/plugins.rs:1458 src-tauri/src/plugins.rs:1463
+#: src-tauri/src/plugins.rs:1473 src-tauri/src/plugins.rs:1478
 msgid "The plugin is not running."
 msgstr "De plugin draait niet."
 
-#: src-tauri/src/plugins.rs:1400 src-tauri/src/plugins.rs:1468
+#: src-tauri/src/plugins.rs:1415 src-tauri/src/plugins.rs:1483
 msgid "The plugin stopped."
 msgstr "De plugin is gestopt."
 
@@ -4097,7 +4110,7 @@ msgstr "Thema's: {list}"
 msgid "Themes…"
 msgstr "Thema's…"
 
-#: src/lib/store.svelte.ts:1341
+#: src/lib/store.svelte.ts:1340
 msgid "then log in on its page"
 msgstr "daarna log je in op de pagina ervan"
 
@@ -4137,7 +4150,7 @@ msgstr "dit toestel"
 msgid "This group has no topics."
 msgstr "Deze groep heeft geen onderwerpen."
 
-#: plugins/matrix/src/matrix.rs:980
+#: plugins/matrix/src/matrix.rs:1354
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -4157,7 +4170,7 @@ msgstr ""
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "Deze plugin stel je in via Voorkeuren, op een eigen pagina."
 
-#: plugins/matrix/src/matrix.rs:873
+#: plugins/matrix/src/matrix.rs:1247
 msgid "This server doesn't share its list of rooms."
 msgstr "Deze server deelt zijn lijst van kamers niet."
 
@@ -4301,7 +4314,7 @@ msgstr "{n} tabbladen losmaken"
 msgid "Unpin tab"
 msgstr "Tabblad losmaken"
 
-#: src-tauri/src/plugins.rs:1100
+#: src-tauri/src/plugins.rs:1115
 msgid "updated: {old} → {new}"
 msgstr "bijgewerkt: {old} → {new}"
 
@@ -4336,7 +4349,7 @@ msgstr ""
 "mogelijk sneller dat dit niet zijn eigen app is, en vraagt dan om een "
 "captcha of verificatie, of blokkeert het account."
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1247
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1677
 msgid "video"
 msgstr "video"
 
@@ -4351,6 +4364,10 @@ msgstr "Spraak- en videoberichten"
 #: src/components/MessageList.svelte:20
 msgid "voice message"
 msgstr "spraakbericht"
+
+#: plugins/matrix/src/matrix.rs:789
+msgid "Voice message"
+msgstr "Spraakbericht"
 
 #: src/components/InputLine.svelte:413
 msgid "Voice message (Ctrl+R)"
@@ -4376,7 +4393,7 @@ msgstr "Stemmen in een peiling"
 msgid "waiting for network…"
 msgstr "wachten op netwerk…"
 
-#: plugins/matrix/src/matrix.rs:991
+#: plugins/matrix/src/matrix.rs:1365
 msgid "waiting for the login…"
 msgstr "wachten op het inloggen…"
 
@@ -4400,6 +4417,10 @@ msgstr ""
 "Wat voor account? Voor IRC heb je geen account nodig: je kiest alleen "
 "een bijnaam."
 
+#: plugins/matrix/src/matrix.rs:984
+msgid "Which name?"
+msgstr ""
+
 #: src/components/Wizard.svelte:100
 msgid ""
 "Which networks do you want to use in {app}? You can choose more than "
@@ -4414,7 +4435,7 @@ msgstr ""
 msgid "Which room?"
 msgstr "Welke kamer?"
 
-#: plugins/matrix/src/matrix.rs:651
+#: plugins/matrix/src/matrix.rs:1025
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "Welke kamer? Bijvoorbeeld #matrix:matrix.org"
 
@@ -4478,7 +4499,7 @@ msgstr "Je hebt al {n} {network}-accounts. Wat wil je doen?"
 msgid "You already have a {network} account: {who}. What do you want to do?"
 msgstr "Je hebt al een {network}-account: {who}. Wat wil je doen?"
 
-#: plugins/matrix/src/matrix.rs:1303
+#: plugins/matrix/src/matrix.rs:1734
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
@@ -6784,6 +6805,13 @@ msgstr "Je gebruikersnaam is nu @{name}."
 #~ "beginnen bij wat na het koppelen binnenkomt. Berichten zijn "
 #~ "end-to-end versleuteld, ook hier."
 
+#~ msgid ""
+#~ "Signal, linked to the app on your phone as one of its devices, as "
+#~ "Signal Desktop is."
+#~ msgstr ""
+#~ "Signal, gekoppeld aan de app op je telefoon als een van zijn "
+#~ "apparaten, zoals Signal Desktop."
+
 #~ msgid "Smileys"
 #~ msgstr "Smileys"
 
@@ -7215,9 +7243,6 @@ msgstr "Je gebruikersnaam is nu @{name}."
 
 #~ msgid "Voice"
 #~ msgstr "Spraak"
-
-#~ msgid "Voice message"
-#~ msgstr "Spraakbericht"
 
 #~ msgid "Voice message · {duration}"
 #~ msgstr "Spraakbericht · {duration}"

@@ -17,6 +17,7 @@ Building it yourself works too, see [Building](docs/development.md#building).
 - **Windows 10 and 11** already have the WebView2 runtime that MultiZilla uses for its window.
 - **macOS** uses its own WebKit.
 - **Linux** needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian and Ubuntu; it comes with the .deb).
+- **Android** (experimental: it may work, or it may not): an APK for phones and tablets (`arm64-v8a`) and one for the emulator and Chromebooks (`x86_64`).
 
 ## The first time
 
@@ -79,7 +80,7 @@ MultiZilla connects to every saved server when it starts and reconnects by itsel
 
 ### Signal
 
-*MultiZilla › Add an account… › Signal* links MultiZilla to Signal on your phone, as Signal Desktop does: choose *Show the QR code*, then on your phone open Signal › Settings › Linked devices › Link new device and scan it. Your phone stays the main device; MultiZilla keeps its keys and messages in `plugin-data\signal` in the settings folder. To bring your earlier messages along, choose *Transfer message history* when the phone asks while linking; files older than 45 days stay on the phone, as with Signal Desktop. Removing the account in *Preferences › Networks & accounts* unlinks this computer.
+Signal is experimental: it may work, or it may not. *MultiZilla › Add an account… › Signal* links MultiZilla to Signal on your phone, as Signal Desktop does: choose *Show the QR code*, then on your phone open Signal › Settings › Linked devices › Link new device and scan it. Your phone stays the main device; MultiZilla keeps its keys and messages in `plugin-data\signal` in the settings folder. To bring your earlier messages along, choose *Transfer message history* when the phone asks while linking; files older than 45 days stay on the phone, as with Signal Desktop. Removing the account in *Preferences › Networks & accounts* unlinks this computer.
 
 ### Matrix
 
