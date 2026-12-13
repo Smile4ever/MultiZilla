@@ -173,7 +173,7 @@ pub struct Telegram {
     /// the client of "add account", while it logs in
     adding: Mutex<Option<(i32, String)>>,
     /// per login ([0] the account in use, [1] "add account"): log in with phone number and
-    /// code instead of the QR code (the default)
+    /// code instead of the QR code (`PHONE_FIRST`: the default)
     phone_mode: [AtomicBool; 2],
     /// per login: the client is being closed to start the login again
     restarting: [AtomicBool; 2],
@@ -194,7 +194,7 @@ impl Telegram {
             account: Mutex::new(account.to_string()),
             st: Mutex::new(State::default()),
             adding: Mutex::new(None),
-            phone_mode: [AtomicBool::new(false), AtomicBool::new(false)],
+            phone_mode: [AtomicBool::new(PHONE_FIRST), AtomicBool::new(PHONE_FIRST)],
             restarting: [AtomicBool::new(false), AtomicBool::new(false)],
             adding_note: Mutex::new(None),
         })
@@ -373,8 +373,8 @@ impl Telegram {
             }
             AuthorizationState::WaitOtherDeviceConfirmation(x) => self.auth("qr", &x.link, "", adding),
             AuthorizationState::Ready => {
-                // the next login (e.g. "add account") starts with the QR code again
-                self.phone_mode[adding as usize].store(false, Ordering::SeqCst);
+                // the next login (e.g. "add account") starts the usual way again
+                self.phone_mode[adding as usize].store(PHONE_FIRST, Ordering::SeqCst);
                 if adding {
                     self.added(id).await;
                 } else {
@@ -1800,6 +1800,10 @@ pub fn set_keys(api_id: i64, api_hash: &str) -> Result<(), String> {
     *entered_keys().lock().unwrap() = Some(keys);
     Ok(())
 }
+
+/// How a login starts: on a phone with the phone number and a code (the QR code would have
+/// to be scanned with that same phone), elsewhere with the QR code.
+const PHONE_FIRST: bool = cfg!(target_os = "android");
 
 /// MultiZilla's own API key, built in when MZ_TELEGRAM_API_ID and MZ_TELEGRAM_API_HASH are
 /// set at build time (a Windows user variable on the developer's PC, repository secrets in
