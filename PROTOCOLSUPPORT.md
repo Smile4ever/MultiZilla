@@ -22,7 +22,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
 | Several accounts at once | ✅ | ✅ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
-| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | 🟡 name and bio (`/nick`, `/bio`, Preferences); a photo not yet |
+| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | ✅ name, bio and photo (`/nick`, `/bio`, `/photo`, Preferences) |
 | Privacy settings, active sessions | ✅ | 🟡 active sessions (list, end one); privacy settings ❌ | 🟡 sessions (devices) listed; ending one asks for your password, so in Element | — | ❌ |
 | Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`, from the member list and a message), list in Preferences | — (server-side `/silence` on some networks) | ✅ from the member list and a message, list in Preferences, the same as on your phone |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -136,7 +136,7 @@ From the tables above, the largest ones per network:
 - **Discord**: forum channels, all threads of a channel, the whole member list of big servers.
 - **Matrix**: end-to-end encryption, threads in a view of their own.
 - **IRC**: sending files with DCC, receiving passive DCC.
-- **Signal**: screen sharing, call links, your own profile photo.
+- **Signal**: screen sharing, call links.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.

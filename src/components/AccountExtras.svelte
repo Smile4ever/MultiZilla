@@ -77,6 +77,7 @@
     <label class="row">{t("Username")}<input bind:value={me.username} placeholder="@" /></label>
     <div class="save"><button onclick={() => save("set_username", { username: me!.username })}>{saved === "set_username" ? "✓" : t("Save username")}</button></div>
   {:else}
+    {#if store.pluginCan(net, "photo")}<div class="profile"><button onclick={photo}>{t("Change photo…")}</button></div>{/if}
     <label class="row">{t("Display name")}<input bind:value={me.name} /></label>
     <div class="save"><button onclick={() => save("set_name", { name: me!.name })}>{saved === "set_name" ? "✓" : t("Save name")}</button></div>
   {/if}

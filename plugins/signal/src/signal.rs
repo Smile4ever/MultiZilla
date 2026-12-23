@@ -671,12 +671,23 @@ impl Signal {
         match op {
             #[cfg(not(target_os = "android"))]
             "call" | "call_accept" | "call_hangup" | "call_mute" => self.call_act(op, chat, args).await,
-            // a group's photo (your own profile's: not yet, see PROTOCOLSUPPORT.md)
-            "set_photo" if chat.is_some() => {
-                let chat = chat.unwrap_or_default();
-                let path = PathBuf::from(args["path"].as_str().unwrap_or(""));
-                let jpeg = groups::photo(&path)?;
-                self.change_group(chat, Change::Photo(jpeg)).await.map(|_| Value::Null)
+            // a group's photo, or (without a chat: /photo, Preferences) your profile's; your
+            // other devices fetch your profile again
+            "set_photo" => {
+                let jpeg = groups::photo(&PathBuf::from(args["path"].as_str().unwrap_or("")))?;
+                if let Some(chat) = chat {
+                    return self.change_group(chat, Change::Photo(jpeg)).await.map(|_| Value::Null);
+                }
+                let m = self.ready().await?;
+                crate::profile::set_photo(&m, &jpeg).await?;
+                let me = self.st.borrow().me;
+                if let Some(me) = me {
+                    let fetch = SyncMessage { content: Some(sync_message::Content::FetchLatest(sync_message::FetchLatest { r#type: Some(sync_message::fetch_latest::Type::LocalProfile as i32) })), ..Default::default() };
+                    if let Err(e) = m.clone().send_message(me, ContentBody::SynchronizeMessage(fetch), now_ms()).await {
+                        self.log(&format!("telling the phone about the new photo: {e}"));
+                    }
+                }
+                Ok(Value::Null)
             }
             "archive" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("archive"))?;

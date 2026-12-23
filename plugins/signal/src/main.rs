@@ -12,6 +12,7 @@ extern crate mz_core;
 mod groups;
 mod history;
 mod polls;
+mod profile;
 mod signal;
 mod storage;
 
