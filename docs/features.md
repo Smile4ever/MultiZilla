@@ -139,6 +139,8 @@ Experimental: it may work, or it may not.
 - Send, reply, edit, delete (for everyone or only here), react; bold, italics, strikethrough, monospace and spoilers both ways; mentions shown as @name
 - Pictures, GIFs and stickers shown in the chat (downloaded by themselves up to 10 MB); other files on a click
 - Sending files and pictures (📎, drag and drop, paste, `/files`), up to 100 MB each, with a caption
+- Voice messages: played, and recorded with ● and sent as Signal's apps send them
+- Disappearing messages: `/autodelete 1d`, `1w`, `off` for a person (a group's timer is set on the phone); disappearing messages go from here too when their time is up, from when you read them
 - Typing shown both ways; `/query name` opens a chat with a contact; a call says to answer on the phone
 - More than one Signal account side by side (`signal`, `signal-2`, …)
 
@@ -182,6 +184,6 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 
 - Calls on Telegram
 - Matrix: end-to-end encrypted rooms
-- Signal: voice messages, calls
+- Signal: calls, and a group's disappearing timer
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)

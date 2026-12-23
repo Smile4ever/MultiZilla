@@ -147,7 +147,7 @@ msgstr "{name} is geblokkeerd."
 msgid "{name} is connected."
 msgstr "{name} is verbonden."
 
-#: plugins/signal/src/signal.rs:977
+#: plugins/signal/src/signal.rs:1121
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} is groter dan Signal toelaat (100 MB)."
 
@@ -234,10 +234,10 @@ msgstr ""
 #: src/lib/commands.ts:32
 msgid ""
 "/autodelete <1d|1w|30d|off> — new messages in this chat disappear "
-"after that time (Telegram)"
+"after that time (Telegram, Signal)"
 msgstr ""
 "/autodelete <1d|1w|30d|off> — nieuwe berichten in deze chat "
-"verdwijnen na die tijd (Telegram)"
+"verdwijnen na die tijd (Telegram, Signal)"
 
 #: src/lib/commands.ts:37
 msgid "/bio <text> · /username <name> · /photo — change your profile"
@@ -1013,7 +1013,7 @@ msgstr ""
 "Bellen via Telegram kan nog niet in MultiZilla: Telegrams bibliotheek "
 "doet het geluid en beeld niet zelf."
 
-#: plugins/signal/src/signal.rs:787
+#: plugins/signal/src/signal.rs:912
 msgid ""
 "calls you on Signal: answer on your phone (calls don't work in "
 "MultiZilla)"
@@ -1233,7 +1233,7 @@ msgstr "Verbinden"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Rechtstreeks verbinden, zonder de Discord-webapp (experimenteel)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:777 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1666 plugins/matrix/src/matrix.rs:1669 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:777 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1666 plugins/matrix/src/matrix.rs:1669 plugins/signal/src/signal.rs:716 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "verbonden"
 
@@ -1245,7 +1245,7 @@ msgstr "Verbinden met IRC"
 msgid "Connecting to IRC…"
 msgstr "Verbinden met IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:378 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1608 plugins/matrix/src/matrix.rs:1683 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:378 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1608 plugins/matrix/src/matrix.rs:1683 plugins/signal/src/signal.rs:703 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "verbinden…"
 
@@ -2163,11 +2163,11 @@ msgstr "Link in doorgestuurde berichten"
 msgid "link to Signal on your phone with a QR code"
 msgstr "koppelen aan Signal op je telefoon met een QR-code"
 
-#: plugins/signal/src/signal.rs:549
+#: plugins/signal/src/signal.rs:658
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "gekoppeld: deze computer is nu een van je Signal-apparaten."
 
-#: plugins/signal/src/signal.rs:560
+#: plugins/signal/src/signal.rs:669
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr ""
 "Koppelen is niet gelukt: {error}. Probeer opnieuw met een nieuwe "
@@ -2374,7 +2374,7 @@ msgstr "Leden"
 msgid "Members of {name}: {list}"
 msgstr "Leden van {name}: {list}"
 
-#: plugins/signal/src/signal.rs:1059
+#: plugins/signal/src/signal.rs:1208
 msgid ""
 "Message history from your phone didn't come through: {error}. Chats "
 "start with the messages from now on."
@@ -2382,15 +2382,15 @@ msgstr ""
 "De berichtgeschiedenis van je telefoon is niet aangekomen: {error}. "
 "Chats beginnen met de berichten vanaf nu."
 
-#: plugins/signal/src/signal.rs:1054
+#: plugins/signal/src/signal.rs:1203
 msgid "Message history from your phone: {n} messages in {chats} chats."
 msgstr "Berichtgeschiedenis van je telefoon: {n} berichten in {chats} chats."
 
-#: plugins/signal/src/signal.rs:1076
+#: plugins/signal/src/signal.rs:1225
 msgid "Message history: downloading it from Signal…"
 msgstr "Berichtgeschiedenis: wordt van Signal gedownload…"
 
-#: plugins/signal/src/signal.rs:1046
+#: plugins/signal/src/signal.rs:1195
 msgid ""
 "Message history: waiting for your phone. Choose \"Transfer message "
 "history\" there to get your earlier messages here."
@@ -2399,7 +2399,7 @@ msgstr ""
 "\"Berichtgeschiedenis overzetten\" om je eerdere berichten hier te "
 "krijgen."
 
-#: plugins/signal/src/signal.rs:1056
+#: plugins/signal/src/signal.rs:1205
 msgid ""
 "Message history: your phone didn't send it. Chats start with the "
 "messages from now on."
@@ -2848,11 +2848,11 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "Geen IRC-link: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1421 plugins/discord/src/discord.rs:412 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1611 plugins/matrix/src/matrix.rs:1678 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1421 plugins/discord/src/discord.rs:412 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1611 plugins/matrix/src/matrix.rs:1678 plugins/signal/src/signal.rs:745 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "niet verbonden"
 
-#: plugins/signal/src/signal.rs:523 plugins/signal/src/signal.rs:561
+#: plugins/signal/src/signal.rs:632 plugins/signal/src/signal.rs:670
 msgid "not linked: link it in Add an account"
 msgstr "niet gekoppeld: koppel het via Account toevoegen"
 
@@ -2946,7 +2946,7 @@ msgstr "Aan"
 msgid "On Discord, roles are given in the server settings."
 msgstr "Op Discord geef je rollen in de serverinstellingen."
 
-#: plugins/signal/src/signal.rs:538
+#: plugins/signal/src/signal.rs:647
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -3590,9 +3590,9 @@ msgstr "Server"
 msgid "Servo (experimental)"
 msgstr "Servo (experimenteel)"
 
-#: plugins/signal/src/signal.rs:804
-msgid "set disappearing messages"
-msgstr "heeft verdwijnende berichten ingesteld"
+#: plugins/signal/src/signal.rs:929 plugins/signal/src/signal.rs:1411
+msgid "set disappearing messages to {time}"
+msgstr "heeft verdwijnende berichten ingesteld op {time}"
 
 #: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
@@ -3682,15 +3682,15 @@ msgstr "Zichtbaar op je telefoon in Instellingen › Gekoppelde apparaten"
 msgid "Shown with {engine}"
 msgstr "Getoond met {engine}"
 
-#: plugins/signal/src/signal.rs:329
+#: plugins/signal/src/signal.rs:416
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal is nog niet gekoppeld: koppel het via Account toevoegen."
 
-#: plugins/signal/src/signal.rs:958
+#: plugins/signal/src/signal.rs:1102
 msgid "Signal no longer has that message on this computer."
 msgstr "Signal heeft dat bericht niet meer op deze computer."
 
-#: plugins/signal/src/signal.rs:1215
+#: plugins/signal/src/signal.rs:1451
 msgid ""
 "Signal no longer has this file: it is older than the 45 days Signal "
 "keeps files for new devices."
@@ -3706,6 +3706,14 @@ msgstr ""
 "Signal, gekoppeld aan de app op je telefoon als een van zijn "
 "apparaten, zoals Signal Desktop. Experimenteel: het kan werken, of "
 "niet."
+
+#: plugins/signal/src/signal.rs:1405
+msgid ""
+"Signal: a group's disappearing messages can only be set on your phone "
+"for now."
+msgstr ""
+"Signal: verdwijnende berichten van een groep stel je voorlopig alleen "
+"op je telefoon in."
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
@@ -4236,7 +4244,7 @@ msgstr "Reizen en plaatsen"
 msgid "Try"
 msgstr "Proberen"
 
-#: plugins/signal/src/signal.rs:804
+#: plugins/signal/src/signal.rs:929 plugins/signal/src/signal.rs:1411
 msgid "turned disappearing messages off"
 msgstr "heeft verdwijnende berichten uitgezet"
 
@@ -4310,7 +4318,7 @@ msgstr ""
 "Onbekend tijdstip: {text}. Bv. 18:30, +30m, morgen 9:00 of 24/12 "
 "18:00."
 
-#: plugins/signal/src/signal.rs:626
+#: plugins/signal/src/signal.rs:736
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "ontkoppeld door de telefoon: koppel opnieuw via Account toevoegen"
 
@@ -4421,7 +4429,7 @@ msgstr "wachten op netwerk…"
 msgid "waiting for the login…"
 msgstr "wachten op het inloggen…"
 
-#: plugins/signal/src/signal.rs:531
+#: plugins/signal/src/signal.rs:640
 msgid "waiting for the QR code to be scanned"
 msgstr "wacht tot de QR-code gescand is"
 
@@ -4511,7 +4519,7 @@ msgstr ""
 msgid "Yes"
 msgstr "Ja"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:348 plugins/signal/src/signal.rs:837 plugins/signal/src/signal.rs:920
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:435 plugins/signal/src/signal.rs:962 plugins/signal/src/signal.rs:1064 plugins/signal/src/signal.rs:1413
 msgid "you"
 msgstr "jij"
 
@@ -6775,6 +6783,9 @@ msgstr "Je gebruikersnaam is nu @{name}."
 
 #~ msgid "Session logged out."
 #~ msgstr "Sessie afgemeld."
+
+#~ msgid "set disappearing messages"
+#~ msgstr "heeft verdwijnende berichten ingesteld"
 
 #~ msgid ""
 #~ "Several messages in a row from one chat come as one notification. "

@@ -29,7 +29,7 @@ export const HELP: string[] = [
   /* i18n */ "/part — close the tab · /closeall — close all tabs except pinned ones · /logout · /quit",
   /* i18n */ "/mute [1h|8h|2d|forever] · /unmute — mute the current chat or unmute it",
   /* i18n */ "/silent <text> — send without a notification for the recipient",
-  /* i18n */ "/autodelete <1d|1w|30d|off> — new messages in this chat disappear after that time (Telegram)",
+  /* i18n */ "/autodelete <1d|1w|30d|off> — new messages in this chat disappear after that time (Telegram, Signal)",
   /* i18n */ "/schedule <time> <text> — send later (18:30, +30m, tomorrow 9:00, 24/12 18:00) · /scheduled — the list",
   /* i18n */ "/poll [-m] [-o] Question? | option 1 | option 2 — poll (-m: multiple answers, -o: public, *option: quiz answer)",
   /* i18n */ "/pinmsg · /unpinmsg — pin the last message / unpin the pinned message",

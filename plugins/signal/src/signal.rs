@@ -53,6 +53,11 @@ const MAX_UPLOAD: u64 = 100 * 1024 * 1024;
 
 #[derive(Default)]
 struct State {
+    /// disappearing messages: "chat ts" -> when it goes (ms); a message from someone else
+    /// starts its timer once read, until then it waits in `expiring` with its seconds
+    /// (both kept in expiry.json across restarts)
+    expire_at: HashMap<String, u64>,
+    expiring: HashMap<String, u32>,
     /// (chat, message) -> person -> their reaction (Signal allows one per person)
     reactions: HashMap<(String, String), HashMap<String, String>>,
     data: PathBuf,
@@ -78,6 +83,23 @@ struct State {
 }
 
 impl State {
+    /// A read message's timer starts now.
+    fn start_expiry(&mut self, chat: &str, ts: u64) -> bool {
+        let key = format!("{chat} {ts}");
+        match self.expiring.remove(&key) {
+            Some(secs) => {
+                self.expire_at.insert(key, now_ms() + secs as u64 * 1000);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Whether a message's time is up.
+    fn expired(&self, chat: &str, ts: u64, now: u64) -> bool {
+        self.expire_at.get(&format!("{chat} {ts}")).is_some_and(|&at| at <= now)
+    }
+
     /// Records a person's reaction (None: taken back); gives the one it replaces.
     fn reacted(&mut self, chat: &str, msg: &str, who: &str, emoji: Option<String>) -> Option<String> {
         let by = self.reactions.entry((chat.to_string(), msg.to_string())).or_default();
@@ -193,6 +215,33 @@ fn media_kind(a: &AttachmentPointer) -> &'static str {
         "audio"
     } else {
         "file"
+    }
+}
+
+/// The disappearing timer a stored message carries (seconds), if any.
+fn expire_of(c: &Content) -> Option<u32> {
+    let dm = match &c.body {
+        ContentBody::DataMessage(d) => d,
+        ContentBody::SynchronizeMessage(SyncMessage { content: Some(sync_message::Content::Sent(sync_message::Sent { message: Some(d), .. })), .. }) => d,
+        _ => return None,
+    };
+    // the notice that the timer changed stays, as in Signal
+    if dm.flags.unwrap_or(0) & TIMER_UPDATE != 0 {
+        return None;
+    }
+    dm.expire_timer.filter(|&s| s > 0)
+}
+
+/// A timer as Signal's apps write it: 30s, 5m, 8h, 1d, 4w.
+fn span(secs: u32) -> String {
+    let s = secs as u64;
+    match s {
+        0 => "0".into(),
+        _ if s.is_multiple_of(604800) => format!("{}w", s / 604800),
+        _ if s.is_multiple_of(86400) => format!("{}d", s / 86400),
+        _ if s.is_multiple_of(3600) => format!("{}h", s / 3600),
+        _ if s.is_multiple_of(60) => format!("{}m", s / 60),
+        _ => format!("{s}s"),
     }
 }
 
@@ -460,7 +509,28 @@ impl Signal {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("files"))?;
                 let paths: Vec<PathBuf> = args["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
                 let reply = args["reply"].as_str().and_then(|s| s.parse().ok()).or_else(|| args["reply"].as_u64());
-                self.send_files(chat, &paths, args["caption"].as_str().unwrap_or(""), reply).await
+                self.send_files(chat, &paths, args["caption"].as_str().unwrap_or(""), reply, false).await
+            }
+            // a voice message: the recording as Ogg Opus, marked as a voice note
+            "voice" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("voice"))?;
+                let path = PathBuf::from(args["path"].as_str().unwrap_or(""));
+                let ogg = if matches!(path.extension().and_then(|e| e.to_str()), Some("ogg" | "oga" | "opus" | "m4a" | "aac")) {
+                    path
+                } else {
+                    let ogg = path.with_extension("ogg");
+                    let (src, dst) = (path.clone(), ogg.clone());
+                    tokio::task::spawn_blocking(move || mz_core::voice::webm_to_ogg(&src, &dst)).await.map_err(err)??;
+                    ogg
+                };
+                let reply = args["reply"].as_str().and_then(|s| s.parse().ok()).or_else(|| args["reply"].as_u64());
+                self.send_files(chat, &[ogg], "", reply, true).await
+            }
+            // /autodelete: disappearing messages (seconds, 0: off)
+            "autodelete" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("autodelete"))?;
+                let secs = args["seconds"].as_u64().unwrap_or(0).min(u32::MAX as u64) as u32;
+                self.set_timer(chat, secs).await
             }
             "members" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("members"))?;
@@ -540,6 +610,7 @@ impl Signal {
         let unread = std::fs::read(data.join("unread.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         self.st.borrow_mut().unread = unread;
         self.load_old_names();
+        self.load_expiry();
         let options = SqliteConnectOptions::new().filename(data.join("signal.db3")).create_if_missing(true).foreign_keys(true);
         let store = match SqliteStore::open_with_options(options, OnNewIdentity::Trust).await {
             Ok(s) => s,
@@ -626,6 +697,7 @@ impl Signal {
             });
         }
         self.load_chats(&m).await;
+        tokio::task::spawn_local(self.clone().sweep(m.clone(), generation));
         let mut wait = 2u64;
         while self.current(generation) {
             self.status(tr!("connecting…"), false);
@@ -796,7 +868,9 @@ impl Signal {
                 let id = id.service_id_string();
                 self.event("chat", json!({"chat": {"id": id, "title": self.name_of(&id), "kind": "private", "contact": true}}));
             }
-            if !msg["out"].as_bool().unwrap_or(true) && matches!(c.body, ContentBody::DataMessage(_)) {
+            let out = msg["out"].as_bool().unwrap_or(true);
+            self.track_expiry(&chat, c, out, false);
+            if !out && matches!(c.body, ContentBody::DataMessage(_)) {
                 let sender = c.metadata.sender.service_id_string();
                 self.st.borrow_mut().unread.entry(chat.clone()).or_default().push((sender, c.timestamp()));
                 self.save_unread();
@@ -852,7 +926,7 @@ impl Signal {
         }
         if dm.flags.unwrap_or(0) & TIMER_UPDATE != 0 {
             let secs = dm.expire_timer.unwrap_or(0);
-            let text = if secs == 0 { tr!("turned disappearing messages off") } else { tr!("set disappearing messages") };
+            let text = if secs == 0 { tr!("turned disappearing messages off").to_string() } else { tr!("set disappearing messages to {time}").replace("{time}", &span(secs)) };
             return Seen::Message(json!({"chat": chat, "id": ts.to_string(), "date": ts / 1000, "kind": "service", "sender": self.name_of(&sender), "sender_id": sender, "out": out, "text": text}));
         }
         if dm.body.as_deref().unwrap_or("").is_empty() && dm.attachments.is_empty() && dm.sticker.is_none() {
@@ -914,7 +988,10 @@ impl Signal {
                     let who = self.reactor(c);
                     self.st.borrow_mut().reacted(chat, &id, &who, (delta > 0).then_some(emoji));
                 }
-                Seen::Message(msg) => out.push(msg),
+                Seen::Message(msg) => {
+                    self.track_expiry(chat, c, msg["out"].as_bool().unwrap_or(true), true);
+                    out.push(msg)
+                }
                 Seen::Edit(msg) => {
                     if let Some(old) = out.iter_mut().find(|o| o["id"] == msg["id"]) {
                         *old = msg;
@@ -924,6 +1001,9 @@ impl Signal {
                 _ => {}
             }
         }
+        // disappeared messages: the sweep deletes them from the store
+        let now = now_ms();
+        out.retain(|o| !o["id"].as_str().and_then(|i| i.parse().ok()).is_some_and(|ts| self.st.borrow().expired(chat, ts, now)));
         let start = out.len().saturating_sub(PAGE as usize);
         let mut page = out.split_off(start);
         let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
@@ -1027,7 +1107,7 @@ impl Signal {
     }
 
     /// Files as one message (with the caption as its text), as Signal sends an album.
-    async fn send_files(&self, chat: &str, paths: &[PathBuf], caption: &str, reply_to: Option<u64>) -> R<Value> {
+    async fn send_files(&self, chat: &str, paths: &[PathBuf], caption: &str, reply_to: Option<u64>, voice: bool) -> R<Value> {
         let thread = self.thread_of(chat)?;
         if paths.is_empty() {
             return Ok(json!([]));
@@ -1041,7 +1121,12 @@ impl Signal {
                 return Err(json!({"text": tr!("{name} is larger than Signal allows (100 MB)."), "vars": {"name": name}}).to_string());
             }
             let bytes = tokio::fs::read(path).await.map_err(|e| format!("{}: {e}", path.display()))?;
-            let spec = AttachmentSpec { content_type: mime_of(&name).into(), length: bytes.len(), file_name: Some(name), ..Default::default() };
+            let spec = if voice {
+                // as Signal's apps send a voice note: no file name, the voice flag
+                AttachmentSpec { content_type: mime_of(&name).into(), length: bytes.len(), voice_note: Some(true), ..Default::default() }
+            } else {
+                AttachmentSpec { content_type: mime_of(&name).into(), length: bytes.len(), file_name: Some(name), ..Default::default() }
+            };
             specs.push((spec, bytes));
         }
         let local: Vec<(PathBuf, usize)> = paths.iter().cloned().zip(specs.iter().map(|(_, b)| b.len())).collect();
@@ -1188,15 +1273,21 @@ impl Signal {
         let mut gone = vec![];
         {
             let mut st = self.st.borrow_mut();
-            for list in st.unread.values_mut() {
+            let mut started = vec![];
+            for (chat, list) in st.unread.iter_mut() {
                 let (r, keep): (Vec<_>, Vec<_>) = list.drain(..).partition(|(s, t)| read(s, *t));
                 *list = keep;
+                started.extend(r.iter().map(|(_, t)| (chat.clone(), *t)));
                 gone.extend(r);
             }
             st.unread.retain(|_, l| !l.is_empty());
+            for (chat, ts) in started {
+                st.start_expiry(&chat, ts);
+            }
         }
         if !gone.is_empty() {
             self.save_unread();
+            self.save_expiry();
         }
         gone
     }
@@ -1211,12 +1302,16 @@ impl Signal {
             let Some(list) = st.unread.get_mut(chat) else { return };
             let (r, keep): (Vec<_>, Vec<_>) = list.drain(..).partition(|(_, t)| *t <= upto);
             *list = keep;
+            for (_, ts) in &r {
+                st.start_expiry(chat, *ts);
+            }
             r
         };
         if read.is_empty() {
             return;
         }
         self.save_unread();
+        self.save_expiry();
         let Ok(mut m) = self.ready().await else { return };
         let now = now_ms();
         if m.settings().read_receipts {
@@ -1240,6 +1335,83 @@ impl Signal {
         if let Err(e) = m.send_message(me, ContentBody::SynchronizeMessage(sync), now).await {
             self.log(&format!("read on your other devices: {e}"));
         }
+    }
+
+    // ------------------------------------------------------------ disappearing messages
+
+    fn load_expiry(&self) {
+        let path = self.st.borrow().data.join("expiry.json");
+        let v = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null);
+        let mut st = self.st.borrow_mut();
+        st.expire_at = serde_json::from_value(v["at"].clone()).unwrap_or_default();
+        st.expiring = serde_json::from_value(v["waiting"].clone()).unwrap_or_default();
+    }
+
+    fn save_expiry(&self) {
+        let st = self.st.borrow();
+        let path = st.data.join("expiry.json");
+        if let Err(e) = std::fs::write(&path, json!({"at": st.expire_at, "waiting": st.expiring}).to_string()) {
+            self.log(&format!("{}: {e}", path.display()));
+        }
+    }
+
+    /// A message with a disappearing timer: yours (and what was read before) go from when
+    /// they were sent, someone else's from when you read it, as in Signal.
+    fn track_expiry(&self, chat: &str, c: &Content, out: bool, from_store: bool) {
+        let Some(secs) = expire_of(c) else { return };
+        let ts = c.timestamp();
+        let key = format!("{chat} {ts}");
+        {
+            let mut st = self.st.borrow_mut();
+            if st.expire_at.contains_key(&key) || st.expiring.contains_key(&key) {
+                return;
+            }
+            let unread = st.unread.get(chat).is_some_and(|l| l.iter().any(|(_, t)| *t == ts));
+            if out || (from_store && !unread) {
+                st.expire_at.insert(key, ts + secs as u64 * 1000);
+            } else {
+                st.expiring.insert(key, secs);
+            }
+        }
+        self.save_expiry();
+    }
+
+    /// Every few seconds: messages whose time is up leave the store and MultiZilla.
+    async fn sweep(self: Rc<Self>, m: Mgr, generation: u64) {
+        while self.current(generation) {
+            let now = now_ms();
+            let due: Vec<String> = self.st.borrow().expire_at.iter().filter(|(_, &at)| at <= now).map(|(k, _)| k.clone()).collect();
+            for key in &due {
+                self.st.borrow_mut().expire_at.remove(key);
+                let Some((chat, ts)) = key.rsplit_once(' ').and_then(|(c, t)| Some((c.to_string(), t.parse::<u64>().ok()?))) else { continue };
+                if let Ok(thread) = self.thread_of(&chat) {
+                    let mut store = m.store().clone();
+                    let _ = store.delete_message(&thread, ts).await;
+                }
+                self.emit(Seen::Delete { chat, ids: vec![ts.to_string()] });
+            }
+            if !due.is_empty() {
+                self.save_expiry();
+            }
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    }
+
+    /// Disappearing messages for a person: the new timer goes to them and your other devices
+    /// (a group's timer is part of the group, which only Signal on the phone changes for now).
+    async fn set_timer(&self, chat: &str, secs: u32) -> R<Value> {
+        let thread = self.thread_of(chat)?;
+        let Thread::Contact(to) = thread else {
+            return Err(tr!("Signal: a group's disappearing messages can only be set on your phone for now.").to_string());
+        };
+        let mut m = self.ready().await?;
+        let ts = now_ms();
+        let dm = DataMessage { timestamp: Some(ts), flags: Some(TIMER_UPDATE), expire_timer: Some(secs), ..Default::default() };
+        m.send_message(to, ContentBody::DataMessage(dm), ts).await.map_err(|e| format!("Signal: {e}"))?;
+        let text = if secs == 0 { tr!("turned disappearing messages off").to_string() } else { tr!("set disappearing messages to {time}").replace("{time}", &span(secs)) };
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        self.event("message", json!({"message": {"chat": chat, "id": ts.to_string(), "date": ts / 1000, "kind": "service", "sender": tr!("you"), "sender_id": me, "out": true, "text": text}}));
+        Ok(Value::Null)
     }
 
     // ------------------------------------------------------------ files
@@ -1330,6 +1502,26 @@ mod tests {
         // Bob takes his back
         assert_eq!(st.reacted("c", "1", "bob", None), Some("👍".into()));
         assert_eq!(st.reactions_of("c", "1", "me").len(), 1);
+    }
+
+    #[test]
+    fn timers_read_as_in_signal() {
+        assert_eq!(span(30), "30s");
+        assert_eq!(span(300), "5m");
+        assert_eq!(span(8 * 3600), "8h");
+        assert_eq!(span(86400), "1d");
+        assert_eq!(span(4 * 604800), "4w");
+    }
+
+    #[test]
+    fn a_read_message_starts_its_timer() {
+        let mut st = State::default();
+        st.expiring.insert("c 5".into(), 60);
+        assert!(!st.expired("c", 5, u64::MAX));
+        assert!(st.start_expiry("c", 5));
+        assert!(!st.start_expiry("c", 5));
+        assert!(!st.expired("c", 5, now_ms()));
+        assert!(st.expired("c", 5, now_ms() + 61_000));
     }
 
     #[test]

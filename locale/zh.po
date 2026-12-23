@@ -142,7 +142,7 @@ msgstr "已屏蔽 {name}。"
 msgid "{name} is connected."
 msgstr "{name} 已连接。"
 
-#: plugins/signal/src/signal.rs:977
+#: plugins/signal/src/signal.rs:1121
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} 超过了 Signal 允许的大小（100 MB）。"
 
@@ -221,8 +221,8 @@ msgstr "/add +32470… 名 [姓] — 将电话号码添加为联系人并打开�
 #: src/lib/commands.ts:32
 msgid ""
 "/autodelete <1d|1w|30d|off> — new messages in this chat disappear "
-"after that time (Telegram)"
-msgstr "/autodelete <1d|1w|30d|off> — 此聊天中的新消息在该时间后消失（Telegram）"
+"after that time (Telegram, Signal)"
+msgstr "/autodelete <1d|1w|30d|off> — 此聊天中的新消息在该时间后消失（Telegram、Signal）"
 
 #: src/lib/commands.ts:37
 msgid "/bio <text> · /username <name> · /photo — change your profile"
@@ -938,7 +938,7 @@ msgid ""
 "library doesn't do the sound and video itself."
 msgstr "MultiZilla 暂不支持 Telegram 通话：Telegram 的库本身不处理声音和视频。"
 
-#: plugins/signal/src/signal.rs:787
+#: plugins/signal/src/signal.rs:912
 msgid ""
 "calls you on Signal: answer on your phone (calls don't work in "
 "MultiZilla)"
@@ -1153,7 +1153,7 @@ msgstr "连接"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "直接连接，不经过 Discord 网页版（实验性）"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:777 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1666 plugins/matrix/src/matrix.rs:1669 plugins/signal/src/signal.rs:606 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:777 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1666 plugins/matrix/src/matrix.rs:1669 plugins/signal/src/signal.rs:716 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "已连接"
 
@@ -1165,7 +1165,7 @@ msgstr "正在连接 IRC"
 msgid "Connecting to IRC…"
 msgstr "正在连接 IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:378 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1608 plugins/matrix/src/matrix.rs:1683 plugins/signal/src/signal.rs:593 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:378 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1608 plugins/matrix/src/matrix.rs:1683 plugins/signal/src/signal.rs:703 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "正在连接…"
 
@@ -2031,11 +2031,11 @@ msgstr "转发消息中的链接"
 msgid "link to Signal on your phone with a QR code"
 msgstr "用二维码关联手机上的 Signal"
 
-#: plugins/signal/src/signal.rs:549
+#: plugins/signal/src/signal.rs:658
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "已关联：这台电脑现在是你的 Signal 设备之一。"
 
-#: plugins/signal/src/signal.rs:560
+#: plugins/signal/src/signal.rs:669
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr "关联失败：{error}。请用新的二维码重试。"
 
@@ -2235,27 +2235,27 @@ msgstr "成员"
 msgid "Members of {name}: {list}"
 msgstr "{name} 的成员：{list}"
 
-#: plugins/signal/src/signal.rs:1059
+#: plugins/signal/src/signal.rs:1208
 msgid ""
 "Message history from your phone didn't come through: {error}. Chats "
 "start with the messages from now on."
 msgstr "手机上的消息记录没有传过来：{error}。聊天从现在起的消息开始。"
 
-#: plugins/signal/src/signal.rs:1054
+#: plugins/signal/src/signal.rs:1203
 msgid "Message history from your phone: {n} messages in {chats} chats."
 msgstr "来自手机的消息记录：{chats} 个聊天中的 {n} 条消息。"
 
-#: plugins/signal/src/signal.rs:1076
+#: plugins/signal/src/signal.rs:1225
 msgid "Message history: downloading it from Signal…"
 msgstr "消息记录：正在从 Signal 下载…"
 
-#: plugins/signal/src/signal.rs:1046
+#: plugins/signal/src/signal.rs:1195
 msgid ""
 "Message history: waiting for your phone. Choose \"Transfer message "
 "history\" there to get your earlier messages here."
 msgstr "消息记录：正在等待你的手机。在手机上选择“转移消息记录”，就能在这里看到以前的消息。"
 
-#: plugins/signal/src/signal.rs:1056
+#: plugins/signal/src/signal.rs:1205
 msgid ""
 "Message history: your phone didn't send it. Chats start with the "
 "messages from now on."
@@ -2669,11 +2669,11 @@ msgstr "暂无：plugin.json 中带有 “type”: “feature” 的插件可以
 msgid "Not an IRC link: {link}"
 msgstr "不是 IRC 链接：{link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1421 plugins/discord/src/discord.rs:412 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1611 plugins/matrix/src/matrix.rs:1678 plugins/signal/src/signal.rs:635 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1421 plugins/discord/src/discord.rs:412 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1611 plugins/matrix/src/matrix.rs:1678 plugins/signal/src/signal.rs:745 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "未连接"
 
-#: plugins/signal/src/signal.rs:523 plugins/signal/src/signal.rs:561
+#: plugins/signal/src/signal.rs:632 plugins/signal/src/signal.rs:670
 msgid "not linked: link it in Add an account"
 msgstr "未关联：请在“添加账号”中关联"
 
@@ -2764,7 +2764,7 @@ msgstr "开"
 msgid "On Discord, roles are given in the server settings."
 msgstr "在 Discord 中，角色在服务器设置中分配。"
 
-#: plugins/signal/src/signal.rs:538
+#: plugins/signal/src/signal.rs:647
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -3394,9 +3394,9 @@ msgstr "服务器"
 msgid "Servo (experimental)"
 msgstr "Servo（实验性）"
 
-#: plugins/signal/src/signal.rs:804
-msgid "set disappearing messages"
-msgstr "设置了阅后即焚消息"
+#: plugins/signal/src/signal.rs:929 plugins/signal/src/signal.rs:1411
+msgid "set disappearing messages to {time}"
+msgstr "将阅后即焚消息设为 {time}"
 
 #: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
@@ -3484,15 +3484,15 @@ msgstr "显示在手机的 设置 › 已关联设备 中"
 msgid "Shown with {engine}"
 msgstr "由 {engine} 显示"
 
-#: plugins/signal/src/signal.rs:329
+#: plugins/signal/src/signal.rs:416
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal 尚未关联：请在“添加账号”中关联。"
 
-#: plugins/signal/src/signal.rs:958
+#: plugins/signal/src/signal.rs:1102
 msgid "Signal no longer has that message on this computer."
 msgstr "这台电脑上的 Signal 已没有那条消息。"
 
-#: plugins/signal/src/signal.rs:1215
+#: plugins/signal/src/signal.rs:1451
 msgid ""
 "Signal no longer has this file: it is older than the 45 days Signal "
 "keeps files for new devices."
@@ -3503,6 +3503,12 @@ msgid ""
 "Signal, linked to the app on your phone as one of its devices, as "
 "Signal Desktop is. Experimental: it may work, or it may not."
 msgstr "Signal，作为手机上应用的设备之一关联，就像 Signal Desktop。实验性：可能能用，也可能不能用。"
+
+#: plugins/signal/src/signal.rs:1405
+msgid ""
+"Signal: a group's disappearing messages can only be set on your phone "
+"for now."
+msgstr "Signal：群组的阅后即焚目前只能在手机上设置。"
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
@@ -3987,7 +3993,7 @@ msgstr "旅行与地点"
 msgid "Try"
 msgstr "试试"
 
-#: plugins/signal/src/signal.rs:804
+#: plugins/signal/src/signal.rs:929 plugins/signal/src/signal.rs:1411
 msgid "turned disappearing messages off"
 msgstr "关闭了阅后即焚消息"
 
@@ -4055,7 +4061,7 @@ msgstr "未知时长：{text}"
 msgid "Unknown time: {text}. E.g. 18:30, +30m, tomorrow 9:00 or 24/12 18:00."
 msgstr "未知时间：{text}。例如 18:30、+30m、tomorrow 9:00 或 24/12 18:00。"
 
-#: plugins/signal/src/signal.rs:626
+#: plugins/signal/src/signal.rs:736
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "已被手机取消关联：请在“添加账号”中重新关联"
 
@@ -4164,7 +4170,7 @@ msgstr "正在等待网络…"
 msgid "waiting for the login…"
 msgstr "正在等待登录…"
 
-#: plugins/signal/src/signal.rs:531
+#: plugins/signal/src/signal.rs:640
 msgid "waiting for the QR code to be scanned"
 msgstr "等待扫描二维码"
 
@@ -4247,7 +4253,7 @@ msgstr ""
 msgid "Yes"
 msgstr "是"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:348 plugins/signal/src/signal.rs:837 plugins/signal/src/signal.rs:920
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:435 plugins/signal/src/signal.rs:962 plugins/signal/src/signal.rs:1064 plugins/signal/src/signal.rs:1413
 msgid "you"
 msgstr "你"
 
@@ -4455,6 +4461,9 @@ msgstr "你的用户名现在是 @{name}。"
 
 #~ msgid "Schemes: default, dark, light"
 #~ msgstr "方案：default、dark、light"
+
+#~ msgid "set disappearing messages"
+#~ msgstr "设置了阅后即焚消息"
 
 #~ msgid "Show &archived chats"
 #~ msgstr "显示已归档的聊天(&A)"

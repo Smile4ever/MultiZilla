@@ -63,7 +63,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Polls | ✅ incl. quizzes | ✅ | ❌ | — | ❌ |
 | Scheduled messages | ✅ | — | — | — | — |
 | Silent messages | ✅ | ✅ `/silent` or `@silent` | — | — | — |
-| Disappearing messages | ✅ `/autodelete` | — | — | — | ❌ |
+| Disappearing messages | ✅ `/autodelete` | — | — | — | 🟡 `/autodelete` for a person (a group's timer only on the phone); messages disappear here too |
 | Bot buttons | ✅ | 🟡 link buttons only | — | — | — |
 | Location, contact | ✅ | — | ✅ location; contacts: — | — | ❌ |
 
@@ -74,7 +74,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Receive photos, videos | ✅ | ✅ | ✅ (by themselves up to 10 MB) | — | ✅ (by themselves up to 10 MB) |
 | Receive files | ✅ | ✅ | ✅ | ❌ DCC (offer shown, not accepted) | ✅ on a click |
 | Send files | ✅ | ✅ up to 10 MB | ✅ up to what the homeserver allows | ❌ DCC | ✅ up to 100 MB |
-| Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ❌ |
+| Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ✅ (Ogg Opus; whether Signal on an iPhone plays it is untested) |
 | Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | Shared media of a chat | ✅ | ✅ | ✅ | — | ❌ |
@@ -134,7 +134,7 @@ From the tables above, the largest ones per network:
 - **Discord**: several accounts at once, threads and forum channels, member list of servers.
 - **Matrix**: end-to-end encryption, threads and spaces, polls, creating rooms.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
-- **Signal**: voice messages, group management, calls.
+- **Signal**: group management (also a group's disappearing timer), calls.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.
