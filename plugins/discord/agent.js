@@ -312,12 +312,22 @@
       var u = a.user || {}; if (u.id) post({ t: "presence", userId: u.id, status: a.status });
     });
     on("MESSAGE_ACK", function (a) { post({ t: "ack", channelId: a.channelId, messageId: a.messageId }); });
+    // a friend or block added or removed (here or in another Discord app)
+    on("RELATIONSHIP_ADD", function (a) { relationship(a.relationship, true); });
+    on("RELATIONSHIP_REMOVE", function (a) { relationship(a.relationship, false); });
     on("CHANNEL_CREATE", function (a) { if (a.channel) post({ t: "channel", channel: a.channel }); });
     // a channel or DM deleted, a server left or deleted (not one that is only unavailable)
     on("CHANNEL_DELETE", function (a) { var c = a.channel || {}; if (c.id) post({ t: "gone", channelId: c.id }); });
     on("GUILD_DELETE", function (a) {
       var g = a.guild || {}; if (g.id && !g.unavailable) post({ t: "gone", guildId: g.id });
     });
+  }
+
+  function relationship(r, add) {
+    if (!r || !r.id) return;
+    var u = r.user || {};
+    post({ t: "relationship", add: add, id: r.id, type: r.type,
+           user: { id: u.id || r.id, username: u.username || null, global_name: u.globalName || u.global_name || null } });
   }
 
   function reaction(a, add) {

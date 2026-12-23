@@ -24,7 +24,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
 | Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | ❌ |
 | Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |
-| Block people | ✅ | 🟡 list of blocked people | ✅ ignore list (`/block`) | — (server-side `/silence` on some networks) | ❌ |
+| Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`) | — (server-side `/silence` on some networks) | ❌ |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ## Chats and history

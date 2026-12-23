@@ -62,6 +62,9 @@
         const r = await store.run<Record<string, unknown>>("whois", base, { user: m.user });
         if (r) { store.whois = r; store.panel = "whois"; }
       } },
+      { text: t("Block…"), run: () => store.confirm(t("Block {name}? They can no longer send you messages.", { name: m.name }), t("Block"), async () => {
+        if (await store.done("block", base, { user: m.user, on: true })) store.flash(t("{name} is blocked.", { name: m.name }));
+      }, true) },
     ];
     if (admin) {
       for (const [op, label] of [["op", t("Make admin")], ["deop", t("Remove as admin")], ["kick", t("Remove from group")], ["ban", t("Ban")]] as const)

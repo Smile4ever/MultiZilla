@@ -17,6 +17,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Account pages show name, @username, phone number or e-mail, and live connection state
 - Edit profile: name, username, bio, photo (also `/nick`, `/bio`, `/username`, `/photo`); Discord: display name and bio
 - Privacy settings (exceptions from the Telegram app are kept), active sessions, blocked people (`/block`, `/unblock`, `/blocked`)
+- Blocking someone from the member list or a message's menu (Telegram, Discord, Matrix); on Discord the list of blocked people follows what you block in Discord's own app
 
 ## Window
 

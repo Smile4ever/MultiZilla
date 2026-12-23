@@ -679,6 +679,10 @@ fn dispatch(t: &str, mut d: Value, me: &str) -> Option<Value> {
         }
         "PRESENCE_UPDATE" => json!({"t": "presence", "userId": d.pointer("/user/id"), "status": d.get("status")}),
         "MESSAGE_ACK" => json!({"t": "ack", "channelId": ch, "messageId": s(&d, "message_id")}),
+        // a friend or block added or removed: RELATIONSHIP_UPDATE only changes a nickname
+        "RELATIONSHIP_ADD" | "RELATIONSHIP_REMOVE" => {
+            json!({"t": "relationship", "add": t == "RELATIONSHIP_ADD", "id": s(&d, "id")?, "type": d.get("type"), "user": d.get("user")})
+        }
         "CHANNEL_CREATE" => json!({"t": "channel", "channel": d}),
         "CHANNEL_DELETE" => json!({"t": "gone", "channelId": s(&d, "id")}),
         "GUILD_DELETE" => {
@@ -731,6 +735,9 @@ mod tests {
         let r = dispatch("MESSAGE_REACTION_ADD", json!({"channel_id": "2", "message_id": "4", "user_id": "9", "emoji": {"name": "👍"}}), "9").unwrap();
         assert_eq!(r["me"], true);
         assert!(dispatch("GUILD_DELETE", json!({"id": "5", "unavailable": true}), "9").is_none());
+        let b = dispatch("RELATIONSHIP_ADD", json!({"id": "6", "type": 2, "user": {"id": "6", "username": "spam"}}), "9").unwrap();
+        assert_eq!((b["t"].as_str(), b["add"].as_bool(), b["type"].as_i64()), (Some("relationship"), Some(true), Some(2)));
+        assert_eq!(dispatch("RELATIONSHIP_REMOVE", json!({"id": "6", "type": 2}), "9").unwrap()["add"], json!(false));
     }
 
     #[test]

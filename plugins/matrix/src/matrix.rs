@@ -1275,8 +1275,14 @@ impl Matrix {
             }
             // blocking: Matrix's ignore list (m.ignored_user_list)
             "block" => {
-                let room = need()?;
-                let user = self.st.lock().unwrap().direct_user.get(&room).cloned().ok_or_else(|| crate::actions::not_possible("Matrix", "block"))?;
+                // someone from a member list or message menu ("user"), or the person of a direct room
+                let user = match a["user"].as_str().filter(|u| !u.is_empty()) {
+                    Some(u) => u.to_string(),
+                    None => {
+                        let room = need()?;
+                        self.st.lock().unwrap().direct_user.get(&room).cloned().ok_or_else(|| crate::actions::not_possible("Matrix", "block"))?
+                    }
+                };
                 let me = self.st.lock().unwrap().me.clone();
                 let path = ["_matrix", "client", "v3", "user", me.as_str(), "account_data", "m.ignored_user_list"];
                 let mut list = match self.api(reqwest::Method::GET, &path, &[], None).await {

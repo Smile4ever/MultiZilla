@@ -414,8 +414,11 @@ impl Discord {
                 };
                 if arg_bool(a, "on") {
                     self.rest("PUT", &format!("/users/@me/relationships/{user}"), Some(json!({"type": 2}))).await?;
-                    let name = self.st.lock().unwrap().users.get(&user).cloned().unwrap_or_default();
-                    self.st.lock().unwrap().blocked.push((user, name));
+                    // Discord's own event for it may have come first
+                    let mut st = self.st.lock().unwrap();
+                    let name = st.users.get(&user).cloned().unwrap_or_default();
+                    st.blocked.retain(|(u, _)| *u != user);
+                    st.blocked.push((user, name));
                 } else {
                     self.rest("DELETE", &format!("/users/@me/relationships/{user}"), None).await?;
                     self.st.lock().unwrap().blocked.retain(|(u, _)| *u != user);
@@ -483,11 +486,12 @@ impl Discord {
             .filter_map(|g| s(g, "id"))
             .filter_map(|g| self.st.lock().unwrap().guild_names.get(&g).cloned())
             .collect();
-        let (online, contact) = {
+        let (online, contact, blocked) = {
             let st = self.st.lock().unwrap();
             (
                 st.chats.values().any(|c| c.user_id.as_deref() == Some(uid.as_str()) && c.online),
                 st.friends.contains(&uid),
+                st.blocked.iter().any(|(u, _)| *u == uid),
             )
         };
         Ok(json!({
@@ -502,6 +506,7 @@ impl Discord {
             "servers": mutual,
             "bot": u.get("bot").and_then(Value::as_bool).unwrap_or(false),
             "contact": contact,
+            "blocked": blocked,
             "since": snowflake_time(Some(&uid)),
         }))
     }

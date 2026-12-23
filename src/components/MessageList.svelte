@@ -342,7 +342,9 @@
     if (m.sender_id && !m.out) out.push({ text: t("Who is {name}?", { name: m.sender }), run: async () => {
       const r = await store.run<Record<string, unknown>>("whois", m.chat, { user: m.sender_id });
       if (r) { store.whois = r; store.panel = "whois"; }
-    } });
+    } }, { text: t("Block {name}…", { name: m.sender }), run: () => store.confirm(t("Block {name}? They can no longer send you messages.", { name: m.sender }), t("Block"), async () => {
+      if (await store.done("block", m.chat, { user: m.sender_id, on: true })) store.flash(t("{name} is blocked.", { name: m.sender }));
+    }, true) });
     if (m.out || store.facts[chat]?.role === "admin" || store.facts[chat]?.role === "owner")
       out.push("-", { text: t("Delete"), run: () => store.confirm(t("Delete this message for everyone?"), t("Delete"), () => store.remove(m, true), true) });
     return out;

@@ -578,6 +578,22 @@ impl Discord {
                 st.friends = friends;
                 st.blocked = blocked;
             }
+            // a friend or block added or removed (here, in Discord's app or elsewhere)
+            "relationship" => {
+                let Some(id) = s(&m, "id") else { return };
+                let add = m.get("add").and_then(Value::as_bool).unwrap_or(false);
+                let kind = m.get("type").and_then(Value::as_i64);
+                let mut st = self.st.lock().unwrap();
+                st.friends.remove(&id);
+                st.blocked.retain(|(u, _)| *u != id);
+                if add && kind == Some(1) {
+                    st.friends.insert(id);
+                } else if add && kind == Some(2) {
+                    let u = m.get("user").cloned().unwrap_or(Value::Null);
+                    let name = s(&u, "global_name").or_else(|| s(&u, "username")).or_else(|| st.users.get(&id).cloned()).unwrap_or_default();
+                    st.blocked.push((id, name));
+                }
+            }
             "dialogs" => self.on_dialogs(&m),
             "ready" => self.on_ready(),
             "channel" => {
