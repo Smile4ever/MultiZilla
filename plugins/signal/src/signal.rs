@@ -53,6 +53,8 @@ const MAX_UPLOAD: u64 = 100 * 1024 * 1024;
 
 #[derive(Default)]
 struct State {
+    /// (chat, message) -> person -> their reaction (Signal allows one per person)
+    reactions: HashMap<(String, String), HashMap<String, String>>,
     data: PathBuf,
     /// one per start: the loops of an older start stop by themselves
     generation: u64,
@@ -73,6 +75,34 @@ struct State {
     /// doesn't know (kept in history.json)
     old_names: HashMap<String, String>,
     old_groups: HashMap<String, ([u8; 32], String)>,
+}
+
+impl State {
+    /// Records a person's reaction (None: taken back); gives the one it replaces.
+    fn reacted(&mut self, chat: &str, msg: &str, who: &str, emoji: Option<String>) -> Option<String> {
+        let by = self.reactions.entry((chat.to_string(), msg.to_string())).or_default();
+        match emoji {
+            Some(e) => by.insert(who.to_string(), e),
+            None => by.remove(who),
+        }
+    }
+
+    /// A message's reactions as the plugin protocol has them: [{emoji, count, mine}].
+    fn reactions_of(&self, chat: &str, msg: &str, me: &str) -> Vec<Value> {
+        let Some(by) = self.reactions.get(&(chat.to_string(), msg.to_string())) else { return vec![] };
+        let mut list: Vec<(String, usize, bool)> = vec![];
+        for (who, e) in by {
+            match list.iter_mut().find(|(x, ..)| x == e) {
+                Some(r) => {
+                    r.1 += 1;
+                    r.2 |= who == me;
+                }
+                None => list.push((e.clone(), 1, who == me)),
+            }
+        }
+        list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        list.into_iter().map(|(emoji, count, mine)| json!({"emoji": emoji, "count": count, "mine": mine})).collect()
+    }
 }
 
 pub struct Signal {
@@ -186,7 +216,6 @@ fn ext_for(a: &AttachmentPointer) -> String {
     .to_string()
 }
 
-/// The id MultiZilla gets for a file: the start of its digest (unique per upload).
 /// The content type Signal expects for a file, from its name.
 fn mime_of(name: &str) -> &'static str {
     let ext = std::path::Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
@@ -209,6 +238,7 @@ fn mime_of(name: &str) -> &'static str {
     }
 }
 
+/// The id MultiZilla gets for a file: the start of its digest (unique per upload).
 fn file_id(a: &AttachmentPointer, ts: u64, index: usize) -> String {
     match a.digest.as_deref().filter(|d| d.len() >= 16) {
         Some(d) => hex(&d[..16]),
@@ -319,6 +349,14 @@ impl Signal {
 
     fn log(&self, text: &str) {
         self.event("log", json!({"text": text}));
+    }
+
+    /// Who reacted: you for what your devices sent, otherwise the sender.
+    fn reactor(&self, c: &Content) -> String {
+        match &c.body {
+            ContentBody::SynchronizeMessage(_) => self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default(),
+            _ => c.metadata.sender.service_id_string(),
+        }
     }
 
     fn current(&self, generation: u64) -> bool {
@@ -720,15 +758,15 @@ impl Signal {
                 self.forget_unread(|sender, ts| read.iter().any(|r| r.timestamp == Some(ts) && r.sender_aci.as_deref().is_none_or(|a| a == sender)));
             }
         }
-        let Ok(thread) = Thread::try_from(c) else {
-            // typing in a group names the group by its public id
-            if let ContentBody::TypingMessage(t) = &c.body {
-                let sender = c.metadata.sender.service_id_string();
-                let chat = t.group_id.as_deref().map(|g| format!("g{}", hex(g))).unwrap_or_else(|| sender.clone());
-                self.emit(Seen::Typing { chat, name: self.name_of(&sender), typing: t.action() == typing_message::Action::Started });
-            }
+        // typing: a group names itself by its public id (presage would give every typing
+        // message the sender's own chat)
+        if let ContentBody::TypingMessage(t) = &c.body {
+            let sender = c.metadata.sender.service_id_string();
+            let chat = t.group_id.as_deref().map(|g| format!("g{}", hex(g))).unwrap_or_else(|| sender.clone());
+            self.emit(Seen::Typing { chat, name: self.name_of(&sender), typing: t.action() == typing_message::Action::Started });
             return;
-        };
+        }
+        let Ok(thread) = Thread::try_from(c) else { return };
         let chat = chat_of(&thread);
         // a group or person MultiZilla doesn't know yet
         if let Thread::Group(key) = thread {
@@ -740,6 +778,19 @@ impl Signal {
             }
         }
         let seen = self.seen(&chat, c);
+        // Signal keeps one reaction per person: a new one replaces that person's old one
+        if let Seen::Reaction { chat, id, emoji, delta, mine } = &seen {
+            let who = self.reactor(c);
+            let old = self.st.borrow_mut().reacted(chat, id, &who, (*delta > 0).then(|| emoji.clone()));
+            if *delta > 0 {
+                match old {
+                    // the same again (another device of theirs): nothing new
+                    Some(o) if o == *emoji => return,
+                    Some(o) => self.emit(Seen::Reaction { chat: chat.clone(), id: id.clone(), emoji: o, delta: -1, mine: *mine }),
+                    None => {}
+                }
+            }
+        }
         if let Seen::Message(msg) = &seen {
             if let Thread::Contact(id) = &thread {
                 let id = id.service_id_string();
@@ -859,6 +910,10 @@ impl Signal {
         let mut out: Vec<Value> = vec![];
         for c in &list {
             match self.seen(chat, c) {
+                Seen::Reaction { id, emoji, delta, .. } => {
+                    let who = self.reactor(c);
+                    self.st.borrow_mut().reacted(chat, &id, &who, (delta > 0).then_some(emoji));
+                }
                 Seen::Message(msg) => out.push(msg),
                 Seen::Edit(msg) => {
                     if let Some(old) = out.iter_mut().find(|o| o["id"] == msg["id"]) {
@@ -870,7 +925,16 @@ impl Signal {
             }
         }
         let start = out.len().saturating_sub(PAGE as usize);
-        Ok(json!({"messages": out.split_off(start), "more": more || start > 0}))
+        let mut page = out.split_off(start);
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        for msg in &mut page {
+            let id = msg["id"].as_str().unwrap_or("").to_string();
+            let list = self.st.borrow().reactions_of(chat, &id, &me);
+            if !list.is_empty() {
+                msg["reactions"] = json!(list);
+            }
+        }
+        Ok(json!({"messages": page, "more": more || start > 0}))
     }
 
     // ------------------------------------------------------------ messages out
@@ -1250,6 +1314,22 @@ mod tests {
         let r = ranges_of(&ents);
         assert_eq!(r.len(), 1);
         assert_eq!((r[0].start(), r[0].length()), (0, 4));
+    }
+
+    #[test]
+    fn one_reaction_per_person() {
+        let mut st = State::default();
+        assert_eq!(st.reacted("c", "1", "ann", Some("👍".into())), None);
+        assert_eq!(st.reacted("c", "1", "bob", Some("👍".into())), None);
+        // Ann changes hers: the old one is replaced
+        assert_eq!(st.reacted("c", "1", "ann", Some("❤️".into())), Some("👍".into()));
+        st.reacted("c", "1", "me", Some("❤️".into()));
+        let list = st.reactions_of("c", "1", "me");
+        assert_eq!(list[0], json!({"emoji": "❤️", "count": 2, "mine": true}));
+        assert_eq!(list[1], json!({"emoji": "👍", "count": 1, "mine": false}));
+        // Bob takes his back
+        assert_eq!(st.reacted("c", "1", "bob", None), Some("👍".into()));
+        assert_eq!(st.reactions_of("c", "1", "me").len(), 1);
     }
 
     #[test]
