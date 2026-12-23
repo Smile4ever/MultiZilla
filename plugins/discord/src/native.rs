@@ -642,7 +642,11 @@ fn guild_dialogs(g: &Value) -> Value {
     let props = g.get("properties").cloned().unwrap_or(Value::Null);
     let pick = |k: &str| g.get(k).filter(|v| !v.is_null()).or_else(|| props.get(k)).cloned().unwrap_or(Value::Null);
     let guild = json!({"id": s(g, "id"), "name": pick("name"), "icon": pick("icon")});
-    json!({"t": "dialogs", "kind": "guild", "guild": guild, "channels": g.get("channels").cloned().unwrap_or(json!([]))})
+    // the active threads you are in come beside the channels (after them: a thread names its
+    // parent channel)
+    let mut channels = g.get("channels").and_then(Value::as_array).cloned().unwrap_or_default();
+    channels.extend(g.get("threads").and_then(Value::as_array).into_iter().flatten().filter(|t| t.get("member").is_some()).cloned());
+    json!({"t": "dialogs", "kind": "guild", "guild": guild, "channels": channels})
 }
 
 /// A gateway event in the agent's form (agent.js, `subscribe`).
@@ -683,8 +687,12 @@ fn dispatch(t: &str, mut d: Value, me: &str) -> Option<Value> {
         "RELATIONSHIP_ADD" | "RELATIONSHIP_REMOVE" => {
             json!({"t": "relationship", "add": t == "RELATIONSHIP_ADD", "id": s(&d, "id")?, "type": d.get("type"), "user": d.get("user")})
         }
-        "CHANNEL_CREATE" => json!({"t": "channel", "channel": d}),
-        "CHANNEL_DELETE" => json!({"t": "gone", "channelId": s(&d, "id")}),
+        "CHANNEL_CREATE" | "THREAD_CREATE" => json!({"t": "channel", "channel": d}),
+        "CHANNEL_DELETE" | "THREAD_DELETE" => json!({"t": "gone", "channelId": s(&d, "id")}),
+        // left a thread (or removed from it): it goes from the list
+        "THREAD_MEMBERS_UPDATE" if d.get("removed_member_ids").and_then(Value::as_array).is_some_and(|l| l.iter().any(|u| u.as_str() == Some(me))) => {
+            json!({"t": "gone", "channelId": s(&d, "id")})
+        }
         "GUILD_DELETE" => {
             if d.get("unavailable").and_then(Value::as_bool).unwrap_or(false) {
                 return None;
@@ -738,6 +746,14 @@ mod tests {
         let b = dispatch("RELATIONSHIP_ADD", json!({"id": "6", "type": 2, "user": {"id": "6", "username": "spam"}}), "9").unwrap();
         assert_eq!((b["t"].as_str(), b["add"].as_bool(), b["type"].as_i64()), (Some("relationship"), Some(true), Some(2)));
         assert_eq!(dispatch("RELATIONSHIP_REMOVE", json!({"id": "6", "type": 2}), "9").unwrap()["add"], json!(false));
+        // threads: the ones you are in come with the channels, and leaving one removes it
+        let g = guild_dialogs(&json!({"id": "5", "name": "S", "channels": [{"id": "50", "type": 0}],
+            "threads": [{"id": "51", "type": 11, "parent_id": "50", "member": {}}, {"id": "52", "type": 11, "parent_id": "50"}]}));
+        assert_eq!(g["channels"].as_array().map(Vec::len), Some(2));
+        assert_eq!(dispatch("THREAD_CREATE", json!({"id": "53", "type": 11}), "9").unwrap()["t"], "channel");
+        let left = dispatch("THREAD_MEMBERS_UPDATE", json!({"id": "51", "removed_member_ids": ["9"]}), "9").unwrap();
+        assert_eq!((left["t"].as_str(), left["channelId"].as_str()), (Some("gone"), Some("51")));
+        assert!(dispatch("THREAD_MEMBERS_UPDATE", json!({"id": "51", "removed_member_ids": ["8"]}), "9").is_none());
     }
 
     #[test]

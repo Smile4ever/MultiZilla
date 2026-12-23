@@ -30,7 +30,8 @@ mod native;
 const CDN: &str = "https://cdn.discordapp.com";
 const PAGE: i64 = 50;
 /// Discord's text channels (0) and announcement channels (5)
-const TEXT_CHANNELS: [i64; 2] = [0, 5];
+/// text, announcement, and threads (announcement, public, private): chats of a server
+const TEXT_CHANNELS: [i64; 5] = [0, 5, 10, 11, 12];
 
 #[derive(Default)]
 struct State {
@@ -631,8 +632,16 @@ impl Discord {
             "channel" => {
                 if let Some(ch) = m.get("channel") {
                     let kind = ch.get("type").and_then(Value::as_i64).unwrap_or(-1);
-                    if kind == 1 || kind == 3 {
-                        let chat = self.dm_chat(ch);
+                    let chat = if kind == 1 || kind == 3 {
+                        Some(self.dm_chat(ch))
+                    } else if let (true, Some(gid)) = (TEXT_CHANNELS.contains(&kind), s(ch, "guild_id")) {
+                        // a new channel of a server, or a thread you started or joined
+                        let name = self.st.lock().unwrap().guild_names.get(&gid).cloned().unwrap_or_default();
+                        Some(self.guild_chat(&json!({"id": gid, "name": name}), ch))
+                    } else {
+                        None
+                    };
+                    if let Some(chat) = chat {
                         self.st.lock().unwrap().chats.insert(chat.key.clone(), chat.clone());
                         self.emit("chats", json!({"net": self.net(), "chats": [chat]}));
                     }
@@ -923,8 +932,13 @@ impl Discord {
         let id = s(ch, "id").unwrap_or_default();
         let gid = s(g, "id").unwrap_or_default();
         let gname = s(g, "name").unwrap_or_default();
-        let cname = s(ch, "name").unwrap_or_default();
+        let mut cname = s(ch, "name").unwrap_or_default();
         let mut st = self.st.lock().unwrap();
+        // a thread: under its channel ("#general › the thread")
+        let thread = matches!(ch.get("type").and_then(Value::as_i64), Some(10..=12));
+        if let Some(parent) = s(ch, "parent_id").filter(|_| thread).and_then(|p| st.channel_names.get(&p).cloned()) {
+            cname = format!("{parent} › {cname}");
+        }
         st.guild_names.insert(gid.clone(), gname.clone());
         st.guild_of.insert(id.clone(), gid.clone());
         st.channel_names.insert(id.clone(), cname.clone());
