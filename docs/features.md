@@ -154,6 +154,7 @@ Experimental: it may work, or it may not.
 - Blocking people and groups (member list, a message's menu, `/block`), the same list as on your phone, with the blocked people in Preferences; stickers from your installed packs and from packs seen in chats in the picker
 - Group calls: 📞 or `/call` in a group starts the group's call or joins it, with the camera through 📹 or `/call video`; a group call ringing you rings in the call bar. The bar says who is in the call, and the cameras that are on show as tiles under it with their names. "… is in the group call" in the chat says a call is going on
 - Calls with one person, with sound and video: 📞 or `/call` for sound, 📹 or `/call video` for video; a call coming in rings in the call bar (*Answer*, for a video call also *Sound only*, *Decline*, then *Mute*, *Camera*, *Hang up*). A video call shows the other side's camera under the bar and yours small in its corner; the camera button turns yours on or off during any call. It goes through Signal's own RingRTC with the default microphone and speakers; the camera is the one Windows offers the window (it asks permission the first time)
+- Archiving, pinning (at most four, as on the phone) and muting chats, from a chat's menu, `/archive`, `/pin` and `/mute`: kept in Signal's storage for all your devices, so the phone shows the same, and what you change on the phone shows here
 - More than one Signal account side by side (`signal`, `signal-2`, …)
 
 ## Plugins

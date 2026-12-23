@@ -70,7 +70,7 @@
       { text: label("Mana&ge…"), disabled: !inChat || c?.kind === "private", run: () => { store.managing = store.active.split("~")[0]; store.panel = "manage"; } },
       { text: label("&Save conversation…"), key: "Ctrl+S", disabled: !inChat, run: () => saveConversation(store.active) },
       "-",
-      { text: c?.archived ? label("Un&archive") : label("&Archive"), disabled: !inChat || !tg, run: () => store.archive(store.active, !c?.archived) },
+      { text: c?.archived ? label("Un&archive") : label("&Archive"), disabled: !inChat || !(tg || (c && store.pluginCan(c.net, "archive"))), run: () => store.archive(store.active, !c?.archived) },
       { text: c?.muted ? label("&Unmute") : label("M&ute for 8 hours"), disabled: !inChat, run: () => store.setMuted(store.active, c?.muted ? 0 : 8 * 3600) },
       { text: label("&Delete or leave…"), disabled: !inChat, run: () => command(store.active, "/delete") },
     ]],

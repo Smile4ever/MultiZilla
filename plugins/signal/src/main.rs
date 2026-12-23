@@ -13,6 +13,7 @@ mod groups;
 mod history;
 mod polls;
 mod signal;
+mod storage;
 
 use mz_core::{actions, format};
 

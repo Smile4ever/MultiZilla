@@ -39,7 +39,7 @@ pub fn password(m: &Mgr) -> R<String> {
 
 /// The chat server over HTTP with the account's own credentials (as this device). Not a
 /// second identified websocket: the server keeps one per device, and presage receives on it.
-fn identified(m: &Mgr) -> R<PushService> {
+pub(crate) fn identified(m: &Mgr) -> R<PushService> {
     let rd = m.registration_data();
     let phone = rd.phone_number.format().mode(phonenumber::Mode::E164).to_string();
     let credentials = ServiceCredentials {

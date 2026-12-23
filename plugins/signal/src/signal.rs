@@ -15,6 +15,7 @@ use crate::format::{self, Entity};
 use crate::groups::{self, Change};
 use crate::history;
 use crate::polls::Poll;
+use crate::storage::{self, Change as Flag, Flags, Who};
 use futures::{channel::oneshot, future, StreamExt};
 use presage::libsignal_service::configuration::SignalServers;
 use presage::libsignal_service::content::{Content, ContentBody};
@@ -97,6 +98,15 @@ struct State {
     /// who and which groups you blocked, as the phone last said (kept in blocked.json;
     /// None: not known yet)
     blocked: Option<Blocked>,
+    /// the storage service as last read (src/storage.rs), and what it says per chat:
+    /// archived, pinned, muted (the flags kept in flags.json, for the next start)
+    storage: Option<storage::Snapshot>,
+    flags: HashMap<String, Flags>,
+    /// chat -> the chat as MultiZilla last got it (without its counters and preview), to send
+    /// again when only its flags change
+    shown: HashMap<String, Value>,
+    /// chats sent as muted, to unmute when their time is up
+    muted: HashSet<String>,
 }
 
 /// Signal's block list: people by ACI, by phone number (older entries) and groups.
@@ -520,6 +530,9 @@ enum Seen {
 
 impl Signal {
     fn event(&self, kind: &str, mut fields: Value) {
+        if kind == "chat" {
+            self.with_flags(&mut fields["chat"]);
+        }
         fields["event"] = json!(kind);
         let _ = self.out.send(fields.to_string());
     }
@@ -639,6 +652,17 @@ impl Signal {
                 self.pin(&chat, id, p["pin"].as_bool().unwrap_or(true)).await.map(|_| Value::Null)
             }
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
+            "set_pinned" => self.set_flag(&chat, Flag::Pin(p["pinned"].as_bool().unwrap_or(false))).await,
+            "set_muted" => {
+                let secs = p["seconds"].as_i64().unwrap_or(0);
+                // a year or more: for good, as Signal's "Always"
+                let until = match secs {
+                    ..=0 => 0,
+                    31_536_000.. => storage::FOREVER,
+                    s => now_ms() + s as u64 * 1000,
+                };
+                self.set_flag(&chat, Flag::Mute(until)).await
+            }
             _ => Err(crate::actions::not_possible("Signal", method)),
         }
     }
@@ -647,6 +671,10 @@ impl Signal {
         match op {
             #[cfg(not(target_os = "android"))]
             "call" | "call_accept" | "call_hangup" | "call_mute" => self.call_act(op, chat, args).await,
+            "archive" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("archive"))?;
+                self.set_flag(chat, Flag::Archive(args["on"].as_bool().unwrap_or(true))).await
+            }
             "files" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("files"))?;
                 let paths: Vec<PathBuf> = args["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
@@ -1029,6 +1057,7 @@ impl Signal {
         self.load_old_names();
         self.load_expiry();
         self.load_pins();
+        self.load_flags();
         let options = SqliteConnectOptions::new().filename(data.join("signal.db3")).create_if_missing(true).foreign_keys(true);
         let store = match SqliteStore::open_with_options(options, OnNewIdentity::Trust).await {
             Ok(s) => s,
@@ -1145,6 +1174,7 @@ impl Signal {
                                     if let Err(e) = m.sync_from_storage_service().await {
                                         self.log(&format!("storage service: {e}"));
                                     }
+                                    self.read_storage(&m).await;
                                     self.load_chats(&m).await;
                                 }
                             }
@@ -1274,6 +1304,16 @@ impl Signal {
             if let Some(me) = self.this.upgrade() {
                 me.call_message(m, c).await;
             }
+        }
+        // the phone changed the storage service (archived, pinned, muted): read it again
+        if let ContentBody::SynchronizeMessage(SyncMessage { content: Some(sync_message::Content::FetchLatest(f)), .. }) = &c.body {
+            if f.r#type() == sync_message::fetch_latest::Type::StorageManifest {
+                if let Some(me) = self.this.upgrade() {
+                    let m = m.clone();
+                    tokio::task::spawn_local(async move { me.read_storage(&m).await });
+                }
+            }
+            return;
         }
         // the block list, from the phone (when it changes, and when asked)
         if let ContentBody::SynchronizeMessage(SyncMessage { content: Some(sync_message::Content::Blocked(b)), .. }) = &c.body {
@@ -2200,6 +2240,14 @@ impl Signal {
             if !due.is_empty() {
                 self.save_expiry();
             }
+            // muted until a time that has come
+            let ended: Vec<Value> = {
+                let st = self.st.borrow();
+                st.muted.iter().filter(|id| st.flags.get(*id).is_none_or(|f| f.muted_until <= now)).filter_map(|id| st.shown.get(id).cloned()).collect()
+            };
+            for chat in ended {
+                self.event("chat", json!({"chat": chat}));
+            }
             tokio::time::sleep(Duration::from_secs(5)).await;
         }
     }
@@ -2254,6 +2302,113 @@ impl Signal {
     fn is_blocked(&self, id: &str) -> bool {
         let b = self.blocked();
         b.acis.iter().any(|a| a == id)
+    }
+
+    // ------------------------------------------------------------ archived, pinned, muted
+
+    /// A chat event with what the storage service says of the chat; the chat is kept to send
+    /// again when that changes.
+    fn with_flags(&self, chat: &mut Value) {
+        let Some(id) = chat["id"].as_str().map(String::from) else { return };
+        let mut st = self.st.borrow_mut();
+        let f = st.flags.get(&id).copied().unwrap_or_default();
+        let muted = f.muted_until > now_ms();
+        chat["archived"] = json!(f.archived);
+        chat["pinned"] = json!(f.pinned);
+        chat["muted"] = json!(muted);
+        if muted {
+            st.muted.insert(id.clone());
+        } else {
+            st.muted.remove(&id);
+        }
+        let mut keep = chat.clone();
+        if let Some(o) = keep.as_object_mut() {
+            for k in ["rank", "last_text", "unread", "mentions"] {
+                o.remove(k);
+            }
+        }
+        st.shown.insert(id, keep);
+    }
+
+    fn me_uuid(&self) -> Option<uuid::Uuid> {
+        self.st.borrow().me.map(|a| ServiceId::from(a).raw_uuid())
+    }
+
+    fn chat_of_who(who: Who) -> String {
+        match who {
+            Who::Person(u) => ServiceId::from(Aci::from(u)).service_id_string(),
+            Who::Group(k) => group_chat(&k),
+        }
+    }
+
+    fn who_of(&self, chat: &str) -> R<Who> {
+        match self.thread_of(chat)? {
+            Thread::Group(k) => Ok(Who::Group(k)),
+            Thread::Contact(sid @ ServiceId::Aci(_)) => Ok(Who::Person(sid.raw_uuid())),
+            Thread::Contact(_) => Err(format!("Signal: {} is known only by a phone number id, which Signal's storage doesn't use", self.name_of(chat))),
+        }
+    }
+
+    /// The storage service read again: its flags, and the chats whose flags changed.
+    async fn read_storage(&self, m: &Mgr) {
+        match storage::load(m).await {
+            Ok(snap) => self.apply_storage(snap),
+            Err(e) => self.log(&format!("storage service: {e}")),
+        }
+    }
+
+    fn apply_storage(&self, snap: storage::Snapshot) {
+        let flags: HashMap<String, Flags> = snap.flags(self.me_uuid()).into_iter().map(|(w, f)| (Self::chat_of_who(w), f)).collect();
+        let again: Vec<Value> = {
+            let mut st = self.st.borrow_mut();
+            let mut ids: HashSet<&String> = flags.keys().collect();
+            ids.extend(st.flags.keys());
+            let changed: Vec<String> = ids.into_iter().filter(|id| flags.get(*id).copied().unwrap_or_default() != st.flags.get(*id).copied().unwrap_or_default()).cloned().collect();
+            st.flags = flags;
+            st.storage = Some(snap);
+            changed.iter().filter_map(|id| st.shown.get(id).cloned()).collect()
+        };
+        self.save_flags();
+        for chat in again {
+            self.event("chat", json!({"chat": chat}));
+        }
+    }
+
+    /// Archive, pin or mute, the same on the phone: in the storage service, then a sync
+    /// message that has your other devices fetch it.
+    async fn set_flag(&self, chat: &str, what: Flag) -> R<Value> {
+        let m = self.ready().await?;
+        let who = self.who_of(chat)?;
+        let me = self.me_uuid();
+        let snap = self.st.borrow_mut().storage.take();
+        let snap = storage::change(&m, snap, who, what, me).await?;
+        self.apply_storage(snap);
+        let me = self.st.borrow().me;
+        if let Some(me) = me {
+            let fetch = SyncMessage { content: Some(sync_message::Content::FetchLatest(sync_message::FetchLatest { r#type: Some(sync_message::fetch_latest::Type::StorageManifest as i32) })), ..Default::default() };
+            if let Err(e) = m.clone().send_message(me, ContentBody::SynchronizeMessage(fetch), now_ms()).await {
+                self.log(&format!("telling the phone about the storage change: {e}"));
+            }
+        }
+        Ok(Value::Null)
+    }
+
+    fn load_flags(&self) {
+        let path = self.st.borrow().data.join("flags.json");
+        let Some(v) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { return };
+        let flags = v.as_object().into_iter().flatten().map(|(id, f)| (id.clone(), Flags { archived: f["archived"].as_bool().unwrap_or(false), muted_until: f["muted_until"].as_u64().unwrap_or(0), pinned: f["pinned"].as_bool().unwrap_or(false) })).collect();
+        self.st.borrow_mut().flags = flags;
+    }
+
+    fn save_flags(&self) {
+        let (path, v) = {
+            let st = self.st.borrow();
+            let v: serde_json::Map<String, Value> = st.flags.iter().filter(|(_, f)| **f != Flags::default()).map(|(id, f)| (id.clone(), json!({"archived": f.archived, "muted_until": f.muted_until, "pinned": f.pinned}))).collect();
+            (st.data.join("flags.json"), v)
+        };
+        if let Err(e) = std::fs::write(&path, Value::Object(v).to_string()) {
+            self.log(&format!("{}: {e}", path.display()));
+        }
     }
 
     // ------------------------------------------------------------ stickers

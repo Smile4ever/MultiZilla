@@ -178,7 +178,7 @@
       items.push({ text: t("Mute for 2 days"), run: () => store.setMuted(c.key, 2 * 86400) });
       items.push({ text: t("Mute forever"), run: () => store.setMuted(c.key, 366 * 86400) });
     }
-    if (isTg(c.net)) items.push({ text: c.archived ? t("Unarchive") : t("Archive"), run: () => store.archive(c.key, !c.archived) });
+    if (isTg(c.net) || store.pluginCan(c.net, "archive")) items.push({ text: c.archived ? t("Unarchive") : t("Archive"), run: () => store.archive(c.key, !c.archived) });
     if (c.unread || c.mentions) items.push({ text: t("Mark as read"), run: async () => { await store.addTab(c.key, false); store.markRead(c.key); } });
     items.push("-");
     if (c.kind === "private" || c.kind === "bot") {

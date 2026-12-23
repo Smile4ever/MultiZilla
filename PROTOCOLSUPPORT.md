@@ -39,9 +39,9 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Typing notifications | ✅ | ✅ | ✅ | ✅ IRCv3 `+typing`, where the server passes it on | ✅ both ways |
 | Drafts synced with other apps | ✅ | — | ❌ | — | — |
 | Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ✅ spaces: a folder per space | 🟡 a folder per server | — |
-| Archive | ✅ | — | — | — | ❌ |
-| Pin chats | ✅ | — | ✅ favourites (as Element) | — | ❌ |
-| Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
+| Archive | ✅ | — | — | — | ✅ the same on the phone (Signal's storage) |
+| Pin chats | ✅ | — | ✅ favourites (as Element) | — | ✅ at most four, the same on the phone |
+| Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ✅ the same on the phone |
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
 | Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | ✅ `/invite` people; invite links made and copied, `/join` by one (in at once, or a request an admin approves) |
 | Threads / forum topics | ✅ topics, channel comments | 🟡 threads you are in, as chats under their channel (connected directly); forum channels ❌ | 🟡 thread messages in the room, as answers to the thread's first message; replying to one stays in the thread | — | — |
