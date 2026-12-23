@@ -44,7 +44,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
 | Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | 🟡 `/invite` people; invite links made and copied, joining by one ❌ |
-| Threads / forum topics | ✅ topics, channel comments | 🟡 threads you are in, as chats under their channel (connected directly); forum channels ❌ | ❌ threads | — | — |
+| Threads / forum topics | ✅ topics, channel comments | 🟡 threads you are in, as chats under their channel (connected directly); forum channels ❌ | 🟡 thread messages in the room, as answers to the thread's first message; replying to one stays in the thread | — | — |
 | Stories | ✅ | — | — | — | ❌ |
 
 ## Messages
@@ -134,7 +134,7 @@ From the tables above, the largest ones per network:
 
 - **Telegram**: calls.
 - **Discord**: forum channels, all threads of a channel, member list of servers.
-- **Matrix**: end-to-end encryption, threads.
+- **Matrix**: end-to-end encryption, threads in a view of their own.
 - **IRC**: sending files with DCC, receiving passive DCC.
 - **Signal**: group calls, creating groups, joining by an invite link.
 

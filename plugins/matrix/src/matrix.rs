@@ -87,6 +87,15 @@ struct State {
     polls: HashMap<String, (String, Value)>,
     /// poll start event id -> the votes it has, and whether it ended
     tallies: HashMap<String, crate::polls::Tally>,
+    /// event id -> the thread it is in (its root; a root names itself): a reply to one of
+    /// these stays in that thread
+    threads: HashMap<String, String>,
+}
+
+/// The thread an event is in (m.thread), by its root.
+fn thread_of(ev: &Value) -> Option<String> {
+    let rel = &ev["content"]["m.relates_to"];
+    (rel["rel_type"] == "m.thread").then(|| rel["event_id"].as_str().map(String::from)).flatten()
 }
 
 pub struct Matrix {
@@ -930,12 +939,21 @@ impl Matrix {
                     content["body"] = json!(caption);
                 }
                 if let Some(r) = reply_to {
-                    content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
+                    content["m.relates_to"] = self.reply_relation(r);
                 }
             }
             self.put_event(room, "m.room.message", content).await?;
         }
         Ok(json!([]))
+    }
+
+    /// What a reply relates to: the message, and the thread when that message is in one (so
+    /// the answer stays in the thread, as in Element).
+    fn reply_relation(&self, to: &str) -> Value {
+        match self.st.lock().unwrap().threads.get(to) {
+            Some(root) => json!({"rel_type": "m.thread", "event_id": root, "is_falling_back": false, "m.in_reply_to": {"event_id": to}}),
+            None => json!({"m.in_reply_to": {"event_id": to}}),
+        }
     }
 
     /// A voice message (Ogg/Opus from MultiZilla's recorder), as Element sends one: m.audio
@@ -954,7 +972,7 @@ impl Matrix {
             "org.matrix.msc3245.voice": {},
         });
         if let Some(r) = reply_to {
-            content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
+            content["m.relates_to"] = self.reply_relation(r);
         }
         self.put_event(room, "m.room.message", content).await?;
         Ok(json!([]))
@@ -969,7 +987,7 @@ impl Matrix {
         let mut content = json!({"msgtype": msgtype, "body": body});
         with_html(&mut content, &body, &ents);
         if let Some(r) = reply_to {
-            content["m.relates_to"] = json!({"m.in_reply_to": {"event_id": r}});
+            content["m.relates_to"] = self.reply_relation(r);
         }
         let id = self.put_event(room, "m.room.message", content).await?;
         let (me, name) = {
@@ -2112,6 +2130,18 @@ impl Matrix {
             "m.room.encrypted" => (tr!("🔒 An encrypted message: MultiZilla can't read end-to-end encrypted Matrix rooms yet.").to_string(), "service"),
             _ => return None,
         };
+        // a message in a thread: remembered (with its root), and shown as an answer to the
+        // root unless it answers another message of the thread itself
+        let rel = &c["m.relates_to"];
+        let mut reply_to = rel["m.in_reply_to"]["event_id"].clone();
+        if let (Some(root), Some(id)) = (thread_of(ev), ev["event_id"].as_str()) {
+            let mut st = self.st.lock().unwrap();
+            st.threads.insert(id.to_string(), root.clone());
+            st.threads.insert(root.clone(), root.clone());
+            if rel["is_falling_back"].as_bool().unwrap_or(true) || reply_to.is_null() {
+                reply_to = json!(root);
+            }
+        }
         let lower = text.to_lowercase();
         let mentioned = sender != me
             && ((!my_name.is_empty() && lower.contains(&my_name.to_lowercase())) || lower.contains(&localpart(&me).to_lowercase()));
@@ -2126,7 +2156,7 @@ impl Matrix {
             "entities": format::entities_to_json(&ents),
             "kind": kind,
             "mentioned": mentioned,
-            "reply_to": c["m.relates_to"]["m.in_reply_to"]["event_id"],
+            "reply_to": reply_to,
             "media": media,
             "poll": poll,
             "pinned": ev["event_id"].as_str().is_some_and(|e| rm.pinned.iter().any(|p| p == e)),
@@ -2236,6 +2266,13 @@ mod tests {
         assert_eq!(geo("geo:51.05,3.72;u=35"), Some((51.05, 3.72)));
         assert_eq!(geo("geo:-1.5,2"), Some((-1.5, 2.0)));
         assert_eq!(geo("https://x"), None);
+    }
+
+    #[test]
+    fn threads_by_root() {
+        let ev = json!({"content": {"m.relates_to": {"rel_type": "m.thread", "event_id": "$root", "is_falling_back": true, "m.in_reply_to": {"event_id": "$last"}}}});
+        assert_eq!(thread_of(&ev).as_deref(), Some("$root"));
+        assert_eq!(thread_of(&json!({"content": {"m.relates_to": {"m.in_reply_to": {"event_id": "$x"}}}})), None);
     }
 
     #[test]
