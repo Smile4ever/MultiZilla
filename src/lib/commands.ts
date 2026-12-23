@@ -12,6 +12,7 @@ import { errText } from "./actions";
 export const HELP: string[] = [
   /* i18n */ "Commands:",
   /* i18n */ "/query <name|@user> [text] — open a private conversation (alias /msg)",
+  /* i18n */ "/secret [name] — start a secret chat with this person or someone named (Telegram)",
   /* i18n */ "/join <name|@channel|t.me or discord.gg link> — open or join a chat; without an argument: find a group or channel to join",
   /* i18n */ "/list [filter] — show all chats",
   /* i18n */ "/channels [search] — find a group or channel to join, on every network",
@@ -105,6 +106,15 @@ export async function command(chat: string, line: string): Promise<boolean> {
       store.messages[chat] = [];
       store.more[chat] = inChat;
       return true;
+    case "secret": {
+      // Telegram: a secret chat with the person of this chat, or with someone named
+      if (!isTg(net) && !arg) return err(t("Secret chats are Telegram's: use /secret in a Telegram chat, or /secret <name>.")), true;
+      const from = arg ? await store.run<string>("find", null, { query: arg, start: true }, tg) : chat;
+      if (!from) return true;
+      const key = await store.run<string>("secret_chat", from, {});
+      if (key) await store.addTab(key);
+      return true;
+    }
     case "query":
     case "msg": {
       const [target, ...rest] = arg.split(" ");

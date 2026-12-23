@@ -46,6 +46,10 @@ struct Room {
     typing: Vec<String>,
     /// tagged m.favourite (Element's favourites): pinned in MultiZilla's list
     favourite: bool,
+    /// a space (m.room.create type m.space): not a chat, but a folder of the rooms in it
+    space: bool,
+    /// a space's rooms (m.space.child)
+    children: Vec<String>,
 }
 
 #[derive(Default)]
@@ -359,7 +363,23 @@ fn room_chat(st: &State, id: &str, rm: &Room, direct: bool) -> Value {
     if let Some(u) = st.direct_user.get(id).filter(|_| direct) {
         chat["user_id"] = json!(u);
     }
+    // a room in a space: in that space's folder (the first space, by name, when in several)
+    if let Some(space) = space_of(st, id) {
+        chat["server"] = json!(space);
+    }
     chat
+}
+
+/// The name of the space a room is in, if any.
+fn space_of(st: &State, id: &str) -> Option<String> {
+    let mut names: Vec<String> = st.rooms.iter().filter(|(_, r)| r.space && r.children.iter().any(|c| c == id)).map(|(sid, r)| r.title(sid)).collect();
+    names.sort();
+    names.into_iter().next()
+}
+
+/// Whether a room of a sync is a space, by its creation event.
+fn is_space(room: &Value) -> bool {
+    room["state"]["events"].as_array().into_iter().flatten().chain(room["timeline"]["events"].as_array().into_iter().flatten()).any(|e| e["type"] == "m.room.create" && e["content"]["type"] == "m.space")
 }
 
 impl Room {
@@ -397,6 +417,16 @@ impl Room {
             "m.room.canonical_alias" => self.alias = c["alias"].as_str().map(String::from),
             "m.room.topic" => self.topic = c["topic"].as_str().map(String::from),
             "m.room.encryption" => self.encrypted = true,
+            "m.room.create" => self.space = c["type"] == "m.space",
+            "m.space.child" => {
+                if let Some(child) = ev["state_key"].as_str() {
+                    self.children.retain(|x| x != child);
+                    // a child without "via" has been taken out of the space
+                    if c["via"].as_array().is_some_and(|v| !v.is_empty()) {
+                        self.children.push(child.to_string());
+                    }
+                }
+            }
             "m.room.power_levels" => {
                 self.power = c["users"].as_object().map(|u| u.iter().filter_map(|(k, v)| Some((k.clone(), v.as_i64()?))).collect()).unwrap_or_default();
                 self.users_default = c["users_default"].as_i64().unwrap_or(0);
@@ -1814,7 +1844,10 @@ impl Matrix {
             }
         }
         if let Some(joined) = r["rooms"]["join"].as_object() {
-            for (id, room) in joined {
+            // spaces first: the rooms in them then know their folder
+            let known_space = |id: &str| self.st.lock().unwrap().rooms.get(id).is_some_and(|r| r.space);
+            let (spaces, rooms): (Vec<_>, Vec<_>) = joined.iter().partition(|(id, room)| is_space(room) || known_space(id));
+            for (id, room) in spaces.into_iter().chain(rooms) {
                 self.on_room(id, room, first);
             }
         }
@@ -1880,9 +1913,19 @@ impl Matrix {
                 rm.last_event = Some(last.to_string());
             }
             let rm = rm.clone();
-            room_chat(&st, id, &rm, direct)
+            if rm.space {
+                None
+            } else {
+                Some(room_chat(&st, id, &rm, direct))
+            }
         };
-        let mut chat = chat;
+        // a space is a folder, not a chat
+        let Some(mut chat) = chat else {
+            if first {
+                self.event("chat_gone", json!({"chat": id}));
+            }
+            return;
+        };
         if first {
             // the counts as the server knows them; later messages are counted by plugins.rs
             chat["unread"] = json!(room["unread_notifications"]["notification_count"].as_i64().unwrap_or(0));
@@ -2193,6 +2236,23 @@ mod tests {
         assert_eq!(geo("geo:51.05,3.72;u=35"), Some((51.05, 3.72)));
         assert_eq!(geo("geo:-1.5,2"), Some((-1.5, 2.0)));
         assert_eq!(geo("https://x"), None);
+    }
+
+    #[test]
+    fn spaces_are_folders() {
+        let mut space = Room::default();
+        space.apply(&json!({"type": "m.room.create", "state_key": "", "content": {"type": "m.space"}}));
+        space.apply(&json!({"type": "m.room.name", "state_key": "", "content": {"name": "Rust"}}));
+        space.apply(&json!({"type": "m.space.child", "state_key": "!a:x", "content": {"via": ["x"]}}));
+        space.apply(&json!({"type": "m.space.child", "state_key": "!b:x", "content": {"via": ["x"]}}));
+        space.apply(&json!({"type": "m.space.child", "state_key": "!b:x", "content": {}}));
+        assert!(space.space);
+        assert_eq!(space.children, vec!["!a:x".to_string()]);
+        let mut st = State::default();
+        st.rooms.insert("!s:x".into(), space);
+        assert_eq!(space_of(&st, "!a:x").as_deref(), Some("Rust"));
+        assert_eq!(space_of(&st, "!b:x"), None);
+        assert!(is_space(&json!({"state": {"events": [{"type": "m.room.create", "content": {"type": "m.space"}}]}})));
     }
 
     #[test]

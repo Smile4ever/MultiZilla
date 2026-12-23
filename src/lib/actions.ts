@@ -23,6 +23,7 @@ const NAMES: Record<string, string> = {
   find: /* i18n */ "Finding people or groups",
   find_by_phone: /* i18n */ "Finding someone by phone number",
   block: /* i18n */ "Blocking someone",
+  secret_chat: /* i18n */ "Starting a secret chat",
   blocked: /* i18n */ "The list of blocked people",
   topic: /* i18n */ "Changing the topic",
   title: /* i18n */ "Renaming a group",

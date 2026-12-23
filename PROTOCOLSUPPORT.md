@@ -38,7 +38,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | ✅ sent when on in Signal; read here = read on the phone |
 | Typing notifications | ✅ | ✅ | ✅ | ✅ IRCv3 `+typing`, where the server passes it on | ✅ both ways |
 | Drafts synced with other apps | ✅ | — | ❌ | — | — |
-| Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ❌ spaces | 🟡 a folder per server | — |
+| Folders | ✅ Telegram's own folders | 🟡 server folders: per server | ✅ spaces: a folder per space | 🟡 a folder per server | — |
 | Archive | ✅ | — | — | — | ❌ |
 | Pin chats | ✅ | — | ✅ favourites (as Element) | — | ❌ |
 | Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
@@ -108,7 +108,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
 | Transport encryption | ✅ MTProto | ✅ HTTPS / WSS | ✅ HTTPS | ✅ TLS (optional on the server's side) | ✅ |
-| End-to-end encryption | 🟡 secret chats shown, starting one ❌ | — (only calls) | ❌ encrypted rooms show only that a message came | — | ✅ always |
+| End-to-end encryption | ✅ secret chats, started with `/secret` | — (only calls) | ❌ encrypted rooms show only that a message came | — | ✅ always |
 
 ## Network-specific extras MultiZilla supports
 
@@ -132,9 +132,9 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 
 From the tables above, the largest ones per network:
 
-- **Telegram**: calls, starting secret chats.
+- **Telegram**: calls.
 - **Discord**: threads and forum channels, member list of servers.
-- **Matrix**: end-to-end encryption, threads and spaces.
+- **Matrix**: end-to-end encryption, threads.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
 - **Signal**: group calls, creating groups, joining by an invite link.
 

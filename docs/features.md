@@ -129,6 +129,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - `/query @name:server` opens the direct chat with someone, or starts one; `/block` puts them on your ignore list
 - `/location` sends a location (shown as a map link), `/photo` changes your avatar
 - Polls as Element makes them: shown with their votes, voted on (also several answers), taken back and ended; `/poll` makes one
+- Spaces as folders: the rooms of a space stand together under its name in the folder list, and the space itself is no chat
 - More than one Matrix account side by side (`matrix`, `matrix-2`, …)
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
 - `/join #room:server`; invitations in the *MultiZilla* tab
@@ -187,7 +188,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | Stories, forum topics, archive | yes | no | no | no |
 | Bot buttons | yes | links only | — | — |
 | Member list | yes | not for servers | yes | yes |
-| End-to-end encryption | secret chats are shown; starting one: no | — | no (encrypted rooms stay closed) | — |
+| End-to-end encryption | secret chats, `/secret` starts one | — | no (encrypted rooms stay closed) | — |
 | Calls | not yet | in Discord's own window | no | — |
 
 ## Not yet

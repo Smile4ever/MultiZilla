@@ -857,6 +857,17 @@ impl Telegram {
 
             // ------------------------------------------------ finding people and chats
             "find" => Ok(json!(self.key_of(self.find(&arg_str(a, "query")).await?))),
+            // /secret: a new secret chat (end-to-end encrypted, on this device only) with the
+            // person of a private chat; answers its chat key
+            "secret_chat" => {
+                let chat = need()?;
+                let user = self.private_user(chat).ok_or_else(|| tr!("A secret chat is with one person: open a private chat first, or name someone.").to_string())?;
+                let enums::Chat::Chat(c) = f::create_new_secret_chat(user, id).await.map_err(err)?;
+                let cid = c.id;
+                self.st.lock().unwrap().chats.insert(cid, c);
+                self.st.lock().unwrap().dirty.insert(cid);
+                Ok(json!(self.key_of(cid)))
+            }
             "open_user" => {
                 let enums::Chat::Chat(c) = f::create_private_chat(arg_i64(a, "user")?, false, id).await.map_err(err)?;
                 let cid = c.id;
