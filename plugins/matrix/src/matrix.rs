@@ -349,6 +349,10 @@ fn room_chat(st: &State, id: &str, rm: &Room, direct: bool) -> Value {
     if let Some(a) = &rm.alias {
         chat["username"] = json!(a);
     }
+    // the person of a direct chat: for a new room's people (Chat › New group)
+    if let Some(u) = st.direct_user.get(id).filter(|_| direct) {
+        chat["user_id"] = json!(u);
+    }
     chat
 }
 
@@ -1034,7 +1038,9 @@ impl Matrix {
                 let room = need()?;
                 let r = self.st.lock().unwrap().rooms.get(&room).cloned().unwrap_or_default();
                 let link = r.alias.as_ref().map(|a| format!("https://matrix.to/#/{a}"));
-                let mut info = json!({"description": r.topic, "members": r.joined, "link": link, "can_members": true});
+                // a room (not a direct chat): people can be invited from the member list's +
+                let direct = self.st.lock().unwrap().direct.contains(&room);
+                let mut info = json!({"description": r.topic, "members": r.joined, "link": link, "can_members": true, "can_add": !direct});
                 // the newest pinned message, for the header
                 if let Some(id) = r.pinned.last() {
                     let ev = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", &room, "event", id], &[], None).await;
@@ -1090,6 +1096,57 @@ impl Matrix {
                 let (kind, body) = if op == "topic" { ("m.room.topic", json!({"topic": s("text")})) } else { ("m.room.name", json!({"name": s("text")})) };
                 self.api(reqwest::Method::PUT, &["_matrix", "client", "v3", "rooms", &room, "state", kind, ""], &[], Some(body)).await?;
                 Ok(Value::Null)
+            }
+            // your devices (sessions), this one marked
+            "sessions" => {
+                let me = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "account", "whoami"], &[], None).await?;
+                let here = me["device_id"].as_str().unwrap_or("").to_string();
+                let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "devices"], &[], None).await?;
+                let list: Vec<Value> = r["devices"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|d| {
+                        let id = d["device_id"].as_str().unwrap_or("").to_string();
+                        json!({"current": id == here, "app": d["display_name"].as_str().filter(|n| !n.is_empty()).unwrap_or(&id), "device": id,
+                            "location": "", "ip": d["last_seen_ip"].as_str().unwrap_or(""), "active": d["last_seen_ts"].as_i64().unwrap_or(0) / 1000, "id": id})
+                    })
+                    .collect();
+                Ok(json!(list))
+            }
+            // logging out another device: the homeserver usually wants your password for it
+            // (user-interactive authentication), which MultiZilla doesn't keep
+            "terminate" => {
+                let id = s("id");
+                match self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "delete_devices"], &[], Some(json!({"devices": [id]}))).await {
+                    Ok(_) => Ok(Value::Null),
+                    Err(e) if e.contains("401") => Err(tr!("Your homeserver asks for your password to log out another device: end that session in Element.").into()),
+                    Err(e) => Err(e),
+                }
+            }
+            // a new room (Chat › New group): its name and topic, private, the people invited;
+            // it arrives with the next sync as every room does, and now already as a chat
+            "new_group" => {
+                let title = s("title").trim().to_string();
+                let mut body = json!({"preset": "private_chat", "name": title});
+                if !s("description").trim().is_empty() {
+                    body["topic"] = json!(s("description").trim());
+                }
+                let users: Vec<String> = a["users"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+                if !users.is_empty() {
+                    body["invite"] = json!(users);
+                }
+                let r = self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "createRoom"], &[], Some(body)).await?;
+                let room = r["room_id"].as_str().ok_or("createRoom: no room id")?.to_string();
+                let chat = {
+                    let mut st = self.st.lock().unwrap();
+                    let rm = st.rooms.entry(room.clone()).or_default();
+                    rm.name = Some(title).filter(|t| !t.is_empty());
+                    let rm = rm.clone();
+                    room_chat(&st, &room, &rm, false)
+                };
+                self.event("chat", json!({"chat": chat}));
+                Ok(json!(room))
             }
             // invite people by Matrix ID; "ann" or "@ann" is someone on your own server
             "invite" => {

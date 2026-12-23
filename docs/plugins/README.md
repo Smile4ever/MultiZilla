@@ -164,8 +164,13 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`), `"call"` (📞 in a person's
   header and `/call`, see the `call` event), `"profile"` (your name and bio on the plugin's
   page in Preferences: `act` `me_full` answers `{"name", "username"?, "bio"?}`, `set_name`
-  with `args.name` and `set_bio` with `args.bio` change them; `/bio` sends `set_bio` too).
-  Example: Matrix.
+  with `args.name` and `set_bio` with `args.bio` change them; `/bio` sends `set_bio` too),
+  `"sessions"` (your sessions there: `act` `sessions` answers a list of `{"id", "current",
+  "app", "device", "location", "ip", "active"}`, `terminate` with `args.id` ends one),
+  `"new_group"` (*Chat › New group* for this network: `act` `new_group` with `args.title`,
+  `args.description` and `args.users`, the user ids of private chats; answers the new chat's
+  id). An `info` answer with `"can_add": true` puts + in that chat's member list, which sends
+  `invite` with `args.names`. Example: Matrix.
 - **`rooms`** (optional): its groups and channels for *Join a group or channel* and `/join`,
   see *Rooms* below.
 

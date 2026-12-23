@@ -2,7 +2,8 @@
   // On the account pages of Preferences: your profile (name, username, bio, photo), who
   // may see what (Telegram privacy), active sessions and blocked people. Loaded when shown.
   // A plugin's page has it when its plugin.json says "can": "profile" (me_full, set_name,
-  // set_bio); blocked people only where there is such a list (Telegram, Discord).
+  // set_bio) or "sessions" (sessions, terminate); blocked people only where there is such a
+  // list (Telegram, Discord).
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { store } from "../lib/store.svelte";
@@ -27,12 +28,11 @@
   ];
 
   async function load() {
-    me = await store.run<Me>("me_full", null, {}, net);
+    me = isTg(net) || isDc(net) || store.pluginCan(net, "profile") ? await store.run<Me>("me_full", null, {}, net) : null;
     blocked = isTg(net) || isDc(net) ? await store.run("blocked", null, {}, net) : null;
-    if (isTg(net)) {
-      privacy = await store.run("privacy", null, {}, net);
-      sessions = await store.run("sessions", null, {}, net);
-    }
+    if (isTg(net)) privacy = await store.run("privacy", null, {}, net);
+    // your sessions: Telegram's, and a plugin's with "sessions" in plugin.json's "can" (Discord)
+    if (isTg(net) || store.pluginCan(net, "sessions")) sessions = await store.run("sessions", null, {}, net);
   }
   $effect(() => { if (store.netState[net]?.connected) load(); });
 
@@ -62,7 +62,8 @@
   }
 </script>
 
-{#if store.netState[net]?.connected && me}
+{#if store.netState[net]?.connected}
+  {#if me}
   <h3>{t("Profile")}</h3>
   {#if isTg(net)}
     <div class="profile">
@@ -80,6 +81,7 @@
   {/if}
   <label class="row">{t("Bio")}<textarea rows="2" bind:value={me.bio}></textarea></label>
   <div class="save"><button onclick={() => save("set_bio", { bio: me!.bio })}>{saved === "set_bio" ? "✓" : t("Save bio")}</button></div>
+  {/if}
 
   {#if isTg(net) && privacy}
     <h3 id="privacy">{t("Privacy")}</h3>
@@ -95,11 +97,11 @@
     <p class="muted">{t("Exceptions you set in the Telegram app stay as they are.")}</p>
   {/if}
 
-  {#if isTg(net) && sessions}
+  {#if sessions}
     <h3 id="sessions">{t("Active sessions")}</h3>
     {#each sessions as s (s.id)}
       <div class="session">
-        <div><b>{s.app}</b>{s.current ? ` · ${t("this device")}` : ""}<br /><span class="muted">{s.device} · {s.location} · {stamp(s.active, "datum")}</span></div>
+        <div><b>{s.app}</b>{s.current ? ` · ${t("this device")}` : ""}<br /><span class="muted">{[s.device, s.location, s.ip, s.active ? stamp(s.active, "datum") : ""].filter(Boolean).join(" · ")}</span></div>
         {#if !s.current}<button onclick={() => end(s)}>{t("End")}</button>{/if}
       </div>
     {/each}

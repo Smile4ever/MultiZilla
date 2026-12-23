@@ -551,7 +551,7 @@ fn ready_events(d: &Value) -> Vec<Value> {
         .filter_map(|u| Some((s(u, "id")?, u.clone())))
         .collect();
     let user = |id: &str| users.get(id).cloned().unwrap_or_else(|| json!({"id": id}));
-    let mut out = vec![json!({"t": "me", "user": d.get("user").cloned().unwrap_or(Value::Null)})];
+    let mut out = vec![json!({"t": "me", "user": d.get("user").cloned().unwrap_or(Value::Null), "session": d.get("auth_session_id_hash")})];
 
     let dms: Vec<Value> = d
         .get("private_channels")

@@ -23,7 +23,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Several accounts at once | ✅ | ✅ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
 | Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | 🟡 name and bio (`/nick`, `/bio`, Preferences); a photo not yet |
-| Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |
+| Privacy settings, active sessions | ✅ | 🟡 active sessions (list, end one); privacy settings ❌ | 🟡 sessions (devices) listed; ending one asks for your password, so in Element | — | ❌ |
 | Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`) | — (server-side `/silence` on some networks) | ❌ |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
 
@@ -88,8 +88,8 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ✅ |
 | Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ✅ |
-| Create a group or channel | ✅ | ❌ | 🟡 direct chats (`/query @name:server`); rooms ❌ | ✅ (by joining a new channel) | ❌ |
-| Add people to a group | ✅ | ❌ | ✅ invite | ✅ `/invite` | ✅ invited, they join once they accept |
+| Create a group or channel | ✅ | 🟡 group DMs (*New group*); a server ❌ | ✅ rooms (*New group*) and direct chats (`/query @name:server`) | ✅ (by joining a new channel) | ❌ |
+| Add people to a group | ✅ | ✅ to a group DM (+ in the member list, `/invite`) | ✅ invite (+ in the member list, `/invite`) | ✅ `/invite` | ✅ invited, they join once they accept |
 | Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ✅ name, number, about, groups in common |
 | Modes, ban list, raw commands | — | — | — | ✅ `/mode`, `/bans`, `/quote` | — |
 

@@ -85,6 +85,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Header with members, online, admins, link, pinned message (click to jump), description (click to read all)
 - Member list with roles and online status
 - New group or channel, managing it (panel, or `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic`, `/link`)
+- *Chat › New group* also makes a Discord group DM or a Matrix room; + in the member list adds people to a Discord group DM or a Matrix room
+- Active sessions on the account page for Discord (end one there) and Matrix (listed; ending one needs Element)
 - *Chat › Join a group or channel…*: search Telegram's public groups and channels by name, an IRC server's channel list or a Matrix server's public rooms, or paste an invite link (Telegram or Discord); a click joins
 - `/join` (asks first; invite links too), `/add`, `/whois`, `/query`, `/names`, `/list`; unknown commands go to bots and groups
 - Stories of contacts and channels

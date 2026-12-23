@@ -149,15 +149,15 @@ msgstr "{name} dzwoni"
 msgid "{name} is connected."
 msgstr "{name} jest połączony."
 
-#: plugins/signal/src/signal.rs:1608
+#: plugins/signal/src/signal.rs:1611
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} jest większy, niż pozwala Signal (100 MB)."
 
-#: plugins/matrix/src/matrix.rs:839
+#: plugins/matrix/src/matrix.rs:843
 msgid "{name} is larger than the homeserver allows ({max} MB)."
 msgstr "{name} jest większy, niż pozwala serwer domowy ({max} MB)."
 
-#: plugins/signal/src/signal.rs:768
+#: plugins/signal/src/signal.rs:770
 msgid "{name} is not in this group."
 msgstr "{name} nie jest w tej grupie."
 
@@ -195,7 +195,7 @@ msgstr ""
 "{name} może być programem lub skryptem. Otworzyć mimo to? Zrób to "
 "tylko, jeśli ufasz nadawcy."
 
-#: src/components/Prefs.svelte:620
+#: src/components/Prefs.svelte:621
 msgid "{name} on"
 msgstr "{name} włączony"
 
@@ -630,7 +630,7 @@ msgstr "< &Wstecz"
 msgid "< Back"
 msgstr "< Wstecz"
 
-#: plugins/matrix/src/matrix.rs:1933
+#: plugins/matrix/src/matrix.rs:1990
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -641,6 +641,10 @@ msgstr ""
 #: plugins/matrix/plugin.json
 msgid "a big public server, rooms from everywhere"
 msgstr "duży publiczny serwer, pokoje z całego świata"
+
+#: plugins/discord/src/more.rs:473
+msgid "A Discord group needs at least two other people."
+msgstr "Grupa na Discordzie potrzebuje co najmniej dwóch innych osób."
 
 #: src/components/AddAccount.svelte:363 src/components/AddAccount.svelte:365
 msgid ""
@@ -683,7 +687,7 @@ msgstr ""
 "karta robi się czerwona i dostajesz powiadomienie (jak słowa „stalk” "
 "w ChatZilli, /stalk)."
 
-#: src/components/Prefs.svelte:611
+#: src/components/Prefs.svelte:612
 msgid ""
 "A plugin adds a chat network or extra functionality. Each plugin is a "
 "folder with a plugin.json in the plugins folder; MultiZilla finds new "
@@ -744,7 +748,7 @@ msgstr "Aktywuj"
 msgid "Activate and add an account"
 msgstr "Aktywuj i dodaj konto"
 
-#: src/components/AccountExtras.svelte:99
+#: src/components/AccountExtras.svelte:101
 msgid "Active sessions"
 msgstr "Aktywne sesje"
 
@@ -872,7 +876,7 @@ msgstr "Inny serwer (wpisz sam)"
 msgid "Answer"
 msgstr "Odbierz"
 
-#: plugins/signal/src/calls.rs:132
+#: plugins/signal/src/calls.rs:143
 msgid "Answered on another device."
 msgstr "Odebrano na innym urządzeniu."
 
@@ -936,7 +940,7 @@ msgstr "Pobieranie listy kanałów z serwera…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "Załącz pliki… (lub przeciągnij je tutaj, lub wklej Ctrl+V)"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:499 plugins/matrix/src/matrix.rs:1916
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:499 plugins/matrix/src/matrix.rs:1973
 msgid "audio"
 msgstr "audio"
 
@@ -956,11 +960,11 @@ msgstr "zbanowany"
 msgid "Banning someone"
 msgstr "Banowanie kogoś"
 
-#: src/components/AccountExtras.svelte:24 src/components/AccountExtras.svelte:81 src/components/Whois.svelte:38
+#: src/components/AccountExtras.svelte:25 src/components/AccountExtras.svelte:82 src/components/Whois.svelte:38
 msgid "Bio"
 msgstr "Bio"
 
-#: src/components/AccountExtras.svelte:24 src/components/ChatHeader.svelte:58 src/components/Whois.svelte:40
+#: src/components/AccountExtras.svelte:25 src/components/ChatHeader.svelte:58 src/components/Whois.svelte:40
 msgid "Birthday"
 msgstr "Urodziny"
 
@@ -986,7 +990,7 @@ msgstr "Zablokuj…"
 msgid "Blocked"
 msgstr "Zablokowany"
 
-#: src/components/AccountExtras.svelte:109
+#: src/components/AccountExtras.svelte:111
 msgid "Blocked people"
 msgstr "Zablokowane osoby"
 
@@ -1014,7 +1018,7 @@ msgstr ""
 msgid "Both stay logged in; their chats sit side by side."
 msgstr "Oba pozostają zalogowane; ich czaty są obok siebie."
 
-#: src/components/Prefs.svelte:184 src/components/Prefs.svelte:185 src/components/Prefs.svelte:186 src/components/Prefs.svelte:624
+#: src/components/Prefs.svelte:184 src/components/Prefs.svelte:185 src/components/Prefs.svelte:186 src/components/Prefs.svelte:625
 msgid "built in"
 msgstr "wbudowany"
 
@@ -1022,7 +1026,7 @@ msgstr "wbudowany"
 msgid "Built on {time}"
 msgstr "Zbudowano {time}"
 
-#: plugins/signal/src/calls.rs:134
+#: plugins/signal/src/calls.rs:145
 msgid "Busy."
 msgstr "Zajęte."
 
@@ -1050,7 +1054,7 @@ msgstr "Dzwonienie"
 msgid "Calling {name}…"
 msgstr "Dzwonię do {name}…"
 
-#: src/components/AccountExtras.svelte:25
+#: src/components/AccountExtras.svelte:26
 msgid "Calls"
 msgstr "Połączenia"
 
@@ -1062,7 +1066,7 @@ msgstr ""
 "Połączenia w Telegramie nie są jeszcze możliwe w MultiZilli: "
 "biblioteka Telegrama sama nie obsługuje dźwięku i obrazu."
 
-#: plugins/signal/src/signal.rs:1288
+#: plugins/signal/src/signal.rs:1291
 msgid "calls you on Signal"
 msgstr "dzwoni do ciebie przez Signal"
 
@@ -1070,7 +1074,7 @@ msgstr "dzwoni do ciebie przez Signal"
 msgid "can be switched on later in Preferences"
 msgstr "można włączyć później w Preferencjach"
 
-#: src/components/AddAccount.svelte:444 src/components/AskPopup.svelte:28 src/components/Forward.svelte:36 src/components/NewGroup.svelte:47 src/components/Prefs.svelte:464 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:139
+#: src/components/AddAccount.svelte:444 src/components/AskPopup.svelte:28 src/components/Forward.svelte:36 src/components/NewGroup.svelte:60 src/components/Prefs.svelte:464 src/components/RemoveAccount.svelte:29 src/components/Wizard.svelte:139
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -1082,7 +1086,7 @@ msgstr "Cz&at"
 msgid "Change"
 msgstr "Zmień"
 
-#: src/components/AccountExtras.svelte:70
+#: src/components/AccountExtras.svelte:71
 msgid "Change photo…"
 msgstr "Zmień zdjęcie…"
 
@@ -1118,7 +1122,7 @@ msgstr "Zmiana nazwy użytkownika"
 msgid "channel"
 msgstr "kanał"
 
-#: src/components/NewGroup.svelte:33
+#: src/components/NewGroup.svelte:45
 msgid "Channel"
 msgstr "Kanał"
 
@@ -1278,7 +1282,7 @@ msgstr "Połącz"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Łącz bezpośrednio, bez aplikacji webowej Discorda (eksperymentalne)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:819 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1672 plugins/matrix/src/matrix.rs:1675 plugins/signal/src/signal.rs:1029 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:825 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1729 plugins/matrix/src/matrix.rs:1732 plugins/signal/src/signal.rs:1031 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "połączono"
 
@@ -1294,7 +1298,7 @@ msgstr "Łączenie z IRC"
 msgid "Connecting to IRC…"
 msgstr "Łączenie z IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:404 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1614 plugins/matrix/src/matrix.rs:1689 plugins/signal/src/signal.rs:1016 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:406 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1671 plugins/matrix/src/matrix.rs:1746 plugins/signal/src/signal.rs:1018 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "łączenie…"
 
@@ -1302,7 +1306,7 @@ msgstr "łączenie…"
 msgid "Connection"
 msgstr "Połączenie"
 
-#: src/components/Whois.svelte:52 plugins/signal/src/signal.rs:481
+#: src/components/Whois.svelte:52 plugins/signal/src/signal.rs:482
 msgid "Contact"
 msgstr "Kontakt"
 
@@ -1348,7 +1352,7 @@ msgstr "Nie udało się wczytać wiadomości: {error}"
 msgid "Couldn't open {name}: {error}"
 msgstr "Nie udało się otworzyć {name}: {error}"
 
-#: src/components/NewGroup.svelte:48
+#: src/components/NewGroup.svelte:61
 msgid "Create"
 msgstr "Utwórz"
 
@@ -1376,7 +1380,7 @@ msgstr "Data i &godzina  [06/12 14:03]"
 msgid "Decline"
 msgstr "Odrzuć"
 
-#: plugins/signal/src/calls.rs:133
+#: plugins/signal/src/calls.rs:144
 msgid "Declined on another device."
 msgstr "Odrzucono na innym urządzeniu."
 
@@ -1424,7 +1428,7 @@ msgstr "Tryb demo: zmyślone czaty, nic nie jest nigdzie wysyłane."
 msgid "Description"
 msgstr "Opis"
 
-#: src/components/NewGroup.svelte:39
+#: src/components/NewGroup.svelte:52
 msgid "Description (optional)"
 msgstr "Opis (opcjonalny)"
 
@@ -1452,7 +1456,7 @@ msgstr ""
 msgid "Discord asks to slow down: try again in a moment."
 msgstr "Discord prosi o zwolnienie: spróbuj ponownie za chwilę."
 
-#: plugins/discord/src/discord.rs:526
+#: plugins/discord/src/discord.rs:528
 msgid "Discord changed: live updates don't work"
 msgstr "Discord się zmienił: aktualizacje na żywo nie działają"
 
@@ -1464,11 +1468,11 @@ msgstr ""
 "Discord nie pozwala innym programom używać twojego konta i może je za "
 "to zablokować. Wybierz Discorda tylko, jeśli akceptujesz to ryzyko."
 
-#: plugins/discord/src/more.rs:295
+#: plugins/discord/src/more.rs:296
 msgid "Discord doesn't give member lists of servers to other apps."
 msgstr "Discord nie udostępnia list członków serwerów innym aplikacjom."
 
-#: plugins/discord/src/discord.rs:530
+#: plugins/discord/src/discord.rs:532
 msgid "Discord ended the session: log in again"
 msgstr "Discord zakończył sesję: zaloguj się ponownie"
 
@@ -1478,7 +1482,7 @@ msgstr ""
 "Discord zakończył sesję. Zaloguj się ponownie przez MultiZilla › "
 "Konta…."
 
-#: plugins/discord/src/more.rs:466
+#: plugins/discord/src/more.rs:467
 msgid "Discord has no scheduled messages."
 msgstr "Discord nie ma zaplanowanych wiadomości."
 
@@ -1514,7 +1518,7 @@ msgstr ""
 "Okno Discorda pokazuje tę rozmowę: rozpocznij połączenie jego "
 "przyciskiem telefonu lub kamery."
 
-#: src/components/AccountExtras.svelte:78
+#: src/components/AccountExtras.svelte:79
 msgid "Display name"
 msgstr "Wyświetlana nazwa"
 
@@ -1602,7 +1606,7 @@ msgstr "Emoji, naklejki i GIF-y (Ctrl+E)"
 msgid "Emoticons"
 msgstr "Emotikony"
 
-#: src/components/AccountExtras.svelte:103
+#: src/components/AccountExtras.svelte:105
 msgid "End"
 msgstr "Zakończ"
 
@@ -1654,11 +1658,11 @@ msgstr ""
 "Wszystkie konta Telegram na tym komputerze są połączone jednocześnie. "
 "Każde ma tutaj własną stronę."
 
-#: src/components/AccountExtras.svelte:90
+#: src/components/AccountExtras.svelte:92
 msgid "Everybody"
 msgstr "Wszyscy"
 
-#: src/components/AccountExtras.svelte:95
+#: src/components/AccountExtras.svelte:97
 msgid "Exceptions you set in the Telegram app stay as they are."
 msgstr "Wyjątki ustawione w aplikacji Telegram pozostają bez zmian."
 
@@ -1670,7 +1674,7 @@ msgstr "Zewnętrznie"
 msgid "extra functionality"
 msgstr "dodatkowe funkcje"
 
-#: src/components/Prefs.svelte:613
+#: src/components/Prefs.svelte:614
 msgid "Extra functionality"
 msgstr "Dodatkowe funkcje"
 
@@ -1678,7 +1682,7 @@ msgstr "Dodatkowe funkcje"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1917
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:1974
 msgid "file"
 msgstr "plik"
 
@@ -1698,7 +1702,7 @@ msgstr "wpisz adres sam"
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "Wpisz serwer, na przykład irc.libera.chat."
 
-#: plugins/matrix/src/matrix.rs:1508
+#: plugins/matrix/src/matrix.rs:1565
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
@@ -1706,7 +1710,7 @@ msgstr ""
 "Wpisz swój identyfikator Matrix i hasło w Preferencje › Sieci i konta "
 "› Matrix."
 
-#: plugins/matrix/src/matrix.rs:1529
+#: plugins/matrix/src/matrix.rs:1586
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1718,7 +1722,7 @@ msgstr ""
 msgid "Fill in your password."
 msgstr "Wpisz hasło."
 
-#: plugins/matrix/src/matrix.rs:1511 plugins/matrix/plugin.json
+#: plugins/matrix/src/matrix.rs:1568 plugins/matrix/plugin.json
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "Wpisz pełny identyfikator Matrix, na przykład @nazwa:matrix.org"
 
@@ -1726,7 +1730,7 @@ msgstr "Wpisz pełny identyfikator Matrix, na przykład @nazwa:matrix.org"
 msgid "Filter"
 msgstr "Filtr"
 
-#: src/components/NewGroup.svelte:41
+#: src/components/NewGroup.svelte:54
 msgid "Find a friend"
 msgstr "Znajdź znajomego"
 
@@ -1738,7 +1742,7 @@ msgstr "Znajdź znajomego lub grupę"
 msgid "Find a network"
 msgstr "Znajdź sieć"
 
-#: src/components/AccountExtras.svelte:26
+#: src/components/AccountExtras.svelte:27
 msgid "Find me by my number"
 msgstr "Znajdź mnie po numerze"
 
@@ -1758,7 +1762,7 @@ msgstr "Wyszukiwanie kogoś po numerze telefonu"
 msgid "first account"
 msgstr "pierwsze konto"
 
-#: src/components/AccountExtras.svelte:72
+#: src/components/AccountExtras.svelte:73
 msgid "First name"
 msgstr "Imię"
 
@@ -1846,7 +1850,7 @@ msgstr "Znajomi"
 msgid "Friends and groups on the &right"
 msgstr "Znajomi i grupy po &prawej"
 
-#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1672
+#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1679
 msgid "Friends map"
 msgstr "Mapa znajomych"
 
@@ -1878,7 +1882,7 @@ msgstr "Podaj tekst po godzinie."
 msgid "Give a time, e.g. 18:30, +30m or 24/12 9:00."
 msgstr "Podaj godzinę, np. 18:30, +30m lub 24/12 9:00."
 
-#: plugins/signal/src/signal.rs:848
+#: plugins/signal/src/signal.rs:850
 msgid "Give yourself a name first (/nick)."
 msgstr "Najpierw nadaj sobie nazwę (/nick)."
 
@@ -1917,7 +1921,7 @@ msgstr "GrapheneOS, prywatny Android"
 msgid "group"
 msgstr "grupa"
 
-#: src/components/NewGroup.svelte:32
+#: src/components/NewGroup.svelte:44
 msgid "Group"
 msgstr "Grupa"
 
@@ -1974,7 +1978,7 @@ msgstr "Jak wygląda MultiZilla. Ciemny schemat oszczędza oczy wieczorem."
 msgid "Ignore"
 msgstr "Ignoruj"
 
-#: plugins/matrix/src/matrix.rs:1914
+#: plugins/matrix/src/matrix.rs:1971
 msgid "image"
 msgstr "obraz"
 
@@ -1990,7 +1994,7 @@ msgstr "Zaimportuj ten plik tutaj."
 msgid "In a call with {name}"
 msgstr "Rozmowa z {name}"
 
-#: src/components/NewGroup.svelte:36
+#: src/components/NewGroup.svelte:49
 msgid ""
 "In a channel only you, and the admins you choose, can post. "
 "Subscribers only read along. Use it for announcements, like a "
@@ -1999,7 +2003,7 @@ msgstr ""
 "Na kanale mogą publikować tylko ty i wybrani admini. Subskrybenci "
 "tylko czytają. Używaj go do ogłoszeń, jak newslettera."
 
-#: src/components/NewGroup.svelte:37
+#: src/components/NewGroup.svelte:50
 msgid "In a group everyone can write. Use it to chat together."
 msgstr "W grupie każdy może pisać. Używaj jej do wspólnych rozmów."
 
@@ -2042,6 +2046,10 @@ msgstr "Link zaproszenia (skopiowany): {link}"
 #: src/components/Rooms.svelte:160
 msgid "Invite link (discord.gg/…)"
 msgstr "Link z zaproszeniem (discord.gg/…)"
+
+#: plugins/discord/src/more.rs:489
+msgid "Invite people to a server with an invite link."
+msgstr "Zapraszaj ludzi na serwer linkiem z zaproszeniem."
 
 #: src/components/Members.svelte:47 src/lib/commands.ts:474
 msgid "Invited: {list}"
@@ -2166,11 +2174,11 @@ msgstr "Język"
 msgid "Language:"
 msgstr "Język:"
 
-#: src/components/AccountExtras.svelte:73
+#: src/components/AccountExtras.svelte:74
 msgid "Last name"
 msgstr "Nazwisko"
 
-#: src/components/AccountExtras.svelte:23
+#: src/components/AccountExtras.svelte:24
 msgid "Last seen and online"
 msgstr "Ostatnio widziany i online"
 
@@ -2186,7 +2194,7 @@ msgstr "Opuść"
 msgid "Leave {name}?"
 msgstr "Opuścić {name}?"
 
-#: plugins/discord/src/more.rs:359
+#: plugins/discord/src/more.rs:360
 msgid "Leave the server instead (/leave)."
 msgstr "Zamiast tego opuść serwer (/leave)."
 
@@ -2214,7 +2222,7 @@ msgstr "link"
 msgid "Link copied: {link}"
 msgstr "Skopiowano link: {link}"
 
-#: src/components/AccountExtras.svelte:24
+#: src/components/AccountExtras.svelte:25
 msgid "Link in forwarded messages"
 msgstr "Link w przekazanych wiadomościach"
 
@@ -2222,11 +2230,11 @@ msgstr "Link w przekazanych wiadomościach"
 msgid "link to Signal on your phone with a QR code"
 msgstr "połącz z Signal na telefonie kodem QR"
 
-#: plugins/signal/src/signal.rs:971
+#: plugins/signal/src/signal.rs:973
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "połączono: ten komputer jest teraz jednym z twoich urządzeń Signal."
 
-#: plugins/signal/src/signal.rs:982
+#: plugins/signal/src/signal.rs:984
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr ""
 "Połączenie nie powiodło się: {error}. Spróbuj ponownie z nowym kodem "
@@ -2256,7 +2264,7 @@ msgstr "Wczytywanie…"
 msgid "location"
 msgstr "lokalizacja"
 
-#: plugins/matrix/src/matrix.rs:1309
+#: plugins/matrix/src/matrix.rs:1366
 msgid "Location"
 msgstr "Lokalizacja"
 
@@ -2272,7 +2280,7 @@ msgstr "Zaloguj &ponownie…"
 msgid "Log in again, or remove an account."
 msgstr "Zaloguj się ponownie albo usuń konto."
 
-#: plugins/matrix/src/matrix.rs:1576
+#: plugins/matrix/src/matrix.rs:1633
 msgid "Log in to Matrix"
 msgstr "Zaloguj się do Matrix"
 
@@ -2296,7 +2304,7 @@ msgstr "Zaloguj się numerem telefonu"
 msgid "Log in with QR code instead"
 msgstr "Zaloguj się kodem QR"
 
-#: plugins/matrix/src/matrix.rs:1976
+#: plugins/matrix/src/matrix.rs:2033
 msgid "Logged in"
 msgstr "Zalogowano"
 
@@ -2312,7 +2320,7 @@ msgstr "Wylogowywanie"
 msgid "Login"
 msgstr "Logowanie"
 
-#: plugins/matrix/src/matrix.rs:1589
+#: plugins/matrix/src/matrix.rs:1646
 msgid "Login via the browser stopped."
 msgstr "Logowanie przez przeglądarkę przerwane."
 
@@ -2424,7 +2432,7 @@ msgstr ""
 "Matrix: Element, matrix.org i każdy inny serwer domowy. Pokoje bez "
 "szyfrowania end-to-end."
 
-#: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:76 src/components/Manage.svelte:47 src/components/Members.svelte:81 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:196
+#: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:76 src/components/Manage.svelte:47 src/components/Members.svelte:81 src/components/NewGroup.svelte:53 src/components/Sidebar.svelte:196
 msgid "Members"
 msgstr "Członkowie"
 
@@ -2432,7 +2440,7 @@ msgstr "Członkowie"
 msgid "Members of {name}: {list}"
 msgstr "Członkowie {name}: {list}"
 
-#: plugins/signal/src/signal.rs:1698
+#: plugins/signal/src/signal.rs:1701
 msgid ""
 "Message history from your phone didn't come through: {error}. Chats "
 "start with the messages from now on."
@@ -2440,15 +2448,15 @@ msgstr ""
 "Historia wiadomości z telefonu nie dotarła: {error}. Czaty zaczynają "
 "się od wiadomości od teraz."
 
-#: plugins/signal/src/signal.rs:1693
+#: plugins/signal/src/signal.rs:1696
 msgid "Message history from your phone: {n} messages in {chats} chats."
 msgstr "Historia wiadomości z telefonu: {n} wiadomości w {chats} czatach."
 
-#: plugins/signal/src/signal.rs:1715
+#: plugins/signal/src/signal.rs:1718
 msgid "Message history: downloading it from Signal…"
 msgstr "Historia wiadomości: pobieranie z Signal…"
 
-#: plugins/signal/src/signal.rs:1685
+#: plugins/signal/src/signal.rs:1688
 msgid ""
 "Message history: waiting for your phone. Choose \"Transfer message "
 "history\" there to get your earlier messages here."
@@ -2456,7 +2464,7 @@ msgstr ""
 "Historia wiadomości: czekam na telefon. Wybierz tam „Przenieś "
 "historię wiadomości”, aby mieć tu wcześniejsze wiadomości."
 
-#: plugins/signal/src/signal.rs:1695
+#: plugins/signal/src/signal.rs:1698
 msgid ""
 "Message history: your phone didn't send it. Chats start with the "
 "messages from now on."
@@ -2506,7 +2514,7 @@ msgstr "Więcej wyników"
 msgid "More settings"
 msgstr "Więcej ustawień"
 
-#: plugins/matrix/src/matrix.rs:814
+#: plugins/matrix/src/matrix.rs:818
 msgid "More than one member is called that: {list}"
 msgstr "Tak nazywa się więcej niż jeden członek: {list}"
 
@@ -2671,11 +2679,11 @@ msgstr "Wyciszanie {n} czatów…"
 msgid "Muting a chat"
 msgstr "Wyciszanie czatu"
 
-#: src/components/AccountExtras.svelte:90
+#: src/components/AccountExtras.svelte:92
 msgid "My contacts"
 msgstr "Moje kontakty"
 
-#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:38 src/components/Prefs.svelte:471 src/components/Prefs.svelte:501 src/components/Prefs.svelte:532
+#: src/components/Manage.svelte:43 src/components/NewGroup.svelte:51 src/components/Prefs.svelte:471 src/components/Prefs.svelte:501 src/components/Prefs.svelte:532
 msgid "Name"
 msgstr "Nazwa"
 
@@ -2699,11 +2707,11 @@ msgstr "Nazwa, @nazwa lub link t.me"
 msgid "Names or @usernames, separated by commas"
 msgstr "Nazwy lub @nazwy użytkowników, oddzielone przecinkami"
 
-#: src/components/ChatHeader.svelte:46 src/components/Rooms.svelte:156
+#: src/components/ChatHeader.svelte:46 src/components/NewGroup.svelte:38 src/components/Rooms.svelte:156
 msgid "Network"
 msgstr "Sieć"
 
-#: src/components/Prefs.svelte:551 src/components/Prefs.svelte:613 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:551 src/components/Prefs.svelte:614 src/components/Wizard.svelte:36
 msgid "Networks"
 msgstr "Sieci"
 
@@ -2751,7 +2759,7 @@ msgstr "Znaleziono nową wtyczkę: {name}"
 msgid "New server"
 msgstr "Nowy serwer"
 
-#: src/components/Prefs.svelte:624
+#: src/components/Prefs.svelte:625
 msgid "new, not activated yet"
 msgstr "nowa, jeszcze nieaktywna"
 
@@ -2787,7 +2795,7 @@ msgstr "Brak kont."
 msgid "No admin"
 msgstr "Nie admin"
 
-#: plugins/signal/src/calls.rs:135
+#: plugins/signal/src/calls.rs:146
 msgid "No answer."
 msgstr "Brak odpowiedzi."
 
@@ -2807,11 +2815,11 @@ msgstr "Nie znaleziono grupy ani kanału o tej nazwie."
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "Brak słów kluczowych. /stalk <słowo> dodaje jedno."
 
-#: plugins/matrix/src/matrix.rs:1603
+#: plugins/matrix/src/matrix.rs:1660
 msgid "No login came back from the browser within 5 minutes."
 msgstr "W ciągu 5 minut przeglądarka nie zwróciła logowania."
 
-#: plugins/matrix/src/matrix.rs:1978
+#: plugins/matrix/src/matrix.rs:2035
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "Nie wrócił żaden token logowania. Spróbuj ponownie w MultiZilli."
 
@@ -2835,7 +2843,7 @@ msgstr "nie więcej niż jedno konto"
 msgid "No network is connected yet."
 msgstr "Żadna sieć nie jest jeszcze połączona."
 
-#: src/components/Prefs.svelte:629
+#: src/components/Prefs.svelte:630
 msgid "No plugins found."
 msgstr "Nie znaleziono wtyczek."
 
@@ -2847,7 +2855,7 @@ msgstr ""
 "Nie znaleziono pokoju {room}. Podaj pełną nazwę, na przykład "
 "#addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:1177
+#: plugins/matrix/src/matrix.rs:1234
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2877,7 +2885,7 @@ msgstr "Brak relacji w tej chwili."
 msgid "no such server"
 msgstr "taki serwer nie istnieje"
 
-#: src/components/AccountExtras.svelte:90
+#: src/components/AccountExtras.svelte:92
 msgid "Nobody"
 msgstr "Nikt"
 
@@ -2885,7 +2893,7 @@ msgstr "Nikt"
 msgid "Nobody found for “{text}”."
 msgstr "Nikogo nie znaleziono dla „{text}”."
 
-#: src/components/AccountExtras.svelte:113
+#: src/components/AccountExtras.svelte:115
 msgid "Nobody is blocked."
 msgstr "Nikt nie jest zablokowany."
 
@@ -2893,7 +2901,7 @@ msgstr "Nikt nie jest zablokowany."
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "Nikogo na liście. /notify <nazwa> dodaje kogoś."
 
-#: src/components/Prefs.svelte:629
+#: src/components/Prefs.svelte:630
 msgid ""
 "None yet: a plugin with “type”: “feature” in its plugin.json adds "
 "commands or reacts to new messages."
@@ -2905,11 +2913,11 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "To nie jest link IRC: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1440 plugins/discord/src/discord.rs:438 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1617 plugins/matrix/src/matrix.rs:1684 plugins/signal/src/signal.rs:1058 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1440 plugins/discord/src/discord.rs:440 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1674 plugins/matrix/src/matrix.rs:1741 plugins/signal/src/signal.rs:1060 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "brak połączenia"
 
-#: plugins/signal/src/signal.rs:945 plugins/signal/src/signal.rs:983
+#: plugins/signal/src/signal.rs:947 plugins/signal/src/signal.rs:985
 msgid "not linked: link it in Add an account"
 msgstr "niepołączone: połącz w Dodaj konto"
 
@@ -2917,7 +2925,7 @@ msgstr "niepołączone: połącz w Dodaj konto"
 msgid "not logged in"
 msgstr "niezalogowany"
 
-#: plugins/matrix/src/matrix.rs:1978
+#: plugins/matrix/src/matrix.rs:2035
 msgid "Not logged in"
 msgstr "Niezalogowany"
 
@@ -2987,23 +2995,23 @@ msgstr ""
 msgid "Objects"
 msgstr "Przedmioty"
 
-#: src/components/Prefs.svelte:625
+#: src/components/Prefs.svelte:626
 msgid "Off"
 msgstr "Wył."
 
-#: src/components/Prefs.svelte:619
+#: src/components/Prefs.svelte:620
 msgid "Off: click to switch it on"
 msgstr "Wyłączony: kliknij, aby włączyć"
 
-#: src/components/Prefs.svelte:584 src/components/Prefs.svelte:625
+#: src/components/Prefs.svelte:584 src/components/Prefs.svelte:626
 msgid "On"
 msgstr "Włączone"
 
-#: plugins/discord/src/more.rs:314
+#: plugins/discord/src/more.rs:315
 msgid "On Discord, roles are given in the server settings."
 msgstr "Na Discordzie role nadaje się w ustawieniach serwera."
 
-#: plugins/signal/src/signal.rs:960
+#: plugins/signal/src/signal.rs:962
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -3011,7 +3019,7 @@ msgstr ""
 "Na telefonie otwórz Signal › Ustawienia › Połączone urządzenia › "
 "Połącz nowe urządzenie i zeskanuj ten kod QR."
 
-#: src/components/Prefs.svelte:619
+#: src/components/Prefs.svelte:620
 msgid "On: click to switch it off"
 msgstr "Włączony: kliknij, aby wyłączyć"
 
@@ -3055,7 +3063,7 @@ msgstr ""
 msgid "Only an admin of this group can do that."
 msgstr "Tylko administrator tej grupy może to zrobić."
 
-#: plugins/discord/src/more.rs:301
+#: plugins/discord/src/more.rs:302
 msgid "Only in a server."
 msgstr "Tylko na serwerze."
 
@@ -3123,7 +3131,7 @@ msgstr ""
 msgid "Open the conversation"
 msgstr "Otwórz rozmowę"
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "Open the plugins folder"
 msgstr "Otwórz folder wtyczek"
 
@@ -3191,7 +3199,7 @@ msgstr "Osoby i grupy"
 msgid "Phone"
 msgstr "Telefon"
 
-#: src/components/AccountExtras.svelte:23 src/components/Prefs.svelte:473 src/components/Prefs.svelte:504 src/components/TgLogin.svelte:102 src/components/Whois.svelte:37
+#: src/components/AccountExtras.svelte:24 src/components/Prefs.svelte:473 src/components/Prefs.svelte:504 src/components/TgLogin.svelte:102 src/components/Whois.svelte:37
 msgid "Phone number"
 msgstr "Numer telefonu"
 
@@ -3231,7 +3239,7 @@ msgstr "Przypnij kartę"
 msgid "Pinned"
 msgstr "Przypięte"
 
-#: plugins/signal/src/signal.rs:1335 plugins/signal/src/signal.rs:1874
+#: plugins/signal/src/signal.rs:1338 plugins/signal/src/signal.rs:1877
 msgid "pinned a message"
 msgstr "przypiął(-ęła) wiadomość"
 
@@ -3263,7 +3271,7 @@ msgstr "wtyczka"
 msgid "Plugin not loaded: {problem}"
 msgstr "Wtyczka nie została wczytana: {problem}"
 
-#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:610
+#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:611
 msgid "Plugins"
 msgstr "Wtyczki"
 
@@ -3279,11 +3287,11 @@ msgstr "Port"
 msgid "Position"
 msgstr "Stanowisko"
 
-#: src/components/Prefs.svelte:261 src/lib/store.svelte.ts:1673
+#: src/components/Prefs.svelte:261 src/lib/store.svelte.ts:1680
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/components/AccountExtras.svelte:85
+#: src/components/AccountExtras.svelte:87
 msgid "Privacy"
 msgstr "Prywatność"
 
@@ -3299,11 +3307,11 @@ msgstr "prywatny"
 msgid "Private chat"
 msgstr "Czat prywatny"
 
-#: src/components/AccountExtras.svelte:66
+#: src/components/AccountExtras.svelte:67
 msgid "Profile"
 msgstr "Profil"
 
-#: src/components/AccountExtras.svelte:23
+#: src/components/AccountExtras.svelte:24
 msgid "Profile photo"
 msgstr "Zdjęcie profilowe"
 
@@ -3493,11 +3501,11 @@ msgstr "Zapisz i uruchom (ponownie)"
 msgid "Save and connect"
 msgstr "Zapisz i połącz"
 
-#: src/components/AccountExtras.svelte:82
+#: src/components/AccountExtras.svelte:83
 msgid "Save bio"
 msgstr "Zapisz bio"
 
-#: src/components/AccountExtras.svelte:74 src/components/AccountExtras.svelte:79
+#: src/components/AccountExtras.svelte:75 src/components/AccountExtras.svelte:80
 msgid "Save name"
 msgstr "Zapisz nazwę"
 
@@ -3509,7 +3517,7 @@ msgstr ""
 "Zapisać rozmowę z {name}: tylko wczytane wiadomości czy całą historię "
 "(to może chwilę potrwać)?"
 
-#: src/components/AccountExtras.svelte:76
+#: src/components/AccountExtras.svelte:77
 msgid "Save username"
 msgstr "Zapisz nazwę użytkownika"
 
@@ -3665,7 +3673,7 @@ msgstr "Serwer"
 msgid "Servo (experimental)"
 msgstr "Servo (eksperymentalne)"
 
-#: plugins/signal/src/signal.rs:1341 plugins/signal/src/signal.rs:2080 plugins/signal/src/signal.rs:2091
+#: plugins/signal/src/signal.rs:1344 plugins/signal/src/signal.rs:2083 plugins/signal/src/signal.rs:2094
 msgid "set disappearing messages to {time}"
 msgstr "ustawił(a) znikające wiadomości na {time}"
 
@@ -3760,19 +3768,19 @@ msgstr "Widoczne na telefonie w Ustawienia › Połączone urządzenia"
 msgid "Shown with {engine}"
 msgstr "Wyświetlane przez {engine}"
 
-#: plugins/signal/src/signal.rs:1885
+#: plugins/signal/src/signal.rs:1888
 msgid "Signal has no quizzes: leave out the * before an option."
 msgstr "Signal nie ma quizów: usuń * przed opcją."
 
-#: plugins/signal/src/signal.rs:537
+#: plugins/signal/src/signal.rs:538
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal nie jest jeszcze połączony: połącz go w Dodaj konto."
 
-#: plugins/signal/src/signal.rs:1589 plugins/signal/src/signal.rs:1861 plugins/signal/src/signal.rs:1910
+#: plugins/signal/src/signal.rs:1592 plugins/signal/src/signal.rs:1864 plugins/signal/src/signal.rs:1913
 msgid "Signal no longer has that message on this computer."
 msgstr "Signal nie ma już tej wiadomości na tym komputerze."
 
-#: plugins/signal/src/signal.rs:2131
+#: plugins/signal/src/signal.rs:2134
 msgid ""
 "Signal no longer has this file: it is older than the 45 days Signal "
 "keeps files for new devices."
@@ -3788,7 +3796,7 @@ msgstr ""
 "Signal, połączony z aplikacją na telefonie jako jedno z jej urządzeń, "
 "jak Signal Desktop. Eksperymentalne: może działać, a może nie."
 
-#: plugins/signal/src/calls.rs:338
+#: plugins/signal/src/calls.rs:343
 msgid "Signal: group calls don't work in MultiZilla yet."
 msgstr "Signal: rozmowy grupowe jeszcze nie działają w MultiZilla."
 
@@ -3869,7 +3877,7 @@ msgstr "Zamykanie ankiety"
 msgid "Stories"
 msgstr "Relacje"
 
-#: src/components/NewGroup.svelte:40
+#: src/components/NewGroup.svelte:53
 msgid "Subscribers to add (optional)"
 msgstr "Subskrybenci do dodania (opcjonalnie)"
 
@@ -4032,7 +4040,7 @@ msgstr "To nie wygląda na numer telefonu. Zacznij od + i kodu kraju."
 msgid "That IRC server is no longer in your settings."
 msgstr "Tego serwera IRC nie ma już w twoich ustawieniach."
 
-#: plugins/discord/src/more.rs:376 plugins/discord/src/more.rs:384
+#: plugins/discord/src/more.rs:377 plugins/discord/src/more.rs:385
 msgid "That is not a Discord invite."
 msgstr "To nie jest zaproszenie Discord."
 
@@ -4040,7 +4048,7 @@ msgstr "To nie jest zaproszenie Discord."
 msgid "That is not a group or channel. /query opens a private conversation."
 msgstr "To nie jest grupa ani kanał. /query otwiera prywatną rozmowę."
 
-#: plugins/discord/src/more.rs:395 plugins/discord/src/more.rs:412 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
+#: plugins/discord/src/more.rs:396 plugins/discord/src/more.rs:413 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
 msgid "That is not a person."
 msgstr "To nie jest osoba."
 
@@ -4056,7 +4064,7 @@ msgstr "Tej wiadomości już nie ma."
 msgid "That number isn't on Telegram."
 msgstr "Tego numeru nie ma w Telegramie."
 
-#: plugins/signal/src/signal.rs:1970
+#: plugins/signal/src/signal.rs:1973
 msgid "That only works in a group."
 msgstr "To działa tylko w grupie."
 
@@ -4080,7 +4088,7 @@ msgstr ""
 "Ustawienia prywatności tej osoby nie pozwalają innym dodawać jej do "
 "grup. Wyślij jej zamiast tego link zaproszenia."
 
-#: plugins/matrix/src/matrix.rs:674
+#: plugins/matrix/src/matrix.rs:678
 msgid "That reaction isn't yours to take back."
 msgstr "To nie twoja reakcja, nie możesz jej cofnąć."
 
@@ -4094,15 +4102,15 @@ msgstr "To konto Telegram już jest w MultiZilli. Zaloguj się innym."
 msgid "The account you are using now stays connected while you do this."
 msgstr "Konto, którego teraz używasz, pozostaje w tym czasie połączone."
 
-#: plugins/signal/src/calls.rs:136
+#: plugins/signal/src/calls.rs:147
 msgid "The call couldn't connect."
 msgstr "Nie udało się połączyć rozmowy."
 
-#: plugins/signal/src/calls.rs:137
+#: plugins/signal/src/calls.rs:148
 msgid "The call couldn't reach the other side."
 msgstr "Rozmowa nie dotarła do drugiej strony."
 
-#: plugins/signal/src/calls.rs:131 plugins/signal/src/calls.rs:138 plugins/signal/src/calls.rs:303
+#: plugins/signal/src/calls.rs:142 plugins/signal/src/calls.rs:149 plugins/signal/src/calls.rs:308
 msgid "The call ended."
 msgstr "Rozmowa zakończona."
 
@@ -4130,7 +4138,7 @@ msgstr ""
 "Strona Discorda, którą MultiZilla uruchamia w tle, dla captchy lub "
 "ostrzeżenia od Discorda."
 
-#: src-tauri/src/plugins.rs:2303
+#: src-tauri/src/plugins.rs:2304
 msgid "the file is not in the plugin's own folder"
 msgstr "plik nie znajduje się we własnym folderze wtyczki"
 
@@ -4154,11 +4162,11 @@ msgstr "Lista zablokowanych osób"
 msgid "The list of sessions"
 msgstr "Lista sesji"
 
-#: plugins/matrix/src/matrix.rs:1592
+#: plugins/matrix/src/matrix.rs:1649
 msgid "The login window was closed before the login was done."
 msgstr "Okno logowania zostało zamknięte przed zakończeniem logowania."
 
-#: plugins/matrix/src/matrix.rs:1683
+#: plugins/matrix/src/matrix.rs:1740
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -4238,7 +4246,7 @@ msgstr "potem zaloguj się na jego stronie"
 msgid "Then you log in with another account."
 msgstr "Potem zalogujesz się innym kontem."
 
-#: plugins/signal/src/calls.rs:341
+#: plugins/signal/src/calls.rs:346
 msgid "There is a call going on already."
 msgstr "Trwa już rozmowa."
 
@@ -4247,7 +4255,7 @@ msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "Pokój {room} jest na więcej niż jednym serwerze. Który masz na myśli?"
 
-#: plugins/signal/src/calls.rs:350
+#: plugins/signal/src/calls.rs:355
 msgid "There is no call to answer."
 msgstr "Nie ma rozmowy do odebrania."
 
@@ -4270,7 +4278,7 @@ msgid "This account is logged out. Remove it and add it again to log in."
 msgstr ""
 "To konto jest wylogowane. Usuń je i dodaj ponownie, aby się zalogować."
 
-#: src/components/AccountExtras.svelte:102
+#: src/components/AccountExtras.svelte:104
 msgid "this device"
 msgstr "to urządzenie"
 
@@ -4278,7 +4286,7 @@ msgstr "to urządzenie"
 msgid "This group has no topics."
 msgstr "Ta grupa nie ma tematów."
 
-#: plugins/matrix/src/matrix.rs:1566
+#: plugins/matrix/src/matrix.rs:1623
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -4298,7 +4306,7 @@ msgstr ""
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "Tę wtyczkę ustawia się w Preferencjach, na jej własnej stronie."
 
-#: plugins/matrix/src/matrix.rs:1459
+#: plugins/matrix/src/matrix.rs:1516
 msgid "This server doesn't share its list of rooms."
 msgstr "Ten serwer nie udostępnia listy pokoi."
 
@@ -4340,7 +4348,7 @@ msgstr "Podróże i miejsca"
 msgid "Try"
 msgstr "Wypróbuj"
 
-#: plugins/signal/src/signal.rs:1341 plugins/signal/src/signal.rs:2080 plugins/signal/src/signal.rs:2091
+#: plugins/signal/src/signal.rs:1344 plugins/signal/src/signal.rs:2083 plugins/signal/src/signal.rs:2094
 msgid "turned disappearing messages off"
 msgstr "wyłączył(a) znikające wiadomości"
 
@@ -4384,7 +4392,7 @@ msgstr "Przywróć z archiwum"
 msgid "Unbanning someone"
 msgstr "Odbanowywanie kogoś"
 
-#: src/components/AccountExtras.svelte:111 src/lib/commands.ts:410
+#: src/components/AccountExtras.svelte:113 src/lib/commands.ts:410
 msgid "Unblock"
 msgstr "Odblokuj"
 
@@ -4414,7 +4422,7 @@ msgstr ""
 "Nieznana godzina: {text}. Np. 18:30, +30m, tomorrow 9:00 lub 24/12 "
 "18:00."
 
-#: plugins/signal/src/signal.rs:1049
+#: plugins/signal/src/signal.rs:1051
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "odłączono przez telefon: połącz ponownie w Dodaj konto"
 
@@ -4442,7 +4450,7 @@ msgstr "Odepnij karty ({n})"
 msgid "Unpin tab"
 msgstr "Odepnij kartę"
 
-#: plugins/signal/src/signal.rs:1335 plugins/signal/src/signal.rs:1874
+#: plugins/signal/src/signal.rs:1338 plugins/signal/src/signal.rs:1877
 msgid "unpinned a message"
 msgstr "odpiął(-ęła) wiadomość"
 
@@ -4466,7 +4474,7 @@ msgstr "Użycie: /poll Pytanie? | opcja 1 | opcja 2 [| …]"
 msgid "Use another phone number"
 msgstr "Użyj innego numeru telefonu"
 
-#: src/components/AccountExtras.svelte:75 src/components/Prefs.svelte:472 src/components/Prefs.svelte:502 src/components/Whois.svelte:36
+#: src/components/AccountExtras.svelte:76 src/components/Prefs.svelte:472 src/components/Prefs.svelte:502 src/components/Whois.svelte:36
 msgid "Username"
 msgstr "Nazwa użytkownika"
 
@@ -4481,11 +4489,11 @@ msgstr ""
 "zauważyć, że to nie jego własna aplikacja, i poprosić o captchę lub "
 "weryfikację albo zablokować konto."
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1915
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:1972
 msgid "video"
 msgstr "wideo"
 
-#: plugins/signal/src/calls.rs:289
+#: plugins/signal/src/calls.rs:294
 msgid "video call (MultiZilla answers it with sound only)"
 msgstr "rozmowa wideo (MultiZilla odbiera ją tylko z dźwiękiem)"
 
@@ -4493,7 +4501,7 @@ msgstr "rozmowa wideo (MultiZilla odbiera ją tylko z dźwiękiem)"
 msgid "Viewer"
 msgstr "Przeglądarka"
 
-#: src/components/AccountExtras.svelte:25
+#: src/components/AccountExtras.svelte:26
 msgid "Voice and video messages"
 msgstr "Wiadomości głosowe i wideo"
 
@@ -4501,7 +4509,7 @@ msgstr "Wiadomości głosowe i wideo"
 msgid "voice message"
 msgstr "wiadomość głosowa"
 
-#: plugins/matrix/src/matrix.rs:911
+#: plugins/matrix/src/matrix.rs:915
 msgid "Voice message"
 msgstr "Wiadomość głosowa"
 
@@ -4529,11 +4537,11 @@ msgstr "Głosowanie w ankiecie"
 msgid "waiting for network…"
 msgstr "czekanie na sieć…"
 
-#: plugins/matrix/src/matrix.rs:1577
+#: plugins/matrix/src/matrix.rs:1634
 msgid "waiting for the login…"
 msgstr "oczekiwanie na zalogowanie…"
 
-#: plugins/signal/src/signal.rs:953
+#: plugins/signal/src/signal.rs:955
 msgid "waiting for the QR code to be scanned"
 msgstr "czeka na zeskanowanie kodu QR"
 
@@ -4551,7 +4559,7 @@ msgid ""
 "nickname."
 msgstr "Jakie konto? IRC nie wymaga konta: wybierasz tylko pseudonim."
 
-#: plugins/matrix/src/matrix.rs:1109 plugins/signal/src/signal.rs:754 plugins/signal/src/signal.rs:823
+#: plugins/matrix/src/matrix.rs:1166 plugins/signal/src/signal.rs:756 plugins/signal/src/signal.rs:825
 msgid "Which name?"
 msgstr "Jaka nazwa?"
 
@@ -4569,7 +4577,7 @@ msgstr ""
 msgid "Which room?"
 msgstr "Który pokój?"
 
-#: plugins/matrix/src/matrix.rs:1150
+#: plugins/matrix/src/matrix.rs:1207
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "Który pokój? Na przykład #matrix:matrix.org"
 
@@ -4581,7 +4589,7 @@ msgstr "Kim jest {name}?"
 msgid "Who is it?"
 msgstr "Kto to?"
 
-#: src/components/AccountExtras.svelte:25
+#: src/components/AccountExtras.svelte:26
 msgid "Who may add you to groups"
 msgstr "Kto może dodawać cię do grup"
 
@@ -4607,7 +4615,7 @@ msgstr "numerem telefonu"
 msgid "Work"
 msgstr "Praca"
 
-#: src/components/Prefs.svelte:635
+#: src/components/Prefs.svelte:636
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -4621,7 +4629,7 @@ msgstr ""
 msgid "Yes"
 msgstr "Tak"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:556 plugins/signal/src/signal.rs:1266 plugins/signal/src/signal.rs:1393 plugins/signal/src/signal.rs:1550 plugins/signal/src/signal.rs:2093
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:557 plugins/signal/src/signal.rs:1269 plugins/signal/src/signal.rs:1396 plugins/signal/src/signal.rs:1553 plugins/signal/src/signal.rs:2096
 msgid "you"
 msgstr "ty"
 
@@ -4641,7 +4649,7 @@ msgstr "Jesteś nieobecny."
 msgid "You are back."
 msgstr "Jesteś z powrotem."
 
-#: plugins/matrix/src/matrix.rs:1976
+#: plugins/matrix/src/matrix.rs:2033
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
@@ -4666,6 +4674,14 @@ msgstr "Zalogujesz się zaraz po tym kreatorze."
 #: src/lib/commands.ts:419
 msgid "Your bio is changed."
 msgstr "Twoje bio zostało zmienione."
+
+#: plugins/matrix/src/matrix.rs:1123
+msgid ""
+"Your homeserver asks for your password to log out another device: end "
+"that session in Element."
+msgstr ""
+"Twój serwer domowy prosi o hasło, by wylogować inne urządzenie: "
+"zakończ tę sesję w Element."
 
 #: src/lib/commands.ts:229
 msgid "Your name is now {name}"

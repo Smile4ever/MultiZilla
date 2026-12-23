@@ -1562,6 +1562,13 @@ class Store {
     return null;
   }
 
+  /** The connected networks where you can make a group (Chat › New group): Telegram's
+   * accounts, and plugins with "new_group" in plugin.json's "can" (Discord, Matrix). */
+  groupNets(): NetId[] {
+    const plugins = this.plugins.filter((p) => !isTg(p.id) && p.can?.includes("new_group")).map((p) => p.id);
+    return [...this.tgNets(), ...plugins].filter((n) => this.ready[n]);
+  }
+
   /** Every Discord account's network: "dc" and one per other account ("dc-2", …), as far as
    * MultiZilla has them. */
   dcNets(): NetId[] {

@@ -2281,8 +2281,9 @@ impl Plugins {
                 return Ok(r);
             }
         }
-        // "join", "query", "open_user", "find" answer with a chat: the interface wants its whole key
-        if method == "act" && !multi && ["join", "query", "open_user", "find"].contains(&op) {
+        // "join", "query", "open_user", "find", "new_group" answer with a chat: the interface
+        // wants its whole key
+        if method == "act" && !multi && ["join", "query", "open_user", "find", "new_group"].contains(&op) {
             if let Some(c) = r.as_str().filter(|c| !c.starts_with(&format!("{id}:"))) {
                 return Ok(json!(format!("{id}:{c}")));
             }

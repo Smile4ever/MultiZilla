@@ -62,6 +62,8 @@ struct State {
     direct_on: bool,
     /// that connection, while it runs
     direct: Option<Arc<native::Direct>>,
+    /// this session among your Discord sessions (auth_session_id_hash), to mark it in the list
+    session_hash: Option<String>,
 }
 
 pub struct Discord {
@@ -579,6 +581,10 @@ impl Discord {
                 let window = {
                     let mut st = self.st.lock().unwrap();
                     st.me = Some(user);
+                    // which of your sessions this is (connected directly: READY says so)
+                    if let Some(h) = s(&m, "session") {
+                        st.session_hash = Some(h);
+                    }
                     st.window && st.direct.is_none()
                 };
                 if window {

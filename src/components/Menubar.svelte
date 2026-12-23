@@ -53,7 +53,7 @@
     [label("Ch&at"), [
       { text: label("&Open chat…"), key: "Ctrl+J", run: () => (store.panel = "open") },
       { text: label("&Join a group or channel…"), run: () => store.openRooms() },
-      { text: label("New &group…"), disabled: !store.ready.tg, run: () => command(store.active, "/newgroup") },
+      { text: label("New &group…"), disabled: !store.groupNets().length, run: () => command(store.active, "/newgroup") },
       { text: label("New c&hannel…"), disabled: !store.ready.tg, run: () => command(store.active, "/newchannel") },
       { text: label("Add &contact…"), disabled: !store.ready.tg, run: () => store.info(t("Type /add +32470… First name Last name")) },
       { text: label("S&tories"), disabled: !store.ready.tg, run: panel("stories") },

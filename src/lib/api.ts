@@ -234,6 +234,8 @@ export interface ChatInfo {
   role?: string; pinned?: Message | null; bio?: string | null; phone?: string | null; username?: string | null;
   seen?: string; birthdate?: string | null; common?: number; servers?: string[]; user?: string; name?: string;
   photo?: string | null; bot?: boolean; contact?: boolean; blocked?: boolean; linked?: string | null; can_members?: boolean;
+  /** people can be added to it (the member list's +): a Discord group DM, a Matrix room */
+  can_add?: boolean;
 }
 
 export interface Member { user: string; name: string; role: string; online: boolean; username?: string | null; bot?: boolean }

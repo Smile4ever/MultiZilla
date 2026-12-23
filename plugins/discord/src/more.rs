@@ -271,8 +271,9 @@ impl Discord {
                         "online": gi.get("approximate_presence_count"),
                         "link": format!("https://discord.com/channels/{g}/{ch}")});
                 } else {
+                    // a group DM: people can be added (the member list's +)
                     let c = self.rest("GET", &format!("/channels/{ch}"), None).await.unwrap_or(Value::Null);
-                    v = json!({"members": c.get("recipients").and_then(Value::as_array).map(|r| r.len() + 1)});
+                    v = json!({"members": c.get("recipients").and_then(Value::as_array).map(|r| r.len() + 1), "can_add": true});
                 }
                 let pins = self.call(json!({"c": "pins", "channelId": ch})).await.unwrap_or(Value::Null);
                 let pinned = pins.as_array().and_then(|l| l.first()).or_else(|| pins.pointer("/items/0/message")).map(|m| self.convert(m));
@@ -464,8 +465,60 @@ impl Discord {
                 Ok(Value::Null)
             }
             "schedule" => Err(tr!("Discord has no scheduled messages.").into()),
-            "scheduled" | "send_now" | "button" | "topics" | "comments" | "archive" | "new_group" | "invite" | "add_contact"
-            | "set_username" | "set_photo" | "privacy" | "privacy_set" | "sessions" | "terminate" | "sticker_sets" | "sticker_set"
+            // a group DM with people you know (Discord has no other groups without a server),
+            // named when a name is given
+            "new_group" => {
+                let users: Vec<String> = a.get("users").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+                if users.len() < 2 {
+                    return Err(tr!("A Discord group needs at least two other people.").into());
+                }
+                let ch = self.rest("POST", "/users/@me/channels", Some(json!({"recipients": users}))).await?;
+                let id = s(&ch, "id").ok_or("Discord: no channel")?;
+                let title = arg_str(a, "title");
+                let ch = if title.trim().is_empty() { ch } else { self.rest("PATCH", &format!("/channels/{id}"), Some(json!({"name": title.trim()}))).await.unwrap_or(ch) };
+                let chat = self.dm_chat(&ch);
+                let key = chat.key.clone();
+                self.st.lock().unwrap().chats.insert(key.clone(), chat.clone());
+                self.emit("chats", json!({"net": self.net(), "chats": [chat]}));
+                Ok(json!(key))
+            }
+            // people into a group DM (not a server's channel: that goes with an invite)
+            "invite" => {
+                let ch = need()?;
+                if self.guild(&ch).is_some() {
+                    return Err(tr!("Invite people to a server with an invite link.").into());
+                }
+                for name in a.get("names").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::trim).filter(|n| !n.is_empty()) {
+                    let user = self.lookup_user(name, Some(&ch)).await?;
+                    self.rest("PUT", &format!("/channels/{ch}/recipients/{user}"), Some(json!({}))).await.map_err(|e| format!("{name}: {e}"))?;
+                }
+                Ok(json!(0))
+            }
+            // your sessions (Discord's Settings › Devices) and logging one out
+            "sessions" => {
+                let r = self.rest("GET", "/auth/sessions", None).await?;
+                let here = self.st.lock().unwrap().session_hash.clone();
+                let list: Vec<Value> = r
+                    .get("user_sessions")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .map(|x| {
+                        let id = s(x, "id_hash").unwrap_or_default();
+                        let info = x.get("client_info").cloned().unwrap_or(Value::Null);
+                        let active = s(x, "approx_last_used_time").and_then(|t| chrono::DateTime::parse_from_rfc3339(&t).ok()).map(|t| t.timestamp()).unwrap_or(0);
+                        json!({"current": here.as_deref() == Some(id.as_str()), "id": id, "app": s(&info, "platform").unwrap_or_else(|| "Discord".into()),
+                            "device": s(&info, "os").unwrap_or_default(), "location": s(&info, "location").unwrap_or_default(), "ip": "", "active": active})
+                    })
+                    .collect();
+                Ok(json!(list))
+            }
+            "terminate" => {
+                self.rest("POST", "/auth/sessions/logout", Some(json!({"session_id_hashes": [arg_str(a, "id")]}))).await?;
+                Ok(Value::Null)
+            }
+            "scheduled" | "send_now" | "button" | "topics" | "comments" | "archive" | "add_contact"
+            | "set_username" | "set_photo" | "privacy" | "privacy_set" | "sticker_sets" | "sticker_set"
             | "gifs" | "stories" | "story" | "contacts" | "location" | "contact" | "sticker" | "gif" => {
                 Err(crate::actions::not_possible("Discord", op))
             }

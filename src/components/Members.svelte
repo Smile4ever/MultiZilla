@@ -28,7 +28,7 @@
 
   // adding someone: on the networks that can (Telegram, IRC channels)
   const net = $derived(netOfKey(base));
-  const canAdd = $derived(isTg(net) || (net === "irc" && /:[#&!+]/.test(base)));
+  const canAdd = $derived(isTg(net) || (net === "irc" && /:[#&!+]/.test(base)) || Boolean(store.facts[base]?.can_add));
   let adding = $state(false);
   let names = $state("");
   async function add() {
