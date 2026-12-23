@@ -20,6 +20,12 @@ msgstr "…"
 msgid "“{name}” is not a member of this group."
 msgstr "“{name}” bu grubun üyesi değil."
 
+#: plugins/signal/src/signal.rs:873
+msgid ""
+"“{title}”: {n} people are invited and join once they accept (Signal "
+"doesn't have their profile yet)."
+msgstr ""
+
 #: src/components/InputLine.svelte:86
 msgid "(no suggestions)"
 msgstr "(öneri yok)"
@@ -154,11 +160,11 @@ msgstr "{name} arıyor"
 msgid "{name} is connected."
 msgstr "{name} bağlı."
 
-#: plugins/signal/src/signal.rs:1690
+#: plugins/signal/src/signal.rs:1744
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name}, Signal'in izin verdiğinden büyük (100 MB)."
 
-#: plugins/matrix/src/matrix.rs:879
+#: plugins/matrix/src/matrix.rs:888
 msgid "{name} is larger than the homeserver allows ({max} MB)."
 msgstr "{name}, ana sunucunun izin verdiğinden büyük ({max} MB)."
 
@@ -642,7 +648,7 @@ msgstr "< &Geri"
 msgid "< Back"
 msgstr "< Geri"
 
-#: plugins/matrix/src/matrix.rs:2112
+#: plugins/matrix/src/matrix.rs:2130
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -654,7 +660,7 @@ msgstr ""
 msgid "a big public server, rooms from everywhere"
 msgstr "büyük bir genel sunucu, her yerden odalar"
 
-#: plugins/discord/src/more.rs:473
+#: plugins/discord/src/more.rs:484
 msgid "A Discord group needs at least two other people."
 msgstr "Bir Discord grubu en az iki kişi daha gerektirir."
 
@@ -801,7 +807,7 @@ msgstr "Hesap ekle"
 msgid "Add an account…"
 msgstr "Hesap ekle…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2324 plugins/irc/src/irc.rs:2346
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2454 plugins/irc/src/irc.rs:2476
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "Önce bir IRC sunucusu ekleyin: Tercihler › Ağlar ve hesaplar › IRC."
 
@@ -961,7 +967,7 @@ msgstr "Sunucudan kanal listesi isteniyor…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "Dosya ekle… (veya sürükleyin ya da Ctrl+V ile yapıştırın)"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:499 plugins/matrix/src/matrix.rs:2087
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:499 plugins/matrix/src/matrix.rs:2105
 msgid "audio"
 msgstr "ses"
 
@@ -1085,7 +1091,7 @@ msgstr ""
 "Telegram aramaları MultiZilla'da henüz mümkün değil: Telegram'ın "
 "kütüphanesi sesi ve görüntüyü kendisi işlemiyor."
 
-#: plugins/signal/src/signal.rs:1365
+#: plugins/signal/src/signal.rs:1415
 msgid "calls you on Signal"
 msgstr "seni Signal üzerinden arıyor"
 
@@ -1309,7 +1315,7 @@ msgstr "Bağlan"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Doğrudan bağlan, Discord web uygulaması olmadan (deneysel)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:825 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1803 plugins/matrix/src/matrix.rs:1806 plugins/signal/src/signal.rs:1084 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:536 plugins/irc/src/irc.rs:940 plugins/matrix/src/matrix.rs:1821 plugins/matrix/src/matrix.rs:1824 plugins/signal/src/signal.rs:1134 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "bağlı"
 
@@ -1325,7 +1331,7 @@ msgstr "IRC'ye bağlanılıyor"
 msgid "Connecting to IRC…"
 msgstr "IRC'ye bağlanılıyor…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:406 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1745 plugins/matrix/src/matrix.rs:1820 plugins/signal/src/signal.rs:1071 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:382 plugins/discord/src/native.rs:486 plugins/irc/src/irc.rs:940 plugins/matrix/src/matrix.rs:1763 plugins/matrix/src/matrix.rs:1838 plugins/signal/src/signal.rs:1121 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "bağlanılıyor…"
 
@@ -1478,13 +1484,17 @@ msgstr ""
 "Bağlantıyı kesmek geçicidir: her şey kalır. Bir hesabı kaldırmak "
 "oturumunu kapatır ve onu bu bilgisayarda unutur."
 
-#: plugins/discord/src/native.rs:158
+#: plugins/discord/src/native.rs:186
 msgid "Discord asks to slow down: try again in a moment."
 msgstr "Discord yavaşlamanı istiyor: birazdan yeniden dene."
 
-#: plugins/discord/src/discord.rs:528
+#: plugins/discord/src/discord.rs:531
 msgid "Discord changed: live updates don't work"
 msgstr "Discord değişti: canlı güncellemeler çalışmıyor"
+
+#: plugins/discord/src/native.rs:359
+msgid "Discord didn't send the member list."
+msgstr ""
 
 #: src/components/Wizard.svelte:103
 msgid ""
@@ -1495,11 +1505,11 @@ msgstr ""
 "yüzden hesabınızı engelleyebilir. Discord'u yalnızca bu riski kabul "
 "ediyorsanız seçin."
 
-#: plugins/discord/src/more.rs:296
+#: plugins/discord/src/more.rs:307
 msgid "Discord doesn't give member lists of servers to other apps."
 msgstr "Discord, sunucuların üye listelerini başka uygulamalara vermez."
 
-#: plugins/discord/src/discord.rs:532
+#: plugins/discord/src/discord.rs:535
 msgid "Discord ended the session: log in again"
 msgstr "Discord oturumu sonlandırdı: yeniden giriş yapın"
 
@@ -1509,7 +1519,7 @@ msgstr ""
 "Discord oturumu sonlandırdı. MultiZilla › Hesaplar… üzerinden yeniden "
 "giriş yapın."
 
-#: plugins/discord/src/more.rs:467
+#: plugins/discord/src/more.rs:478
 msgid "Discord has no scheduled messages."
 msgstr "Discord'da zamanlanmış mesaj yok."
 
@@ -1517,7 +1527,11 @@ msgstr "Discord'da zamanlanmış mesaj yok."
 msgid "Discord in Preferences…"
 msgstr "Tercihler'de Discord…"
 
-#: plugins/discord/src/native.rs:407
+#: plugins/discord/src/native.rs:357
+msgid "Discord isn't connected."
+msgstr ""
+
+#: plugins/discord/src/native.rs:455
 msgid "Discord refused the connection"
 msgstr "Discord bağlantıyı reddetti"
 
@@ -1532,6 +1546,12 @@ msgstr "Discord, kendi web uygulamasıyla, gizli bir pencerede."
 #: src/components/Prefs.svelte:521
 msgid "Discord window"
 msgstr "Discord penceresi"
+
+#: plugins/discord/src/more.rs:290
+msgid ""
+"Discord's member lists of servers need the direct connection "
+"(Preferences › Discord)."
+msgstr ""
 
 #: src/lib/actions.ts:99
 msgid "Discord's own window"
@@ -1711,7 +1731,7 @@ msgstr "Ek işlevler"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:2088
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:2106
 msgid "file"
 msgstr "dosya"
 
@@ -1731,7 +1751,7 @@ msgstr "adresi kendiniz doldurun"
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "Sunucuyu girin, örneğin irc.libera.chat."
 
-#: plugins/matrix/src/matrix.rs:1639
+#: plugins/matrix/src/matrix.rs:1657
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
@@ -1739,7 +1759,7 @@ msgstr ""
 "Matrix kimliğinizi ve parolanızı Tercihler › Ağlar ve hesaplar › "
 "Matrix'e girin."
 
-#: plugins/matrix/src/matrix.rs:1660
+#: plugins/matrix/src/matrix.rs:1678
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1751,7 +1771,7 @@ msgstr ""
 msgid "Fill in your password."
 msgstr "Parolanızı girin."
 
-#: plugins/matrix/src/matrix.rs:1642 plugins/matrix/plugin.json
+#: plugins/matrix/src/matrix.rs:1660 plugins/matrix/plugin.json
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "Matrix kimliğinizin tamamını girin, örneğin @ad:matrix.org"
 
@@ -1911,7 +1931,7 @@ msgstr "Saatten sonra bir metin yazın."
 msgid "Give a time, e.g. 18:30, +30m or 24/12 9:00."
 msgstr "Bir saat verin, ör. 18:30, +30m veya 24/12 9:00."
 
-#: plugins/signal/src/signal.rs:903
+#: plugins/signal/src/signal.rs:953
 msgid "Give yourself a name first (/nick)."
 msgstr "Önce kendinize bir ad verin (/nick)."
 
@@ -2007,7 +2027,7 @@ msgstr "MultiZilla'nın görünümü. Koyu bir düzen akşamları gözü yormaz.
 msgid "Ignore"
 msgstr "Yok say"
 
-#: plugins/matrix/src/matrix.rs:2085
+#: plugins/matrix/src/matrix.rs:2103
 msgid "image"
 msgstr "görsel"
 
@@ -2077,7 +2097,7 @@ msgstr "Davet bağlantısı (kopyalandı): {link}"
 msgid "Invite link (discord.gg/…)"
 msgstr "Davet bağlantısı (discord.gg/…)"
 
-#: plugins/discord/src/more.rs:489
+#: plugins/discord/src/more.rs:500
 msgid "Invite people to a server with an invite link."
 msgstr "Kişileri bir sunucuya davet bağlantısıyla davet edin."
 
@@ -2085,7 +2105,7 @@ msgstr "Kişileri bir sunucuya davet bağlantısıyla davet edin."
 msgid "Invited: {list}"
 msgstr "Davet edildi: {list}"
 
-#: plugins/irc/src/irc.rs:2397
+#: plugins/irc/src/irc.rs:2527
 msgid "Inviting is only possible in a channel."
 msgstr "Davet yalnızca bir kanalda yapılabilir."
 
@@ -2124,6 +2144,10 @@ msgstr ""
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
 msgstr "IRC: tüm sunucular"
+
+#: plugins/signal/src/signal.rs:1473
+msgid "is in the group call: 📞 or /call joins it"
+msgstr ""
 
 #: src/lib/store.svelte.ts:719
 msgid "Its last message: {text}"
@@ -2223,7 +2247,7 @@ msgstr "Ayrıl"
 msgid "Leave {name}?"
 msgstr "{name} grubundan ayrılınsın mı?"
 
-#: plugins/discord/src/more.rs:360
+#: plugins/discord/src/more.rs:371
 msgid "Leave the server instead (/leave)."
 msgstr "Bunun yerine sunucudan ayrılın (/leave)."
 
@@ -2259,11 +2283,11 @@ msgstr "İletilen mesajlarda bağlantı"
 msgid "link to Signal on your phone with a QR code"
 msgstr "telefonundaki Signal’e QR koduyla bağla"
 
-#: plugins/signal/src/signal.rs:1026
+#: plugins/signal/src/signal.rs:1076
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "bağlandı: bu bilgisayar artık Signal cihazlarından biri."
 
-#: plugins/signal/src/signal.rs:1037
+#: plugins/signal/src/signal.rs:1087
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr "Bağlama işe yaramadı: {error}. Yeni bir QR koduyla tekrar dene."
 
@@ -2291,7 +2315,7 @@ msgstr "Yükleniyor…"
 msgid "location"
 msgstr "konum"
 
-#: plugins/matrix/src/matrix.rs:1440
+#: plugins/matrix/src/matrix.rs:1458
 msgid "Location"
 msgstr "Konum"
 
@@ -2307,7 +2331,7 @@ msgstr "&Yeniden giriş yap…"
 msgid "Log in again, or remove an account."
 msgstr "Yeniden giriş yapın ya da bir hesabı kaldırın."
 
-#: plugins/matrix/src/matrix.rs:1707
+#: plugins/matrix/src/matrix.rs:1725
 msgid "Log in to Matrix"
 msgstr "Matrix'e giriş yap"
 
@@ -2331,7 +2355,7 @@ msgstr "Bunun yerine telefon numarasıyla giriş yap"
 msgid "Log in with QR code instead"
 msgstr "Bunun yerine QR koduyla giriş yap"
 
-#: plugins/matrix/src/matrix.rs:2156
+#: plugins/matrix/src/matrix.rs:2186
 msgid "Logged in"
 msgstr "Giriş yapıldı"
 
@@ -2347,7 +2371,7 @@ msgstr "Çıkış yapma"
 msgid "Login"
 msgstr "Giriş"
 
-#: plugins/matrix/src/matrix.rs:1720
+#: plugins/matrix/src/matrix.rs:1738
 msgid "Login via the browser stopped."
 msgstr "Tarayıcıyla giriş durduruldu."
 
@@ -2439,7 +2463,7 @@ msgstr "{n} sohbet okundu olarak işaretleniyor…"
 msgid "Marking mentions as read"
 msgstr "Bahsetmeleri okundu olarak işaretleme"
 
-#: plugins/matrix/src/matrix.rs:1058
+#: plugins/matrix/src/matrix.rs:1076
 msgid "Matrix has no quizzes: leave out the * before an option."
 msgstr ""
 
@@ -2463,7 +2487,7 @@ msgstr ""
 "Matrix: Element, matrix.org ve diğer tüm ana sunucular. Uçtan uca "
 "şifrelemesiz odalar."
 
-#: plugins/matrix/src/matrix.rs:1069
+#: plugins/matrix/src/matrix.rs:1087
 msgid "Matrix: which poll?"
 msgstr ""
 
@@ -2475,7 +2499,7 @@ msgstr "Üyeler"
 msgid "Members of {name}: {list}"
 msgstr "{name} üyeleri: {list}"
 
-#: plugins/signal/src/signal.rs:1780
+#: plugins/signal/src/signal.rs:1834
 msgid ""
 "Message history from your phone didn't come through: {error}. Chats "
 "start with the messages from now on."
@@ -2483,15 +2507,15 @@ msgstr ""
 "Telefonundaki mesaj geçmişi gelmedi: {error}. Sohbetler bundan "
 "sonraki mesajlarla başlar."
 
-#: plugins/signal/src/signal.rs:1775
+#: plugins/signal/src/signal.rs:1829
 msgid "Message history from your phone: {n} messages in {chats} chats."
 msgstr "Telefonundaki mesaj geçmişi: {chats} sohbette {n} mesaj."
 
-#: plugins/signal/src/signal.rs:1797
+#: plugins/signal/src/signal.rs:1851
 msgid "Message history: downloading it from Signal…"
 msgstr "Mesaj geçmişi: Signal'den indiriliyor…"
 
-#: plugins/signal/src/signal.rs:1767
+#: plugins/signal/src/signal.rs:1821
 msgid ""
 "Message history: waiting for your phone. Choose \"Transfer message "
 "history\" there to get your earlier messages here."
@@ -2499,7 +2523,7 @@ msgstr ""
 "Mesaj geçmişi: telefonun bekleniyor. Önceki mesajlarını burada görmek "
 "için orada \"Mesaj geçmişini aktar\"ı seç."
 
-#: plugins/signal/src/signal.rs:1777
+#: plugins/signal/src/signal.rs:1831
 msgid ""
 "Message history: your phone didn't send it. Chats start with the "
 "messages from now on."
@@ -2549,7 +2573,7 @@ msgstr "Daha fazla sonuç"
 msgid "More settings"
 msgstr "Daha fazla ayar"
 
-#: plugins/matrix/src/matrix.rs:854
+#: plugins/matrix/src/matrix.rs:863
 msgid "More than one member is called that: {list}"
 msgstr "Bu adda birden fazla üye var: {list}"
 
@@ -2855,11 +2879,11 @@ msgstr "Bu adla grup veya kanal bulunamadı."
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "Henüz anahtar kelime yok. /stalk <kelime> bir tane ekler."
 
-#: plugins/matrix/src/matrix.rs:1734
+#: plugins/matrix/src/matrix.rs:1752
 msgid "No login came back from the browser within 5 minutes."
 msgstr "5 dakika içinde tarayıcıdan giriş gelmedi."
 
-#: plugins/matrix/src/matrix.rs:2158
+#: plugins/matrix/src/matrix.rs:2188
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "Giriş belirteci gelmedi. MultiZilla'da yeniden deneyin."
 
@@ -2893,7 +2917,7 @@ msgid ""
 "#addons:mozilla.org"
 msgstr "{room} odası bulunamadı. Tam adı verin, örneğin #addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:1296
+#: plugins/matrix/src/matrix.rs:1314
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2949,11 +2973,11 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "IRC bağlantısı değil: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:440 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1748 plugins/matrix/src/matrix.rs:1815 plugins/signal/src/signal.rs:1121 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "bağlı değil"
 
-#: plugins/signal/src/signal.rs:1000 plugins/signal/src/signal.rs:1038
+#: plugins/signal/src/signal.rs:1050 plugins/signal/src/signal.rs:1088
 msgid "not linked: link it in Add an account"
 msgstr "bağlı değil: Hesap ekle’den bağla"
 
@@ -2961,7 +2985,7 @@ msgstr "bağlı değil: Hesap ekle’den bağla"
 msgid "not logged in"
 msgstr "giriş yapılmadı"
 
-#: plugins/matrix/src/matrix.rs:2158
+#: plugins/matrix/src/matrix.rs:2188
 msgid "Not logged in"
 msgstr "Giriş yapılmadı"
 
@@ -3043,11 +3067,11 @@ msgstr "Kapalı: açmak için tıklayın"
 msgid "On"
 msgstr "Açık"
 
-#: plugins/discord/src/more.rs:315
+#: plugins/discord/src/more.rs:326
 msgid "On Discord, roles are given in the server settings."
 msgstr "Discord'da roller sunucu ayarlarından verilir."
 
-#: plugins/signal/src/signal.rs:1015
+#: plugins/signal/src/signal.rs:1065
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -3099,7 +3123,7 @@ msgstr ""
 msgid "Only an admin of this group can do that."
 msgstr "Bunu yalnızca bu grubun bir yöneticisi yapabilir."
 
-#: plugins/discord/src/more.rs:302
+#: plugins/discord/src/more.rs:313
 msgid "Only in a server."
 msgstr "Yalnızca bir sunucuda."
 
@@ -3277,7 +3301,7 @@ msgstr "Sekmeyi sabitle"
 msgid "Pinned"
 msgstr "Sabitlenmiş"
 
-#: plugins/signal/src/signal.rs:1412 plugins/signal/src/signal.rs:1956
+#: plugins/signal/src/signal.rs:1462 plugins/signal/src/signal.rs:2010
 msgid "pinned a message"
 msgstr "bir mesajı sabitledi"
 
@@ -3719,7 +3743,7 @@ msgstr "Sunucu"
 msgid "Servo (experimental)"
 msgstr "Servo (deneysel)"
 
-#: plugins/signal/src/signal.rs:1418 plugins/signal/src/signal.rs:2162 plugins/signal/src/signal.rs:2173
+#: plugins/signal/src/signal.rs:1468 plugins/signal/src/signal.rs:2216 plugins/signal/src/signal.rs:2227
 msgid "set disappearing messages to {time}"
 msgstr "kaybolan mesajları {time} olarak ayarladı"
 
@@ -3812,7 +3836,7 @@ msgstr "Telefonunda Ayarlar › Bağlı cihazlar altında görünür"
 msgid "Shown with {engine}"
 msgstr "{engine} ile gösteriliyor"
 
-#: plugins/signal/src/signal.rs:1967
+#: plugins/signal/src/signal.rs:2021
 msgid "Signal has no quizzes: leave out the * before an option."
 msgstr "Signal'da test yok: bir seçeneğin önündeki *'ı kaldır."
 
@@ -3820,11 +3844,11 @@ msgstr "Signal'da test yok: bir seçeneğin önündeki *'ı kaldır."
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal henüz bağlı değil: Hesap ekle’den bağla."
 
-#: plugins/signal/src/signal.rs:1671 plugins/signal/src/signal.rs:1943 plugins/signal/src/signal.rs:1992
+#: plugins/signal/src/signal.rs:1725 plugins/signal/src/signal.rs:1997 plugins/signal/src/signal.rs:2046
 msgid "Signal no longer has that message on this computer."
 msgstr "Signal bu bilgisayarda o mesaja artık sahip değil."
 
-#: plugins/signal/src/signal.rs:2391
+#: plugins/signal/src/signal.rs:2445
 msgid ""
 "Signal no longer has this file: it is older than the 45 days Signal "
 "keeps files for new devices."
@@ -4090,11 +4114,15 @@ msgid ""
 "code."
 msgstr "Bu bir telefon numarasına benzemiyor. + ve ülke koduyla başlayın."
 
-#: plugins/irc/src/irc.rs:1853
+#: plugins/signal/src/groups.rs:221
+msgid "That group link is turned off."
+msgstr ""
+
+#: plugins/irc/src/irc.rs:1983
 msgid "That IRC server is no longer in your settings."
 msgstr "Bu IRC sunucusu artık ayarlarınızda yok."
 
-#: plugins/discord/src/more.rs:377 plugins/discord/src/more.rs:385
+#: plugins/discord/src/more.rs:388 plugins/discord/src/more.rs:396
 msgid "That is not a Discord invite."
 msgstr "Bu bir Discord daveti değil."
 
@@ -4102,9 +4130,13 @@ msgstr "Bu bir Discord daveti değil."
 msgid "That is not a group or channel. /query opens a private conversation."
 msgstr "Bu bir grup veya kanal değil. /query özel bir sohbet açar."
 
-#: plugins/discord/src/more.rs:396 plugins/discord/src/more.rs:413 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
+#: plugins/discord/src/more.rs:407 plugins/discord/src/more.rs:424 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
 msgid "That is not a person."
 msgstr "Bu bir kişi değil."
+
+#: plugins/signal/src/groups.rs:191
+msgid "That is not a Signal group link (https://signal.group/#…)."
+msgstr ""
 
 #: src/lib/demo.ts:402
 msgid "That message has no poll."
@@ -4118,7 +4150,7 @@ msgstr "Bu mesaj artık yok."
 msgid "That number isn't on Telegram."
 msgstr "Bu numara Telegram'da değil."
 
-#: plugins/signal/src/signal.rs:2052
+#: plugins/signal/src/signal.rs:2106
 msgid "That only works in a group."
 msgstr "Bu yalnızca bir grupta çalışır."
 
@@ -4142,7 +4174,7 @@ msgstr ""
 "Bu kişinin gizlilik ayarları başkalarının onu gruplara eklemesine "
 "izin vermiyor. Bunun yerine bir davet bağlantısı gönder."
 
-#: plugins/matrix/src/matrix.rs:714
+#: plugins/matrix/src/matrix.rs:723
 msgid "That reaction isn't yours to take back."
 msgstr "Bu tepki senin değil, geri alamazsın."
 
@@ -4181,7 +4213,7 @@ msgstr "Kamera başlamadı: {err}"
 msgid "The code changes now and then; that's normal."
 msgstr "Kod ara sıra değişir; bu normaldir."
 
-#: plugins/irc/src/irc.rs:1048
+#: plugins/irc/src/irc.rs:1098
 msgid "the connection was closed"
 msgstr "bağlantı kapandı"
 
@@ -4225,11 +4257,11 @@ msgstr "Engellenen kişilerin listesi"
 msgid "The list of sessions"
 msgstr "Oturumların listesi"
 
-#: plugins/matrix/src/matrix.rs:1723
+#: plugins/matrix/src/matrix.rs:1741
 msgid "The login window was closed before the login was done."
 msgstr "Giriş penceresi, giriş tamamlanmadan kapatıldı."
 
-#: plugins/matrix/src/matrix.rs:1814
+#: plugins/matrix/src/matrix.rs:1832
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -4359,7 +4391,7 @@ msgstr "bu cihaz"
 msgid "This group has no topics."
 msgstr "Bu grubun konusu yok."
 
-#: plugins/matrix/src/matrix.rs:1697
+#: plugins/matrix/src/matrix.rs:1715
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -4379,7 +4411,7 @@ msgstr ""
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "Bu eklenti Tercihler'de, kendi sayfasında ayarlanır."
 
-#: plugins/matrix/src/matrix.rs:1590
+#: plugins/matrix/src/matrix.rs:1608
 msgid "This server doesn't share its list of rooms."
 msgstr "Bu sunucu oda listesini paylaşmıyor."
 
@@ -4428,7 +4460,7 @@ msgstr "Kameranı kapat"
 msgid "Turn your camera on"
 msgstr "Kameranı aç"
 
-#: plugins/signal/src/signal.rs:1418 plugins/signal/src/signal.rs:2162 plugins/signal/src/signal.rs:2173
+#: plugins/signal/src/signal.rs:1468 plugins/signal/src/signal.rs:2216 plugins/signal/src/signal.rs:2227
 msgid "turned disappearing messages off"
 msgstr "kaybolan mesajları kapattı"
 
@@ -4502,7 +4534,7 @@ msgstr ""
 "Bilinmeyen saat: {text}. Ör. 18:30, +30m, tomorrow 9:00 veya 24/12 "
 "18:00."
 
-#: plugins/signal/src/signal.rs:1112
+#: plugins/signal/src/signal.rs:1162
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "telefon bağlantıyı kaldırdı: Hesap ekle’den yeniden bağla"
 
@@ -4530,7 +4562,7 @@ msgstr "{n} sekmenin sabitlemesini kaldır"
 msgid "Unpin tab"
 msgstr "Sekme sabitlemesini kaldır"
 
-#: plugins/signal/src/signal.rs:1412 plugins/signal/src/signal.rs:1956
+#: plugins/signal/src/signal.rs:1462 plugins/signal/src/signal.rs:2010
 msgid "unpinned a message"
 msgstr "bir mesajın sabitlemesini kaldırdı"
 
@@ -4569,7 +4601,7 @@ msgstr ""
 "daha erken fark edebilir ve captcha ya da doğrulama isteyebilir veya "
 "hesabı engelleyebilir."
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:2086
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:2104
 msgid "video"
 msgstr "video"
 
@@ -4597,7 +4629,7 @@ msgstr "Sesli ve görüntülü mesajlar"
 msgid "voice message"
 msgstr "sesli mesaj"
 
-#: plugins/matrix/src/matrix.rs:951
+#: plugins/matrix/src/matrix.rs:969
 msgid "Voice message"
 msgstr "Sesli mesaj"
 
@@ -4625,11 +4657,11 @@ msgstr "Ankette oy verme"
 msgid "waiting for network…"
 msgstr "ağ bekleniyor…"
 
-#: plugins/matrix/src/matrix.rs:1708
+#: plugins/matrix/src/matrix.rs:1726
 msgid "waiting for the login…"
 msgstr "giriş bekleniyor…"
 
-#: plugins/signal/src/signal.rs:1008
+#: plugins/signal/src/signal.rs:1058
 msgid "waiting for the QR code to be scanned"
 msgstr "QR kodunun taranması bekleniyor"
 
@@ -4649,7 +4681,7 @@ msgstr ""
 "Ne tür bir hesap? IRC hesap gerektirmez: yalnızca bir takma ad "
 "seçersiniz."
 
-#: plugins/matrix/src/matrix.rs:1228 plugins/signal/src/signal.rs:809 plugins/signal/src/signal.rs:878
+#: plugins/matrix/src/matrix.rs:1246 plugins/signal/src/signal.rs:809 plugins/signal/src/signal.rs:857 plugins/signal/src/signal.rs:928
 msgid "Which name?"
 msgstr "Hangi ad?"
 
@@ -4667,7 +4699,7 @@ msgstr ""
 msgid "Which room?"
 msgstr "Hangi oda?"
 
-#: plugins/matrix/src/matrix.rs:1269
+#: plugins/matrix/src/matrix.rs:1287
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "Hangi oda? Örneğin #matrix:matrix.org"
 
@@ -4720,7 +4752,7 @@ msgstr ""
 msgid "Yes"
 msgstr "Evet"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:571 plugins/signal/src/signal.rs:1343 plugins/signal/src/signal.rs:1475 plugins/signal/src/signal.rs:1632 plugins/signal/src/signal.rs:2175
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:571 plugins/signal/src/signal.rs:1393 plugins/signal/src/signal.rs:1529 plugins/signal/src/signal.rs:1686 plugins/signal/src/signal.rs:2229
 msgid "you"
 msgstr "siz"
 
@@ -4740,7 +4772,7 @@ msgstr "Uzaktasın."
 msgid "You are back."
 msgstr "Geri döndün."
 
-#: plugins/matrix/src/matrix.rs:2156
+#: plugins/matrix/src/matrix.rs:2186
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
@@ -4751,6 +4783,10 @@ msgstr ""
 #: src/components/TgLogin.svelte:123
 msgid "You are now logged in as {who}."
 msgstr "Artık {who} olarak giriş yaptınız."
+
+#: plugins/signal/src/signal.rs:885
+msgid "You asked to join “{title}”: an admin of the group lets you in."
+msgstr ""
 
 #: src/lib/actions.ts:128
 msgid "You can't write in this chat."
@@ -4776,7 +4812,7 @@ msgstr "Kameran"
 msgid "Your camera's pictures didn't go out: no connection with the plugin."
 msgstr "Kameranın görüntüleri gitmedi: eklentiyle bağlantı yok."
 
-#: plugins/matrix/src/matrix.rs:1185
+#: plugins/matrix/src/matrix.rs:1203
 msgid ""
 "Your homeserver asks for your password to log out another device: end "
 "that session in Element."

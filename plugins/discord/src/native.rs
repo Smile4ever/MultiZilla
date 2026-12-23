@@ -52,6 +52,34 @@ pub struct Direct {
     /// reports for the plugin, in the agent's form ({"t": "message", …})
     events: mpsc::UnboundedSender<Value>,
     stop: watch::Sender<bool>,
+    /// frames for the gateway of the current connection (None while not connected)
+    outbox: std::sync::Mutex<Option<mpsc::UnboundedSender<String>>>,
+    /// server id -> requests that wait for its member list (GUILD_MEMBER_LIST_UPDATE)
+    member_wait: std::sync::Mutex<HashMap<String, Vec<tokio::sync::oneshot::Sender<Value>>>>,
+}
+
+/// A server channel's member list as the gateway sends it (GUILD_MEMBER_LIST_UPDATE, its
+/// SYNC operation), in MultiZilla's form: people under their hoisted role or online/offline.
+fn member_list(d: &Value, owner: Option<&str>) -> Vec<Value> {
+    let mut out = Vec::new();
+    for op in d.get("ops").and_then(Value::as_array).into_iter().flatten().filter(|o| o.get("op").and_then(Value::as_str) == Some("SYNC")) {
+        let mut group = String::new();
+        for item in op.get("items").and_then(Value::as_array).into_iter().flatten() {
+            if let Some(g) = item.get("group") {
+                group = s(g, "id").unwrap_or_default();
+                continue;
+            }
+            let Some(m) = item.get("member") else { continue };
+            let u = m.get("user").cloned().unwrap_or(Value::Null);
+            let Some(id) = s(&u, "id") else { continue };
+            let name = s(m, "nick").or_else(|| s(&u, "global_name")).or_else(|| s(&u, "username")).unwrap_or_default();
+            let status = m.pointer("/presence/status").and_then(Value::as_str).unwrap_or("offline");
+            let role = if owner == Some(id.as_str()) { "owner" } else { "member" };
+            out.push(json!({"user": id, "name": name, "role": role, "online": status != "offline" && group != "offline",
+                "username": s(&u, "username"), "bot": u.get("bot").and_then(Value::as_bool).unwrap_or(false)}));
+        }
+    }
+    out
 }
 
 fn s(v: &Value, k: &str) -> Option<String> {
@@ -97,7 +125,7 @@ impl Direct {
             .build()
             .map_err(|e| e.to_string())?;
         let (stop, stopped) = watch::channel(false);
-        let me = Arc::new(Direct { http, token, props_header, props, events, stop });
+        let me = Arc::new(Direct { http, token, props_header, props, events, stop, outbox: Default::default(), member_wait: Default::default() });
         let gw = me.clone();
         tokio::spawn(async move { gw.gateway(stopped).await });
         Ok(me)
@@ -317,6 +345,20 @@ impl Direct {
                 self.api(&s(o, "method").unwrap_or_else(|| "GET".into()), &s(o, "path").unwrap_or_default(), body).await
             }
             "upload" => self.upload(o).await,
+            // a server's member list: asked for the way Discord's app asks (op 14, the first
+            // hundred of a channel), answered by GUILD_MEMBER_LIST_UPDATE
+            "members" => {
+                let guild = s(o, "guildId").ok_or("Discord: which server?")?;
+                let (tx, rx) = tokio::sync::oneshot::channel();
+                self.member_wait.lock().unwrap().entry(guild.clone()).or_default().push(tx);
+                let frame = json!({"op": 14, "d": {"guild_id": guild, "typing": true, "activities": true, "threads": false, "channels": {ch.clone(): [[0, 99]]}}});
+                let sent = self.outbox.lock().unwrap().as_ref().is_some_and(|out| out.send(frame.to_string()).is_ok());
+                if !sent {
+                    return Err(tr!("Discord isn't connected.").into());
+                }
+                let d = tokio::time::timeout(Duration::from_secs(10), rx).await.map_err(|_| tr!("Discord didn't send the member list.").to_string())?.map_err(|e| e.to_string())?;
+                Ok(json!(member_list(&d, s(o, "ownerId").as_deref())))
+            }
             "logout" => {
                 let _ = self.rest("POST", "/auth/logout", Some(&json!({"provider": null, "voip_provider": null}))).await;
                 Ok(Value::Null)
@@ -374,11 +416,17 @@ impl Direct {
             }
         };
         let mut beat = tokio::time::interval(Duration::from_secs(3600));
+        let (out_tx, mut out_rx) = mpsc::unbounded_channel::<String>();
+        *self.outbox.lock().unwrap() = Some(out_tx);
         let mut acked = true;
         let mut ok = false;
         loop {
             let frame = tokio::select! {
                 f = ws.next() => f,
+                Some(out) = out_rx.recv() => {
+                    let _ = ws.send(WsMessage::text(out)).await;
+                    continue;
+                }
                 _ = beat.tick() => {
                     if !acked {
                         log::warn!("discord gateway: no heartbeat answer, reconnecting");
@@ -486,6 +534,13 @@ impl Direct {
                         "RESUMED" => {
                             ok = true;
                             self.state(tr!("connected"), true);
+                        }
+                        // a member list someone waits for
+                        "GUILD_MEMBER_LIST_UPDATE" => {
+                            let waiting = s(&d, "guild_id").and_then(|g| self.member_wait.lock().unwrap().remove(&g)).unwrap_or_default();
+                            for w in waiting {
+                                let _ = w.send(d.clone());
+                            }
                         }
                         _ => {
                             if let Some(ev) = dispatch(t, d, &session.me) {
@@ -641,7 +696,7 @@ fn ready_events(d: &Value) -> Vec<Value> {
 fn guild_dialogs(g: &Value) -> Value {
     let props = g.get("properties").cloned().unwrap_or(Value::Null);
     let pick = |k: &str| g.get(k).filter(|v| !v.is_null()).or_else(|| props.get(k)).cloned().unwrap_or(Value::Null);
-    let guild = json!({"id": s(g, "id"), "name": pick("name"), "icon": pick("icon")});
+    let guild = json!({"id": s(g, "id"), "name": pick("name"), "icon": pick("icon"), "owner_id": pick("owner_id")});
     // the active threads you are in come beside the channels (after them: a thread names its
     // parent channel)
     let mut channels = g.get("channels").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -712,6 +767,20 @@ fn dispatch(t: &str, mut d: Value, me: &str) -> Option<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn member_lists() {
+        let d = json!({"guild_id": "5", "ops": [{"op": "SYNC", "range": [0, 99], "items": [
+            {"group": {"id": "online", "count": 1}},
+            {"member": {"nick": "Boss", "user": {"id": "1", "username": "boss"}, "presence": {"status": "online"}}},
+            {"group": {"id": "offline", "count": 1}},
+            {"member": {"user": {"id": "2", "username": "ann", "global_name": "Ann"}, "presence": {"status": "offline"}}}
+        ]}, {"op": "UPDATE", "items": []}]});
+        let l = member_list(&d, Some("1"));
+        assert_eq!(l.len(), 2);
+        assert_eq!((l[0]["name"].as_str(), l[0]["role"].as_str(), l[0]["online"].as_bool()), (Some("Boss"), Some("owner"), Some(true)));
+        assert_eq!((l[1]["name"].as_str(), l[1]["online"].as_bool()), (Some("Ann"), Some(false)));
+    }
 
     #[test]
     fn ready_both_forms() {

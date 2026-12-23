@@ -282,7 +282,18 @@ impl Discord {
             }
             "members" => {
                 let ch = need()?;
-                // Discord gives apps no member list; the people of a group DM are known
+                // a server's channel: the member list as Discord's app gets it (connected
+                // directly; the web window's agent doesn't know "members")
+                if let Some(g) = self.guild(&ch) {
+                    let owner = self.st.lock().unwrap().guild_owner.get(&g).cloned();
+                    let list = self.call(json!({"c": "members", "guildId": g, "channelId": ch, "ownerId": owner})).await.map_err(|e| {
+                        if e.contains("unknown command") { tr!("Discord's member lists of servers need the direct connection (Preferences › Discord).").to_string() } else { e }
+                    })?;
+                    let q = arg_str(a, "query").to_lowercase();
+                    let list: Vec<Value> = list.as_array().into_iter().flatten().filter(|m| q.is_empty() || m["name"].as_str().is_some_and(|n| n.to_lowercase().contains(&q))).cloned().collect();
+                    return Ok(json!(list));
+                }
+                // the people of a group DM are known
                 let c = self.rest("GET", &format!("/channels/{ch}"), None).await?;
                 let list: Vec<Value> = c
                     .get("recipients")

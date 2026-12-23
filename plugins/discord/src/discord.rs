@@ -53,6 +53,8 @@ struct State {
     /// people you blocked: (id, name)
     blocked: Vec<(String, String)>,
     guild_names: HashMap<String, String>,
+    /// server id -> its owner's user id (for the member list)
+    guild_owner: HashMap<String, String>,
     /// MultiZilla opened the window for us (and didn't say it closed)
     window: bool,
     /// where the login (discord.token) and the pinned chats (discord_pins.json) are kept
@@ -940,6 +942,9 @@ impl Discord {
             cname = format!("{parent} › {cname}");
         }
         st.guild_names.insert(gid.clone(), gname.clone());
+        if let Some(o) = s(g, "owner_id") {
+            st.guild_owner.insert(gid.clone(), o);
+        }
         st.guild_of.insert(id.clone(), gid.clone());
         st.channel_names.insert(id.clone(), cname.clone());
         if let Some(last) = s(ch, "last_message_id") {

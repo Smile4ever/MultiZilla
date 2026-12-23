@@ -187,7 +187,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | Scheduled messages | yes | no | no | no |
 | Stories, forum topics, archive | yes | no | no | no |
 | Bot buttons | yes | links only | — | — |
-| Member list | yes | not for servers | yes | yes |
+| Member list | yes | group DMs; servers: the first hundred (direct connection) | yes | yes |
 | End-to-end encryption | secret chats, `/secret` starts one | — | no (encrypted rooms stay closed) | — |
 | Calls | not yet | in Discord's own window | no | — |
 

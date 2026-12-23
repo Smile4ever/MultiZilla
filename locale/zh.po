@@ -20,6 +20,12 @@ msgstr "…"
 msgid "“{name}” is not a member of this group."
 msgstr "“{name}”不是这个群组的成员。"
 
+#: plugins/signal/src/signal.rs:873
+msgid ""
+"“{title}”: {n} people are invited and join once they accept (Signal "
+"doesn't have their profile yet)."
+msgstr ""
+
 #: src/components/InputLine.svelte:86
 msgid "(no suggestions)"
 msgstr "（无建议）"
@@ -146,11 +152,11 @@ msgstr "{name} 来电"
 msgid "{name} is connected."
 msgstr "{name} 已连接。"
 
-#: plugins/signal/src/signal.rs:1690
+#: plugins/signal/src/signal.rs:1744
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} 超过了 Signal 允许的大小（100 MB）。"
 
-#: plugins/matrix/src/matrix.rs:879
+#: plugins/matrix/src/matrix.rs:888
 msgid "{name} is larger than the homeserver allows ({max} MB)."
 msgstr "{name} 超过了主服务器允许的大小（{max} MB）。"
 
@@ -588,7 +594,7 @@ msgstr "< 上一步(&B)"
 msgid "< Back"
 msgstr "< 上一步"
 
-#: plugins/matrix/src/matrix.rs:2112
+#: plugins/matrix/src/matrix.rs:2130
 msgid ""
 "🔒 An encrypted message: MultiZilla can't read end-to-end encrypted "
 "Matrix rooms yet."
@@ -598,7 +604,7 @@ msgstr "🔒 加密消息：MultiZilla 还无法读取端到端加密的 Matrix 
 msgid "a big public server, rooms from everywhere"
 msgstr "大型公共服务器，房间来自各地"
 
-#: plugins/discord/src/more.rs:473
+#: plugins/discord/src/more.rs:484
 msgid "A Discord group needs at least two other people."
 msgstr "Discord 群组至少需要另外两个人。"
 
@@ -733,7 +739,7 @@ msgstr "添加账号"
 msgid "Add an account…"
 msgstr "添加账号…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2324 plugins/irc/src/irc.rs:2346
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2454 plugins/irc/src/irc.rs:2476
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "请先添加 IRC 服务器：首选项 › 网络和账号 › IRC。"
 
@@ -889,7 +895,7 @@ msgstr "正在向服务器请求频道列表…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "附加文件…（或拖进来，或用 Ctrl+V 粘贴）"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:499 plugins/matrix/src/matrix.rs:2087
+#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:499 plugins/matrix/src/matrix.rs:2105
 msgid "audio"
 msgstr "音频"
 
@@ -1009,7 +1015,7 @@ msgid ""
 "library doesn't do the sound and video itself."
 msgstr "MultiZilla 暂不支持 Telegram 通话：Telegram 的库本身不处理声音和视频。"
 
-#: plugins/signal/src/signal.rs:1365
+#: plugins/signal/src/signal.rs:1415
 msgid "calls you on Signal"
 msgstr "通过 Signal 给你打电话"
 
@@ -1230,7 +1236,7 @@ msgstr "连接"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "直接连接，不经过 Discord 网页版（实验性）"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:825 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1803 plugins/matrix/src/matrix.rs:1806 plugins/signal/src/signal.rs:1084 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:536 plugins/irc/src/irc.rs:940 plugins/matrix/src/matrix.rs:1821 plugins/matrix/src/matrix.rs:1824 plugins/signal/src/signal.rs:1134 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "已连接"
 
@@ -1246,7 +1252,7 @@ msgstr "正在连接 IRC"
 msgid "Connecting to IRC…"
 msgstr "正在连接 IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:406 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1745 plugins/matrix/src/matrix.rs:1820 plugins/signal/src/signal.rs:1071 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:382 plugins/discord/src/native.rs:486 plugins/irc/src/irc.rs:940 plugins/matrix/src/matrix.rs:1763 plugins/matrix/src/matrix.rs:1838 plugins/signal/src/signal.rs:1121 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "正在连接…"
 
@@ -1391,13 +1397,17 @@ msgid ""
 "logs it out and forgets it on this computer."
 msgstr "断开连接只是暂时的：一切都会保留。移除账号会退出登录并在此电脑上忘记它。"
 
-#: plugins/discord/src/native.rs:158
+#: plugins/discord/src/native.rs:186
 msgid "Discord asks to slow down: try again in a moment."
 msgstr "Discord 要求放慢速度：请稍后再试。"
 
-#: plugins/discord/src/discord.rs:528
+#: plugins/discord/src/discord.rs:531
 msgid "Discord changed: live updates don't work"
 msgstr "Discord 已更改：实时更新不可用"
+
+#: plugins/discord/src/native.rs:359
+msgid "Discord didn't send the member list."
+msgstr ""
 
 #: src/components/Wizard.svelte:103
 msgid ""
@@ -1405,11 +1415,11 @@ msgid ""
 "block it for that. Only choose Discord if you accept that risk."
 msgstr "Discord 不允许其他程序使用你的账号，并可能因此封禁它。只有在接受此风险时才选择 Discord。"
 
-#: plugins/discord/src/more.rs:296
+#: plugins/discord/src/more.rs:307
 msgid "Discord doesn't give member lists of servers to other apps."
 msgstr "Discord 不向其他应用提供服务器的成员列表。"
 
-#: plugins/discord/src/discord.rs:532
+#: plugins/discord/src/discord.rs:535
 msgid "Discord ended the session: log in again"
 msgstr "Discord 已结束会话：请重新登录"
 
@@ -1417,7 +1427,7 @@ msgstr "Discord 已结束会话：请重新登录"
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr "Discord 已结束会话。请通过 MultiZilla › 账号… 重新登录。"
 
-#: plugins/discord/src/more.rs:467
+#: plugins/discord/src/more.rs:478
 msgid "Discord has no scheduled messages."
 msgstr "Discord 没有定时消息。"
 
@@ -1425,7 +1435,11 @@ msgstr "Discord 没有定时消息。"
 msgid "Discord in Preferences…"
 msgstr "首选项中的 Discord…"
 
-#: plugins/discord/src/native.rs:407
+#: plugins/discord/src/native.rs:357
+msgid "Discord isn't connected."
+msgstr ""
+
+#: plugins/discord/src/native.rs:455
 msgid "Discord refused the connection"
 msgstr "Discord 拒绝了连接"
 
@@ -1440,6 +1454,12 @@ msgstr "通过 Discord 自己的网页应用，在隐藏窗口中运行。"
 #: src/components/Prefs.svelte:521
 msgid "Discord window"
 msgstr "Discord 窗口"
+
+#: plugins/discord/src/more.rs:290
+msgid ""
+"Discord's member lists of servers need the direct connection "
+"(Preferences › Discord)."
+msgstr ""
 
 #: src/lib/actions.ts:99
 msgid "Discord's own window"
@@ -1607,7 +1627,7 @@ msgstr "额外功能"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:2088
+#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:2106
 msgid "file"
 msgstr "文件"
 
@@ -1627,13 +1647,13 @@ msgstr "自行填写地址"
 msgid "Fill in the server, for example irc.libera.chat."
 msgstr "请填写服务器，例如 irc.libera.chat。"
 
-#: plugins/matrix/src/matrix.rs:1639
+#: plugins/matrix/src/matrix.rs:1657
 msgid ""
 "Fill in your Matrix ID and password in Preferences › Networks & "
 "accounts › Matrix."
 msgstr "请在 首选项 › 网络和账号 › Matrix 中填写你的 Matrix ID 和密码。"
 
-#: plugins/matrix/src/matrix.rs:1660
+#: plugins/matrix/src/matrix.rs:1678
 msgid ""
 "Fill in your Matrix password in Preferences › Networks & accounts › "
 "Matrix to log in."
@@ -1643,7 +1663,7 @@ msgstr "请在 首选项 › 网络和账号 › Matrix 中填写 Matrix 密码�
 msgid "Fill in your password."
 msgstr "请填写密码。"
 
-#: plugins/matrix/src/matrix.rs:1642 plugins/matrix/plugin.json
+#: plugins/matrix/src/matrix.rs:1660 plugins/matrix/plugin.json
 msgid "Fill in your whole Matrix ID, for example @name:matrix.org"
 msgstr "请填写完整的 Matrix ID，例如 @name:matrix.org"
 
@@ -1801,7 +1821,7 @@ msgstr "请在时间后面写上文本。"
 msgid "Give a time, e.g. 18:30, +30m or 24/12 9:00."
 msgstr "请输入时间，例如 18:30、+30m 或 24/12 9:00。"
 
-#: plugins/signal/src/signal.rs:903
+#: plugins/signal/src/signal.rs:953
 msgid "Give yourself a name first (/nick)."
 msgstr "请先给自己起个名字（/nick）。"
 
@@ -1893,7 +1913,7 @@ msgstr "MultiZilla 的外观。深色方案在晚上更护眼。"
 msgid "Ignore"
 msgstr "忽略"
 
-#: plugins/matrix/src/matrix.rs:2085
+#: plugins/matrix/src/matrix.rs:2103
 msgid "image"
 msgstr "图片"
 
@@ -1958,7 +1978,7 @@ msgstr "邀请链接（已复制）：{link}"
 msgid "Invite link (discord.gg/…)"
 msgstr "邀请链接（discord.gg/…）"
 
-#: plugins/discord/src/more.rs:489
+#: plugins/discord/src/more.rs:500
 msgid "Invite people to a server with an invite link."
 msgstr "用邀请链接邀请别人加入服务器。"
 
@@ -1966,7 +1986,7 @@ msgstr "用邀请链接邀请别人加入服务器。"
 msgid "Invited: {list}"
 msgstr "已邀请：{list}"
 
-#: plugins/irc/src/irc.rs:2397
+#: plugins/irc/src/irc.rs:2527
 msgid "Inviting is only possible in a channel."
 msgstr "只能在频道中邀请。"
 
@@ -2002,6 +2022,10 @@ msgstr ""
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
 msgstr "IRC：所有服务器"
+
+#: plugins/signal/src/signal.rs:1473
+msgid "is in the group call: 📞 or /call joins it"
+msgstr ""
 
 #: src/lib/store.svelte.ts:719
 msgid "Its last message: {text}"
@@ -2098,7 +2122,7 @@ msgstr "退出"
 msgid "Leave {name}?"
 msgstr "退出 {name}？"
 
-#: plugins/discord/src/more.rs:360
+#: plugins/discord/src/more.rs:371
 msgid "Leave the server instead (/leave)."
 msgstr "请改为退出服务器（/leave）。"
 
@@ -2134,11 +2158,11 @@ msgstr "转发消息中的链接"
 msgid "link to Signal on your phone with a QR code"
 msgstr "用二维码关联手机上的 Signal"
 
-#: plugins/signal/src/signal.rs:1026
+#: plugins/signal/src/signal.rs:1076
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "已关联：这台电脑现在是你的 Signal 设备之一。"
 
-#: plugins/signal/src/signal.rs:1037
+#: plugins/signal/src/signal.rs:1087
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr "关联失败：{error}。请用新的二维码重试。"
 
@@ -2166,7 +2190,7 @@ msgstr "正在加载…"
 msgid "location"
 msgstr "位置"
 
-#: plugins/matrix/src/matrix.rs:1440
+#: plugins/matrix/src/matrix.rs:1458
 msgid "Location"
 msgstr "位置"
 
@@ -2182,7 +2206,7 @@ msgstr "重新登录(&A)…"
 msgid "Log in again, or remove an account."
 msgstr "重新登录，或删除一个账号。"
 
-#: plugins/matrix/src/matrix.rs:1707
+#: plugins/matrix/src/matrix.rs:1725
 msgid "Log in to Matrix"
 msgstr "登录 Matrix"
 
@@ -2206,7 +2230,7 @@ msgstr "改用电话号码登录"
 msgid "Log in with QR code instead"
 msgstr "改用二维码登录"
 
-#: plugins/matrix/src/matrix.rs:2156
+#: plugins/matrix/src/matrix.rs:2186
 msgid "Logged in"
 msgstr "已登录"
 
@@ -2222,7 +2246,7 @@ msgstr "退出登录"
 msgid "Login"
 msgstr "登录"
 
-#: plugins/matrix/src/matrix.rs:1720
+#: plugins/matrix/src/matrix.rs:1738
 msgid "Login via the browser stopped."
 msgstr "通过浏览器登录已停止。"
 
@@ -2312,7 +2336,7 @@ msgstr "正在将 {n} 个聊天标为已读…"
 msgid "Marking mentions as read"
 msgstr "将提及标记为已读"
 
-#: plugins/matrix/src/matrix.rs:1058
+#: plugins/matrix/src/matrix.rs:1076
 msgid "Matrix has no quizzes: leave out the * before an option."
 msgstr ""
 
@@ -2334,7 +2358,7 @@ msgid ""
 "end-to-end encryption."
 msgstr "Matrix：Element、matrix.org 以及其他所有主服务器。不含端到端加密的房间。"
 
-#: plugins/matrix/src/matrix.rs:1069
+#: plugins/matrix/src/matrix.rs:1087
 msgid "Matrix: which poll?"
 msgstr ""
 
@@ -2346,27 +2370,27 @@ msgstr "成员"
 msgid "Members of {name}: {list}"
 msgstr "{name} 的成员：{list}"
 
-#: plugins/signal/src/signal.rs:1780
+#: plugins/signal/src/signal.rs:1834
 msgid ""
 "Message history from your phone didn't come through: {error}. Chats "
 "start with the messages from now on."
 msgstr "手机上的消息记录没有传过来：{error}。聊天从现在起的消息开始。"
 
-#: plugins/signal/src/signal.rs:1775
+#: plugins/signal/src/signal.rs:1829
 msgid "Message history from your phone: {n} messages in {chats} chats."
 msgstr "来自手机的消息记录：{chats} 个聊天中的 {n} 条消息。"
 
-#: plugins/signal/src/signal.rs:1797
+#: plugins/signal/src/signal.rs:1851
 msgid "Message history: downloading it from Signal…"
 msgstr "消息记录：正在从 Signal 下载…"
 
-#: plugins/signal/src/signal.rs:1767
+#: plugins/signal/src/signal.rs:1821
 msgid ""
 "Message history: waiting for your phone. Choose \"Transfer message "
 "history\" there to get your earlier messages here."
 msgstr "消息记录：正在等待你的手机。在手机上选择“转移消息记录”，就能在这里看到以前的消息。"
 
-#: plugins/signal/src/signal.rs:1777
+#: plugins/signal/src/signal.rs:1831
 msgid ""
 "Message history: your phone didn't send it. Chats start with the "
 "messages from now on."
@@ -2412,7 +2436,7 @@ msgstr "更多结果"
 msgid "More settings"
 msgstr "更多设置"
 
-#: plugins/matrix/src/matrix.rs:854
+#: plugins/matrix/src/matrix.rs:863
 msgid "More than one member is called that: {list}"
 msgstr "有多个成员叫这个名字：{list}"
 
@@ -2700,11 +2724,11 @@ msgstr "未找到该名称的群组或频道。"
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "还没有关键词。/stalk <词> 可添加一个。"
 
-#: plugins/matrix/src/matrix.rs:1734
+#: plugins/matrix/src/matrix.rs:1752
 msgid "No login came back from the browser within 5 minutes."
 msgstr "5 分钟内浏览器没有返回登录。"
 
-#: plugins/matrix/src/matrix.rs:2158
+#: plugins/matrix/src/matrix.rs:2188
 msgid "No login token came back. Try again in MultiZilla."
 msgstr "没有返回登录令牌。请在 MultiZilla 中重试。"
 
@@ -2738,7 +2762,7 @@ msgid ""
 "#addons:mozilla.org"
 msgstr "未找到房间 {room}。请给出完整名称，例如 #addons:mozilla.org"
 
-#: plugins/matrix/src/matrix.rs:1296
+#: plugins/matrix/src/matrix.rs:1314
 msgid ""
 "No room by that name. Give the whole name, for example "
 "#addons:mozilla.org"
@@ -2788,11 +2812,11 @@ msgstr "暂无：plugin.json 中带有 “type”: “feature” 的插件可以
 msgid "Not an IRC link: {link}"
 msgstr "不是 IRC 链接：{link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:440 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1748 plugins/matrix/src/matrix.rs:1815 plugins/signal/src/signal.rs:1121 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "未连接"
 
-#: plugins/signal/src/signal.rs:1000 plugins/signal/src/signal.rs:1038
+#: plugins/signal/src/signal.rs:1050 plugins/signal/src/signal.rs:1088
 msgid "not linked: link it in Add an account"
 msgstr "未关联：请在“添加账号”中关联"
 
@@ -2800,7 +2824,7 @@ msgstr "未关联：请在“添加账号”中关联"
 msgid "not logged in"
 msgstr "未登录"
 
-#: plugins/matrix/src/matrix.rs:2158
+#: plugins/matrix/src/matrix.rs:2188
 msgid "Not logged in"
 msgstr "未登录"
 
@@ -2879,11 +2903,11 @@ msgstr "已关闭：点击开启"
 msgid "On"
 msgstr "开"
 
-#: plugins/discord/src/more.rs:315
+#: plugins/discord/src/more.rs:326
 msgid "On Discord, roles are given in the server settings."
 msgstr "在 Discord 中，角色在服务器设置中分配。"
 
-#: plugins/signal/src/signal.rs:1015
+#: plugins/signal/src/signal.rs:1065
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
@@ -2929,7 +2953,7 @@ msgstr "只启用你信任的插件。插件是一个程序，可以在此电脑
 msgid "Only an admin of this group can do that."
 msgstr "只有此群组的管理员才能这样做。"
 
-#: plugins/discord/src/more.rs:302
+#: plugins/discord/src/more.rs:313
 msgid "Only in a server."
 msgstr "仅限服务器。"
 
@@ -3103,7 +3127,7 @@ msgstr "置顶标签页"
 msgid "Pinned"
 msgstr "已置顶"
 
-#: plugins/signal/src/signal.rs:1412 plugins/signal/src/signal.rs:1956
+#: plugins/signal/src/signal.rs:1462 plugins/signal/src/signal.rs:2010
 msgid "pinned a message"
 msgstr "置顶了一条消息"
 
@@ -3539,7 +3563,7 @@ msgstr "服务器"
 msgid "Servo (experimental)"
 msgstr "Servo（实验性）"
 
-#: plugins/signal/src/signal.rs:1418 plugins/signal/src/signal.rs:2162 plugins/signal/src/signal.rs:2173
+#: plugins/signal/src/signal.rs:1468 plugins/signal/src/signal.rs:2216 plugins/signal/src/signal.rs:2227
 msgid "set disappearing messages to {time}"
 msgstr "将阅后即焚消息设为 {time}"
 
@@ -3629,7 +3653,7 @@ msgstr "显示在手机的 设置 › 已关联设备 中"
 msgid "Shown with {engine}"
 msgstr "由 {engine} 显示"
 
-#: plugins/signal/src/signal.rs:1967
+#: plugins/signal/src/signal.rs:2021
 msgid "Signal has no quizzes: leave out the * before an option."
 msgstr "Signal 没有测验：去掉选项前的 *。"
 
@@ -3637,11 +3661,11 @@ msgstr "Signal 没有测验：去掉选项前的 *。"
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal 尚未关联：请在“添加账号”中关联。"
 
-#: plugins/signal/src/signal.rs:1671 plugins/signal/src/signal.rs:1943 plugins/signal/src/signal.rs:1992
+#: plugins/signal/src/signal.rs:1725 plugins/signal/src/signal.rs:1997 plugins/signal/src/signal.rs:2046
 msgid "Signal no longer has that message on this computer."
 msgstr "这台电脑上的 Signal 已没有那条消息。"
 
-#: plugins/signal/src/signal.rs:2391
+#: plugins/signal/src/signal.rs:2445
 msgid ""
 "Signal no longer has this file: it is older than the 45 days Signal "
 "keeps files for new devices."
@@ -3882,11 +3906,15 @@ msgid ""
 "code."
 msgstr "这看起来不像电话号码。请以 + 和国家代码开头。"
 
-#: plugins/irc/src/irc.rs:1853
+#: plugins/signal/src/groups.rs:221
+msgid "That group link is turned off."
+msgstr ""
+
+#: plugins/irc/src/irc.rs:1983
 msgid "That IRC server is no longer in your settings."
 msgstr "该 IRC 服务器已不在你的设置中。"
 
-#: plugins/discord/src/more.rs:377 plugins/discord/src/more.rs:385
+#: plugins/discord/src/more.rs:388 plugins/discord/src/more.rs:396
 msgid "That is not a Discord invite."
 msgstr "这不是 Discord 邀请。"
 
@@ -3894,9 +3922,13 @@ msgstr "这不是 Discord 邀请。"
 msgid "That is not a group or channel. /query opens a private conversation."
 msgstr "这不是群组或频道。/query 会打开私聊。"
 
-#: plugins/discord/src/more.rs:396 plugins/discord/src/more.rs:413 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
+#: plugins/discord/src/more.rs:407 plugins/discord/src/more.rs:424 plugins/telegram/src/more.rs:315 plugins/telegram/src/more.rs:319
 msgid "That is not a person."
 msgstr "这不是一个人。"
+
+#: plugins/signal/src/groups.rs:191
+msgid "That is not a Signal group link (https://signal.group/#…)."
+msgstr ""
 
 #: src/lib/demo.ts:402
 msgid "That message has no poll."
@@ -3910,7 +3942,7 @@ msgstr "该消息已不存在。"
 msgid "That number isn't on Telegram."
 msgstr "该号码未注册 Telegram。"
 
-#: plugins/signal/src/signal.rs:2052
+#: plugins/signal/src/signal.rs:2106
 msgid "That only works in a group."
 msgstr "这只能在群组中使用。"
 
@@ -3932,7 +3964,7 @@ msgid ""
 "groups. Send them an invite link instead."
 msgstr "此人的隐私设置不允许他人将其添加到群组。请改为发送邀请链接。"
 
-#: plugins/matrix/src/matrix.rs:714
+#: plugins/matrix/src/matrix.rs:723
 msgid "That reaction isn't yours to take back."
 msgstr "这不是你的回应，无法撤回。"
 
@@ -3970,7 +4002,7 @@ msgstr "摄像头未能启动：{err}"
 msgid "The code changes now and then; that's normal."
 msgstr "验证码会不时变化，这是正常的。"
 
-#: plugins/irc/src/irc.rs:1048
+#: plugins/irc/src/irc.rs:1098
 msgid "the connection was closed"
 msgstr "连接已关闭"
 
@@ -4010,11 +4042,11 @@ msgstr "已屏蔽的人员列表"
 msgid "The list of sessions"
 msgstr "会话列表"
 
-#: plugins/matrix/src/matrix.rs:1723
+#: plugins/matrix/src/matrix.rs:1741
 msgid "The login window was closed before the login was done."
 msgstr "登录窗口在登录完成前被关闭。"
 
-#: plugins/matrix/src/matrix.rs:1814
+#: plugins/matrix/src/matrix.rs:1832
 msgid ""
 "The Matrix session ended. Log in again in Preferences › Networks & "
 "accounts › Matrix."
@@ -4135,7 +4167,7 @@ msgstr "此设备"
 msgid "This group has no topics."
 msgstr "此群组没有话题。"
 
-#: plugins/matrix/src/matrix.rs:1697
+#: plugins/matrix/src/matrix.rs:1715
 msgid ""
 "This homeserver has no login via the browser: fill in your Matrix ID "
 "and password."
@@ -4153,7 +4185,7 @@ msgstr ""
 msgid "This plugin is set up in Preferences, on its own page."
 msgstr "此插件在首选项中它自己的页面上设置。"
 
-#: plugins/matrix/src/matrix.rs:1590
+#: plugins/matrix/src/matrix.rs:1608
 msgid "This server doesn't share its list of rooms."
 msgstr "此服务器不公开它的房间列表。"
 
@@ -4200,7 +4232,7 @@ msgstr "关闭你的摄像头"
 msgid "Turn your camera on"
 msgstr "打开你的摄像头"
 
-#: plugins/signal/src/signal.rs:1418 plugins/signal/src/signal.rs:2162 plugins/signal/src/signal.rs:2173
+#: plugins/signal/src/signal.rs:1468 plugins/signal/src/signal.rs:2216 plugins/signal/src/signal.rs:2227
 msgid "turned disappearing messages off"
 msgstr "关闭了阅后即焚消息"
 
@@ -4268,7 +4300,7 @@ msgstr "未知时长：{text}"
 msgid "Unknown time: {text}. E.g. 18:30, +30m, tomorrow 9:00 or 24/12 18:00."
 msgstr "未知时间：{text}。例如 18:30、+30m、tomorrow 9:00 或 24/12 18:00。"
 
-#: plugins/signal/src/signal.rs:1112
+#: plugins/signal/src/signal.rs:1162
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "已被手机取消关联：请在“添加账号”中重新关联"
 
@@ -4296,7 +4328,7 @@ msgstr "取消置顶 {n} 个标签页"
 msgid "Unpin tab"
 msgstr "取消置顶标签页"
 
-#: plugins/signal/src/signal.rs:1412 plugins/signal/src/signal.rs:1956
+#: plugins/signal/src/signal.rs:1462 plugins/signal/src/signal.rs:2010
 msgid "unpinned a message"
 msgstr "取消置顶了一条消息"
 
@@ -4333,7 +4365,7 @@ msgstr ""
 "占用内存少得多：Discord 页面只在登录、验证码或通话时打开。Discord "
 "可能更早发现这不是它自己的应用，并要求验证码或验证，或封禁账号。"
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:2086
+#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:2104
 msgid "video"
 msgstr "视频"
 
@@ -4359,7 +4391,7 @@ msgstr "语音和视频消息"
 msgid "voice message"
 msgstr "语音消息"
 
-#: plugins/matrix/src/matrix.rs:951
+#: plugins/matrix/src/matrix.rs:969
 msgid "Voice message"
 msgstr "语音消息"
 
@@ -4387,11 +4419,11 @@ msgstr "在投票中投票"
 msgid "waiting for network…"
 msgstr "正在等待网络…"
 
-#: plugins/matrix/src/matrix.rs:1708
+#: plugins/matrix/src/matrix.rs:1726
 msgid "waiting for the login…"
 msgstr "正在等待登录…"
 
-#: plugins/signal/src/signal.rs:1008
+#: plugins/signal/src/signal.rs:1058
 msgid "waiting for the QR code to be scanned"
 msgstr "等待扫描二维码"
 
@@ -4409,7 +4441,7 @@ msgid ""
 "nickname."
 msgstr "哪种账号？IRC 不需要账号：你只需选择一个昵称。"
 
-#: plugins/matrix/src/matrix.rs:1228 plugins/signal/src/signal.rs:809 plugins/signal/src/signal.rs:878
+#: plugins/matrix/src/matrix.rs:1246 plugins/signal/src/signal.rs:809 plugins/signal/src/signal.rs:857 plugins/signal/src/signal.rs:928
 msgid "Which name?"
 msgstr "什么名字？"
 
@@ -4426,7 +4458,7 @@ msgstr ""
 msgid "Which room?"
 msgstr "哪个房间？"
 
-#: plugins/matrix/src/matrix.rs:1269
+#: plugins/matrix/src/matrix.rs:1287
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "哪个房间？例如 #matrix:matrix.org"
 
@@ -4474,7 +4506,7 @@ msgstr ""
 msgid "Yes"
 msgstr "是"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:571 plugins/signal/src/signal.rs:1343 plugins/signal/src/signal.rs:1475 plugins/signal/src/signal.rs:1632 plugins/signal/src/signal.rs:2175
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:571 plugins/signal/src/signal.rs:1393 plugins/signal/src/signal.rs:1529 plugins/signal/src/signal.rs:1686 plugins/signal/src/signal.rs:2229
 msgid "you"
 msgstr "你"
 
@@ -4494,7 +4526,7 @@ msgstr "你已设为离开。"
 msgid "You are back."
 msgstr "你回来了。"
 
-#: plugins/matrix/src/matrix.rs:2156
+#: plugins/matrix/src/matrix.rs:2186
 msgid ""
 "You are logged in to Matrix. You can close this tab and go back to "
 "MultiZilla."
@@ -4503,6 +4535,10 @@ msgstr "你已登录 Matrix。可以关闭此标签页并返回 MultiZilla。"
 #: src/components/TgLogin.svelte:123
 msgid "You are now logged in as {who}."
 msgstr "你现在以 {who} 身份登录。"
+
+#: plugins/signal/src/signal.rs:885
+msgid "You asked to join “{title}”: an admin of the group lets you in."
+msgstr ""
 
 #: src/lib/actions.ts:128
 msgid "You can't write in this chat."
@@ -4528,7 +4564,7 @@ msgstr "你的摄像头"
 msgid "Your camera's pictures didn't go out: no connection with the plugin."
 msgstr "你的摄像头画面未能发出：与插件没有连接。"
 
-#: plugins/matrix/src/matrix.rs:1185
+#: plugins/matrix/src/matrix.rs:1203
 msgid ""
 "Your homeserver asks for your password to log out another device: end "
 "that session in Element."
