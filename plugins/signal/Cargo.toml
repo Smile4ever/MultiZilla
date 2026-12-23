@@ -69,3 +69,6 @@ opt-level = 3
 # OUTPUT_DIR). Not on Android: its WebRTC there is a Java library (src/calls.rs is left out).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 ringrtc = { git = "https://github.com/signalapp/ringrtc", tag = "v2.78.2", features = ["prebuilt_webrtc"] }
+# video calls: the pictures between the plugin and MultiZilla's window, over a WebSocket on
+# 127.0.0.1 (src/calls.rs, module video); the version libsignal-service already brings
+tungstenite = "0.28"

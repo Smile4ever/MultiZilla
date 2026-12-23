@@ -601,6 +601,14 @@ pub struct Plugins {
 }
 
 /// The part of a chat key after "<plugin>:".
+/// A call's pictures come from the plugin's own WebSocket on this computer, and nowhere else:
+/// the window connects to it (the CSP allows ws://127.0.0.1 only).
+fn local_video_url(url: &str) -> bool {
+    url.strip_prefix("ws://127.0.0.1:")
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(port, path)| port.parse::<u16>().is_ok() && !path.is_empty() && path.chars().all(|c| c.is_ascii_alphanumeric() || c == '/'))
+}
+
 fn local(key: &str) -> &str {
     key.split_once(':').map(|(_, id)| id).unwrap_or(key)
 }
@@ -1622,6 +1630,9 @@ impl Plugins {
                         "net": id, "chat": key, "call": v.get("call").and_then(id_of).unwrap_or_default(), "state": s("state"),
                         "name": s("name"), "text": s("text"), "vars": v.get("vars").cloned().unwrap_or(Value::Null),
                         "video": v.get("video").and_then(Value::as_bool).unwrap_or(false),
+                        "camera": v.get("camera").and_then(Value::as_bool).unwrap_or(false),
+                        "remote_video": v.get("remote_video").and_then(Value::as_bool).unwrap_or(false),
+                        "video_url": v.get("video_url").and_then(Value::as_str).filter(|u| local_video_url(u)),
                     }),
                 );
             }
@@ -2649,6 +2660,16 @@ mod tests {
         assert_eq!(m.media[1].path.as_deref(), Some("https://x.org/v.mp4"));
         assert_eq!(m.snippet(80), "a.png");
         assert_eq!(plugin_path("matrix", "relative/file.png"), None);
+    }
+
+    #[test]
+    fn call_pictures_stay_on_this_computer() {
+        assert!(local_video_url("ws://127.0.0.1:50123/0123abcd"));
+        assert!(!local_video_url("ws://example.com:80/x"));
+        assert!(!local_video_url("ws://127.0.0.1.evil.com:80/x"));
+        assert!(!local_video_url("ws://127.0.0.1:99999/x"));
+        assert!(!local_video_url("ws://127.0.0.1:5000/"));
+        assert!(!local_video_url("ws://127.0.0.1:5000/a?b"));
     }
 
     #[test]

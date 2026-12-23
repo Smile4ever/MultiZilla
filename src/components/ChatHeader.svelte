@@ -70,7 +70,8 @@
     <div class="tools">
       <!-- a phone: only the icon (the text is the button's title) -->
       {#if isDc(c.net)}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞<span class="txt"> {t("Call")}</span></button>
-      {:else if person && store.pluginCan(c.net, "call")}<button onclick={() => command(chat, "/call")} disabled={!!store.call && store.call.state !== "ended"} title={t("Call (sound only)")}>📞<span class="txt"> {t("Call")}</span></button>{/if}
+      {:else if person && store.pluginCan(c.net, "call")}<button onclick={() => command(chat, "/call")} disabled={!!store.call && store.call.state !== "ended"} title={t("Call (sound only)")}>📞<span class="txt"> {t("Call")}</span></button>
+        {#if store.pluginCan(c.net, "video_call")}<button onclick={() => command(chat, "/call video")} disabled={!!store.call && store.call.state !== "ended"} title={t("Video call")}>📹<span class="txt"> {t("Video call")}</span></button>{/if}{/if}
       <button onclick={() => (store.panel = "shared")} title={t("Photos, videos, files and links of this chat")}><span class="ico">🖼</span><span class="txt">{t("Shared media")}</span></button>
       {#if c.forum && !topic}<button onclick={() => (store.panel = "topics")} title={t("Topics")}><span class="ico">#</span><span class="txt">{t("Topics")}</span></button>{/if}
       {#if isGroup}<button class:on={store.showMembers} onclick={members} title={t("Members")}><span class="ico">👥</span><span class="txt">{t("Members")}</span></button>{/if}

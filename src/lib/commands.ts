@@ -36,7 +36,7 @@ export const HELP: string[] = [
   /* i18n */ "/block · /unblock [name] — block or unblock someone · /blocked — blocked people",
   /* i18n */ "/bio <text> · /username <name> · /photo — change your profile",
   /* i18n */ "/search <text> — search in all your chats (Ctrl+Shift+F)",
-  /* i18n */ "/call — voice or video call (Discord: in Discord's own window)",
+  /* i18n */ "/call [video] — voice or video call (Discord: in Discord's own window)",
   /* i18n */ "/newgroup [name] · /newchannel [name] — new group or new channel",
   /* i18n */ "/invite <name, @user, …> — add members",
   /* i18n */ "/kick · /ban · /unban · /op · /deop <name> — remove, ban, make admin or not",
@@ -393,7 +393,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
         if (await store.done("call", chat)) out(t("Discord's window shows this conversation: start the call with its phone or camera button."));
       } else if (store.pluginCan(netOfKey(chat), "call")) {
         // a plugin that calls itself (plugin.json "can": "call"): the call bar follows it
-        await store.done("call", chat, {}, netOfKey(chat));
+        const video = /^(video|camera)$/i.test(arg.trim());
+        if (video && !store.pluginCan(netOfKey(chat), "video_call")) err(t("Video calls aren't possible on this network in MultiZilla yet: calling with sound."));
+        await store.done("call", chat, video ? { video: true } : {}, netOfKey(chat));
       } else {
         err(t("Calls on Telegram aren't possible in MultiZilla yet: Telegram's library doesn't do the sound and video itself."));
       }

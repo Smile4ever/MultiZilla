@@ -150,7 +150,7 @@ Experimental: it may work, or it may not.
 - Groups: name (`/title`), description (`/topic`), `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/invite`, an invite link (Manage), leaving; what others change shows as Signal says it ("Ann added Bob")
 - Search in the messages kept on this computer, and a chat's shared media; `/whois`; your profile: name (`/nick`) and about (`/bio`), also on its page in Preferences
 - Typing shown both ways; `/query name` opens a chat with a contact
-- Calls with one person, sound only: 📞 or `/call`; a call coming in rings in the call bar (*Answer*, *Decline*, then *Mute*, *Hang up*), through Signal's own RingRTC with the default microphone and speakers
+- Calls with one person, with sound and video: 📞 or `/call` for sound, 📹 or `/call video` for video; a call coming in rings in the call bar (*Answer*, for a video call also *Sound only*, *Decline*, then *Mute*, *Camera*, *Hang up*). A video call shows the other side's camera under the bar and yours small in its corner; the camera button turns yours on or off during any call. It goes through Signal's own RingRTC with the default microphone and speakers; the camera is the one Windows offers the window (it asks permission the first time)
 - More than one Signal account side by side (`signal`, `signal-2`, …)
 
 ## Plugins
@@ -193,6 +193,6 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 
 - Calls on Telegram
 - Matrix: end-to-end encrypted rooms
-- Signal: video and group calls, creating groups, blocking
+- Signal: group calls, creating groups, blocking
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)

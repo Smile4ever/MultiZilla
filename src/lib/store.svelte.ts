@@ -670,8 +670,9 @@ class Store {
     }
   }
 
-  /** The call bar's buttons: answer, hang up (or decline), mute. */
-  async callDo(op: "call_accept" | "call_hangup" | "call_mute") {
+  /** The call bar's buttons: answer (`video: false` answers a video call with sound only),
+   *  hang up (or decline), mute, camera on or off. */
+  async callDo(op: "call_accept" | "call_hangup" | "call_mute" | "call_video", opts: { video?: boolean } = {}) {
     const c = this.call;
     if (!c) return;
     if (c.state === "ended") {
@@ -679,7 +680,15 @@ class Store {
       return;
     }
     const muted = op === "call_mute" ? !c.muted : c.muted;
-    if (await this.done(op, c.chat, { call: c.call, mute: muted }, c.net)) if (this.call?.call === c.call) this.call.muted = muted;
+    const camera = op === "call_video" ? !c.camera : c.camera;
+    const args: Record<string, unknown> = { call: c.call, mute: muted, on: camera };
+    if (opts.video !== undefined) args.video = opts.video;
+    if (await this.done(op, c.chat, args, c.net)) {
+      if (this.call?.call === c.call) {
+        this.call.muted = muted;
+        this.call.camera = camera;
+      }
+    }
   }
 
   /** Chats to notify about when they come online. Older configs can hold `{}` here

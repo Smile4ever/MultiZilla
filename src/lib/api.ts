@@ -23,7 +23,14 @@ export interface CallInfo {
   /** why it ended, or a remark (a video call answered with sound only) */
   text: string;
   vars: Record<string, string | number> | null;
+  /** a video call: the bar shows pictures and a camera button */
   video: boolean;
+  /** your camera goes out */
+  camera: boolean;
+  /** the other side's camera is on */
+  remote_video: boolean;
+  /** the plugin's WebSocket for the pictures (ws://127.0.0.1 only), while the call lasts */
+  video_url: string | null;
 }
 
 export interface PluginInfo {

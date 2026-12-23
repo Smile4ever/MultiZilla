@@ -1,8 +1,10 @@
 <script lang="ts">
   // The call going on, above the input line: who, how long, and the buttons (answer and
-  // decline while it rings in; mute and hang up after). A plugin's "call" events drive it.
+  // decline while it rings in; mute, camera and hang up after). A plugin's "call" events drive
+  // it; a video call shows its pictures under it (CallVideo).
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
+  import CallVideo from "./CallVideo.svelte";
 
   const c = $derived(store.call!);
   let now = $state(Date.now());
@@ -20,7 +22,7 @@
 
   const who = $derived(c.name || store.title(c.chat));
   const line = $derived(
-    c.state === "incoming" ? t("{name} is calling", { name: who })
+    c.state === "incoming" ? (c.video ? t("{name} is video calling", { name: who }) : t("{name} is calling", { name: who }))
     : c.state === "outgoing" || c.state === "ringing" ? t("Calling {name}…", { name: who })
     : c.state === "connecting" ? t("Connecting to {name}…", { name: who })
     : c.state === "connected" ? t("In a call with {name}", { name: who })
@@ -29,20 +31,23 @@
 </script>
 
 <div class="callbar" class:ringing={c.state === "incoming"} class:ended={c.state === "ended"} role="status" aria-live="polite">
-  <span class="ico">📞</span>
+  <span class="ico">{c.video ? "📹" : "📞"}</span>
   <button class="who" onclick={() => store.addTab(c.chat)} title={t("Open the conversation")}>{line}</button>
   {#if c.state === "connected" && c.since}<span class="time">{clock(now - c.since)}</span>{/if}
   {#if c.text}<span class="note">{t(c.text, c.vars ?? undefined)}</span>{/if}
   <span class="grow"></span>
   {#if c.state === "incoming"}
-    <button class="answer" onclick={() => store.callDo("call_accept")}>{t("Answer")}</button>
+    <button class="answer" onclick={() => store.callDo("call_accept")}>{c.video ? "📹 " + t("Answer") : t("Answer")}</button>
+    {#if c.video}<button class="answer" onclick={() => store.callDo("call_accept", { video: false })} title={t("Answer without your camera")}>📞 {t("Sound only")}</button>{/if}
     <button class="hang" onclick={() => store.callDo("call_hangup")}>{t("Decline")}</button>
   {:else if c.state === "ended"}
     <button onclick={() => store.callDo("call_hangup")} title={t("Close")} aria-label={t("Close")}>✕</button>
   {:else}
     <button class:on={c.muted} onclick={() => store.callDo("call_mute")} title={c.muted ? t("Others hear you again") : t("Others don't hear you")}>{c.muted ? "🔇 " + t("Muted") : "🎙 " + t("Mute")}</button>
+    {#if c.video_url}<button class:on={c.camera} onclick={() => store.callDo("call_video")} title={c.camera ? t("Turn your camera off") : t("Turn your camera on")}>{c.camera ? "📹 " + t("Camera on") : "📷 " + t("Camera off")}</button>{/if}
     <button class="hang" onclick={() => store.callDo("call_hangup")}>{t("Hang up")}</button>
   {/if}
+  {#if c.video_url && c.state !== "ended" && c.state !== "incoming" && (c.camera || c.remote_video)}<CallVideo url={c.video_url} camera={c.camera} remote={c.remote_video} />{/if}
 </div>
 
 <style>

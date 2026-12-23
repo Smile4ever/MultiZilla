@@ -1,11 +1,16 @@
-//! Signal calls, one to one and audio only, through RingRTC: Signal's own call library with
-//! its prebuilt WebRTC (feature `prebuilt_webrtc`), the same that Signal Desktop uses.
+//! Signal calls, one to one, with sound and video, through RingRTC: Signal's own call library
+//! with its prebuilt WebRTC (feature `prebuilt_webrtc`), the same that Signal Desktop uses.
 //!
 //! RingRTC runs on threads of its own. What it wants sent (offer, answer, ICE, hangup, busy)
 //! and every change of a call's state come here over a channel, and are handled on the
 //! plugin's own thread, where presage lives: signaling goes out as Signal's CallMessage,
 //! states go to MultiZilla as "call" events (the call bar). CallMessages that come in go
 //! to RingRTC with the identity keys of both sides, which its SRTP keys depend on.
+//!
+//! Video doesn't fit in JSON lines on stdout: pictures go over a WebSocket of their own on
+//! 127.0.0.1 (module `video`), whose address with a secret path the "call" events carry.
+//! The window shows the other side's pictures and sends the camera's: RingRTC has no camera
+//! capturer of its own outside Signal's apps.
 
 use super::{now_ms, Mgr, Signal, R};
 use presage::libsignal_service::content::{Content, ContentBody};
@@ -24,6 +29,7 @@ use ringrtc::{
     lite::{http, sfu::UserId},
     native::{CallState, CallStateHandler, GroupUpdate, GroupUpdateHandler, NativeCallContext, NativePlatform, SignalingSender},
     webrtc::{
+        media::{VideoFrame, VideoPixelFormat, VideoSink, VideoSource},
         peer_connection::AudioLevel,
         peer_connection_factory::{self as pcf, IceServer, IceServers, PeerConnectionFactory},
         peer_connection_observer::NetworkRoute,
@@ -40,6 +46,8 @@ use tokio::sync::mpsc;
 enum Ask {
     Send { to: String, call: u64, device: Option<DeviceId>, msg: signaling::Message },
     State { peer: String, call: u64, state: CallState },
+    /// the other side turned its camera on or off
+    RemoteVideo { peer: String, on: bool },
 }
 
 /// RingRTC's side of the channel: signaling, states, and the group-call parts it needs but
@@ -71,7 +79,8 @@ impl CallStateHandler for Bridge {
     fn handle_remote_audio_state(&self, _: &str, _: bool) -> RtcResult<()> {
         Ok(())
     }
-    fn handle_remote_video_state(&self, _: &str, _: bool) -> RtcResult<()> {
+    fn handle_remote_video_state(&self, remote_peer_id: &str, enabled: bool) -> RtcResult<()> {
+        let _ = self.0.send(Ask::RemoteVideo { peer: remote_peer_id.to_string(), on: enabled });
         Ok(())
     }
     fn handle_remote_sharing_screen(&self, _: &str, _: bool) -> RtcResult<()> {
@@ -98,7 +107,8 @@ impl http::Delegate for Bridge {
     fn send_request(&self, _: u32, _: http::Request) {}
 }
 
-/// RingRTC, set up on the first call: the microphone and speakers are the system's defaults.
+/// RingRTC, set up on the first call: the microphone and speakers are the system's defaults;
+/// the camera's pictures come from MultiZilla's window (`video`).
 struct Engine {
     cm: CallManager<NativePlatform>,
     media: LocalMedia,
@@ -108,6 +118,15 @@ struct Engine {
 #[derive(Clone)]
 struct Current {
     call: u64,
+    peer: String,
+    /// as MultiZilla's call bar knows it: incoming, outgoing, ringing, connecting, connected
+    state: &'static str,
+    /// a video call (offered as one), so the bar shows pictures
+    video: bool,
+    /// our camera goes out
+    camera: bool,
+    /// the other side's camera is on
+    remote: bool,
 }
 
 impl Engine {
@@ -115,10 +134,15 @@ impl Engine {
         let mut factory = PeerConnectionFactory::new(&pcf::AudioConfig::default(), false, "", None).map_err(|e| format!("Signal calls: {e}"))?;
         set_default_audio_devices(&mut factory).map_err(|e| format!("Signal calls: no microphone or speakers ({e})"))?;
         let audio = factory.create_outgoing_audio_track().map_err(|e| format!("Signal calls: {e}"))?;
+        // the camera's track, off until a video call or the camera button turns it on
+        let source = factory.create_outgoing_video_source().map_err(|e| format!("Signal calls: video: {e}"))?;
+        let camera = factory.create_outgoing_video_track(&source).map_err(|e| format!("Signal calls: video: {e}"))?;
+        camera.set_enabled(false);
+        video::set_camera_source(source);
         // false: RingRTC waits until each signaling message is out (message_sent)
         let platform = NativePlatform::new(Box::new(bridge.clone()), false, Box::new(bridge.clone()), Box::new(bridge.clone()));
         let cm = CallManager::new(platform, http::DelegatingClient::new(bridge), factory, None).map_err(|e| format!("Signal calls: {e}"))?;
-        Ok(Engine { cm, media: LocalMedia { outgoing_audio_track: audio, outgoing_video_track: None } })
+        Ok(Engine { cm, media: LocalMedia { outgoing_audio_track: audio, outgoing_video_track: Some(camera) } })
     }
 }
 
@@ -129,6 +153,22 @@ thread_local! {
 
 fn with_cm<T>(f: impl FnOnce(&mut CallManager<NativePlatform>) -> T) -> Option<T> {
     ENGINE.with(|e| e.borrow_mut().as_mut().map(|e| f(&mut e.cm)))
+}
+
+/// Our camera on or off: its track, and the other side hears of it (Signal shows a still
+/// avatar instead). Before the call connects there is no connection to tell yet: `call_state`
+/// tells again once connected.
+fn set_camera(on: bool) {
+    ENGINE.with(|e| {
+        if let Some(e) = e.borrow_mut().as_mut() {
+            if let Some(track) = &e.media.outgoing_video_track {
+                track.set_enabled(on);
+            }
+            if let Ok(mut c) = e.cm.active_connection() {
+                let _ = c.update_sender_status(signaling::SenderStatus { video_enabled: Some(on), ..Default::default() });
+            }
+        }
+    });
 }
 
 /// A random call id, as RingRTC makes them.
@@ -165,6 +205,17 @@ impl Signal {
                 match ask {
                     Ask::Send { to, call, device, msg } => me.send_signaling(&to, call, device, msg).await,
                     Ask::State { peer, call, state } => me.call_state(&peer, call, state).await,
+                    Ask::RemoteVideo { peer, on } => {
+                        let now = CURRENT.with(|c| {
+                            let mut c = c.borrow_mut();
+                            let c = c.as_mut().filter(|c| c.peer == peer)?;
+                            c.remote = on;
+                            Some(c.clone())
+                        });
+                        if let Some(c) = now {
+                            me.say_call(&c, "");
+                        }
+                    }
                 }
             }
         });
@@ -272,40 +323,67 @@ impl Signal {
         };
     }
 
+    /// The call bar's view of a call: its state, and the pictures (the address of the video
+    /// socket, while there is one).
+    fn say_call(&self, c: &Current, text: &str) {
+        let url = if c.state == "ended" { None } else { video::url() };
+        self.event(
+            "call",
+            json!({"chat": c.peer, "call": c.call.to_string(), "state": c.state, "name": self.name_of(&c.peer), "video": c.video,
+                   "camera": c.camera, "remote_video": c.remote, "video_url": url, "text": text}),
+        );
+    }
+
     /// A call's state changed: proceed (with Signal's relays) where RingRTC waits for that,
     /// and tell MultiZilla.
     async fn call_state(&self, peer: &str, call: u64, state: CallState) {
-        let name = self.name_of(peer);
-        let say = |state: &str, video: bool, text: &str| {
-            self.event("call", json!({"chat": peer, "call": call.to_string(), "state": state, "name": name, "video": video, "text": text}));
+        // the call's state as it was, with the new state in it
+        let next = |state: &'static str| {
+            CURRENT.with(|c| {
+                let mut c = c.borrow_mut();
+                let now = c.get_or_insert_with(|| Current { call, peer: peer.to_string(), state, video: false, camera: false, remote: false });
+                now.state = state;
+                now.clone()
+            })
         };
         match state {
             CallState::Incoming(kind) | CallState::Outgoing(kind) => {
                 let incoming = matches!(state, CallState::Incoming(_));
-                CURRENT.with(|c| *c.borrow_mut() = Some(Current { call }));
+                let video = kind == CallMediaType::Video;
+                // an outgoing video call has its camera on from the start ("call" turns it on)
+                let current = Current { call, peer: peer.to_string(), state: if incoming { "incoming" } else { "outgoing" }, video, camera: !incoming && video, remote: false };
+                CURRENT.with(|c| *c.borrow_mut() = Some(current.clone()));
                 let ice = self.ice_servers().await;
                 let media = ENGINE.with(|e| e.borrow().as_ref().map(|e| e.media.clone()));
                 if let Some(media) = media {
                     let ice = IceConfig { hide_ip: false, ice_servers: IceServers::new(ice) };
-                    with_cm(|cm| cm.proceed(CallId::new(call), NativeCallContext, CallConfig::default(), None, media, ice, None));
+                    let sink: Box<dyn VideoSink> = Box::new(video::Sink);
+                    with_cm(|cm| cm.proceed(CallId::new(call), NativeCallContext, CallConfig::default(), None, media, ice, Some(sink)));
                 }
-                let video = kind == CallMediaType::Video;
-                if incoming {
-                    say("incoming", video, if video { tr!("video call (MultiZilla answers it with sound only)") } else { "" });
-                } else {
-                    say("outgoing", false, "");
+                if let Err(e) = video::serve() {
+                    self.log(&format!("call: video: {e}"));
                 }
+                self.say_call(&current, "");
             }
-            CallState::Ringing => say("ringing", false, ""),
-            CallState::Connecting => say("connecting", false, ""),
-            CallState::Connected => say("connected", false, ""),
+            CallState::Ringing => self.say_call(&next("ringing"), ""),
+            CallState::Connecting => self.say_call(&next("connecting"), ""),
+            CallState::Connected => {
+                let c = next("connected");
+                // now there is a connection to tell whether our camera is on
+                set_camera(c.camera);
+                self.say_call(&c, "");
+            }
             CallState::Ended(reason, _) => {
+                let c = next("ended");
                 CURRENT.with(|c| *c.borrow_mut() = None);
-                say("ended", false, end_text(&format!("{reason:?}")));
+                set_camera(false);
+                self.say_call(&c, end_text(&format!("{reason:?}")));
             }
             CallState::Rejected(_) => {
+                let c = next("ended");
                 CURRENT.with(|c| *c.borrow_mut() = None);
-                say("ended", false, tr!("The call ended."));
+                set_camera(false);
+                self.say_call(&c, tr!("The call ended."));
             }
             CallState::Concluded => {}
         }
@@ -333,8 +411,10 @@ impl Signal {
         }
     }
 
-    /// MultiZilla's call buttons: "call" (a person), "call_accept", "call_hangup" (also
-    /// declining), "call_mute" ({"mute": true|false}).
+    /// MultiZilla's call buttons: "call" (a person; {"video": true} for a video call),
+    /// "call_accept" ({"video": false} answers a video call without the camera),
+    /// "call_hangup" (also declining), "call_mute" ({"mute": true|false}), "call_video"
+    /// (the camera: {"on": true|false}).
     pub(super) async fn call_act(self: &Rc<Self>, op: &str, chat: Option<&str>, args: &Value) -> R<Value> {
         match op {
             "call" => {
@@ -348,11 +428,18 @@ impl Signal {
                 let m = self.ready().await?;
                 self.engine()?;
                 let device = u32::from(m.device_id());
-                with_cm(|cm| cm.create_outgoing_call(chat.to_string(), new_call_id(), CallMediaType::Audio, device));
+                let video = args["video"].as_bool().unwrap_or(false);
+                set_camera(video);
+                let kind = if video { CallMediaType::Video } else { CallMediaType::Audio };
+                with_cm(|cm| cm.create_outgoing_call(chat.to_string(), new_call_id(), kind, device));
                 Ok(Value::Null)
             }
             "call_accept" => {
                 let call = CURRENT.with(|c| c.borrow().clone()).ok_or_else(|| tr!("There is no call to answer.").to_string())?;
+                // a video call is answered with the camera on, unless the window says otherwise
+                let camera = args["video"].as_bool().unwrap_or(call.video);
+                CURRENT.with(|c| c.borrow_mut().as_mut().map(|c| c.camera = camera));
+                set_camera(camera);
                 with_cm(|cm| cm.accept_call(CallId::new(call.call)));
                 Ok(Value::Null)
             }
@@ -371,6 +458,19 @@ impl Signal {
                 });
                 Ok(json!(mute))
             }
+            "call_video" => {
+                let on = args["on"].as_bool().unwrap_or(true);
+                let now = CURRENT.with(|c| {
+                    let mut c = c.borrow_mut();
+                    let c = c.as_mut()?;
+                    c.camera = on;
+                    Some(c.clone())
+                });
+                let now = now.ok_or_else(|| tr!("There is no call going on.").to_string())?;
+                set_camera(on);
+                self.say_call(&now, "");
+                Ok(json!(on))
+            }
             _ => Err(crate::actions::not_possible("Signal", op)),
         }
     }
@@ -382,6 +482,177 @@ impl Signal {
             with_cm(|cm| cm.hangup());
         }
         let _ = with_cm(|cm| cm.close());
+    }
+}
+
+/// Pictures between RingRTC and MultiZilla's window, over a WebSocket on 127.0.0.1 with a
+/// secret path (the "video_url" of the call events). Two connections, each one way, each on
+/// a thread of its own:
+///
+/// - `<url>/in`: the other side's pictures, as binary messages of width and height (u32,
+///   little endian) and then the RGBA pixels. At most about 20 a second and 640×480: a
+///   newer picture replaces one the window hasn't taken yet.
+/// - `<url>/out`: the camera's pictures from the window, in the same form, for RingRTC.
+mod video {
+    use super::{VideoFrame, VideoPixelFormat, VideoSink, VideoSource, R};
+    use ringrtc::lite::sfu::DemuxId;
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::{mpsc, Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+    use tungstenite::handshake::server::{ErrorResponse, Request, Response};
+    use tungstenite::{Message, WebSocket};
+
+    /// Where the other side's pictures go: the window's `/in` connection, if open.
+    static VIEWER: Mutex<Option<mpsc::SyncSender<Vec<u8>>>> = Mutex::new(None);
+    /// Where the camera's pictures go: RingRTC's video source.
+    static CAMERA: Mutex<Option<VideoSource>> = Mutex::new(None);
+    /// When the last picture went to the window.
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    static URL: OnceLock<String> = OnceLock::new();
+
+    const MAX_W: u32 = 640;
+    const MAX_H: u32 = 480;
+    /// pictures from the window: no bigger than this (a camera in full HD at most)
+    const LIMIT: u32 = 1920;
+
+    pub(super) fn set_camera_source(source: VideoSource) {
+        *CAMERA.lock().unwrap() = Some(source);
+    }
+
+    pub(super) fn url() -> Option<String> {
+        URL.get().cloned()
+    }
+
+    /// The socket, started on the first call.
+    pub(super) fn serve() -> R<String> {
+        if let Some(url) = URL.get() {
+            return Ok(url.clone());
+        }
+        let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| format!("video socket: {e}"))?;
+        let port = listener.local_addr().map_err(|e| format!("video socket: {e}"))?.port();
+        let secret = format!("{:032x}", rand::random::<u128>());
+        let path = format!("/{secret}");
+        std::thread::Builder::new()
+            .name("signal-video".into())
+            .spawn(move || {
+                for stream in listener.incoming().flatten() {
+                    let path = path.clone();
+                    let _ = std::thread::Builder::new().name("signal-video-conn".into()).spawn(move || connection(stream, &path));
+                }
+            })
+            .map_err(|e| format!("video socket: {e}"))?;
+        let url = format!("ws://127.0.0.1:{port}/{secret}");
+        Ok(URL.get_or_init(|| url).clone())
+    }
+
+    /// Which way a connection goes, from the path it asked for (anything else is refused).
+    pub(super) fn direction(asked: &str, path: &str) -> Option<bool> {
+        let rest = asked.strip_prefix(path)?;
+        match rest {
+            "/in" => Some(true),
+            "/out" => Some(false),
+            _ => None,
+        }
+    }
+
+    fn connection(stream: TcpStream, path: &str) {
+        let _ = stream.set_nodelay(true);
+        let mut inward = None;
+        let check = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
+            match direction(req.uri().path(), path) {
+                Some(d) => {
+                    inward = Some(d);
+                    Ok(resp)
+                }
+                None => {
+                    let mut no = ErrorResponse::new(None);
+                    *no.status_mut() = tungstenite::http::StatusCode::FORBIDDEN;
+                    Err(no)
+                }
+            }
+        };
+        let Ok(ws) = tungstenite::accept_hdr(stream, check) else { return };
+        match inward {
+            Some(true) => to_window(ws),
+            Some(false) => from_window(ws),
+            None => {}
+        }
+    }
+
+    /// The other side's pictures to the window, until it goes (a newer window connection
+    /// takes its place: this one's channel then closes).
+    fn to_window<S: Read + Write>(mut ws: WebSocket<S>) {
+        let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(1);
+        *VIEWER.lock().unwrap() = Some(tx);
+        while let Ok(frame) = rx.recv() {
+            if ws.send(Message::Binary(frame.into())).is_err() {
+                break;
+            }
+        }
+    }
+
+    /// The camera's pictures from the window, to RingRTC.
+    fn from_window<S: Read + Write>(mut ws: WebSocket<S>) {
+        loop {
+            match ws.read() {
+                Ok(Message::Binary(b)) => {
+                    if let Some((w, h, rgba)) = parse(&b) {
+                        if let Some(source) = CAMERA.lock().unwrap().as_ref() {
+                            source.push_frame(VideoFrame::copy_from_slice(w, h, VideoPixelFormat::Rgba, rgba));
+                        }
+                    }
+                }
+                Ok(Message::Close(_)) | Err(_) => break,
+                Ok(_) => {}
+            }
+        }
+    }
+
+    /// A picture from the window: width, height, then exactly that many RGBA pixels.
+    pub(super) fn parse(b: &[u8]) -> Option<(u32, u32, &[u8])> {
+        let w = u32::from_le_bytes(b.get(0..4)?.try_into().ok()?);
+        let h = u32::from_le_bytes(b.get(4..8)?.try_into().ok()?);
+        let ok = (2..=LIMIT).contains(&w) && (2..=LIMIT).contains(&h) && w % 2 == 0 && h % 2 == 0;
+        let rgba = b.get(8..)?;
+        (ok && rgba.len() == (w * h * 4) as usize).then_some((w, h, rgba))
+    }
+
+    /// The size a picture goes to the window at: within 640×480, as it was, even sides.
+    pub(super) fn fit(w: u32, h: u32) -> (u32, u32) {
+        let scale = (MAX_W as f64 / w.max(1) as f64).min(MAX_H as f64 / h.max(1) as f64).min(1.0);
+        let even = |x: f64| ((x as u32) & !1).max(2);
+        (even(w as f64 * scale), even(h as f64 * scale))
+    }
+
+    /// RingRTC's side: called on a WebRTC thread for each picture of the other side.
+    #[derive(Clone)]
+    pub(super) struct Sink;
+
+    impl VideoSink for Sink {
+        fn on_video_frame(&self, _: DemuxId, frame: VideoFrame) {
+            let Some(tx) = VIEWER.lock().unwrap().clone() else { return };
+            {
+                let mut last = LAST.lock().unwrap();
+                if last.is_some_and(|t| t.elapsed() < Duration::from_millis(50)) {
+                    return;
+                }
+                *last = Some(Instant::now());
+            }
+            let frame = frame.apply_rotation();
+            let (w, h) = fit(frame.width(), frame.height());
+            let frame = if (w, h) == (frame.width(), frame.height()) { frame } else { frame.scale(w, h) };
+            let mut out = vec![0u8; 8 + (w * h * 4) as usize];
+            out[0..4].copy_from_slice(&w.to_le_bytes());
+            out[4..8].copy_from_slice(&h.to_le_bytes());
+            if frame.to_rgba(&mut out[8..]) {
+                // full: the window hasn't taken the last one yet, this one is skipped
+                let _ = tx.try_send(out);
+            }
+        }
+        fn box_clone(&self) -> Box<dyn VideoSink> {
+            Box::new(self.clone())
+        }
     }
 }
 
@@ -405,5 +676,57 @@ mod tests {
         assert_eq!(end_text("Timeout"), "No answer.");
         assert_eq!(end_text("RemoteHangupAccepted"), "Answered on another device.");
         assert_eq!(end_text("Whatever"), "The call ended.");
+    }
+
+    #[test]
+    fn pictures_fit_the_window() {
+        assert_eq!(video::fit(1280, 720), (640, 360));
+        assert_eq!(video::fit(480, 640), (360, 480));
+        assert_eq!(video::fit(320, 240), (320, 240));
+        assert_eq!(video::fit(641, 3), (640, 2));
+    }
+
+    #[test]
+    fn camera_pictures_are_checked() {
+        let mut b = vec![];
+        b.extend(4u32.to_le_bytes());
+        b.extend(2u32.to_le_bytes());
+        b.extend([0u8; 32]);
+        assert_eq!(video::parse(&b).map(|(w, h, p)| (w, h, p.len())), Some((4, 2, 32)));
+        assert!(video::parse(&b[..b.len() - 1]).is_none());
+        b[0] = 3;
+        assert!(video::parse(&b).is_none());
+    }
+
+    /// The other side's picture reaches the window: through the socket, made smaller.
+    #[test]
+    fn pictures_reach_the_window() {
+        let url = video::serve().expect("socket");
+        let addr = url.trim_start_matches("ws://").split('/').next().unwrap().to_string();
+        let wrong = std::net::TcpStream::connect(&addr).unwrap();
+        assert!(tungstenite::client(format!("ws://{addr}/nope/in"), wrong).is_err());
+        let stream = std::net::TcpStream::connect(&addr).unwrap();
+        let (mut ws, _) = tungstenite::client(format!("{url}/in"), stream).expect("window connects");
+        let picture = vec![200u8; 1280 * 720 * 4];
+        let sent = std::thread::spawn(move || {
+            // until the connection's thread is listening; then one more, past the 50 ms gap
+            for _ in 0..40 {
+                std::thread::sleep(Duration::from_millis(60));
+                video::Sink.on_video_frame(0, VideoFrame::copy_from_slice(1280, 720, VideoPixelFormat::Rgba, &picture));
+            }
+        });
+        let got = ws.read().expect("a picture").into_data();
+        assert_eq!(&got[0..8], &[128, 2, 0, 0, 104, 1, 0, 0]); // 640 × 360
+        assert_eq!(got.len(), 8 + 640 * 360 * 4);
+        drop(ws);
+        sent.join().unwrap();
+    }
+
+    #[test]
+    fn only_the_secret_path_opens() {
+        assert_eq!(video::direction("/abc/in", "/abc"), Some(true));
+        assert_eq!(video::direction("/abc/out", "/abc"), Some(false));
+        assert_eq!(video::direction("/abd/in", "/abc"), None);
+        assert_eq!(video::direction("/abc", "/abc"), None);
     }
 }
