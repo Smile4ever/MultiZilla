@@ -24,7 +24,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
 | Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | 🟡 name and bio (`/nick`, `/bio`, Preferences); a photo not yet |
 | Privacy settings, active sessions | ✅ | 🟡 active sessions (list, end one); privacy settings ❌ | 🟡 sessions (devices) listed; ending one asks for your password, so in Element | — | ❌ |
-| Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`) | — (server-side `/silence` on some networks) | ❌ |
+| Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`, from the member list and a message), list in Preferences | — (server-side `/silence` on some networks) | ✅ from the member list and a message, list in Preferences, the same as on your phone |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ## Chats and history
@@ -136,7 +136,7 @@ From the tables above, the largest ones per network:
 - **Discord**: threads and forum channels, member list of servers.
 - **Matrix**: end-to-end encryption, threads and spaces.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
-- **Signal**: group calls, creating groups, blocking, joining by an invite link.
+- **Signal**: group calls, creating groups, joining by an invite link.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.

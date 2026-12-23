@@ -2,8 +2,8 @@
   // On the account pages of Preferences: your profile (name, username, bio, photo), who
   // may see what (Telegram privacy), active sessions and blocked people. Loaded when shown.
   // A plugin's page has it when its plugin.json says "can": "profile" (me_full, set_name,
-  // set_bio) or "sessions" (sessions, terminate); blocked people only where there is such a
-  // list (Telegram, Discord).
+  // set_bio), "sessions" (sessions, terminate) or "blocked" (blocked, block with args.on);
+  // blocked people only where there is such a list (Telegram, Discord, those plugins).
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { store } from "../lib/store.svelte";
@@ -19,6 +19,7 @@
   let sessions = $state<Session[] | null>(null);
   let blocked = $state<{ user: string; name: string }[] | null>(null);
   let saved = $state("");
+  const hasBlocked = $derived(isTg(net) || isDc(net) || store.pluginCan(net, "blocked"));
 
   const PRIVACY: [string, string][] = [
     ["status", /* i18n */ "Last seen and online"], ["photo", /* i18n */ "Profile photo"], ["phone", /* i18n */ "Phone number"],
@@ -29,7 +30,7 @@
 
   async function load() {
     me = isTg(net) || isDc(net) || store.pluginCan(net, "profile") ? await store.run<Me>("me_full", null, {}, net) : null;
-    blocked = isTg(net) || isDc(net) ? await store.run("blocked", null, {}, net) : null;
+    blocked = hasBlocked ? await store.run("blocked", null, {}, net) : null;
     if (isTg(net)) privacy = await store.run("privacy", null, {}, net);
     // your sessions: Telegram's, and a plugin's with "sessions" in plugin.json's "can" (Discord)
     if (isTg(net) || store.pluginCan(net, "sessions")) sessions = await store.run("sessions", null, {}, net);
@@ -107,7 +108,7 @@
     {/each}
   {/if}
 
-  {#if isTg(net) || isDc(net)}
+  {#if hasBlocked}
     <h3>{t("Blocked people")}</h3>
     {#each blocked ?? [] as b (b.user)}
       <div class="session"><span>{b.name}</span><button onclick={() => unblock(b)}>{t("Unblock")}</button></div>

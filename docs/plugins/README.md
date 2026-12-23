@@ -170,7 +170,9 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   "app", "device", "location", "ip", "active"}`, `terminate` with `args.id` ends one),
   `"new_group"` (*Chat › New group* for this network: `act` `new_group` with `args.title`,
   `args.description` and `args.users`, the user ids of private chats; answers the new chat's
-  id), `"stickers"` (a *Stickers* tab in the picker: `act` `sticker_sets` answers
+  id), `"blocked"` (blocked people on the plugin's page in Preferences: `act` `blocked`
+  answers `[{"user", "name"}]`, `block` with `args.user` and `args.on: false` unblocks),
+  `"stickers"` (a *Stickers* tab in the picker: `act` `sticker_sets` answers
   `[{"id", "title", "thumb"}]`, `sticker_set` with `args.id` answers
   `[{"file", "emoji", "width", "height", "path"}]` (`path`: a file or https address, or `null`
   to show `emoji`), and `sticker` with the chosen one's fields as `args` sends it, answering

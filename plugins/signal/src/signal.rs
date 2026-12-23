@@ -94,6 +94,17 @@ struct State {
     /// sticker packs (id, key) of stickers seen in chats, newest first, for the picker
     /// (kept in stickers/seen.json)
     seen_packs: Vec<(Vec<u8>, Vec<u8>)>,
+    /// who and which groups you blocked, as the phone last said (kept in blocked.json;
+    /// None: not known yet)
+    blocked: Option<Blocked>,
+}
+
+/// Signal's block list: people by ACI, by phone number (older entries) and groups.
+#[derive(Clone, Debug, Default)]
+struct Blocked {
+    acis: Vec<String>,
+    numbers: Vec<String>,
+    groups: Vec<String>,
 }
 
 /// The latest pin or unpin of a message.
@@ -709,6 +720,41 @@ impl Signal {
                 Ok(info)
             }
             "poll" => self.send_poll(chat.ok_or_else(|| crate::actions::needs_chat("poll"))?, args).await,
+            "blocked" => {
+                let b = self.blocked();
+                let mut list: Vec<Value> = b.acis.iter().chain(&b.groups).map(|id| json!({"user": id, "name": self.name_of(id)})).collect();
+                list.extend(b.numbers.iter().map(|n| json!({"user": n, "name": n})));
+                Ok(json!(list))
+            }
+            // blocking a person or a group (a group by its chat), on your phone too
+            "block" => {
+                let who = match args["user"].as_str().map(str::trim).filter(|u| !u.is_empty()) {
+                    Some(u) if u.starts_with('g') || u.starts_with('+') => u.to_string(),
+                    Some(u) => self.person(&[], u)?.service_id_string(),
+                    None => chat.map(String::from).ok_or_else(|| crate::actions::needs_chat("block"))?,
+                };
+                let on = args["on"].as_bool().unwrap_or(true);
+                let mut b = self.blocked();
+                let list = if who.starts_with('g') { &mut b.groups } else if who.starts_with('+') { &mut b.numbers } else { &mut b.acis };
+                list.retain(|x| *x != who);
+                if on {
+                    list.push(who);
+                }
+                let mut m = self.ready().await?;
+                let me = self.st.borrow().me.ok_or("Signal: not linked")?;
+                let sync = SyncMessage {
+                    content: Some(sync_message::Content::Blocked(sync_message::Blocked {
+                        numbers: b.numbers.clone(),
+                        acis: b.acis.clone(),
+                        group_ids: b.groups.iter().filter_map(|g| unhex(g.trim_start_matches('g'))).collect(),
+                        acis_binary: b.acis.iter().filter_map(|a| uuid_bytes(a)).collect(),
+                    })),
+                    ..Default::default()
+                };
+                m.send_message(me, ContentBody::SynchronizeMessage(sync), now_ms()).await.map_err(|e| format!("Signal: {e}"))?;
+                self.set_blocked(b);
+                Ok(Value::Null)
+            }
             // the picker's stickers: installed packs and packs of stickers seen in chats
             "sticker_sets" => self.sticker_sets().await,
             "sticker_set" => self.sticker_set(args["id"].as_str().unwrap_or("")).await,
@@ -1037,6 +1083,14 @@ impl Signal {
                                 let first = !std::mem::replace(&mut self.st.borrow_mut().synced, true);
                                 self.status(tr!("connected"), true);
                                 if first {
+                                    // the block list: the phone answers with a sync message
+                                    let me = self.st.borrow().me;
+                                    if let Some(me) = me {
+                                        let ask = SyncMessage { content: Some(sync_message::Content::Request(sync_message::Request { r#type: Some(sync_message::request::Type::Blocked as i32) })), ..Default::default() };
+                                        if let Err(e) = m.clone().send_message(me, ContentBody::SynchronizeMessage(ask), now_ms()).await {
+                                            self.log(&format!("asking for the block list: {e}"));
+                                        }
+                                    }
                                     // contacts and groups from the phone's storage, then the list again
                                     if let Err(e) = m.sync_from_storage_service().await {
                                         self.log(&format!("storage service: {e}"));
@@ -1170,6 +1224,19 @@ impl Signal {
             if let Some(me) = self.this.upgrade() {
                 me.call_message(m, c).await;
             }
+        }
+        // the block list, from the phone (when it changes, and when asked)
+        if let ContentBody::SynchronizeMessage(SyncMessage { content: Some(sync_message::Content::Blocked(b)), .. }) = &c.body {
+            let mut acis = b.acis.clone();
+            acis.extend(b.acis_binary.iter().filter_map(|u| uuid::Uuid::from_slice(u).ok()).map(|u| u.to_string()));
+            acis.sort();
+            acis.dedup();
+            self.set_blocked(Blocked { acis, numbers: b.numbers.clone(), groups: b.group_ids.iter().map(|g| format!("g{}", hex(g))).collect() });
+            return;
+        }
+        // nothing from people or groups you blocked, as on the phone
+        if self.is_blocked(&c.metadata.sender.service_id_string()) {
+            return;
         }
         let Ok(thread) = Thread::try_from(c) else { return };
         let chat = chat_of(&thread);
@@ -2107,6 +2174,32 @@ impl Signal {
         let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
         self.event("message", json!({"message": {"chat": chat, "id": ts.to_string(), "date": ts / 1000, "kind": "service", "sender": tr!("you"), "sender_id": me, "out": true, "text": text}}));
         Ok(Value::Null)
+    }
+
+    // ------------------------------------------------------------ blocking
+
+    /// The block list: as the phone last said, or as kept from before.
+    fn blocked(&self) -> Blocked {
+        if self.st.borrow().blocked.is_none() {
+            let path = self.st.borrow().data.join("blocked.json");
+            let kept = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).map(|v| {
+                let list = |k: &str| v[k].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+                Blocked { acis: list("acis"), numbers: list("numbers"), groups: list("groups") }
+            });
+            self.st.borrow_mut().blocked = Some(kept.unwrap_or_default());
+        }
+        self.st.borrow().blocked.clone().unwrap_or_default()
+    }
+
+    fn set_blocked(&self, b: Blocked) {
+        let path = self.st.borrow().data.join("blocked.json");
+        let _ = std::fs::write(&path, json!({"acis": b.acis, "numbers": b.numbers, "groups": b.groups}).to_string());
+        self.st.borrow_mut().blocked = Some(b);
+    }
+
+    fn is_blocked(&self, id: &str) -> bool {
+        let b = self.blocked();
+        b.acis.iter().any(|a| a == id)
     }
 
     // ------------------------------------------------------------ stickers

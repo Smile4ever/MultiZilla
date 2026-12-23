@@ -1363,6 +1363,18 @@ impl Matrix {
                 self.direct_room(&who, room, start).await
             }
             // blocking: Matrix's ignore list (m.ignored_user_list)
+            // the ignore list, for the blocked people in Preferences
+            "blocked" => {
+                let me = self.st.lock().unwrap().me.clone();
+                let path = ["_matrix", "client", "v3", "user", me.as_str(), "account_data", "m.ignored_user_list"];
+                let list = match self.api(reqwest::Method::GET, &path, &[], None).await {
+                    Ok(v) => v,
+                    Err(e) if e.contains("M_NOT_FOUND") => json!({}),
+                    Err(e) => return Err(e),
+                };
+                let out: Vec<Value> = list["ignored_users"].as_object().into_iter().flatten().map(|(u, _)| json!({"user": u, "name": u})).collect();
+                Ok(json!(out))
+            }
             "block" => {
                 // someone from a member list or message menu ("user"), or the person of a direct room
                 let user = match a["user"].as_str().filter(|u| !u.is_empty()) {
