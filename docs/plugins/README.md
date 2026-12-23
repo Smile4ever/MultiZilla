@@ -163,7 +163,8 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   media, `act` `shared`), `"away"` (`/away` and `/back`, `act` `away` with `args.away` and
   `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`), `"call"` (📞 in a person's
   header and `/call`, see the `call` event), `"video_call"` (📹 and `/call video`, the camera
-  button: video in the `call` event), `"profile"` (your name and bio on the plugin's
+  button: video in the `call` event), `"group_call"` (📞 in a group's header too: `call`
+  with a group's `chat`), `"profile"` (your name and bio on the plugin's
   page in Preferences: `act` `me_full` answers `{"name", "username"?, "bio"?}`, `set_name`
   with `args.name` and `set_bio` with `args.bio` change them; `/bio` sends `set_bio` too),
   `"sessions"` (your sessions there: `act` `sessions` answers a list of `{"id", "current",
@@ -393,10 +394,15 @@ example in the middle of a request.
   Video (a plugin with `"video_call"` in `can`): `camera` says your camera goes out,
   `remote_video` that the other side's is on, and `video_url` is a WebSocket of the plugin's
   own, `ws://127.0.0.1:<port>/<secret>` (MultiZilla passes nothing else on). The window
-  connects to `<video_url>/in` for the other side's pictures and to `<video_url>/out` to
-  send the camera's, each picture one binary message: width and height (u32, little
-  endian), then the RGBA pixels. `act` `call_video` with `args.on` turns the camera on or
-  off.
+  connects to `<video_url>/in` for the others' pictures and to `<video_url>/out` to send
+  the camera's, each picture one binary message of u32s (little endian) and then the RGBA
+  pixels: width and height for the camera's, width, height and whose picture it is (a
+  number of the plugin's own, the same as in `tiles`) for the others'. `act` `call_video`
+  with `args.on` turns the camera on or off.
+
+  A group's call: `group: true`, `name` is the group, `participants` the names of the others
+  in it and `tiles` their cameras that are on, `[{"demux", "name"}]`; the call bar shows a
+  tile for each.
 - **`message`**: a new message. MultiZilla files it under the chat (a chat it doesn't know
   appears with the chat id as its title), keeps it for this session, and counts it as unread.
   Notifications follow the same rules as for the built-in networks.

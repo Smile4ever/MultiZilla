@@ -12,7 +12,15 @@ describe("a video call's pictures", () => {
     const px = new Uint8ClampedArray(4 * 2 * 4).fill(7);
     const msg = packPicture(4, 2, px);
     expect(Array.from(msg.slice(0, 8))).toEqual([4, 0, 0, 0, 2, 0, 0, 0]);
-    expect(header(msg.buffer as ArrayBuffer)).toEqual([4, 2]);
-    expect(header(msg.buffer.slice(0, msg.length - 1) as ArrayBuffer)).toBeNull();
+  });
+
+  it("from the plugin say whose they are", () => {
+    const b = new Uint8Array(12 + 4 * 2 * 4);
+    const v = new DataView(b.buffer);
+    v.setUint32(0, 4, true);
+    v.setUint32(4, 2, true);
+    v.setUint32(8, 77, true);
+    expect(header(b.buffer)).toEqual([4, 2, 77]);
+    expect(header(b.buffer.slice(0, b.length - 1))).toBeNull();
   });
 });

@@ -849,6 +849,56 @@ impl Signal {
                 self.change_group(chat, Change::Invite(list)).await?;
                 Ok(json!(n))
             }
+            // Chat › New group: you as admin, the people of `users` (private chats) in it or
+            // invited (those whose profile key you don't have yet)
+            "new_group" => {
+                let title = args["title"].as_str().unwrap_or("").trim().to_string();
+                if title.is_empty() {
+                    return Err(tr!("Which name?").to_string());
+                }
+                let mut people = vec![];
+                for id in args["users"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                    match ServiceId::parse_from_service_id_string(id) {
+                        Some(ServiceId::Aci(a)) => people.push(a),
+                        _ => return Err(crate::actions::nobody_found(id)),
+                    }
+                }
+                let description = args["description"].as_str().map(str::trim).filter(|d| !d.is_empty());
+                let m = self.ready().await?;
+                let (key, invited) = groups::create(&m, &title, description, &people).await?;
+                let chat = group_chat(&key);
+                self.st.borrow_mut().groups.insert(chat.clone(), key);
+                self.event("chat", json!({"chat": {"id": chat, "title": title, "kind": "group", "can_send": true, "rank": now_ms() / 1000}}));
+                if invited > 0 {
+                    self.event("info", json!({"text": tr!("“{title}”: {n} people are invited and join once they accept (Signal doesn't have their profile yet)."), "vars": {"title": title, "n": invited}}));
+                }
+                Ok(json!(chat))
+            }
+            // /join https://signal.group/#…: in at once, or a request an admin approves
+            "join" => {
+                let url = args["target"].as_str().or_else(|| args["channel"].as_str()).unwrap_or("").trim().to_string();
+                let m = self.ready().await?;
+                let (key, joined) = groups::join(&m, &url).await?;
+                let chat = group_chat(&key);
+                if !joined {
+                    let (_, info) = groups::link_info(&m, &url).await?;
+                    self.event("info", json!({"text": tr!("You asked to join “{title}”: an admin of the group lets you in."), "vars": {"title": info.title}}));
+                    return Ok(Value::Null);
+                }
+                self.st.borrow_mut().groups.insert(chat.clone(), key);
+                self.group_changed(&m, key).await;
+                Ok(json!(chat))
+            }
+            // what an invite link shows before you join
+            "join_check" => {
+                let url = args["target"].as_str().unwrap_or("").trim().to_string();
+                let m = self.ready().await?;
+                let (link, info) = groups::link_info(&m, &url).await?;
+                let chat = group_chat(&link.master_key);
+                let me = self.st.borrow().me;
+                let member = m.store().group(link.master_key).await.ok().flatten().is_some_and(|g| me.is_some_and(|me| g.is_member(&me)));
+                Ok(json!({"title": info.title, "members": info.member_count, "description": info.description_text, "member": member, "key": chat, "approval": info.add_from_invite_link == presage::libsignal_service::groups_v2::AccessRequired::Administrator}))
+            }
             // a new invite link (the old one stops working): anyone with it can join
             "invite_link" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("invite_link"))?;
@@ -948,7 +998,7 @@ impl Signal {
                 });
                 let c = hit.ok_or_else(|| crate::actions::nobody_found(&q))?;
                 let id = ServiceId::from(Aci::from(c.uuid)).service_id_string();
-                self.event("chat", json!({"chat": {"id": id, "title": self.name_of(&id), "kind": "private", "contact": true}}));
+                self.event("chat", json!({"chat": {"id": id, "title": self.name_of(&id), "kind": "private", "contact": true, "user_id": id}}));
                 Ok(json!(id))
             }
             // the user removes this account: this computer is unlinked at Signal too
@@ -1161,7 +1211,7 @@ impl Signal {
         let names: Vec<(String, String)> = self.st.borrow().names.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         for (id, name) in names {
             if let Some(sid) = ServiceId::parse_from_service_id_string(&id) {
-                chats.push((Thread::Contact(sid), json!({"id": id, "title": name, "kind": "private", "contact": true})));
+                chats.push((Thread::Contact(sid), json!({"id": id, "title": name, "kind": "private", "contact": true, "user_id": id})));
             }
         }
         for (thread, mut chat) in chats {
@@ -1266,7 +1316,7 @@ impl Signal {
         if let Seen::Message(msg) = &seen {
             if let Thread::Contact(id) = &thread {
                 let id = id.service_id_string();
-                self.event("chat", json!({"chat": {"id": id, "title": self.name_of(&id), "kind": "private", "contact": true}}));
+                self.event("chat", json!({"chat": {"id": id, "title": self.name_of(&id), "kind": "private", "contact": true, "user_id": id}}));
             }
             let out = msg["out"].as_bool().unwrap_or(true);
             self.track_expiry(&chat, c, out, false);
@@ -1417,6 +1467,10 @@ impl Signal {
             let secs = dm.expire_timer.unwrap_or(0);
             let text = if secs == 0 { tr!("turned disappearing messages off").to_string() } else { tr!("set disappearing messages to {time}").replace("{time}", &span(secs)) };
             return Seen::Message(self.notice(chat, ts, &sender, out, &text));
+        }
+        // someone joined (or started) a group's call: Signal shows it in the chat
+        if dm.group_call_update.is_some() {
+            return Seen::Message(self.notice(chat, ts, &sender, out, tr!("is in the group call: 📞 or /call joins it")));
         }
         let empty = dm.body.as_deref().unwrap_or("").is_empty() && dm.attachments.is_empty() && dm.sticker.is_none() && dm.contact.is_empty() && dm.poll_create.is_none();
         // a group change someone made: what it was, as Signal says it

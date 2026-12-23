@@ -25,6 +25,8 @@ msgid ""
 "“{title}”: {n} people are invited and join once they accept (Signal "
 "doesn't have their profile yet)."
 msgstr ""
+"„{title}”: zaproszono {n} osób; dołączą, gdy zaakceptują (Signal nie "
+"ma jeszcze ich profilu)."
 
 #: src/components/InputLine.svelte:86
 msgid "(no suggestions)"
@@ -139,6 +141,10 @@ msgstr "Użytkownicy: {n}"
 msgid "{n} votes"
 msgstr "Głosy: {n}"
 
+#: plugins/signal/src/calls.rs:687
+msgid "{name} calls the group"
+msgstr "{name} dzwoni do grupy"
+
 #: src/components/StatusBar.svelte:15
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} nie odpowiada. Kliknij, aby zatrzymać lub uruchomić ponownie."
@@ -147,7 +153,7 @@ msgstr "{name} nie odpowiada. Kliknij, aby zatrzymać lub uruchomić ponownie."
 msgid "{name} is blocked."
 msgstr "{name} jest zablokowany."
 
-#: src/components/CallBar.svelte:25 src/lib/store.svelte.ts:664
+#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:664
 msgid "{name} is calling"
 msgstr "{name} dzwoni"
 
@@ -193,7 +199,7 @@ msgstr "{name} pisze…"
 msgid "{name} is unblocked."
 msgstr "{name} jest odblokowany."
 
-#: src/components/CallBar.svelte:25
+#: src/components/CallBar.svelte:28
 msgid "{name} is video calling"
 msgstr "{name} dzwoni z wideo"
 
@@ -875,6 +881,10 @@ msgstr "Już w grupie: {list}"
 msgid "Also archived chats"
 msgstr "Także zarchiwizowane czaty"
 
+#: plugins/signal/src/calls.rs:892
+msgid "An admin didn't let you in."
+msgstr "Administrator cię nie wpuścił."
+
 #: src/lib/actions.ts:41
 msgid "An invite link"
 msgstr "Link z zaproszeniem"
@@ -895,15 +905,15 @@ msgstr "Inny serwer IRC…"
 msgid "Another server (fill in yourself)"
 msgstr "Inny serwer (wpisz sam)"
 
-#: src/components/CallBar.svelte:40
+#: src/components/CallBar.svelte:43
 msgid "Answer"
 msgstr "Odbierz"
 
-#: src/components/CallBar.svelte:41
+#: src/components/CallBar.svelte:44
 msgid "Answer without your camera"
 msgstr "Odbierz bez kamery"
 
-#: plugins/signal/src/calls.rs:183
+#: plugins/signal/src/calls.rs:213 plugins/signal/src/calls.rs:773
 msgid "Answered on another device."
 msgstr "Odebrano na innym urządzeniu."
 
@@ -1053,7 +1063,7 @@ msgstr "wbudowany"
 msgid "Built on {time}"
 msgstr "Zbudowano {time}"
 
-#: plugins/signal/src/calls.rs:185
+#: plugins/signal/src/calls.rs:215 plugins/signal/src/calls.rs:775
 msgid "Busy."
 msgstr "Zajęte."
 
@@ -1069,7 +1079,11 @@ msgstr "Zadzwoń"
 msgid "Call (sound only)"
 msgstr "Zadzwoń (tylko dźwięk)"
 
-#: src/components/CallBar.svelte:29
+#: src/components/CallBar.svelte:25
+msgid "Call in {name}"
+msgstr "Rozmowa w {name}"
+
+#: src/components/CallBar.svelte:32
 msgid "Call with {name}"
 msgstr "Rozmowa z {name}"
 
@@ -1077,7 +1091,7 @@ msgstr "Rozmowa z {name}"
 msgid "Calling"
 msgstr "Dzwonienie"
 
-#: src/components/CallBar.svelte:26
+#: src/components/CallBar.svelte:29
 msgid "Calling {name}…"
 msgstr "Dzwonię do {name}…"
 
@@ -1097,11 +1111,11 @@ msgstr ""
 msgid "calls you on Signal"
 msgstr "dzwoni do ciebie przez Signal"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Camera off"
 msgstr "Kamera wyłączona"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Camera on"
 msgstr "Kamera włączona"
 
@@ -1239,7 +1253,7 @@ msgstr ""
 "•  Ctrl+S zapisuje bieżącą rozmowę jako plik tekstowy.\n"
 "•  Wpisz /help w polu wpisywania, aby zobaczyć wszystkie polecenia."
 
-#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:44 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
+#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:47 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
 msgid "Close"
 msgstr "Zamknij"
 
@@ -1321,7 +1335,7 @@ msgstr "Łącz bezpośrednio, bez aplikacji webowej Discorda (eksperymentalne)"
 msgid "connected"
 msgstr "połączono"
 
-#: src/components/CallBar.svelte:27
+#: src/components/CallBar.svelte:30
 msgid "Connecting to {name}…"
 msgstr "Łączenie z {name}…"
 
@@ -1411,11 +1425,11 @@ msgstr "Ciemny"
 msgid "Date and &time  [06/12 14:03]"
 msgstr "Data i &godzina  [06/12 14:03]"
 
-#: src/components/CallBar.svelte:42
+#: src/components/CallBar.svelte:45
 msgid "Decline"
 msgstr "Odrzuć"
 
-#: plugins/signal/src/calls.rs:184
+#: plugins/signal/src/calls.rs:214 plugins/signal/src/calls.rs:774
 msgid "Declined on another device."
 msgstr "Odrzucono na innym urządzeniu."
 
@@ -1993,7 +2007,7 @@ msgstr ""
 msgid "Groups you haven't opened for {n} days (Preferences › Appearance)"
 msgstr "Grupy, których nie otwierasz od {n} dni (Preferencje › Wygląd)"
 
-#: src/components/CallBar.svelte:48
+#: src/components/CallBar.svelte:51
 msgid "Hang up"
 msgstr "Rozłącz"
 
@@ -2039,7 +2053,7 @@ msgstr "Importuj kontakty Google…"
 msgid "Import that file here."
 msgstr "Zaimportuj ten plik tutaj."
 
-#: src/components/CallBar.svelte:28
+#: src/components/CallBar.svelte:31
 msgid "In a call with {name}"
 msgstr "Rozmowa z {name}"
 
@@ -2071,6 +2085,10 @@ msgstr "Wspólne"
 #: src/components/AddAccount.svelte:315
 msgid "in Discord's own login window"
 msgstr "we własnym oknie logowania Discorda"
+
+#: src/components/CallBar.svelte:26
+msgid "In the call of {name}"
+msgstr "W rozmowie grupy {name}"
 
 #: plugins/irc/plugin.json
 msgid "Internet Relay Chat: Libera.Chat, OFTC and every other IRC server."
@@ -2147,7 +2165,7 @@ msgstr "IRC: wszystkie serwery"
 
 #: plugins/signal/src/signal.rs:1473
 msgid "is in the group call: 📞 or /call joins it"
-msgstr ""
+msgstr "jest w rozmowie grupowej: 📞 lub /call, aby dołączyć"
 
 #: src/lib/store.svelte.ts:719
 msgid "Its last message: {text}"
@@ -2172,6 +2190,10 @@ msgstr "dołączył"
 #: src/lib/actions.ts:39 src/lib/actions.ts:40
 msgid "Joining a group or channel"
 msgstr "Dołączanie do grupy lub kanału"
+
+#: src/components/CallBar.svelte:27
+msgid "Joining the call of {name}…"
+msgstr "Dołączanie do rozmowy {name}…"
 
 #: src/components/Prefs.svelte:287
 msgid ""
@@ -2692,7 +2714,7 @@ msgstr "Własne MultiZilli (małe okienko w rogu)"
 msgid "Music"
 msgstr "Muzyka"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Mute"
 msgstr "Wycisz"
 
@@ -2724,7 +2746,7 @@ msgstr "Wycisz na zawsze"
 msgid "muted"
 msgstr "wyciszony"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Muted"
 msgstr "Wyciszono"
 
@@ -2856,7 +2878,7 @@ msgstr "Brak kont."
 msgid "No admin"
 msgstr "Nie admin"
 
-#: plugins/signal/src/calls.rs:186
+#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776
 msgid "No answer."
 msgstr "Brak odpowiedzi."
 
@@ -2900,7 +2922,7 @@ msgstr "Brak mikrofonu: {error}"
 msgid "No more notifications for {name}."
 msgstr "Koniec powiadomień dla {name}."
 
-#: src-tauri/src/plugins.rs:938
+#: src-tauri/src/plugins.rs:958
 msgid "no more than one account"
 msgstr "nie więcej niż jedno konto"
 
@@ -2954,6 +2976,10 @@ msgstr "taki serwer nie istnieje"
 msgid "Nobody"
 msgstr "Nikt"
 
+#: plugins/signal/src/calls.rs:670
+msgid "Nobody else is in the call yet."
+msgstr "Nikogo innego jeszcze nie ma w rozmowie."
+
 #: src/lib/commands.ts:557 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "Nikogo nie znaleziono dla „{text}”."
@@ -2978,7 +3004,7 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "To nie jest link IRC: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1468 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "brak połączenia"
 
@@ -3002,7 +3028,7 @@ msgstr "jeszcze niezalogowany"
 msgid "Not now"
 msgstr "Nie teraz"
 
-#: src-tauri/src/plugins.rs:1305
+#: src-tauri/src/plugins.rs:1325
 msgid "not responding"
 msgstr "nie odpowiada"
 
@@ -3192,7 +3218,7 @@ msgstr ""
 "Otwórz Telegrama w telefonie, przejdź do Ustawienia › Urządzenia › "
 "Połącz urządzenie i skieruj aparat na ten kod."
 
-#: src/components/CallBar.svelte:35
+#: src/components/CallBar.svelte:38
 msgid "Open the conversation"
 msgstr "Otwórz rozmowę"
 
@@ -3228,11 +3254,11 @@ msgstr "lub"
 msgid "Other contacts"
 msgstr "Inne kontakty"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Others don't hear you"
 msgstr "Inni cię nie słyszą"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Others hear you again"
 msgstr "Inni znów cię słyszą"
 
@@ -3871,10 +3897,6 @@ msgstr ""
 "Signal, połączony z aplikacją na telefonie jako jedno z jej urządzeń, "
 "jak Signal Desktop. Eksperymentalne: może działać, a może nie."
 
-#: plugins/signal/src/calls.rs:423
-msgid "Signal: group calls don't work in MultiZilla yet."
-msgstr "Signal: rozmowy grupowe jeszcze nie działają w MultiZilla."
-
 #: src/components/Picker.svelte:31
 msgid "Smileys and emotions"
 msgstr "Buźki i emocje"
@@ -3883,7 +3905,7 @@ msgstr "Buźki i emocje"
 msgid "Sort friends and groups"
 msgstr "Sortuj znajomych i grupy"
 
-#: src/components/CallBar.svelte:41
+#: src/components/CallBar.svelte:44
 msgid "Sound only"
 msgstr "Tylko dźwięk"
 
@@ -3911,7 +3933,7 @@ msgstr "Uruchamianie wtyczki"
 msgid "Starting a secret chat"
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1247
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1267
 msgid "starting…"
 msgstr "uruchamianie…"
 
@@ -3935,11 +3957,11 @@ msgstr "Lista wciąż spływa: na razie {n} kanałów…"
 msgid "Stop poll"
 msgstr "Zakończ ankietę"
 
-#: src-tauri/src/plugins.rs:1409
+#: src-tauri/src/plugins.rs:1429
 msgid "stopped (exit code {code})"
 msgstr "zatrzymany (kod wyjścia {code})"
 
-#: src-tauri/src/plugins.rs:1407
+#: src-tauri/src/plugins.rs:1427
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
@@ -3948,7 +3970,7 @@ msgstr ""
 "pozostaje wyłączony. Uruchom go ponownie w Preferencje › Sieci i "
 "konta."
 
-#: src-tauri/src/plugins.rs:1414
+#: src-tauri/src/plugins.rs:1434
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "zatrzymany (kod wyjścia {code}); uruchamianie ponownie…"
 
@@ -4107,7 +4129,7 @@ msgstr "Rozmiar tekstu (10 = normalny; Ctrl++, Ctrl+- i Ctrl+0):"
 msgid "Text size (10 = normal):"
 msgstr "Rozmiar tekstu (10 = normalny):"
 
-#: src-tauri/src/plugins.rs:1654
+#: src-tauri/src/plugins.rs:1677
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
@@ -4121,7 +4143,7 @@ msgstr "To nie wygląda na numer telefonu. Zacznij od + i kodu kraju."
 
 #: plugins/signal/src/groups.rs:221
 msgid "That group link is turned off."
-msgstr ""
+msgstr "Ten link do grupy jest wyłączony."
 
 #: plugins/irc/src/irc.rs:1983
 msgid "That IRC server is no longer in your settings."
@@ -4141,7 +4163,7 @@ msgstr "To nie jest osoba."
 
 #: plugins/signal/src/groups.rs:191
 msgid "That is not a Signal group link (https://signal.group/#…)."
-msgstr ""
+msgstr "To nie jest link do grupy Signal (https://signal.group/#…)."
 
 #: src/lib/demo.ts:402
 msgid "That message has no poll."
@@ -4193,23 +4215,31 @@ msgstr "To konto Telegram już jest w MultiZilli. Zaloguj się innym."
 msgid "The account you are using now stays connected while you do this."
 msgstr "Konto, którego teraz używasz, pozostaje w tym czasie połączone."
 
-#: plugins/signal/src/calls.rs:187
+#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894
 msgid "The call couldn't connect."
 msgstr "Nie udało się połączyć rozmowy."
 
-#: plugins/signal/src/calls.rs:188
+#: plugins/signal/src/calls.rs:218
 msgid "The call couldn't reach the other side."
 msgstr "Rozmowa nie dotarła do drugiej strony."
 
-#: plugins/signal/src/calls.rs:182 plugins/signal/src/calls.rs:189 plugins/signal/src/calls.rs:386
+#: plugins/signal/src/calls.rs:890
+msgid "The call ended for you."
+msgstr "Rozmowa się dla ciebie zakończyła."
+
+#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895
 msgid "The call ended."
 msgstr "Rozmowa zakończona."
 
-#: src/components/CallVideo.svelte:28
+#: plugins/signal/src/calls.rs:891
+msgid "The call is full."
+msgstr "Rozmowa jest pełna."
+
+#: src/components/CallVideo.svelte:38
 msgid "The call's video didn't arrive: no connection with the plugin."
 msgstr "Obraz rozmowy nie dotarł: brak połączenia z wtyczką."
 
-#: src/components/CallVideo.svelte:43
+#: src/components/CallVideo.svelte:53
 msgid "The camera didn't start: {err}"
 msgstr "Kamera się nie uruchomiła: {err}"
 
@@ -4237,7 +4267,7 @@ msgstr ""
 "Strona Discorda, którą MultiZilla uruchamia w tle, dla captchy lub "
 "ostrzeżenia od Discorda."
 
-#: src-tauri/src/plugins.rs:2315
+#: src-tauri/src/plugins.rs:2338
 msgid "the file is not in the plugin's own folder"
 msgstr "plik nie znajduje się we własnym folderze wtyczki"
 
@@ -4291,23 +4321,23 @@ msgstr ""
 "pseudonimem i kanałami do dołączenia; hasło loguje przez SASL "
 "(Libera.Chat, OFTC, …)."
 
-#: src/components/CallVideo.svelte:79
+#: src/components/CallVideo.svelte:92
 msgid "The other side's camera"
 msgstr "Kamera rozmówcy"
 
-#: src/components/CallVideo.svelte:80
+#: src/components/CallVideo.svelte:96
 msgid "The other side's camera is off."
 msgstr "Kamera rozmówcy jest wyłączona."
 
-#: src-tauri/src/plugins.rs:1520
+#: src-tauri/src/plugins.rs:1540
 msgid "the plugin did not answer"
 msgstr "wtyczka nie odpowiedziała"
 
-#: src-tauri/src/plugins.rs:1504 src-tauri/src/plugins.rs:1509
+#: src-tauri/src/plugins.rs:1524 src-tauri/src/plugins.rs:1529
 msgid "The plugin is not running."
 msgstr "Wtyczka nie działa."
 
-#: src-tauri/src/plugins.rs:1446 src-tauri/src/plugins.rs:1514
+#: src-tauri/src/plugins.rs:1466 src-tauri/src/plugins.rs:1534
 msgid "The plugin stopped."
 msgstr "Wtyczka się zatrzymała."
 
@@ -4353,7 +4383,7 @@ msgstr "potem zaloguj się na jego stronie"
 msgid "Then you log in with another account."
 msgstr "Potem zalogujesz się innym kontem."
 
-#: plugins/signal/src/calls.rs:426
+#: plugins/signal/src/calls.rs:478
 msgid "There is a call going on already."
 msgstr "Trwa już rozmowa."
 
@@ -4362,11 +4392,11 @@ msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "Pokój {room} jest na więcej niż jednym serwerze. Który masz na myśli?"
 
-#: plugins/signal/src/calls.rs:469
+#: plugins/signal/src/calls.rs:560
 msgid "There is no call going on."
 msgstr "Żadna rozmowa nie trwa."
 
-#: plugins/signal/src/calls.rs:438
+#: plugins/signal/src/calls.rs:499
 msgid "There is no call to answer."
 msgstr "Nie ma rozmowy do odebrania."
 
@@ -4459,11 +4489,11 @@ msgstr "Podróże i miejsca"
 msgid "Try"
 msgstr "Wypróbuj"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Turn your camera off"
 msgstr "Wyłącz kamerę"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Turn your camera on"
 msgstr "Włącz kamerę"
 
@@ -4573,7 +4603,7 @@ msgstr "Odepnij kartę"
 msgid "unpinned a message"
 msgstr "odpiął(-ęła) wiadomość"
 
-#: src-tauri/src/plugins.rs:1144
+#: src-tauri/src/plugins.rs:1164
 msgid "updated: {old} → {new}"
 msgstr "zaktualizowano: {old} → {new}"
 
@@ -4659,6 +4689,10 @@ msgstr "głos"
 #: src/lib/actions.ts:54
 msgid "Voting in a poll"
 msgstr "Głosowanie w ankiecie"
+
+#: plugins/signal/src/calls.rs:722
+msgid "Waiting for an admin to let you in."
+msgstr "Czekam, aż administrator cię wpuści."
 
 #: plugins/telegram/src/telegram.rs:890
 msgid "waiting for network…"
@@ -4788,15 +4822,27 @@ msgstr "Zalogowano jako {who}."
 
 #: plugins/signal/src/signal.rs:885
 msgid "You asked to join “{title}”: an admin of the group lets you in."
-msgstr ""
+msgstr "Poprosiłeś o dołączenie do „{title}”: administrator grupy cię wpuści."
+
+#: plugins/signal/src/calls.rs:893
+msgid "You can't join this call."
+msgstr "Nie możesz dołączyć do tej rozmowy."
 
 #: src/lib/actions.ts:128
 msgid "You can't write in this chat."
 msgstr "Nie możesz pisać w tym czacie."
 
+#: plugins/signal/src/calls.rs:520
+msgid "You declined the call."
+msgstr "Odrzuciłeś rozmowę."
+
 #: src/lib/commands.ts:628
 msgid "You get a notification when {name} comes online."
 msgstr "Dostaniesz powiadomienie, gdy {name} będzie online."
+
+#: plugins/signal/src/calls.rs:889
+msgid "You left the call."
+msgstr "Opuściłeś rozmowę."
 
 #: src/components/Wizard.svelte:108
 msgid "You log in right after this wizard."
@@ -4806,11 +4852,11 @@ msgstr "Zalogujesz się zaraz po tym kreatorze."
 msgid "Your bio is changed."
 msgstr "Twoje bio zostało zmienione."
 
-#: src/components/CallVideo.svelte:81
+#: src/components/CallVideo.svelte:97
 msgid "Your camera"
 msgstr "Twoja kamera"
 
-#: src/components/CallVideo.svelte:54
+#: src/components/CallVideo.svelte:64
 msgid "Your camera's pictures didn't go out: no connection with the plugin."
 msgstr "Obraz z twojej kamery nie wyszedł: brak połączenia z wtyczką."
 
@@ -5059,6 +5105,9 @@ msgstr "Twoja nazwa użytkownika to teraz @{name}."
 #~ msgstr ""
 #~ "Signal: znikające wiadomości w grupie można na razie ustawić tylko na "
 #~ "telefonie."
+
+#~ msgid "Signal: group calls don't work in MultiZilla yet."
+#~ msgstr "Signal: rozmowy grupowe jeszcze nie działają w MultiZilla."
 
 #~ msgid "Sort alpha&betically"
 #~ msgstr "Sortuj &alfabetycznie"

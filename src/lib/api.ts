@@ -31,6 +31,18 @@ export interface CallInfo {
   remote_video: boolean;
   /** the plugin's WebSocket for the pictures (ws://127.0.0.1 only), while the call lasts */
   video_url: string | null;
+  /** a group's call: `name` is the group */
+  group: boolean;
+  /** who else is in a group call */
+  participants: string[];
+  /** the cameras that are on in a group call */
+  tiles: CallTile[];
+}
+
+/** A camera in a group call: whose, and its device (the pictures carry it). */
+export interface CallTile {
+  demux: number;
+  name: string;
 }
 
 export interface PluginInfo {

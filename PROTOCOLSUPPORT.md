@@ -43,7 +43,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Pin chats | ✅ | — | ✅ favourites (as Element) | — | ❌ |
 | Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
-| Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | 🟡 `/invite` people; invite links made and copied, joining by one ❌ |
+| Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | ✅ `/invite` people; invite links made and copied, `/join` by one (in at once, or a request an admin approves) |
 | Threads / forum topics | ✅ topics, channel comments | 🟡 threads you are in, as chats under their channel (connected directly); forum channels ❌ | 🟡 thread messages in the room, as answers to the thread's first message; replying to one stays in the thread | — | — |
 | Stories | ✅ | — | — | — | ❌ |
 
@@ -88,7 +88,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ✅ |
 | Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ✅ |
-| Create a group or channel | ✅ | 🟡 group DMs (*New group*); a server ❌ | ✅ rooms (*New group*) and direct chats (`/query @name:server`) | ✅ (by joining a new channel) | ❌ |
+| Create a group or channel | ✅ | 🟡 group DMs (*New group*); a server ❌ | ✅ rooms (*New group*) and direct chats (`/query @name:server`) | ✅ (by joining a new channel) | ✅ groups (*New group*): people whose profile you have join at once, others are invited |
 | Add people to a group | ✅ | ✅ to a group DM (+ in the member list, `/invite`) | ✅ invite (+ in the member list, `/invite`) | ✅ `/invite` | ✅ invited, they join once they accept |
 | Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ✅ name, number, about, groups in common |
 | Modes, ban list, raw commands | — | — | — | ✅ `/mode`, `/bans`, `/quote` | — |
@@ -101,7 +101,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Own away status | ✅ (online/offline) | ✅ | ✅ `/away`, `/back` | ✅ `/away`, `/back` | — |
 | Notify when someone comes online | ✅ | ✅ | ✅ | ✅ | — |
 | CTCP (VERSION, PING, TIME) | — | — | — | ✅ | — |
-| Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | 🟡 one to one, with sound and video (RingRTC; the camera from the window); no group calls, no screen sharing |
+| Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | 🟡 one to one and in groups, with sound and video (RingRTC and Signal's call server; the camera from the window); no screen sharing, no call links |
 
 ## Security
 
@@ -136,7 +136,7 @@ From the tables above, the largest ones per network:
 - **Discord**: forum channels, all threads of a channel, the whole member list of big servers.
 - **Matrix**: end-to-end encryption, threads in a view of their own.
 - **IRC**: sending files with DCC, receiving passive DCC.
-- **Signal**: group calls, creating groups, joining by an invite link.
+- **Signal**: screen sharing, call links, a group's photo.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.

@@ -22,7 +22,10 @@
 
   const who = $derived(c.name || store.title(c.chat));
   const line = $derived(
-    c.state === "incoming" ? (c.video ? t("{name} is video calling", { name: who }) : t("{name} is calling", { name: who }))
+    c.group && c.state === "incoming" ? t("Call in {name}", { name: who })
+    : c.group && c.state === "connected" ? t("In the call of {name}", { name: who })
+    : c.group && c.state === "connecting" ? t("Joining the call of {name}…", { name: who })
+    : c.state === "incoming" ? (c.video ? t("{name} is video calling", { name: who }) : t("{name} is calling", { name: who }))
     : c.state === "outgoing" || c.state === "ringing" ? t("Calling {name}…", { name: who })
     : c.state === "connecting" ? t("Connecting to {name}…", { name: who })
     : c.state === "connected" ? t("In a call with {name}", { name: who })
@@ -47,7 +50,7 @@
     {#if c.video_url}<button class:on={c.camera} onclick={() => store.callDo("call_video")} title={c.camera ? t("Turn your camera off") : t("Turn your camera on")}>{c.camera ? "📹 " + t("Camera on") : "📷 " + t("Camera off")}</button>{/if}
     <button class="hang" onclick={() => store.callDo("call_hangup")}>{t("Hang up")}</button>
   {/if}
-  {#if c.video_url && c.state !== "ended" && c.state !== "incoming" && (c.camera || c.remote_video)}<CallVideo url={c.video_url} camera={c.camera} remote={c.remote_video} />{/if}
+  {#if c.video_url && c.state !== "ended" && c.state !== "incoming" && (c.camera || c.remote_video)}<CallVideo url={c.video_url} camera={c.camera} remote={c.remote_video} tiles={c.tiles ?? []} />{/if}
 </div>
 
 <style>

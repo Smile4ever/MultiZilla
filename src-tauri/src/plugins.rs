@@ -609,6 +609,26 @@ fn local_video_url(url: &str) -> bool {
         .is_some_and(|(port, path)| port.parse::<u16>().is_ok() && !path.is_empty() && path.chars().all(|c| c.is_ascii_alphanumeric() || c == '/'))
 }
 
+/// Who is in a group call: names only, a sensible number of them.
+fn call_people(v: &Value) -> Vec<String> {
+    v.get("participants").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).take(64).map(|n| n.chars().take(80).collect()).collect()
+}
+
+/// A group call's cameras: their device numbers (which the pictures carry) and names.
+fn call_tiles(v: &Value) -> Vec<Value> {
+    v.get("tiles")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|t| {
+            let demux = t.get("demux").and_then(Value::as_u64).filter(|d| *d <= u32::MAX as u64)?;
+            let name: String = t.get("name").and_then(Value::as_str).unwrap_or("").chars().take(80).collect();
+            Some(json!({"demux": demux, "name": name}))
+        })
+        .take(64)
+        .collect()
+}
+
 fn local(key: &str) -> &str {
     key.split_once(':').map(|(_, id)| id).unwrap_or(key)
 }
@@ -1633,6 +1653,9 @@ impl Plugins {
                         "camera": v.get("camera").and_then(Value::as_bool).unwrap_or(false),
                         "remote_video": v.get("remote_video").and_then(Value::as_bool).unwrap_or(false),
                         "video_url": v.get("video_url").and_then(Value::as_str).filter(|u| local_video_url(u)),
+                        "group": v.get("group").and_then(Value::as_bool).unwrap_or(false),
+                        "participants": call_people(&v),
+                        "tiles": call_tiles(&v),
                     }),
                 );
             }
@@ -2660,6 +2683,14 @@ mod tests {
         assert_eq!(m.media[1].path.as_deref(), Some("https://x.org/v.mp4"));
         assert_eq!(m.snippet(80), "a.png");
         assert_eq!(plugin_path("matrix", "relative/file.png"), None);
+    }
+
+    #[test]
+    fn group_calls_name_their_people() {
+        let v = json!({"participants": ["Ann", 3, "Bob"], "tiles": [{"demux": 7, "name": "Ann"}, {"demux": -1}, {"demux": 99999999999u64}]});
+        assert_eq!(call_people(&v), vec!["Ann", "Bob"]);
+        assert_eq!(call_tiles(&v), vec![json!({"demux": 7, "name": "Ann"})]);
+        assert!(call_tiles(&json!({})).is_empty());
     }
 
     #[test]

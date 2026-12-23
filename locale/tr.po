@@ -25,6 +25,8 @@ msgid ""
 "“{title}”: {n} people are invited and join once they accept (Signal "
 "doesn't have their profile yet)."
 msgstr ""
+"“{title}”: {n} kişi davet edildi, kabul edince katılacaklar "
+"(Signal'de henüz profilleri yok)."
 
 #: src/components/InputLine.svelte:86
 msgid "(no suggestions)"
@@ -143,6 +145,10 @@ msgstr "{n} kullanıcı"
 msgid "{n} votes"
 msgstr "{n} oy"
 
+#: plugins/signal/src/calls.rs:687
+msgid "{name} calls the group"
+msgstr "{name} grubu arıyor"
+
 #: src/components/StatusBar.svelte:15
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr ""
@@ -152,7 +158,7 @@ msgstr ""
 msgid "{name} is blocked."
 msgstr "{name} engellendi."
 
-#: src/components/CallBar.svelte:25 src/lib/store.svelte.ts:664
+#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:664
 msgid "{name} is calling"
 msgstr "{name} arıyor"
 
@@ -198,7 +204,7 @@ msgstr "{name} yazıyor…"
 msgid "{name} is unblocked."
 msgstr "{name} engeli kaldırıldı."
 
-#: src/components/CallBar.svelte:25
+#: src/components/CallBar.svelte:28
 msgid "{name} is video calling"
 msgstr "{name} görüntülü arıyor"
 
@@ -875,6 +881,10 @@ msgstr "Zaten grupta: {list}"
 msgid "Also archived chats"
 msgstr "Arşivlenmiş sohbetler de"
 
+#: plugins/signal/src/calls.rs:892
+msgid "An admin didn't let you in."
+msgstr "Bir yönetici seni içeri almadı."
+
 #: src/lib/actions.ts:41
 msgid "An invite link"
 msgstr "Bir davet bağlantısı"
@@ -895,15 +905,15 @@ msgstr "Başka bir IRC sunucusu…"
 msgid "Another server (fill in yourself)"
 msgstr "Başka bir sunucu (kendiniz doldurun)"
 
-#: src/components/CallBar.svelte:40
+#: src/components/CallBar.svelte:43
 msgid "Answer"
 msgstr "Yanıtla"
 
-#: src/components/CallBar.svelte:41
+#: src/components/CallBar.svelte:44
 msgid "Answer without your camera"
 msgstr "Kameran olmadan yanıtla"
 
-#: plugins/signal/src/calls.rs:183
+#: plugins/signal/src/calls.rs:213 plugins/signal/src/calls.rs:773
 msgid "Answered on another device."
 msgstr "Başka bir cihazda yanıtlandı."
 
@@ -1051,7 +1061,7 @@ msgstr "yerleşik"
 msgid "Built on {time}"
 msgstr "Derleme: {time}"
 
-#: plugins/signal/src/calls.rs:185
+#: plugins/signal/src/calls.rs:215 plugins/signal/src/calls.rs:775
 msgid "Busy."
 msgstr "Meşgul."
 
@@ -1067,7 +1077,11 @@ msgstr "Ara"
 msgid "Call (sound only)"
 msgstr "Ara (yalnızca ses)"
 
-#: src/components/CallBar.svelte:29
+#: src/components/CallBar.svelte:25
+msgid "Call in {name}"
+msgstr "{name} içinde arama"
+
+#: src/components/CallBar.svelte:32
 msgid "Call with {name}"
 msgstr "{name} ile arama"
 
@@ -1075,7 +1089,7 @@ msgstr "{name} ile arama"
 msgid "Calling"
 msgstr "Arama"
 
-#: src/components/CallBar.svelte:26
+#: src/components/CallBar.svelte:29
 msgid "Calling {name}…"
 msgstr "{name} aranıyor…"
 
@@ -1095,11 +1109,11 @@ msgstr ""
 msgid "calls you on Signal"
 msgstr "seni Signal üzerinden arıyor"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Camera off"
 msgstr "Kamera kapalı"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Camera on"
 msgstr "Kamera açık"
 
@@ -1237,7 +1251,7 @@ msgstr ""
 "•  Ctrl+S geçerli konuşmayı metin dosyası olarak kaydeder.\n"
 "•  Tüm komutlar için giriş alanına /help yazın."
 
-#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:44 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
+#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:47 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
 msgid "Close"
 msgstr "Kapat"
 
@@ -1319,7 +1333,7 @@ msgstr "Doğrudan bağlan, Discord web uygulaması olmadan (deneysel)"
 msgid "connected"
 msgstr "bağlı"
 
-#: src/components/CallBar.svelte:27
+#: src/components/CallBar.svelte:30
 msgid "Connecting to {name}…"
 msgstr "{name} ile bağlanılıyor…"
 
@@ -1408,11 +1422,11 @@ msgstr "Koyu"
 msgid "Date and &time  [06/12 14:03]"
 msgstr "Tarih ve &saat  [06/12 14:03]"
 
-#: src/components/CallBar.svelte:42
+#: src/components/CallBar.svelte:45
 msgid "Decline"
 msgstr "Reddet"
 
-#: plugins/signal/src/calls.rs:184
+#: plugins/signal/src/calls.rs:214 plugins/signal/src/calls.rs:774
 msgid "Declined on another device."
 msgstr "Başka bir cihazda reddedildi."
 
@@ -1993,7 +2007,7 @@ msgstr ""
 msgid "Groups you haven't opened for {n} days (Preferences › Appearance)"
 msgstr "{n} gündür açmadığınız gruplar (Tercihler › Görünüm)"
 
-#: src/components/CallBar.svelte:48
+#: src/components/CallBar.svelte:51
 msgid "Hang up"
 msgstr "Kapat"
 
@@ -2039,7 +2053,7 @@ msgstr "Google Kişilerini içe aktar…"
 msgid "Import that file here."
 msgstr "O dosyayı buraya aktarın."
 
-#: src/components/CallBar.svelte:28
+#: src/components/CallBar.svelte:31
 msgid "In a call with {name}"
 msgstr "{name} ile görüşmede"
 
@@ -2072,6 +2086,10 @@ msgstr "Ortak"
 #: src/components/AddAccount.svelte:315
 msgid "in Discord's own login window"
 msgstr "Discord'un kendi giriş penceresinde"
+
+#: src/components/CallBar.svelte:26
+msgid "In the call of {name}"
+msgstr "{name} aramasında"
 
 #: plugins/irc/plugin.json
 msgid "Internet Relay Chat: Libera.Chat, OFTC and every other IRC server."
@@ -2147,7 +2165,7 @@ msgstr "IRC: tüm sunucular"
 
 #: plugins/signal/src/signal.rs:1473
 msgid "is in the group call: 📞 or /call joins it"
-msgstr ""
+msgstr "grup aramasında: katılmak için 📞 veya /call"
 
 #: src/lib/store.svelte.ts:719
 msgid "Its last message: {text}"
@@ -2172,6 +2190,10 @@ msgstr "katıldı"
 #: src/lib/actions.ts:39 src/lib/actions.ts:40
 msgid "Joining a group or channel"
 msgstr "Bir gruba veya kanala katılma"
+
+#: src/components/CallBar.svelte:27
+msgid "Joining the call of {name}…"
+msgstr "{name} aramasına katılınıyor…"
 
 #: src/components/Prefs.svelte:287
 msgid ""
@@ -2691,7 +2713,7 @@ msgstr "MultiZilla'nın kendi bildirimleri (köşede küçük bir pencere)"
 msgid "Music"
 msgstr "Müzik"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Mute"
 msgstr "Sessiz"
 
@@ -2723,7 +2745,7 @@ msgstr "Süresiz sessize al"
 msgid "muted"
 msgstr "sessiz"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Muted"
 msgstr "Sessizde"
 
@@ -2855,7 +2877,7 @@ msgstr "Henüz hesap yok."
 msgid "No admin"
 msgstr "Yönetici değil"
 
-#: plugins/signal/src/calls.rs:186
+#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776
 msgid "No answer."
 msgstr "Yanıt yok."
 
@@ -2899,7 +2921,7 @@ msgstr "Mikrofon yok: {error}"
 msgid "No more notifications for {name}."
 msgstr "{name} için artık bildirim yok."
 
-#: src-tauri/src/plugins.rs:938
+#: src-tauri/src/plugins.rs:958
 msgid "no more than one account"
 msgstr "birden fazla hesap değil"
 
@@ -2949,6 +2971,10 @@ msgstr "böyle bir sunucu yok"
 msgid "Nobody"
 msgstr "Hiç kimse"
 
+#: plugins/signal/src/calls.rs:670
+msgid "Nobody else is in the call yet."
+msgstr "Aramada henüz başka kimse yok."
+
 #: src/lib/commands.ts:557 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "“{text}” için kimse bulunamadı."
@@ -2973,7 +2999,7 @@ msgstr ""
 msgid "Not an IRC link: {link}"
 msgstr "IRC bağlantısı değil: {link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1468 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "bağlı değil"
 
@@ -2997,7 +3023,7 @@ msgstr "henüz giriş yapılmadı"
 msgid "Not now"
 msgstr "Şimdi değil"
 
-#: src-tauri/src/plugins.rs:1305
+#: src-tauri/src/plugins.rs:1325
 msgid "not responding"
 msgstr "yanıt vermiyor"
 
@@ -3189,7 +3215,7 @@ msgstr ""
 "Telefonunuzda Telegram'ı açın, Ayarlar › Cihazlar › Masaüstü Cihaz "
 "Bağla'ya gidin ve kamerayı bu koda tutun."
 
-#: src/components/CallBar.svelte:35
+#: src/components/CallBar.svelte:38
 msgid "Open the conversation"
 msgstr "Sohbeti aç"
 
@@ -3225,11 +3251,11 @@ msgstr "veya"
 msgid "Other contacts"
 msgstr "Diğer kişiler"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Others don't hear you"
 msgstr "Diğerleri seni duymuyor"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Others hear you again"
 msgstr "Diğerleri seni yeniden duyuyor"
 
@@ -3864,10 +3890,6 @@ msgstr ""
 "Signal, Signal Desktop gibi telefonundaki uygulamaya cihazlarından "
 "biri olarak bağlı. Deneysel: çalışabilir de, çalışmayabilir de."
 
-#: plugins/signal/src/calls.rs:423
-msgid "Signal: group calls don't work in MultiZilla yet."
-msgstr "Signal: grup aramaları MultiZilla'da henüz çalışmıyor."
-
 #: src/components/Picker.svelte:31
 msgid "Smileys and emotions"
 msgstr "Suratlar ve duygular"
@@ -3876,7 +3898,7 @@ msgstr "Suratlar ve duygular"
 msgid "Sort friends and groups"
 msgstr "Arkadaşları ve grupları sırala"
 
-#: src/components/CallBar.svelte:41
+#: src/components/CallBar.svelte:44
 msgid "Sound only"
 msgstr "Yalnızca ses"
 
@@ -3904,7 +3926,7 @@ msgstr "Eklenti başlatma"
 msgid "Starting a secret chat"
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1247
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1267
 msgid "starting…"
 msgstr "başlatılıyor…"
 
@@ -3928,11 +3950,11 @@ msgstr "Liste hâlâ geliyor: şimdiye kadar {n} kanal…"
 msgid "Stop poll"
 msgstr "Anketi bitir"
 
-#: src-tauri/src/plugins.rs:1409
+#: src-tauri/src/plugins.rs:1429
 msgid "stopped (exit code {code})"
 msgstr "durdu (çıkış kodu {code})"
 
-#: src-tauri/src/plugins.rs:1407
+#: src-tauri/src/plugins.rs:1427
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
@@ -3940,7 +3962,7 @@ msgstr ""
 "durdu (çıkış kodu {code}), on dakikada {n} kez: kapalı kalıyor. "
 "Tercihler › Ağlar ve hesaplar'dan yeniden başlatın."
 
-#: src-tauri/src/plugins.rs:1414
+#: src-tauri/src/plugins.rs:1434
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "durdu (çıkış kodu {code}); yeniden başlatılıyor…"
 
@@ -4102,7 +4124,7 @@ msgstr "Metin boyutu (10 = normal; Ctrl++, Ctrl+- ve Ctrl+0):"
 msgid "Text size (10 = normal):"
 msgstr "Metin boyutu (10 = normal):"
 
-#: src-tauri/src/plugins.rs:1654
+#: src-tauri/src/plugins.rs:1677
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
@@ -4116,7 +4138,7 @@ msgstr "Bu bir telefon numarasına benzemiyor. + ve ülke koduyla başlayın."
 
 #: plugins/signal/src/groups.rs:221
 msgid "That group link is turned off."
-msgstr ""
+msgstr "Bu grup bağlantısı kapalı."
 
 #: plugins/irc/src/irc.rs:1983
 msgid "That IRC server is no longer in your settings."
@@ -4136,7 +4158,7 @@ msgstr "Bu bir kişi değil."
 
 #: plugins/signal/src/groups.rs:191
 msgid "That is not a Signal group link (https://signal.group/#…)."
-msgstr ""
+msgstr "Bu bir Signal grup bağlantısı değil (https://signal.group/#…)."
 
 #: src/lib/demo.ts:402
 msgid "That message has no poll."
@@ -4189,23 +4211,31 @@ msgstr ""
 msgid "The account you are using now stays connected while you do this."
 msgstr "Şu an kullandığınız hesap bu sırada bağlı kalır."
 
-#: plugins/signal/src/calls.rs:187
+#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894
 msgid "The call couldn't connect."
 msgstr "Arama bağlanamadı."
 
-#: plugins/signal/src/calls.rs:188
+#: plugins/signal/src/calls.rs:218
 msgid "The call couldn't reach the other side."
 msgstr "Arama karşı tarafa ulaşamadı."
 
-#: plugins/signal/src/calls.rs:182 plugins/signal/src/calls.rs:189 plugins/signal/src/calls.rs:386
+#: plugins/signal/src/calls.rs:890
+msgid "The call ended for you."
+msgstr "Arama senin için sona erdi."
+
+#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895
 msgid "The call ended."
 msgstr "Arama sona erdi."
 
-#: src/components/CallVideo.svelte:28
+#: plugins/signal/src/calls.rs:891
+msgid "The call is full."
+msgstr "Arama dolu."
+
+#: src/components/CallVideo.svelte:38
 msgid "The call's video didn't arrive: no connection with the plugin."
 msgstr "Aramanın görüntüsü gelmedi: eklentiyle bağlantı yok."
 
-#: src/components/CallVideo.svelte:43
+#: src/components/CallVideo.svelte:53
 msgid "The camera didn't start: {err}"
 msgstr "Kamera başlamadı: {err}"
 
@@ -4233,7 +4263,7 @@ msgstr ""
 "MultiZilla'nın arka planda çalıştırdığı Discord sayfası; captcha veya "
 "Discord'dan bir uyarı için."
 
-#: src-tauri/src/plugins.rs:2315
+#: src-tauri/src/plugins.rs:2338
 msgid "the file is not in the plugin's own folder"
 msgstr "dosya eklentinin kendi klasöründe değil"
 
@@ -4287,23 +4317,23 @@ msgstr ""
 "bir sunucu ekleyin; parola SASL ile giriş yapar (Libera.Chat, OFTC, "
 "…)."
 
-#: src/components/CallVideo.svelte:79
+#: src/components/CallVideo.svelte:92
 msgid "The other side's camera"
 msgstr "Karşı tarafın kamerası"
 
-#: src/components/CallVideo.svelte:80
+#: src/components/CallVideo.svelte:96
 msgid "The other side's camera is off."
 msgstr "Karşı tarafın kamerası kapalı."
 
-#: src-tauri/src/plugins.rs:1520
+#: src-tauri/src/plugins.rs:1540
 msgid "the plugin did not answer"
 msgstr "eklenti yanıt vermedi"
 
-#: src-tauri/src/plugins.rs:1504 src-tauri/src/plugins.rs:1509
+#: src-tauri/src/plugins.rs:1524 src-tauri/src/plugins.rs:1529
 msgid "The plugin is not running."
 msgstr "Eklenti çalışmıyor."
 
-#: src-tauri/src/plugins.rs:1446 src-tauri/src/plugins.rs:1514
+#: src-tauri/src/plugins.rs:1466 src-tauri/src/plugins.rs:1534
 msgid "The plugin stopped."
 msgstr "Eklenti durdu."
 
@@ -4349,7 +4379,7 @@ msgstr "ardından sayfasında giriş yapın"
 msgid "Then you log in with another account."
 msgstr "Ardından başka bir hesapla giriş yaparsınız."
 
-#: plugins/signal/src/calls.rs:426
+#: plugins/signal/src/calls.rs:478
 msgid "There is a call going on already."
 msgstr "Zaten devam eden bir arama var."
 
@@ -4358,11 +4388,11 @@ msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "{room} odası birden fazla sunucuda var. Hangisini kastediyorsunuz?"
 
-#: plugins/signal/src/calls.rs:469
+#: plugins/signal/src/calls.rs:560
 msgid "There is no call going on."
 msgstr "Devam eden bir arama yok."
 
-#: plugins/signal/src/calls.rs:438
+#: plugins/signal/src/calls.rs:499
 msgid "There is no call to answer."
 msgstr "Yanıtlanacak arama yok."
 
@@ -4452,11 +4482,11 @@ msgstr "Seyahat ve yerler"
 msgid "Try"
 msgstr "Dene"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Turn your camera off"
 msgstr "Kameranı kapat"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Turn your camera on"
 msgstr "Kameranı aç"
 
@@ -4566,7 +4596,7 @@ msgstr "Sekme sabitlemesini kaldır"
 msgid "unpinned a message"
 msgstr "bir mesajın sabitlemesini kaldırdı"
 
-#: src-tauri/src/plugins.rs:1144
+#: src-tauri/src/plugins.rs:1164
 msgid "updated: {old} → {new}"
 msgstr "güncellendi: {old} → {new}"
 
@@ -4652,6 +4682,10 @@ msgstr "oy"
 #: src/lib/actions.ts:54
 msgid "Voting in a poll"
 msgstr "Ankette oy verme"
+
+#: plugins/signal/src/calls.rs:722
+msgid "Waiting for an admin to let you in."
+msgstr "Bir yöneticinin seni içeri almasını bekliyor."
 
 #: plugins/telegram/src/telegram.rs:890
 msgid "waiting for network…"
@@ -4787,14 +4821,28 @@ msgstr "Artık {who} olarak giriş yaptınız."
 #: plugins/signal/src/signal.rs:885
 msgid "You asked to join “{title}”: an admin of the group lets you in."
 msgstr ""
+"“{title}” grubuna katılmak istedin: grubun bir yöneticisi seni içeri "
+"alacak."
+
+#: plugins/signal/src/calls.rs:893
+msgid "You can't join this call."
+msgstr "Bu aramaya katılamazsın."
 
 #: src/lib/actions.ts:128
 msgid "You can't write in this chat."
 msgstr "Bu sohbete yazamazsın."
 
+#: plugins/signal/src/calls.rs:520
+msgid "You declined the call."
+msgstr "Aramayı reddettin."
+
 #: src/lib/commands.ts:628
 msgid "You get a notification when {name} comes online."
 msgstr "{name} çevrimiçi olunca bildirim alacaksınız."
+
+#: plugins/signal/src/calls.rs:889
+msgid "You left the call."
+msgstr "Aramadan ayrıldın."
 
 #: src/components/Wizard.svelte:108
 msgid "You log in right after this wizard."
@@ -4804,11 +4852,11 @@ msgstr "Bu sihirbazdan hemen sonra giriş yaparsın."
 msgid "Your bio is changed."
 msgstr "Biyografiniz değiştirildi."
 
-#: src/components/CallVideo.svelte:81
+#: src/components/CallVideo.svelte:97
 msgid "Your camera"
 msgstr "Kameran"
 
-#: src/components/CallVideo.svelte:54
+#: src/components/CallVideo.svelte:64
 msgid "Your camera's pictures didn't go out: no connection with the plugin."
 msgstr "Kameranın görüntüleri gitmedi: eklentiyle bağlantı yok."
 
@@ -5054,6 +5102,9 @@ msgstr "Kullanıcı adınız artık @{name}."
 #~ msgstr ""
 #~ "Signal: bir grubun kaybolan mesajları şimdilik yalnızca telefonundan "
 #~ "ayarlanabilir."
+
+#~ msgid "Signal: group calls don't work in MultiZilla yet."
+#~ msgstr "Signal: grup aramaları MultiZilla'da henüz çalışmıyor."
 
 #~ msgid "Sort alpha&betically"
 #~ msgstr "Alfabetik sı&rala"

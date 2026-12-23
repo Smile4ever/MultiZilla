@@ -1,18 +1,22 @@
-// The pictures of a video call between the window and a plugin (CallVideo.svelte): width
-// and height as u32 little endian, then the RGBA pixels. The Signal plugin reads them the
-// same way (plugins/signal/src/calls.rs, module video).
+// The pictures of a video call between the window and a plugin (CallVideo.svelte), as u32
+// little endian and then the RGBA pixels: width and height for the camera's, width, height
+// and whose picture it is (a device of the call) for the others'. The Signal plugin reads
+// and writes them the same way (plugins/signal/src/calls.rs, module video).
 
 /** Largest picture the camera sends: as the plugin passes the other side's on. */
 const MAX_W = 640;
 const MAX_H = 480;
 
-/** The size of a picture message, if it is whole. */
-export function header(b: ArrayBuffer): [number, number] | null {
-  if (b.byteLength < 8) return null;
+/** Where the pixels start in a picture from the plugin. */
+export const IN_HEADER = 12;
+
+/** Size and device of a picture from the plugin, if it is whole. */
+export function header(b: ArrayBuffer): [number, number, number] | null {
+  if (b.byteLength < IN_HEADER) return null;
   const v = new DataView(b);
   const w = v.getUint32(0, true);
   const h = v.getUint32(4, true);
-  return w > 0 && h > 0 && b.byteLength === 8 + w * h * 4 ? [w, h] : null;
+  return w > 0 && h > 0 && b.byteLength === IN_HEADER + w * h * 4 ? [w, h, v.getUint32(8, true)] : null;
 }
 
 /** The size the camera's picture goes out at: within 640×480, the sides even (WebRTC wants that). */

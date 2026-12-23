@@ -24,7 +24,7 @@ msgstr "“{name}”不是这个群组的成员。"
 msgid ""
 "“{title}”: {n} people are invited and join once they accept (Signal "
 "doesn't have their profile yet)."
-msgstr ""
+msgstr "“{title}”：已邀请 {n} 人，他们接受后即可加入（Signal 还没有他们的资料）。"
 
 #: src/components/InputLine.svelte:86
 msgid "(no suggestions)"
@@ -136,6 +136,10 @@ msgstr "{n} 位用户"
 msgid "{n} votes"
 msgstr "{n} 票"
 
+#: plugins/signal/src/calls.rs:687
+msgid "{name} calls the group"
+msgstr "{name} 正在呼叫群组"
+
 #: src/components/StatusBar.svelte:15
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} 没有响应。点击以停止或重新启动。"
@@ -144,7 +148,7 @@ msgstr "{name} 没有响应。点击以停止或重新启动。"
 msgid "{name} is blocked."
 msgstr "已屏蔽 {name}。"
 
-#: src/components/CallBar.svelte:25 src/lib/store.svelte.ts:664
+#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:664
 msgid "{name} is calling"
 msgstr "{name} 来电"
 
@@ -188,7 +192,7 @@ msgstr "{name} 正在输入…"
 msgid "{name} is unblocked."
 msgstr "已取消屏蔽 {name}。"
 
-#: src/components/CallBar.svelte:25
+#: src/components/CallBar.svelte:28
 msgid "{name} is video calling"
 msgstr "{name} 正在视频通话呼叫你"
 
@@ -807,6 +811,10 @@ msgstr "已在群组中：{list}"
 msgid "Also archived chats"
 msgstr "包括已归档的聊天"
 
+#: plugins/signal/src/calls.rs:892
+msgid "An admin didn't let you in."
+msgstr "管理员没有让你加入。"
+
 #: src/lib/actions.ts:41
 msgid "An invite link"
 msgstr "邀请链接"
@@ -827,15 +835,15 @@ msgstr "其他 IRC 服务器…"
 msgid "Another server (fill in yourself)"
 msgstr "其他服务器（自行填写）"
 
-#: src/components/CallBar.svelte:40
+#: src/components/CallBar.svelte:43
 msgid "Answer"
 msgstr "接听"
 
-#: src/components/CallBar.svelte:41
+#: src/components/CallBar.svelte:44
 msgid "Answer without your camera"
 msgstr "不开摄像头接听"
 
-#: plugins/signal/src/calls.rs:183
+#: plugins/signal/src/calls.rs:213 plugins/signal/src/calls.rs:773
 msgid "Answered on another device."
 msgstr "已在其他设备上接听。"
 
@@ -977,7 +985,7 @@ msgstr "内置"
 msgid "Built on {time}"
 msgstr "构建于 {time}"
 
-#: plugins/signal/src/calls.rs:185
+#: plugins/signal/src/calls.rs:215 plugins/signal/src/calls.rs:775
 msgid "Busy."
 msgstr "忙线。"
 
@@ -993,7 +1001,11 @@ msgstr "通话"
 msgid "Call (sound only)"
 msgstr "通话（仅语音）"
 
-#: src/components/CallBar.svelte:29
+#: src/components/CallBar.svelte:25
+msgid "Call in {name}"
+msgstr "{name} 中的通话"
+
+#: src/components/CallBar.svelte:32
 msgid "Call with {name}"
 msgstr "与 {name} 的通话"
 
@@ -1001,7 +1013,7 @@ msgstr "与 {name} 的通话"
 msgid "Calling"
 msgstr "通话"
 
-#: src/components/CallBar.svelte:26
+#: src/components/CallBar.svelte:29
 msgid "Calling {name}…"
 msgstr "正在呼叫 {name}…"
 
@@ -1019,11 +1031,11 @@ msgstr "MultiZilla 暂不支持 Telegram 通话：Telegram 的库本身不处理
 msgid "calls you on Signal"
 msgstr "通过 Signal 给你打电话"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Camera off"
 msgstr "摄像头已关"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Camera on"
 msgstr "摄像头已开"
 
@@ -1160,7 +1172,7 @@ msgstr ""
 "•  Ctrl+S 将当前对话保存为文本文件。\n"
 "•  在输入框中输入 /help 查看所有命令。"
 
-#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:44 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
+#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:47 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
 msgid "Close"
 msgstr "关闭"
 
@@ -1240,7 +1252,7 @@ msgstr "直接连接，不经过 Discord 网页版（实验性）"
 msgid "connected"
 msgstr "已连接"
 
-#: src/components/CallBar.svelte:27
+#: src/components/CallBar.svelte:30
 msgid "Connecting to {name}…"
 msgstr "正在连接 {name}…"
 
@@ -1325,11 +1337,11 @@ msgstr "深色"
 msgid "Date and &time  [06/12 14:03]"
 msgstr "日期和时间(&T)  [06/12 14:03]"
 
-#: src/components/CallBar.svelte:42
+#: src/components/CallBar.svelte:45
 msgid "Decline"
 msgstr "拒绝"
 
-#: plugins/signal/src/calls.rs:184
+#: plugins/signal/src/calls.rs:214 plugins/signal/src/calls.rs:774
 msgid "Declined on another device."
 msgstr "已在其他设备上拒绝。"
 
@@ -1879,7 +1891,7 @@ msgstr "超过 … 天未打开的群组放入“很少阅读”（0：从不）
 msgid "Groups you haven't opened for {n} days (Preferences › Appearance)"
 msgstr "超过 {n} 天未打开的群组（首选项 › 外观）"
 
-#: src/components/CallBar.svelte:48
+#: src/components/CallBar.svelte:51
 msgid "Hang up"
 msgstr "挂断"
 
@@ -1925,7 +1937,7 @@ msgstr "导入 Google 联系人…"
 msgid "Import that file here."
 msgstr "在这里导入该文件。"
 
-#: src/components/CallBar.svelte:28
+#: src/components/CallBar.svelte:31
 msgid "In a call with {name}"
 msgstr "正在与 {name} 通话"
 
@@ -1953,6 +1965,10 @@ msgstr "共同"
 #: src/components/AddAccount.svelte:315
 msgid "in Discord's own login window"
 msgstr "在 Discord 自己的登录窗口中"
+
+#: src/components/CallBar.svelte:26
+msgid "In the call of {name}"
+msgstr "在 {name} 的通话中"
 
 #: plugins/irc/plugin.json
 msgid "Internet Relay Chat: Libera.Chat, OFTC and every other IRC server."
@@ -2025,7 +2041,7 @@ msgstr "IRC：所有服务器"
 
 #: plugins/signal/src/signal.rs:1473
 msgid "is in the group call: 📞 or /call joins it"
-msgstr ""
+msgstr "正在群组通话中：用 📞 或 /call 加入"
 
 #: src/lib/store.svelte.ts:719
 msgid "Its last message: {text}"
@@ -2050,6 +2066,10 @@ msgstr "已加入"
 #: src/lib/actions.ts:39 src/lib/actions.ts:40
 msgid "Joining a group or channel"
 msgstr "加入群组或频道"
+
+#: src/components/CallBar.svelte:27
+msgid "Joining the call of {name}…"
+msgstr "正在加入 {name} 的通话…"
 
 #: src/components/Prefs.svelte:287
 msgid ""
@@ -2536,7 +2556,7 @@ msgstr "MultiZilla 自己的（角落里的小窗口）"
 msgid "Music"
 msgstr "音乐"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Mute"
 msgstr "静音"
 
@@ -2568,7 +2588,7 @@ msgstr "永久静音"
 msgid "muted"
 msgstr "已静音"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Muted"
 msgstr "已静音"
 
@@ -2700,7 +2720,7 @@ msgstr "还没有账号。"
 msgid "No admin"
 msgstr "非管理员"
 
-#: plugins/signal/src/calls.rs:186
+#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776
 msgid "No answer."
 msgstr "无人接听。"
 
@@ -2744,7 +2764,7 @@ msgstr "没有麦克风：{error}"
 msgid "No more notifications for {name}."
 msgstr "不再通知 {name}。"
 
-#: src-tauri/src/plugins.rs:938
+#: src-tauri/src/plugins.rs:958
 msgid "no more than one account"
 msgstr "最多一个账号"
 
@@ -2790,6 +2810,10 @@ msgstr "没有这个服务器"
 msgid "Nobody"
 msgstr "没有人"
 
+#: plugins/signal/src/calls.rs:670
+msgid "Nobody else is in the call yet."
+msgstr "通话中还没有其他人。"
+
 #: src/lib/commands.ts:557 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "未找到与“{text}”匹配的人。"
@@ -2812,7 +2836,7 @@ msgstr "暂无：plugin.json 中带有 “type”: “feature” 的插件可以
 msgid "Not an IRC link: {link}"
 msgstr "不是 IRC 链接：{link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1448 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1468 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:940 plugins/irc/src/irc.rs:1990 plugins/irc/src/irc.rs:1991 plugins/irc/src/irc.rs:2304 plugins/irc/src/irc.rs:2316 plugins/irc/src/irc.rs:2326 plugins/irc/src/irc.rs:2367 plugins/irc/src/irc.rs:2503 plugins/irc/src/irc.rs:2570 plugins/irc/src/irc.rs:2575 plugins/irc/src/irc.rs:2583 plugins/irc/src/irc.rs:2600 plugins/matrix/src/matrix.rs:1766 plugins/matrix/src/matrix.rs:1833 plugins/signal/src/signal.rs:1171 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "未连接"
 
@@ -2836,7 +2860,7 @@ msgstr "尚未登录"
 msgid "Not now"
 msgstr "以后再说"
 
-#: src-tauri/src/plugins.rs:1305
+#: src-tauri/src/plugins.rs:1325
 msgid "not responding"
 msgstr "没有响应"
 
@@ -3015,7 +3039,7 @@ msgid ""
 "Device and point the camera at this code."
 msgstr "在手机上打开 Telegram，进入 设置 › 设备 › 连接桌面设备，然后用摄像头对准此二维码。"
 
-#: src/components/CallBar.svelte:35
+#: src/components/CallBar.svelte:38
 msgid "Open the conversation"
 msgstr "打开对话"
 
@@ -3051,11 +3075,11 @@ msgstr "或"
 msgid "Other contacts"
 msgstr "其他联系人"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Others don't hear you"
 msgstr "对方听不到你"
 
-#: src/components/CallBar.svelte:46
+#: src/components/CallBar.svelte:49
 msgid "Others hear you again"
 msgstr "对方又能听到你了"
 
@@ -3677,10 +3701,6 @@ msgid ""
 "Signal Desktop is. Experimental: it may work, or it may not."
 msgstr "Signal，作为手机上应用的设备之一关联，就像 Signal Desktop。实验性：可能能用，也可能不能用。"
 
-#: plugins/signal/src/calls.rs:423
-msgid "Signal: group calls don't work in MultiZilla yet."
-msgstr "Signal：MultiZilla 暂不支持群组通话。"
-
 #: src/components/Picker.svelte:31
 msgid "Smileys and emotions"
 msgstr "笑脸与情感"
@@ -3689,7 +3709,7 @@ msgstr "笑脸与情感"
 msgid "Sort friends and groups"
 msgstr "好友和群组排序"
 
-#: src/components/CallBar.svelte:41
+#: src/components/CallBar.svelte:44
 msgid "Sound only"
 msgstr "仅声音"
 
@@ -3715,7 +3735,7 @@ msgstr "启动插件"
 msgid "Starting a secret chat"
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1247
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1267
 msgid "starting…"
 msgstr "正在启动…"
 
@@ -3739,17 +3759,17 @@ msgstr "仍在接收列表：目前已有 {n} 个频道…"
 msgid "Stop poll"
 msgstr "结束投票"
 
-#: src-tauri/src/plugins.rs:1409
+#: src-tauri/src/plugins.rs:1429
 msgid "stopped (exit code {code})"
 msgstr "已停止（退出代码 {code}）"
 
-#: src-tauri/src/plugins.rs:1407
+#: src-tauri/src/plugins.rs:1427
 msgid ""
 "stopped (exit code {code}), {n} times in ten minutes: it stays off. "
 "Start it again in Preferences › Networks & accounts."
 msgstr "已停止（退出代码 {code}），十分钟内 {n} 次：保持关闭。请在 首选项 › 网络和账号 中重新启动。"
 
-#: src-tauri/src/plugins.rs:1414
+#: src-tauri/src/plugins.rs:1434
 msgid "stopped (exit code {code}); starting it again…"
 msgstr "已停止（退出代码 {code}）；正在重新启动…"
 
@@ -3894,7 +3914,7 @@ msgstr "文字大小（10 = 正常；Ctrl++、Ctrl+- 和 Ctrl+0）："
 msgid "Text size (10 = normal):"
 msgstr "文字大小（10 = 正常）："
 
-#: src-tauri/src/plugins.rs:1654
+#: src-tauri/src/plugins.rs:1677
 msgid ""
 "That account is already in MultiZilla; the second one is removed "
 "again."
@@ -3908,7 +3928,7 @@ msgstr "这看起来不像电话号码。请以 + 和国家代码开头。"
 
 #: plugins/signal/src/groups.rs:221
 msgid "That group link is turned off."
-msgstr ""
+msgstr "该群组链接已关闭。"
 
 #: plugins/irc/src/irc.rs:1983
 msgid "That IRC server is no longer in your settings."
@@ -3928,7 +3948,7 @@ msgstr "这不是一个人。"
 
 #: plugins/signal/src/groups.rs:191
 msgid "That is not a Signal group link (https://signal.group/#…)."
-msgstr ""
+msgstr "这不是 Signal 群组链接（https://signal.group/#…）。"
 
 #: src/lib/demo.ts:402
 msgid "That message has no poll."
@@ -3978,23 +3998,31 @@ msgstr "该 Telegram 账号已在 MultiZilla 中。请使用其他账号登录�
 msgid "The account you are using now stays connected while you do this."
 msgstr "当前使用的账号在此期间保持连接。"
 
-#: plugins/signal/src/calls.rs:187
+#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894
 msgid "The call couldn't connect."
 msgstr "通话无法连接。"
 
-#: plugins/signal/src/calls.rs:188
+#: plugins/signal/src/calls.rs:218
 msgid "The call couldn't reach the other side."
 msgstr "通话未能送达对方。"
 
-#: plugins/signal/src/calls.rs:182 plugins/signal/src/calls.rs:189 plugins/signal/src/calls.rs:386
+#: plugins/signal/src/calls.rs:890
+msgid "The call ended for you."
+msgstr "通话已为你结束。"
+
+#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895
 msgid "The call ended."
 msgstr "通话已结束。"
 
-#: src/components/CallVideo.svelte:28
+#: plugins/signal/src/calls.rs:891
+msgid "The call is full."
+msgstr "通话人数已满。"
+
+#: src/components/CallVideo.svelte:38
 msgid "The call's video didn't arrive: no connection with the plugin."
 msgstr "通话视频未到达：与插件没有连接。"
 
-#: src/components/CallVideo.svelte:43
+#: src/components/CallVideo.svelte:53
 msgid "The camera didn't start: {err}"
 msgstr "摄像头未能启动：{err}"
 
@@ -4020,7 +4048,7 @@ msgid ""
 "a warning from Discord."
 msgstr "MultiZilla 在后台运行的 Discord 页面，用于验证码或 Discord 的警告。"
 
-#: src-tauri/src/plugins.rs:2315
+#: src-tauri/src/plugins.rs:2338
 msgid "the file is not in the plugin's own folder"
 msgstr "该文件不在插件自己的文件夹中"
 
@@ -4069,23 +4097,23 @@ msgstr ""
 "ChatZilla 当初为之打造的网络。添加一个服务器，填写你的昵称和要加入的频道；填写密码则通过 SASL "
 "登录（Libera.Chat、OFTC 等）。"
 
-#: src/components/CallVideo.svelte:79
+#: src/components/CallVideo.svelte:92
 msgid "The other side's camera"
 msgstr "对方的摄像头"
 
-#: src/components/CallVideo.svelte:80
+#: src/components/CallVideo.svelte:96
 msgid "The other side's camera is off."
 msgstr "对方的摄像头已关闭。"
 
-#: src-tauri/src/plugins.rs:1520
+#: src-tauri/src/plugins.rs:1540
 msgid "the plugin did not answer"
 msgstr "插件没有响应"
 
-#: src-tauri/src/plugins.rs:1504 src-tauri/src/plugins.rs:1509
+#: src-tauri/src/plugins.rs:1524 src-tauri/src/plugins.rs:1529
 msgid "The plugin is not running."
 msgstr "插件没有运行。"
 
-#: src-tauri/src/plugins.rs:1446 src-tauri/src/plugins.rs:1514
+#: src-tauri/src/plugins.rs:1466 src-tauri/src/plugins.rs:1534
 msgid "The plugin stopped."
 msgstr "插件已停止。"
 
@@ -4128,7 +4156,7 @@ msgstr "然后在它的页面上登录"
 msgid "Then you log in with another account."
 msgstr "然后用另一个账号登录。"
 
-#: plugins/signal/src/calls.rs:426
+#: plugins/signal/src/calls.rs:478
 msgid "There is a call going on already."
 msgstr "已有通话在进行。"
 
@@ -4137,11 +4165,11 @@ msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "房间 {room} 存在于多个服务器上。你指的是哪一个？"
 
-#: plugins/signal/src/calls.rs:469
+#: plugins/signal/src/calls.rs:560
 msgid "There is no call going on."
 msgstr "当前没有通话。"
 
-#: plugins/signal/src/calls.rs:438
+#: plugins/signal/src/calls.rs:499
 msgid "There is no call to answer."
 msgstr "没有可接听的来电。"
 
@@ -4224,11 +4252,11 @@ msgstr "旅行与地点"
 msgid "Try"
 msgstr "试试"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Turn your camera off"
 msgstr "关闭你的摄像头"
 
-#: src/components/CallBar.svelte:47
+#: src/components/CallBar.svelte:50
 msgid "Turn your camera on"
 msgstr "打开你的摄像头"
 
@@ -4332,7 +4360,7 @@ msgstr "取消置顶标签页"
 msgid "unpinned a message"
 msgstr "取消置顶了一条消息"
 
-#: src-tauri/src/plugins.rs:1144
+#: src-tauri/src/plugins.rs:1164
 msgid "updated: {old} → {new}"
 msgstr "已更新：{old} → {new}"
 
@@ -4414,6 +4442,10 @@ msgstr "票"
 #: src/lib/actions.ts:54
 msgid "Voting in a poll"
 msgstr "在投票中投票"
+
+#: plugins/signal/src/calls.rs:722
+msgid "Waiting for an admin to let you in."
+msgstr "正在等待管理员让你加入。"
 
 #: plugins/telegram/src/telegram.rs:890
 msgid "waiting for network…"
@@ -4538,15 +4570,27 @@ msgstr "你现在以 {who} 身份登录。"
 
 #: plugins/signal/src/signal.rs:885
 msgid "You asked to join “{title}”: an admin of the group lets you in."
-msgstr ""
+msgstr "你已申请加入“{title}”：群组管理员会让你加入。"
+
+#: plugins/signal/src/calls.rs:893
+msgid "You can't join this call."
+msgstr "你无法加入此通话。"
 
 #: src/lib/actions.ts:128
 msgid "You can't write in this chat."
 msgstr "你不能在此聊天中发言。"
 
+#: plugins/signal/src/calls.rs:520
+msgid "You declined the call."
+msgstr "你拒绝了通话。"
+
 #: src/lib/commands.ts:628
 msgid "You get a notification when {name} comes online."
 msgstr "{name} 上线时你会收到通知。"
+
+#: plugins/signal/src/calls.rs:889
+msgid "You left the call."
+msgstr "你离开了通话。"
 
 #: src/components/Wizard.svelte:108
 msgid "You log in right after this wizard."
@@ -4556,11 +4600,11 @@ msgstr "你在这个向导之后马上登录。"
 msgid "Your bio is changed."
 msgstr "你的简介已更改。"
 
-#: src/components/CallVideo.svelte:81
+#: src/components/CallVideo.svelte:97
 msgid "Your camera"
 msgstr "你的摄像头"
 
-#: src/components/CallVideo.svelte:54
+#: src/components/CallVideo.svelte:64
 msgid "Your camera's pictures didn't go out: no connection with the plugin."
 msgstr "你的摄像头画面未能发出：与插件没有连接。"
 
@@ -4781,6 +4825,9 @@ msgstr "你的用户名现在是 @{name}。"
 #~ "Signal: a group's disappearing messages can only be set on your phone "
 #~ "for now."
 #~ msgstr "Signal：群组的阅后即焚目前只能在手机上设置。"
+
+#~ msgid "Signal: group calls don't work in MultiZilla yet."
+#~ msgstr "Signal：MultiZilla 暂不支持群组通话。"
 
 #~ msgid "Sort alpha&betically"
 #~ msgstr "按字母顺序排序(&B)"
