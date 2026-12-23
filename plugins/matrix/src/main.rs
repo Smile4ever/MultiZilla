@@ -6,6 +6,7 @@
 extern crate mz_core;
 
 mod matrix;
+mod polls;
 
 use mz_core::{actions, format};
 

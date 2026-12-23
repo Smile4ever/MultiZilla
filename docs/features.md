@@ -128,6 +128,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Search with the homeserver (Ctrl+Shift+F, Ctrl+F in a room; unencrypted rooms), shared media of a room
 - `/query @name:server` opens the direct chat with someone, or starts one; `/block` puts them on your ignore list
 - `/location` sends a location (shown as a map link), `/photo` changes your avatar
+- Polls as Element makes them: shown with their votes, voted on (also several answers), taken back and ended; `/poll` makes one
 - More than one Matrix account side by side (`matrix`, `matrix-2`, …)
 - Join a group or channel: the public rooms of the homeserver (or another server), with search
 - `/join #room:server`; invitations in the *MultiZilla* tab
@@ -179,7 +180,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
 | Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
 | Files, voice messages | yes | yes (up to 10 MB) | yes | no |
-| Polls | yes | yes | no | no |
+| Polls | yes | yes | yes (no quizzes) | no |
 | Stickers, GIFs from the picker | yes | no | no | no |
 | Scheduled messages | yes | no | no | no |
 | Stories, forum topics, archive | yes | no | no | no |

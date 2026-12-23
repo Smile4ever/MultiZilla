@@ -60,7 +60,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Reactions | ✅ | ✅ | ✅ shown, sent and taken back | 🟡 IRCv3 `+draft/react` where the server has message tags, else a short message | ✅ |
 | Forward | ✅ | ✅ | 🟡 as a copy | 🟡 as a copy | 🟡 as a copy |
 | Pin messages | ✅ | ✅ | ✅ (pinned events, as Element) | — | ✅ |
-| Polls | ✅ incl. quizzes | ✅ | ❌ | — | ✅ (no quizzes: Signal has none) |
+| Polls | ✅ incl. quizzes | ✅ | ✅ (no quizzes: Matrix has none) | — | ✅ (no quizzes: Signal has none) |
 | Scheduled messages | ✅ | — | — | — | — |
 | Silent messages | ✅ | ✅ `/silent` or `@silent` | — | — | — |
 | Disappearing messages | ✅ `/autodelete` | — | — | — | ✅ `/autodelete`, for people and groups; messages disappear here too |
@@ -133,8 +133,8 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 From the tables above, the largest ones per network:
 
 - **Telegram**: calls, starting secret chats.
-- **Discord**: several accounts at once, threads and forum channels, member list of servers.
-- **Matrix**: end-to-end encryption, threads and spaces, polls, creating rooms.
+- **Discord**: threads and forum channels, member list of servers.
+- **Matrix**: end-to-end encryption, threads and spaces.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
 - **Signal**: video and group calls, creating groups, blocking, joining by an invite link.
 

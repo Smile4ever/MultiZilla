@@ -79,6 +79,10 @@ struct State {
     reactions: HashMap<String, (String, String, String, String)>,
     /// the homeserver's largest upload (bytes), once asked
     upload_max: Option<i64>,
+    /// poll start event id -> (room, the start event): shown again when votes come in
+    polls: HashMap<String, (String, Value)>,
+    /// poll start event id -> the votes it has, and whether it ended
+    tallies: HashMap<String, crate::polls::Tally>,
 }
 
 pub struct Matrix {
@@ -235,7 +239,9 @@ const HISTORY_ENOUGH: usize = 20;
 /// The room events filter for history: only what `message()` shows (and edits, which it
 /// skips) and the reactions on it, with the members who sent them.
 fn history_filter() -> Value {
-    json!({"types": ["m.room.message", "m.sticker", "m.room.encrypted", "m.reaction"], "lazy_load_members": true})
+    let mut types = vec!["m.room.message", "m.sticker", "m.room.encrypted", "m.reaction"];
+    types.extend(crate::polls::TYPES);
+    json!({"types": types, "lazy_load_members": true})
 }
 
 /// A reaction event: (the message it is on, emoji).
@@ -979,6 +985,10 @@ impl Matrix {
                 }
                 rm.older = r["end"].as_str().map(String::from);
             }
+            // the votes of this page first: they are newer than the polls they are for
+            for ev in &chunk {
+                self.poll_event(ev);
+            }
             msgs.extend(chunk.iter().filter_map(|ev| self.message(room, ev)));
             // the reactions of this page, remembered (to take ours back) and counted below
             {
@@ -1012,6 +1022,28 @@ impl Matrix {
         let s = |k: &str| a[k].as_str().unwrap_or("").trim().to_string();
         let need = || room.map(String::from).ok_or_else(|| crate::actions::needs_chat(op));
         match op {
+            "poll" => {
+                let room = need()?;
+                if a["correct"].is_number() {
+                    return Err(tr!("Matrix has no quizzes: leave out the * before an option.").to_string());
+                }
+                let options: Vec<String> = a["options"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+                let content = crate::polls::new(&s("question"), &options, a["multiple"].as_bool().unwrap_or(false));
+                // the poll comes back with the next sync, as every message sent here does
+                self.put_event(&room, crate::polls::START, content).await.map(|_| Value::Null)
+            }
+            "vote" | "stop_poll" => {
+                let room = need()?;
+                let poll = s("id");
+                if poll.is_empty() {
+                    return Err(tr!("Matrix: which poll?").to_string());
+                }
+                if op == "stop_poll" {
+                    return self.put_event(&room, crate::polls::END, crate::polls::end(&poll)).await.map(|_| Value::Null);
+                }
+                let answers: Vec<String> = a["options"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+                self.put_event(&room, crate::polls::RESPONSE, crate::polls::response(&poll, &answers)).await.map(|_| Value::Null)
+            }
             "members" => {
                 let room = need()?;
                 let r = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", &room, "joined_members"], &[], None).await?;
@@ -1880,6 +1912,11 @@ impl Matrix {
                         self.event("reaction", json!({"chat": id, "id": msg, "emoji": emoji, "delta": 1, "mine": sender == me}));
                     }
                 }
+                t if crate::polls::TYPES.contains(&t) && !t.ends_with("start") => {
+                    if let Some(m) = self.poll_event(ev).and_then(|start| self.message(id, &start)) {
+                        self.event("message_edit", json!({"message": m}));
+                    }
+                }
                 "m.room.message" if rel["rel_type"] == "m.replace" => {
                     let mut edit = ev.clone();
                     edit["content"] = ev["content"]["m.new_content"].clone();
@@ -1926,6 +1963,27 @@ impl Matrix {
         }
     }
 
+    /// A poll response or end, counted. Gives the poll's start event when it is known, to
+    /// show the poll again.
+    fn poll_event(&self, ev: &Value) -> Option<Value> {
+        let sender = ev["sender"].as_str().unwrap_or("");
+        let mut st = self.st.lock().unwrap();
+        let poll = if let Some((poll, answers)) = crate::polls::response_of(ev) {
+            let ts = ev["origin_server_ts"].as_i64().unwrap_or(0);
+            st.tallies.entry(poll.clone()).or_default().vote(sender, ts, answers);
+            poll
+        } else {
+            let poll = crate::polls::end_of(ev)?;
+            // only who started the poll can end it (when we know who that was)
+            if st.polls.get(&poll).is_some_and(|(_, start)| start["sender"] != sender) {
+                return None;
+            }
+            st.tallies.entry(poll.clone()).or_default().closed = true;
+            poll
+        };
+        st.polls.get(&poll).map(|(_, start)| start.clone())
+    }
+
     /// A timeline event as a message in the protocol's shape (None: not something to show).
     fn message(&self, room: &str, ev: &Value) -> Option<Value> {
         let (me, my_name, rm) = {
@@ -1937,6 +1995,7 @@ impl Matrix {
         let c = &ev["content"];
         let mut ents: Vec<Entity> = Vec::new();
         let mut media: Vec<Value> = Vec::new();
+        let mut poll: Option<Value> = None;
         let (text, kind) = match ev["type"].as_str()? {
             "m.room.message" => {
                 // an edit is not a message of its own (on_room passes on its new text)
@@ -1987,6 +2046,14 @@ impl Matrix {
                 }
                 None => (format!("[sticker] {}", c["body"].as_str().unwrap_or("")), "msg"),
             },
+            t if crate::polls::TYPES.contains(&t) => {
+                let p = crate::polls::start_of(ev)?;
+                let id = ev["event_id"].as_str().unwrap_or("").to_string();
+                let mut st = self.st.lock().unwrap();
+                st.polls.insert(id.clone(), (room.to_string(), ev.clone()));
+                poll = Some(crate::polls::shown(&p, &st.tallies.get(&id).cloned().unwrap_or_default(), &me));
+                (p.question, "msg")
+            }
             "m.room.encrypted" => (tr!("🔒 An encrypted message: MultiZilla can't read end-to-end encrypted Matrix rooms yet.").to_string(), "service"),
             _ => return None,
         };
@@ -2006,6 +2073,7 @@ impl Matrix {
             "mentioned": mentioned,
             "reply_to": c["m.relates_to"]["m.in_reply_to"]["event_id"],
             "media": media,
+            "poll": poll,
             "pinned": ev["event_id"].as_str().is_some_and(|e| rm.pinned.iter().any(|p| p == e)),
         }))
     }
