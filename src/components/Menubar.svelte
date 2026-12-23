@@ -56,7 +56,7 @@
       { text: label("New &group…"), disabled: !store.groupNets().length, run: () => command(store.active, "/newgroup") },
       { text: label("New c&hannel…"), disabled: !store.ready.tg, run: () => command(store.active, "/newchannel") },
       { text: label("Add &contact…"), disabled: !store.ready.tg, run: () => store.info(t("Type /add +32470… First name Last name")) },
-      { text: label("S&tories"), disabled: !store.ready.tg, run: panel("stories") },
+      { text: label("S&tories"), disabled: !store.storyNets().length, run: panel("stories") },
       "-",
       { text: label("Send &file…"), disabled: !inChat, run: () => command(store.active, "/file") },
       { text: label("&Emoji, stickers and GIFs…"), key: "Ctrl+E", disabled: !inChat, run: panel("picker") },

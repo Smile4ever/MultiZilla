@@ -1598,6 +1598,13 @@ class Store {
     return isTg(net) ? net : "tg";
   }
 
+  /** The networks Chat › Stories asks: the Telegram account of the open chat (or the first),
+   * and every connected plugin that can "stories". */
+  storyNets(): NetId[] {
+    const plugins = this.plugins.filter((p) => !isTg(p.id) && this.ready[p.id] && this.pluginCan(p.id, "stories")).map((p) => p.id);
+    return [...(this.ready.tg ? [this.tgNet()] : []), ...plugins];
+  }
+
   /** Links the imported Google contacts to your Telegram friends. */
   async linkContacts() {
     if (!this.contacts.length) { this.links = {}; return; }

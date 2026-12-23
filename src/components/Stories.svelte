@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Stories of your contacts and channels (Chat › Stories, /stories). A click shows them
-  // one after the other in the viewer.
+  // Stories of your contacts and channels (Chat › Stories, /stories), of Telegram and of the
+  // plugins that can "stories" (Signal). A click shows them one after the other in the viewer.
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
@@ -12,7 +12,7 @@
   type Story = { id: number; date: number; caption: string; media: { kind: string; path?: string | null; file?: string; width?: number; height?: number; duration?: number } };
   let list = $state<Entry[] | null>(null);
   let opening = $state<string | null>(null);
-  store.run<Entry[]>("stories", null, {}, store.tgNet()).then((r) => (list = (r ?? []).sort((a, b) => Number(b.unseen) - Number(a.unseen))));
+  Promise.all(store.storyNets().map((net) => store.run<Entry[]>("stories", null, {}, net))).then((all) => (list = all.flatMap((r) => r ?? []).sort((a, b) => Number(b.unseen) - Number(a.unseen))));
 
   async function show(e: Entry) {
     opening = e.chat;

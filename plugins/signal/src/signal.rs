@@ -28,7 +28,7 @@ use presage::proto::{
     GroupContextV2, ReceiptMessage, SyncMessage, TypingMessage,
 };
 use presage::libsignal_service::sender::AttachmentSpec;
-use presage::store::{ContentExt, ContentsStore, StateStore, Thread};
+use presage::store::{ContentExt, ContentsStore, StateStore, StoriesStore, Thread};
 use presage::Manager;
 use presage_store_sqlite::{OnNewIdentity, SqliteConnectOptions, SqliteStore};
 use serde_json::{json, Value};
@@ -107,6 +107,8 @@ struct State {
     shown: HashMap<String, Value>,
     /// chats sent as muted, to unmute when their time is up
     muted: HashSet<String>,
+    /// the network id this runs as ("signal", "signal-2"): the chat keys of act answers
+    net: String,
 }
 
 /// Signal's block list: people by ACI, by phone number (older entries) and groups.
@@ -608,6 +610,7 @@ impl Signal {
                     st.generation += 1;
                     st.synced = false;
                     st.data = p["data_dir"].as_str().map(PathBuf::from).unwrap_or_default();
+                    st.net = p["net"].as_str().unwrap_or("signal").to_string();
                     st.generation
                 };
                 let settings = p["settings"].clone();
@@ -688,6 +691,12 @@ impl Signal {
                     }
                 }
                 Ok(Value::Null)
+            }
+            "stories" => self.stories().await,
+            "story" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("story"))?;
+                let id = args["id"].as_str().and_then(|s| s.parse().ok()).or_else(|| args["id"].as_u64()).ok_or("Signal: which story?")?;
+                self.story(chat, id).await
             }
             "archive" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("archive"))?;
@@ -2320,6 +2329,63 @@ impl Signal {
     fn is_blocked(&self, id: &str) -> bool {
         let b = self.blocked();
         b.acis.iter().any(|a| a == id)
+    }
+
+    // ------------------------------------------------------------ stories
+
+    /// The stories presage kept (those of the last 24 hours, with a picture or a video), per
+    /// person or group, for Chat › Stories.
+    async fn stories(&self) -> R<Value> {
+        let m = self.manager()?;
+        let since = now_ms().saturating_sub(24 * 3600 * 1000);
+        let all = m.store().stories().await.map_err(err)?;
+        let net = self.st.borrow().net.clone();
+        let mut by: Vec<(String, Vec<&presage::model::stories::Story>)> = vec![];
+        for s in all.iter().filter(|s| s.timestamp >= since && matches!(s.message.attachment, Some(presage::proto::story_message::Attachment::FileAttachment(_)))) {
+            let chat = match s.group_master_key() {
+                Some(k) => group_chat(&k),
+                None => ServiceId::from(s.sender).service_id_string(),
+            };
+            match by.iter_mut().find(|(c, _)| *c == chat) {
+                Some((_, list)) => list.push(s),
+                None => by.push((chat, vec![s])),
+            }
+        }
+        let mut out = vec![];
+        for (chat, list) in by {
+            let title = match list[0].group_master_key() {
+                Some(k) => m.store().group(k).await.ok().flatten().map(|g| g.title).unwrap_or_else(|| chat.clone()),
+                None => self.name_of(&chat),
+            };
+            let stories: Vec<Value> = list.iter().map(|s| json!({"id": s.timestamp, "date": s.timestamp / 1000})).collect();
+            out.push(json!({"chat": format!("{net}:{chat}"), "title": title, "photo": null, "unseen": list.iter().any(|s| !s.viewed), "stories": stories}));
+        }
+        Ok(json!(out))
+    }
+
+    /// One story: its picture or video (downloaded), then marked as seen.
+    async fn story(&self, chat: &str, ts: u64) -> R<Value> {
+        let m = self.manager()?;
+        let mut store = m.store().clone();
+        let thread = self.thread_of(chat)?;
+        let story = store.stories().await.map_err(err)?.into_iter().find(|s| {
+            s.timestamp == ts
+                && match &thread {
+                    Thread::Group(k) => s.group_master_key() == Some(*k),
+                    Thread::Contact(id) => s.group_master_key().is_none() && ServiceId::from(s.sender) == *id,
+                }
+        });
+        let story = story.ok_or_else(|| tr!("That story is gone: stories last a day.").to_string())?;
+        let Some(presage::proto::story_message::Attachment::FileAttachment(a)) = &story.message.attachment else {
+            return Ok(json!({"id": ts, "date": ts / 1000, "caption": "", "media": {"kind": "unsupported"}}));
+        };
+        let id = file_id(a, ts, 0);
+        self.st.borrow_mut().files.insert(id.clone(), a.clone());
+        let path = self.fetch(&id).await?;
+        let _ = store.mark_story_viewed(&story.sender, ts).await;
+        let kind = if media_kind(a) == "video" { "video" } else { "photo" };
+        Ok(json!({"id": ts, "date": ts / 1000, "caption": a.caption.clone().unwrap_or_default(),
+            "media": {"kind": kind, "path": path.to_string_lossy(), "width": a.width, "height": a.height}}))
     }
 
     // ------------------------------------------------------------ archived, pinned, muted

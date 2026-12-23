@@ -45,7 +45,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
 | Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | ✅ `/invite` people; invite links made and copied, `/join` by one (in at once, or a request an admin approves) |
 | Threads / forum topics | ✅ topics, channel comments | 🟡 threads you are in, as chats under their channel (connected directly); forum channels ❌ | 🟡 thread messages in the room, as answers to the thread's first message; replying to one stays in the thread | — | — |
-| Stories | ✅ | — | — | — | ❌ |
+| Stories | ✅ | — | — | — | 🟡 watched (pictures and videos, in Chat › Stories); posting one ❌ |
 
 ## Messages
 
