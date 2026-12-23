@@ -161,7 +161,8 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
 - **`can`** (optional): what else it answers, for parts of the interface that ask every
   network: `"search"` (the search in all chats, `act` `search`), `"shared"` (a chat's shared
   media, `act` `shared`), `"away"` (`/away` and `/back`, `act` `away` with `args.away` and
-  `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`), `"profile"` (your name and bio on the plugin's
+  `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`), `"call"` (📞 in a person's
+  header and `/call`, see the `call` event), `"profile"` (your name and bio on the plugin's
   page in Preferences: `act` `me_full` answers `{"name", "username"?, "bio"?}`, `set_name`
   with `args.name` and `set_bio` with `args.bio` change them; `/bio` sends `set_bio` too).
   Example: Matrix.
@@ -333,7 +334,7 @@ example in the middle of a request.
 {"event": "login_close"}
 {"event": "login", "text": "Scan this QR code with Signal on your phone.", "qr": "sgnl://linkdevice?…"}
 {"event": "login", "done": true}
-{"event": "file", "file": "mxc://matrix.org/AbC", "path": "C:\…\plugin-data\matrix\media\matrix.org_AbC.png"}
+{"event": "file", "file": "mxc://matrix.org/AbC", "path": "C:\…\plugin-data\matrix\media\matrix.org_AbC.png"}{"event": "call", "chat": "u5", "call": "8812", "state": "incoming", "name": "Ann"}
 ```
 
 - **`status`**: appears in the status bar and Preferences. `connected: true` marks the
@@ -365,6 +366,13 @@ example in the middle of a request.
 - **`file`**: a file of a message is downloaded (the plugin did it by itself, for example
   a picture to show in the chat). Every message with this `file` in its `media` shows it.
   `path` must be inside the plugin's `data_dir`; anything else is refused.
+- **`call`**: a call changed (a plugin with `"call"` in `can`): `state` is `incoming`,
+  `outgoing`, `ringing`, `connecting`, `connected` or `ended`, `call` its id, `name` who,
+  `text` a remark or why it ended (translated, with `vars`), `video` when the other side
+  started a video call. The call bar above the input line follows it; `incoming` also
+  notifies. Its buttons and `/call` ask the plugin `act` with `call` (start one in `chat`),
+  `call_accept`, `call_hangup` (also declining) and `call_mute` (`args.mute`). The Signal
+  plugin calls this way, through RingRTC.
 - **`message`**: a new message. MultiZilla files it under the chat (a chat it doesn't know
   appears with the chat id as its title), keeps it for this session, and counts it as unread.
   Notifications follow the same rules as for the built-in networks.

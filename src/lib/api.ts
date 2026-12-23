@@ -13,6 +13,19 @@ export const openPath = (path: string): Promise<void> =>
 export type NetId = "tg" | "dc" | "irc" | (string & {});
 
 /** A plugin as Preferences › Plugins shows it. */
+/** A call, as a plugin reports it ("call" events): ringing in or out, connected, ended. */
+export interface CallInfo {
+  net: NetId;
+  chat: string;
+  call: string;
+  state: "incoming" | "outgoing" | "ringing" | "connecting" | "connected" | "ended";
+  name: string;
+  /** why it ended, or a remark (a video call answered with sound only) */
+  text: string;
+  vars: Record<string, string | number> | null;
+  video: boolean;
+}
+
 export interface PluginInfo {
   /** builtin: compiled into MultiZilla (IRC), with a Preferences page of its own */
   id: string; name: string; version: string; description: string; dir: string; builtin: boolean;

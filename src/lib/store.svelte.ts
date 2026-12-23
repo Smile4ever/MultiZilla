@@ -2,7 +2,7 @@
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
 import { fileArrived } from "./media";
-import { api, fileNet, isDc, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type PluginLoginStep, type PluginRooms, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { api, fileNet, isDc, isTg, isTgFile, netName, netOfKey, on, type CallInfo, type PluginInfo, type PluginLoginStep, type PluginRooms, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
@@ -155,6 +155,8 @@ class Store {
   progress = $state<Record<string, { done: number; size: number }>>({});
   viewer = $state<Viewing | null>(null);
   player = $state<Playing | null>(null);
+  /** the call going on (the call bar), with when it connected and whether you're muted */
+  call = $state<(CallInfo & { since: number | null; muted: boolean }) | null>(null);
   ask = $state<Ask | null>(null);
   choice = $state<Choice | null>(null);
   /** the tabs you looked at before this one (last = the one before), and after it when you went back */
@@ -390,6 +392,7 @@ class Store {
         m.reactions.push({ emoji: r.emoji, count: 1, mine: r.mine });
       }
     });
+    await on<CallInfo>("call", (c) => this.onCall(c));
     await on<{ chat: string; name: string; typing: boolean }>("typing", ({ chat, name, typing }) => {
       if (typing) this.typing[chat] = { name, until: Date.now() + 6000 };
       else delete this.typing[chat];
@@ -651,6 +654,32 @@ class Store {
     } catch {
       /* notifications not available */
     }
+  }
+
+  /** A plugin's call changed: the call bar follows it; a call coming in is notified. */
+  private onCall(c: CallInfo) {
+    const same = this.call && this.call.call === c.call;
+    const since = c.state === "connected" ? (same && this.call!.since) || Date.now() : same ? this.call!.since : null;
+    this.call = { ...c, since, muted: same ? this.call!.muted : false };
+    if (c.state === "incoming") void this.notify(t("{name} is calling", { name: c.name || this.title(c.chat) }), netName[c.net], c.chat);
+    if (c.state === "ended") {
+      // the bar says why for a moment, then goes
+      setTimeout(() => {
+        if (this.call?.call === c.call && this.call.state === "ended") this.call = null;
+      }, 6000);
+    }
+  }
+
+  /** The call bar's buttons: answer, hang up (or decline), mute. */
+  async callDo(op: "call_accept" | "call_hangup" | "call_mute") {
+    const c = this.call;
+    if (!c) return;
+    if (c.state === "ended") {
+      this.call = null;
+      return;
+    }
+    const muted = op === "call_mute" ? !c.muted : c.muted;
+    if (await this.done(op, c.chat, { call: c.call, mute: muted }, c.net)) if (this.call?.call === c.call) this.call.muted = muted;
   }
 
   /** Chats to notify about when they come online. Older configs can hold `{}` here

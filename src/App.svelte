@@ -33,6 +33,7 @@
   import Player from "./components/Player.svelte";
   import AskPopup from "./components/AskPopup.svelte";
   import Notices from "./components/Notices.svelte";
+  import CallBar from "./components/CallBar.svelte";
   import Search from "./components/Search.svelte";
   import SharedMedia from "./components/SharedMedia.svelte";
   import Picker from "./components/Picker.svelte";
@@ -300,6 +301,7 @@
           <Members chat={store.active} />
         {/if}
       </div>
+      {#if store.call}<CallBar />{/if}
       <Notices />
       {#if store.active !== PREFS}<InputLine chat={isChat(store.active) ? store.active : HOME} />{/if}
       {#if dropping}<div class="drop">{t("Drop to send to {chat}", { chat: store.title(store.active) })}</div>{/if}
@@ -309,6 +311,7 @@
   </div>
   <!-- a phone showing the chat list: no conversation to put them in -->
   {#if store.narrow && store.listOpen}
+    {#if store.call}<CallBar />{/if}
     <Notices />
     {#if store.ask}<AskPopup fixed />{/if}
   {/if}

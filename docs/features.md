@@ -146,7 +146,8 @@ Experimental: it may work, or it may not.
 - Polls (`/poll`): shown with their votes, voted on, taken back and ended; pinned messages both ways, the newest in the header; shared contacts shown as a card
 - Groups: name (`/title`), description (`/topic`), `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/invite`, an invite link (Manage), leaving; what others change shows as Signal says it ("Ann added Bob")
 - Search in the messages kept on this computer, and a chat's shared media; `/whois`; your profile: name (`/nick`) and about (`/bio`), also on its page in Preferences
-- Typing shown both ways; `/query name` opens a chat with a contact; a call says to answer on the phone
+- Typing shown both ways; `/query name` opens a chat with a contact
+- Calls with one person, sound only: 📞 or `/call`; a call coming in rings in the call bar (*Answer*, *Decline*, then *Mute*, *Hang up*), through Signal's own RingRTC with the default microphone and speakers
 - More than one Signal account side by side (`signal`, `signal-2`, …)
 
 ## Plugins
@@ -189,6 +190,6 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 
 - Calls on Telegram
 - Matrix: end-to-end encrypted rooms
-- Signal: calls, creating groups, blocking
+- Signal: video and group calls, creating groups, blocking
 - Signed packages (Windows, macOS)
 - Flathub (a build from source without network)

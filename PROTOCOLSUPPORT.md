@@ -101,7 +101,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Own away status | ✅ (online/offline) | ✅ | ✅ `/away`, `/back` | ✅ `/away`, `/back` | — |
 | Notify when someone comes online | ✅ | ✅ | ✅ | ✅ | — |
 | CTCP (VERSION, PING, TIME) | — | — | — | ✅ | — |
-| Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | ❌ (answer on the phone) |
+| Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | 🟡 one to one, sound only (RingRTC); no video, no group calls |
 
 ## Security
 
@@ -136,7 +136,7 @@ From the tables above, the largest ones per network:
 - **Discord**: several accounts at once, threads and forum channels, member list of servers.
 - **Matrix**: end-to-end encryption, threads and spaces, polls, creating rooms.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
-- **Signal**: calls, creating groups, blocking, joining by an invite link.
+- **Signal**: video and group calls, creating groups, blocking, joining by an invite link.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.

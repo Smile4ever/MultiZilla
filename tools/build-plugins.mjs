@@ -22,7 +22,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { needsProtoc, ownPlugins, protocEnv, root, workspaces } from "./own-plugins.mjs";
+import { needsProtoc, needsWebrtc, ownPlugins, protocEnv, root, targetFor, webrtcEnv, workspaces } from "./own-plugins.mjs";
 
 const target =
   process.env.CARGO_TARGET_DIR ||
@@ -62,10 +62,12 @@ console.log(`plugins: building ${plugins.map((p) => p.bin).join(", ")} (profile 
 // the shared workspace with TDLib's features; a workspace of its own as it is
 // (protoc only for a workspace whose libraries need it, downloaded once into the build folder)
 for (const manifest of workspaces(plugins)) {
-  const env = needsProtoc(manifest) ? await protocEnv(target) : process.env;
+  let env = needsProtoc(manifest) ? await protocEnv(target) : process.env;
+  // (RingRTC: WebRTC, CMake and on Windows the static C runtime, in a build folder of its own)
+  if (needsWebrtc(manifest)) env = webrtcEnv(target, env);
   execFileSync("cargo", ["build", "--profile", profile, ...(manifest === shared ? features : []), "--manifest-path", manifest], {
     stdio: "inherit",
-    env: { ...env, CARGO_TARGET_DIR: target },
+    env: { ...env, CARGO_TARGET_DIR: targetFor(manifest, target) },
   });
 }
 
@@ -120,7 +122,7 @@ for (const p of plugins) {
   const src = p.dir;
   const out = join(root, "build", "plugins", p.name);
   mkdirSync(out, { recursive: true });
-  const built = join(target, profile, p.bin + exe);
+  const built = join(targetFor(p.manifest, target), profile, p.bin + exe);
   if (!existsSync(built)) throw new Error(`${built} is missing after the build`);
   const files = [...p.files.map((f) => [join(src, f), f]), [built, p.bin + exe]];
   if (p.tdlib) files.push(...tdlibDlls().map((f) => [f, basename(f)]));

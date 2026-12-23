@@ -60,6 +60,48 @@ export function workspaces(plugins = ownPlugins()) {
   return [...new Set(plugins.map((p) => p.manifest))].sort((a, b) => Number(a !== join(root, "plugins", "Cargo.toml")) - Number(b !== join(root, "plugins", "Cargo.toml")));
 }
 
+// ------------------------------------------------------------------------------ RingRTC
+
+/** Whether a workspace links RingRTC (calls: Signal's call library with its prebuilt WebRTC). */
+export function needsWebrtc(manifest) {
+  const lock = join(manifest, "..", "Cargo.lock");
+  return existsSync(lock) && /name = "ringrtc"/.test(readFileSync(lock, "utf8"));
+}
+
+/**
+ * The build folder of a workspace. On Windows the prebuilt WebRTC is linked with the static
+ * C runtime, as Signal Desktop is, so such a plugin is built with +crt-static (its
+ * .cargo/config.toml, and CARGO_TARGET_..._RUSTFLAGS here): in a folder of its own, so that
+ * the other plugins' libraries, built without it, are never overwritten (cargo keeps one
+ * copy of a library per folder, whatever the flags).
+ */
+export function targetFor(manifest, buildDir) {
+  return process.platform === "win32" && needsWebrtc(manifest) ? join(buildDir, "static-crt") : buildDir;
+}
+
+/**
+ * The environment for a workspace with RingRTC: its WebRTC download in the build folder
+ * (OUTPUT_DIR), the static C runtime on Windows, and CMake for cubeb (the sound devices):
+ * the one on the PATH, or the one that comes with Visual Studio's C++ tools.
+ */
+export function webrtcEnv(buildDir, env = process.env) {
+  const out = { ...env, OUTPUT_DIR: env.OUTPUT_DIR || join(buildDir, "webrtc") };
+  if (process.platform !== "win32") return out;
+  out.CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static";
+  const onPath = (env.PATH ?? env.Path ?? "").split(";").some((d) => d && existsSync(join(d, "cmake.exe")));
+  if (!env.CMAKE && !onPath) {
+    const vswhere = join(env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Microsoft Visual Studio", "Installer", "vswhere.exe");
+    if (existsSync(vswhere)) {
+      const found = execFileSync(vswhere, ["-latest", "-products", "*", "-find", "Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe"], { encoding: "utf8" })
+        .split(/\r?\n/)
+        .find((l) => l.trim());
+      if (found) out.CMAKE = found.trim();
+    }
+    if (!out.CMAKE) throw new Error("RingRTC needs CMake: install it, or Visual Studio's C++ CMake tools, or set CMAKE");
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------------------ protoc
 
 /** The protobuf compiler that prost-build looks for (libsignal, for the Signal plugin). */

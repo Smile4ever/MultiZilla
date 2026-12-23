@@ -38,6 +38,11 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
+// calls through RingRTC (src/calls.rs), not on Android
+#[cfg(not(target_os = "android"))]
+#[path = "calls.rs"]
+mod calls;
+
 type R<T> = Result<T, String>;
 pub(crate) type Mgr = Manager<SqliteStore, Registered>;
 
@@ -626,6 +631,8 @@ impl Signal {
 
     async fn act(self: &Rc<Self>, op: &str, chat: Option<&str>, args: &Value) -> R<Value> {
         match op {
+            #[cfg(not(target_os = "android"))]
+            "call" | "call_accept" | "call_hangup" | "call_mute" => self.call_act(op, chat, args).await,
             "files" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("files"))?;
                 let paths: Vec<PathBuf> = args["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
@@ -1150,6 +1157,13 @@ impl Signal {
             self.emit(Seen::Typing { chat, name: self.name_of(&sender), typing: t.action() == typing_message::Action::Started });
             return;
         }
+        // a call: to RingRTC (the offer also shows in the chat, below)
+        #[cfg(not(target_os = "android"))]
+        if let ContentBody::CallMessage(_) = &c.body {
+            if let Some(me) = self.this.upgrade() {
+                me.call_message(m, c).await;
+            }
+        }
         let Ok(thread) = Thread::try_from(c) else { return };
         let chat = chat_of(&thread);
         // a group or person MultiZilla doesn't know yet
@@ -1274,7 +1288,7 @@ impl Signal {
                 return Seen::Message(json!({
                     "chat": chat, "id": format!("call-{}", c.timestamp()), "date": c.timestamp() / 1000, "kind": "service",
                     "sender": self.name_of(&sender), "sender_id": sender,
-                    "text": tr!("calls you on Signal: answer on your phone (calls don't work in MultiZilla)"),
+                    "text": tr!("calls you on Signal"),
                 }))
             }
             _ => return Seen::Nothing,

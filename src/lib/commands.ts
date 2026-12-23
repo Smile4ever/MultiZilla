@@ -391,6 +391,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
       if (!needChat()) return true;
       if (isDc(netOfKey(chat))) {
         if (await store.done("call", chat)) out(t("Discord's window shows this conversation: start the call with its phone or camera button."));
+      } else if (store.pluginCan(netOfKey(chat), "call")) {
+        // a plugin that calls itself (plugin.json "can": "call"): the call bar follows it
+        await store.done("call", chat, {}, netOfKey(chat));
       } else {
         err(t("Calls on Telegram aren't possible in MultiZilla yet: Telegram's library doesn't do the sound and video itself."));
       }

@@ -1,0 +1,9 @@
+# The Signal plugin links RingRTC's prebuilt WebRTC (calls), which is built with the static C
+# runtime, as Signal Desktop links it: so the whole plugin is (+crt-static, on top of the
+# repository's linker in ../../.cargo/config.toml).
+#
+# Build it in a folder of its own, %LOCALAPPDATA%\MultiZilla-build\static-crt, as
+# tools/build-plugins.mjs does: cargo keeps one copy of a library per build folder whatever
+# the flags, so in the shared folder this would rebuild the other plugins' libraries.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

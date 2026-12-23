@@ -1612,6 +1612,19 @@ impl Plugins {
                 };
                 self.emit(&ev, payload);
             }
+            // a call: ringing in or out, connected, ended (the call bar follows it)
+            "call" => {
+                let chat = v.get("chat").and_then(id_of).unwrap_or_default();
+                let key = if chat.starts_with(&format!("{id}:")) { chat } else { format!("{id}:{chat}") };
+                self.emit(
+                    "call",
+                    json!({
+                        "net": id, "chat": key, "call": v.get("call").and_then(id_of).unwrap_or_default(), "state": s("state"),
+                        "name": s("name"), "text": s("text"), "vars": v.get("vars").cloned().unwrap_or(Value::Null),
+                        "video": v.get("video").and_then(Value::as_bool).unwrap_or(false),
+                    }),
+                );
+            }
             "status" => self.status_vars(id, &s("text"), v.get("vars").cloned().unwrap_or(Value::Null), v.get("connected").and_then(Value::as_bool).unwrap_or(false)),
             "identity" => {
                 let name = s("name");
