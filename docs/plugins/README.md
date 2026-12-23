@@ -252,7 +252,7 @@ always the plugin's own chat id, without the `<id>:` prefix.
 
 | Method | Params | Answer |
 |---|---|---|
-| `start` | `settings`, `data_dir` (a folder of the plugin's own, for sessions and tokens; `config.json` in it is MultiZilla's, don't use that name), `language`, `version` | `null`. Connect, then report with events. |
+| `start` | `settings`, `data_dir` (a folder of the plugin's own, for sessions and tokens; `config.json` in it is MultiZilla's, don't use that name), `net` (the network id it runs as: its `id`, or `<id>-2`, … for one more account), `language`, `version` | `null`. Connect, then report with events. |
 | `stop` (notification) | | Disconnect and exit. Stdin closes right after this message. A plugin that is still running 3 seconds later is ended. |
 | `open_chat` | `chat` | `{"messages": [...], "more": bool}` with the plugin's own history, or `null`, in which case MultiZilla shows the messages it kept from this session. |
 | `load_older` | `chat`, `before` (a message id) | `{"messages": [...], "more": bool}` or `null`. |

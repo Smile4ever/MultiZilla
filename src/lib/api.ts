@@ -317,9 +317,10 @@ export const api = {
   tgAddCancel: () => invoke<void>("tg_add_cancel"),
   identity: (net: NetId) => invoke<Identity | null>("identity", { net }),
 
-  dcStart: () => invoke<void>("dc_start"),
-  dcLogout: () => invoke<void>("dc_logout"),
-  dcShow: () => invoke<void>("dc_show"),
+  /** a Discord account: "dc", or "dc-2", … for one more (plugin_add_account "dc") */
+  dcStart: (net: NetId = "dc") => invoke<void>("dc_start", { net }),
+  dcLogout: (net: NetId = "dc") => invoke<void>("dc_logout", { net }),
+  dcShow: (net: NetId = "dc") => invoke<void>("dc_show", { net }),
   /** (re)connect the IRC servers of the settings, or disconnect them */
   ircStart: () => invoke<void>("irc_start"),
   ircStop: () => invoke<void>("irc_stop"),
@@ -389,12 +390,14 @@ export function on<T>(event: string, handler: (payload: T) => void): Promise<Unl
 /** A Telegram network: "tg" (the first account) or "tg-2", "tg-3", … (the others, each
  * connected at the same time; see docs/plugins/telegram.md). */
 export const isTg = (net: string | null | undefined): boolean => net === "tg" || /^tg-\d+$/.test(net ?? "");
+/** A Discord account's network: "dc", or "dc-2", … for one more account. */
+export const isDc = (net: string | null | undefined): boolean => net === "dc" || /^dc-\d+$/.test(net ?? "");
 
 /** Names of the networks; plugins add theirs at the start (store.init). Another Telegram
  * account is "Telegram 2", "Telegram 3", … */
 export const netName: Record<NetId, string> = new Proxy<Record<NetId, string>>(
   { tg: "Telegram", dc: "Discord", irc: "IRC" },
-  { get: (o, k) => (typeof k === "string" && !(k in o) && isTg(k) ? `Telegram ${k.slice(3)}` : Reflect.get(o, k)) },
+  { get: (o, k) => (typeof k === "string" && !(k in o) && isTg(k) ? `Telegram ${k.slice(3)}` : typeof k === "string" && !(k in o) && isDc(k) ? `Discord ${k.slice(3)}` : Reflect.get(o, k)) },
 );
 
 /** The Telegram network of a file: "tg-2:123" -> "tg-2", "123" -> "tg". */

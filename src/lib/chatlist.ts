@@ -35,26 +35,33 @@ export function isRare(c: Chat, r: RareRule): boolean {
 
 export type Row =
   | { kind: "chat"; chat: Chat }
-  | { kind: "server"; id: string; name: string; photo: string | null; chats: Chat[]; unread: number; mentions: number };
+  | { kind: "server"; id: string; net: string; guild: string; name: string; photo: string | null; chats: Chat[]; unread: number; mentions: number };
+
+/** A Discord server as one account sees it: its id for the first account ("dc"), with the
+ *  account before it for another ("dc-2/<id>"), so the same server on two accounts are two. */
+export const serverId = (c: Chat): string => (c.net === "dc" || !c.net ? c.guild! : `${c.net}/${c.guild}`);
 
 /** The sorted list with the channels of each Discord server together under that server, at
  *  the place of its first channel. A server with one channel in the list stays a plain row. */
 export function byServer(sorted: Chat[]): Row[] {
   const per = new Map<string, Chat[]>();
-  for (const c of sorted) if (c.guild) per.set(c.guild, [...(per.get(c.guild) ?? []), c]);
+  for (const c of sorted) if (c.guild) per.set(serverId(c), [...(per.get(serverId(c)) ?? []), c]);
   const out: Row[] = [];
   const placed = new Set<string>();
   for (const c of sorted) {
-    const list = c.guild ? per.get(c.guild)! : null;
+    const list = c.guild ? per.get(serverId(c))! : null;
     if (!list || list.length < 2) {
       out.push({ kind: "chat", chat: c });
       continue;
     }
-    if (placed.has(c.guild!)) continue;
-    placed.add(c.guild!);
+    const id = serverId(c);
+    if (placed.has(id)) continue;
+    placed.add(id);
     out.push({
       kind: "server",
-      id: c.guild!,
+      id,
+      net: c.net,
+      guild: c.guild!,
       name: c.server || c.guild!,
       photo: c.photo,
       chats: list,

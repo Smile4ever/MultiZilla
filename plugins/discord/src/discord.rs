@@ -14,12 +14,12 @@
 //! the interface says so before you log in.
 
 use crate::format::{self, Names};
-use crate::model::{Button, Chat, Identity, Media, Message, Net, Poll, PollOption, Reaction, ReplyTo};
+use crate::model::{Button, Chat, Identity, Media, Message, Poll, PollOption, Reaction, ReplyTo};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tokio::sync::{mpsc, oneshot};
 
 #[path = "more.rs"]
@@ -70,6 +70,9 @@ pub struct Discord {
     st: Mutex<State>,
     pending: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
     next: AtomicU64,
+    /// this account's network: "dc", or "dc-2", "dc-3", … for one more account (from
+    /// "start"); its chat keys are "<net>:<channel id>"
+    net: OnceLock<String>,
 }
 
 fn snowflake_time(id: Option<&str>) -> i64 {
@@ -110,7 +113,18 @@ impl Discord {
             st: Mutex::new(State { friend_days: 14, ..Default::default() }),
             pending: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
+            net: OnceLock::new(),
         })
+    }
+
+    /// This account's network ("dc", "dc-2", …).
+    pub fn net(&self) -> &str {
+        self.net.get().map(String::as_str).unwrap_or("dc")
+    }
+
+    /// The chat key of a channel of this account.
+    pub fn key(&self, channel: impl std::fmt::Display) -> String {
+        format!("{}:{channel}", self.net())
     }
 
     /// An event or answer for MultiZilla.
@@ -183,8 +197,15 @@ impl Discord {
     fn setup(&self, p: &Value) {
         let data = p["data_dir"].as_str().map(PathBuf::from).unwrap_or_default();
         let _ = std::fs::create_dir_all(&data);
-        // data_dir is <settings>/plugin-data/dc
-        if let Some(settings) = data.parent().and_then(|d| d.parent()) {
+        // which account: "net", or else the name of data_dir (<settings>/plugin-data/dc-2)
+        let net = p["net"].as_str().map(String::from).or_else(|| data.file_name().map(|n| n.to_string_lossy().into_owned()));
+        if let Some(n) = net.filter(|n| mz_core::is_dc(n)) {
+            let _ = self.net.set(n);
+        }
+        // data_dir is <settings>/plugin-data/dc; MultiZilla 0.4 kept these in the settings
+        // folder itself, for the first account only
+        let first = self.net() == "dc";
+        if let Some(settings) = data.parent().and_then(|d| d.parent()).filter(|_| first) {
             for f in ["discord.token", "discord_pins.json"] {
                 let (old, new) = (settings.join(f), data.join(f));
                 if old.is_file() && !new.exists() {
@@ -265,8 +286,13 @@ impl Discord {
         let token = self.read_token();
         let init = token.as_ref().map(|t| format!("window.__mztoken = {};\n", json!(t))).unwrap_or_default();
         self.st.lock().unwrap().window = true;
+        // one more account ("dc-2"): "Discord 2", so the two windows can be told apart
+        let title = match self.net().strip_prefix("dc-") {
+            Some(n) => format!("Discord {n} – MultiZilla"),
+            None => "Discord – MultiZilla".to_string(),
+        };
         self.send(json!({"event": "webview_open", "url": url, "init": init, "script": "agent.js",
-            "title": "Discord – MultiZilla", "width": 1000, "height": 760, "visible": visible}));
+            "title": title, "width": 1000, "height": 760, "visible": visible}));
     }
 
     /// What MultiZilla asks (docs/plugins/README.md), with Discord's own operations through `act`.
@@ -343,12 +369,12 @@ impl Discord {
     }
 
     fn state(&self, text: &str, connected: bool) {
-        self.emit("net-state", json!({"net": "dc", "text": text, "connected": connected}));
+        self.emit("net-state", json!({"net": self.net(), "text": text, "connected": connected}));
     }
 
     /// A state text from the agent, with {name} values the frontend fills in after translating.
     fn state_vars(&self, text: &str, vars: Value, connected: bool) {
-        self.emit("net-state", json!({"net": "dc", "text": text, "vars": vars, "connected": connected}));
+        self.emit("net-state", json!({"net": self.net(), "text": text, "vars": vars, "connected": connected}));
     }
 
     pub fn running(&self) -> bool {
@@ -410,7 +436,7 @@ impl Discord {
         st.chats.clear();
         drop(st);
         self.state(tr!("not connected"), false);
-        self.emit("chats-reset", json!({"net": "dc"}));
+        self.emit("chats-reset", json!({"net": self.net()}));
     }
 
     pub fn logout(&self) {
@@ -544,7 +570,7 @@ impl Discord {
                     }
                     drop(st);
                     if !chats.is_empty() {
-                        self.emit("chats", json!({"net": "dc", "chats": chats}));
+                        self.emit("chats", json!({"net": self.net(), "chats": chats}));
                     }
                 }
             }
@@ -602,7 +628,7 @@ impl Discord {
                     if kind == 1 || kind == 3 {
                         let chat = self.dm_chat(ch);
                         self.st.lock().unwrap().chats.insert(chat.key.clone(), chat.clone());
-                        self.emit("chats", json!({"net": "dc", "chats": [chat]}));
+                        self.emit("chats", json!({"net": self.net(), "chats": [chat]}));
                     }
                 }
             }
@@ -610,7 +636,7 @@ impl Discord {
                 let keys: Vec<String> = {
                     let mut st = self.st.lock().unwrap();
                     let keys: Vec<String> = match (m.get("channelId").and_then(Value::as_str), m.get("guildId").and_then(Value::as_str)) {
-                        (Some(ch), _) => vec![Net::Dc.key(ch)],
+                        (Some(ch), _) => vec![self.key(ch)],
                         (None, Some(g)) => st.chats.values().filter(|c| c.guild.as_deref() == Some(g)).map(|c| c.key.clone()).collect(),
                         _ => vec![],
                     };
@@ -645,7 +671,7 @@ impl Discord {
                     .and_then(Value::as_array)
                     .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
                     .unwrap_or_default();
-                self.emit("message-delete", json!({"chat": Net::Dc.key(ch), "ids": ids}));
+                self.emit("message-delete", json!({"chat": self.key(ch), "ids": ids}));
             }
             "reaction" => self.on_reaction(&m),
             "typing" => {
@@ -653,7 +679,7 @@ impl Discord {
                 let uid = s(&m, "userId").unwrap_or_default();
                 let name = self.st.lock().unwrap().users.get(&uid).cloned().or_else(|| s(&m, "name"));
                 if let Some(name) = name {
-                    self.emit("typing", json!({"chat": Net::Dc.key(ch), "name": name, "typing": true}));
+                    self.emit("typing", json!({"chat": self.key(ch), "name": name, "typing": true}));
                 }
             }
             "presence" => {
@@ -671,11 +697,11 @@ impl Discord {
                         .collect()
                 };
                 if !changed.is_empty() {
-                    self.emit("chats", json!({"net": "dc", "chats": changed}));
+                    self.emit("chats", json!({"net": self.net(), "chats": changed}));
                 }
             }
             "ack" => {
-                let key = Net::Dc.key(s(&m, "channelId").unwrap_or_default());
+                let key = self.key(s(&m, "channelId").unwrap_or_default());
                 let chat = {
                     let mut st = self.st.lock().unwrap();
                     st.chats.get_mut(&key).map(|c| {
@@ -685,7 +711,7 @@ impl Discord {
                     })
                 };
                 if let Some(c) = chat {
-                    self.emit("chats", json!({"net": "dc", "chats": [c]}));
+                    self.emit("chats", json!({"net": self.net(), "chats": [c]}));
                 }
                 self.emit("read", json!({"chat": key, "unread": 0}));
             }
@@ -710,7 +736,7 @@ impl Discord {
         let mut st = self.st.lock().unwrap();
         for e in m.get("entries").and_then(Value::as_array).into_iter().flatten() {
             let Some(id) = s(e, "id") else { continue };
-            let Some(c) = st.loading.get_mut(&Net::Dc.key(&id)) else { continue };
+            let Some(c) = st.loading.get_mut(&self.key(&id)) else { continue };
             let read = snowflake_time(e.get("last_message_id").and_then(Value::as_str));
             let mentions = e.get("mention_count").and_then(Value::as_i64).unwrap_or(0);
             let newer = read > 0 && c.rank > read;
@@ -786,9 +812,9 @@ impl Discord {
             st.ready = true;
             st.chats.values().cloned().collect()
         };
-        self.emit("chats", json!({"net": "dc", "chats": chats}));
+        self.emit("chats", json!({"net": self.net(), "chats": chats}));
         if let Some(who) = self.identity() {
-            self.emit("me", json!({"net": "dc", "identity": who}));
+            self.emit("me", json!({"net": self.net(), "identity": who}));
         }
         self.state(tr!("connected"), true);
     }
@@ -811,7 +837,7 @@ impl Discord {
         }
         self.emit(
             "reaction",
-            json!({"chat": Net::Dc.key(ch), "id": mid, "emoji": emoji, "delta": if add {1} else {-1}, "mine": me}),
+            json!({"chat": self.key(ch), "id": mid, "emoji": emoji, "delta": if add {1} else {-1}, "mine": me}),
         );
     }
 
@@ -842,7 +868,7 @@ impl Discord {
             })
         };
         if let Some(c) = chat {
-            self.emit("chats", json!({"net": "dc", "chats": [c]}));
+            self.emit("chats", json!({"net": self.net(), "chats": [c]}));
         }
     }
 
@@ -857,8 +883,8 @@ impl Discord {
             st.last_ids.insert(id.clone(), last);
         }
         let mut chat = Chat {
-            key: Net::Dc.key(&id),
-            net: "dc".into(),
+            key: self.key(&id),
+            net: self.net().into(),
             id: id.clone(),
             rank: snowflake_time(ch.get("last_message_id").and_then(Value::as_str)),
             can_send: true,
@@ -900,8 +926,8 @@ impl Discord {
             st.last_ids.insert(id.clone(), last);
         }
         Chat {
-            key: Net::Dc.key(&id),
-            net: "dc".into(),
+            key: self.key(&id),
+            net: self.net().into(),
             id: id.clone(),
             title: format!("{gname} › #{cname}"),
             kind: if ch.get("type").and_then(Value::as_i64) == Some(5) { "channel" } else { "group" }.into(),
@@ -928,14 +954,14 @@ impl Discord {
             drop(st);
             self.save_pins(&pins);
             let mut st = self.st.lock().unwrap();
-            st.chats.get_mut(&Net::Dc.key(channel)).map(|c| {
+            st.chats.get_mut(&self.key(channel)).map(|c| {
                 c.pinned = pinned;
                 c.pin_order = pins.iter().position(|p| p == channel).unwrap_or(0) as i64;
                 c.clone()
             })
         };
         if let Some(c) = chat {
-            self.emit("chats", json!({"net": "dc", "chats": [c]}));
+            self.emit("chats", json!({"net": self.net(), "chats": [c]}));
         }
     }
 
@@ -973,7 +999,7 @@ impl Discord {
         let me_id = self.st.lock().unwrap().me.as_ref().and_then(|m| s(m, "id")).unwrap_or_default();
         let sender_id = s(&author, "id");
         let mut msg = Message {
-            chat: Net::Dc.key(&ch),
+            chat: self.key(&ch),
             id: id.clone(),
             date: iso_time(raw.get("timestamp").and_then(Value::as_str)),
             sender: self.nick(&author),
@@ -1200,7 +1226,7 @@ impl Discord {
     }
 
     pub async fn open_chat(&self, channel: &str, before: Option<String>) -> Result<(Vec<Message>, bool), String> {
-        let key = Net::Dc.key(channel);
+        let key = self.key(channel);
         if before.is_none() {
             self.st.lock().unwrap().open.insert(key);
         }
@@ -1216,7 +1242,7 @@ impl Discord {
     }
 
     pub fn close_chat(&self, channel: &str) {
-        self.st.lock().unwrap().open.remove(&Net::Dc.key(channel));
+        self.st.lock().unwrap().open.remove(&self.key(channel));
     }
 
     pub async fn send_text(&self, channel: &str, text: String, reply_to: Option<String>, silent: bool) -> Result<Message, String> {
@@ -1249,7 +1275,7 @@ impl Discord {
     }
 
     pub fn mark_read(&self, channel: &str, last_id: &str) {
-        let key = Net::Dc.key(channel);
+        let key = self.key(channel);
         if let Some(c) = self.st.lock().unwrap().chats.get_mut(&key) {
             c.unread = 0;
             c.mentions = 0;

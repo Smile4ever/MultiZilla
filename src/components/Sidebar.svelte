@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isTg, netName } from "../lib/api";
+  import { isDc, isTg, netName, type NetId } from "../lib/api";
   // Friends at the top (you sent them something in the last days, or they wrote in the
   // last two), then acquaintances
   // and groups; archived chats behind "► Archived (n)", groups you haven't opened for a
@@ -77,10 +77,15 @@
   }
 
   // folders: Telegram's own chat folders, Discord DMs and each Discord server
+  // Discord's servers, per account ("dc", "dc-2", …)
   const servers = $derived.by(() => {
-    const seen = new Map<string, string>();
-    for (const c of Object.values(store.chats)) if (c.guild && c.server) seen.set(c.guild, c.server);
-    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    const per = new Map<NetId, Map<string, string>>();
+    for (const c of Object.values(store.chats)) {
+      if (!isDc(c.net)) continue;
+      if (!per.has(c.net)) per.set(c.net, new Map());
+      if (c.guild && c.server) per.get(c.net)!.set(c.guild, c.server);
+    }
+    return store.dcNets().filter((n) => per.has(n)).map((net) => ({ net, list: [...per.get(net)!.entries()].sort((a, b) => a[1].localeCompare(b[1])) }));
   });
   const ircServers = $derived(
     [...new Set(Object.values(store.chats).filter((c) => c.net === "irc" && c.server).map((c) => c.server!))].sort((a, b) => a.localeCompare(b)),
@@ -92,10 +97,14 @@
     for (const [net, list] of Object.entries(store.folders).sort(([a], [b]) => a.localeCompare(b))) {
       if (list?.length) out.push({ label: netName[net], items: list.map((f) => ({ value: `${net}:${f.id}`, text: f.title })) });
     }
-    if (servers.length) out.push({ label: "Discord", items: [
-      { value: "dc:dm", text: t("Discord: direct messages") },
-      ...servers.map(([id, name]) => ({ value: `dc:g:${id}`, text: t("Discord: {server}", { server: name }) })),
-    ] });
+    for (const { net, list } of servers) {
+      // one account: as before; more: each under its own name ("Discord 2")
+      const name = servers.length > 1 ? netName[net] : "Discord";
+      out.push({ label: name, items: [
+        { value: `${net}:dm`, text: t("{net}: direct messages", { net: name }) },
+        ...list.map(([id, server]) => ({ value: `${net}:g:${id}`, text: `${name}: ${server}` })),
+      ] });
+    }
     if (ircServers.length) out.push({ label: "IRC", items: [
       ...(ircServers.length > 1 ? [{ value: "irc", text: t("IRC: all servers") }] : []),
       ...ircServers.map((name) => ({ value: `irc:s:${name}`, text: t("IRC: {server}", { server: name }) })),
@@ -103,7 +112,7 @@
     // every other network (Matrix, plugins) under its own name, as Discord and IRC: all of
     // its chats, and per server when its chats name one
     // (not Telegram, IRC and Discord, built-in plugins with folders of their own above)
-    for (const p of store.plugins.filter((x) => x.type !== "feature" && !["tg", "irc", "dc"].includes(x.id))) {
+    for (const p of store.plugins.filter((x) => x.type !== "feature" && !isTg(x.id) && !isDc(x.id) && x.id !== "irc")) {
       const chats = Object.values(store.chats).filter((c) => c.net === p.id);
       if (!chats.length) continue;
       const names = [...new Set(chats.map((c) => c.server).filter((s): s is string => Boolean(s)))].sort((a, b) => a.localeCompare(b));
@@ -141,15 +150,15 @@
   }
 
   // a server's channels: together under it, unless the folder is that one server already
-  const grouping = $derived(!store.folder.startsWith("dc:g:"));
+  const grouping = $derived(!/^dc(-\d+)?:g:/.test(store.folder));
   const tree = (list: Chat[]): Row[] => (grouping ? byServer(list) : list.map((chat) => ({ kind: "chat", chat })));
   const openServers = $derived(new Set(store.openServers()));
 
   /** Right-click on a server or on "Rarely read": the same for all of its chats. */
-  function bulkMenu(e: MouseEvent, chats: Chat[], server?: { id: string; name: string }) {
+  function bulkMenu(e: MouseEvent, chats: Chat[], server?: { net: string; guild: string; name: string }) {
     const keys = chats.map((c) => c.key);
     const items: MenuItem[] = [];
-    if (server) items.push({ text: t("Show only {server}", { server: server.name }), run: () => (store.folder = `dc:g:${server.id}`) }, "-");
+    if (server) items.push({ text: t("Show only {server}", { server: server.name }), run: () => (store.folder = `${server.net}:g:${server.guild}`) }, "-");
     items.push({ text: t("Mark all as read ({n})", { n: chats.filter((c) => c.unread || c.mentions).length }), run: () => store.markAllRead(keys) });
     items.push({ text: t("Mute all for 8 hours"), run: () => store.muteAll(keys, 8 * 3600) });
     items.push({ text: t("Mute all forever"), run: () => store.muteAll(keys, 366 * 86400) });
@@ -243,7 +252,7 @@
           title={open ? t("Fold {server}", { server: r.name }) : t("Unfold {server}", { server: r.name })} aria-expanded={open}>
           <span class="fold">{open ? "▼" : "►"}</span>
           <span class="av"><Avatar name={r.name} photo={r.photo} /></span>
-          <span class="name"><span class="title">{r.name} <span class="tag">{t("{n} channels", { n: r.chats.length })}</span></span></span>
+          <span class="name"><span class="title">{r.name} {#if r.net !== "dc" && store.dcNets().length > 1}<span class="tag">{netName[r.net]}</span> {/if}<span class="tag">{t("{n} channels", { n: r.chats.length })}</span></span></span>
           {#if r.unread > 0 || r.mentions > 0}<span class="badge" class:mention={r.mentions > 0}>{r.unread || r.mentions}</span>{/if}
         </button>
         {#if open}{@render rows(r.chats, true)}{/if}

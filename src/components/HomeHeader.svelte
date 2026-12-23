@@ -1,7 +1,7 @@
 <script lang="ts">
   // The header of MultiZilla's own tab: MultiZilla's version, then every plugin in use with
   // its version, whether it is connected and as whom. A click opens its Preferences page.
-  import { isTg, netName, type NetId, type PluginInfo } from "../lib/api";
+  import { isDc, isTg, netName, type NetId, type PluginInfo } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
 
@@ -22,7 +22,7 @@
     // a chip per Telegram account (one program serves them all)
     if (tg) for (const n of store.tgNets().length ? store.tgNets() : ["tg" as NetId]) out.push(chip(n, tg, n));
     for (const p of on.filter((x) => x.type !== "feature" && !isTg(x.id))) {
-      out.push(chip(p.id, p, p.id === "dc" || p.id === "irc" ? p.id : `plugin:${p.id}`));
+      out.push(chip(p.id, p, isDc(p.id) || p.id === "irc" ? p.id : `plugin:${p.id}`));
     }
     for (const p of on.filter((x) => x.type === "feature")) {
       out.push({ net: p.id, name: p.name, version: p.version, who: "", page: `plugin:${p.id}`, state: "feature", tip: `${p.name} ${p.version} — ${t("extra functionality")}` });

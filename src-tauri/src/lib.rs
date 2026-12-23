@@ -385,28 +385,45 @@ fn identity(app: State<App>, net: String) -> Value {
 
 // ------------------------------------------------------------------ Discord
 
-/// Discord (the plugin in plugins/discord): logs in (shows the window when there is no saved
-/// login) or connects.
-#[tauri::command]
-async fn dc_start(app: State<'_, App>) -> R<()> {
-    app.cfg.lock().unwrap().set_network(plugins::DISCORD, true);
-    app.plugins.switch_on(plugins::DISCORD);
-    if app.plugins.running(plugins::DISCORD) {
-        app.plugins.ask(plugins::DISCORD, "start", json!({})).await.map(|_| ())
+/// Which Discord account: `net` ("dc", or "dc-2", … for one more account), the first without.
+fn dc_net(app: &App, net: Option<String>) -> R<String> {
+    let net = net.unwrap_or_else(|| plugins::DISCORD.to_string());
+    if net == plugins::DISCORD || app.plugins.account_of(&net).as_deref() == Some(plugins::DISCORD) {
+        Ok(net)
     } else {
-        app.plugins.start(plugins::DISCORD)
+        Err(format!("{net}: not a Discord account"))
+    }
+}
+
+/// Discord (the plugin in plugins/discord): logs in (shows the window when there is no saved
+/// login) or connects. One more account (`net` "dc-2") runs as a program of its own.
+#[tauri::command]
+async fn dc_start(app: State<'_, App>, net: Option<String>) -> R<()> {
+    let net = dc_net(&app, net)?;
+    if net == plugins::DISCORD {
+        app.cfg.lock().unwrap().set_network(plugins::DISCORD, true);
+    }
+    app.plugins.switch_on(&net);
+    if app.plugins.running(&net) {
+        app.plugins.ask(&net, "start", json!({})).await.map(|_| ())
+    } else {
+        app.plugins.start(&net)
     }
 }
 
 #[tauri::command]
-async fn dc_logout(app: State<'_, App>) -> R<()> {
-    app.cfg.lock().unwrap().set_network(plugins::DISCORD, false);
-    app.plugins.ask(plugins::DISCORD, "act", json!({"op": "logout"})).await.map(|_| ())
+async fn dc_logout(app: State<'_, App>, net: Option<String>) -> R<()> {
+    let net = dc_net(&app, net)?;
+    if net == plugins::DISCORD {
+        app.cfg.lock().unwrap().set_network(plugins::DISCORD, false);
+    }
+    app.plugins.ask(&net, "act", json!({"op": "logout"})).await.map(|_| ())
 }
 
 #[tauri::command]
-async fn dc_show(app: State<'_, App>) -> R<()> {
-    app.plugins.ask(plugins::DISCORD, "act", json!({"op": "show_window"})).await.map(|_| ())
+async fn dc_show(app: State<'_, App>, net: Option<String>) -> R<()> {
+    let net = dc_net(&app, net)?;
+    app.plugins.ask(&net, "act", json!({"op": "show_window"})).await.map(|_| ())
 }
 
 /// A command of a feature plugin ("/weather Ghent" in `chat`). The answer: `{"say": text}`

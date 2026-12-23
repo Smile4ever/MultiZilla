@@ -171,10 +171,28 @@
   onDestroy(() => { if (tgAdding) stopTgAdding(); });
   const tgSteps = $derived(waiting === "tg" && store.auth && !["ready", "closed"].includes(store.auth.step));
 
-  // Discord: its own login window
+  // Discord: its own login window; with an account already, one more next to it ("dc-2", …),
+  // a program of its own with its own login window
+  const dcAccounts = $derived(store.dcNets().filter((n) => store.identity[n] && (n === "dc" ? store.ready.dc : store.plugins.find((p) => p.id === n)?.enabled)));
+  const dcWho = (n: NetId) => store.identity[n]?.username ? `@${store.identity[n]!.username}` : store.identity[n]?.name ?? n;
   async function connectDiscord() {
     await useNet("dc");
     await start("dc", () => api.dcStart());
+  }
+  async function oneMoreDiscord() {
+    error = "";
+    busy = true;
+    try {
+      // an account added before that never logged in, or a new one
+      const free = store.dcNets().find((n) => n !== "dc" && !store.identity[n]);
+      const net = free ?? (await api.pluginAddAccount("dc"));
+      if (!free) await store.reloadPlugins();
+      await start(net, () => api.dcStart(net));
+    } catch (e) {
+      error = errText(e);
+    } finally {
+      busy = false;
+    }
   }
 
   /** A plugin's page in Preferences. */
@@ -328,10 +346,23 @@
     {/if}
   {:else if choice.kind === "dc"}
     <h3>Discord</h3>
-    {#if store.ready.dc && store.identity.dc}
-      <p>{t("Logged in as {name}.", { name: store.identity.dc.name })}</p>
-      <p class="muted small">{t("MultiZilla uses one Discord account at a time. For another one, log out first in Preferences › Networks & accounts › Discord.")}</p>
-      <div class="buttons"><button onclick={() => { store.addAccount = null; store.openPrefs("dc"); }}>{t("Discord in Preferences…")}</button></div>
+    {#if dcAccounts.length && !waiting}
+      <p>{dcAccounts.length === 1
+        ? t("You already have a {network} account: {who}. What do you want to do?", { network: "Discord", who: dcWho(dcAccounts[0]) })
+        : t("You already have {n} {network} accounts. What do you want to do?", { n: dcAccounts.length, network: "Discord" })}</p>
+      <div class="choices">
+        <button class="choice" onclick={oneMoreDiscord} disabled={busy}>
+          <b>{t("Add one more account")}</b>
+          <span class="muted small">{t("Both stay logged in; their chats sit side by side.")}</span>
+        </button>
+        <button class="choice" onclick={() => { store.addAccount = null; store.openPrefs(dcAccounts[0]); }}>
+          <b>{t("Discord in Preferences…")}</b>
+          <span class="muted small">{t("Log in again, or remove an account.")}</span>
+        </button>
+      </div>
+      <p class="muted small">{t("A Discord window opens for the new account: log in there with its e-mail address and password, or scan the QR code with the Discord app.")}</p>
+    {:else if waiting && waiting !== "dc"}
+      <p>{t("A Discord window opens for the new account: log in there with its e-mail address and password, or scan the QR code with the Discord app.")}</p>
     {:else}
       <p>{t("A Discord window opens: log in there with your e-mail address and password, or scan the QR code with the Discord app.")}</p>
     {/if}

@@ -30,11 +30,18 @@ pub fn is_tg(net: &str) -> bool {
     net == "tg" || net.strip_prefix("tg-").is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
 }
 
+/// Is this a Discord network id ("dc", "dc-2", …)? Each Discord account runs as a program of
+/// its own (plugins/discord), "dc-2" as one more account of "dc".
+pub fn is_dc(net: &str) -> bool {
+    net == "dc" || net.strip_prefix("dc-").is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn telegram_networks() {
         assert!(super::is_tg("tg") && super::is_tg("tg-2") && super::is_tg("tg-12"));
         assert!(!super::is_tg("tg-") && !super::is_tg("tgx") && !super::is_tg("tg-a") && !super::is_tg("dc"));
+        assert!(super::is_dc("dc") && super::is_dc("dc-2") && !super::is_dc("dc-") && !super::is_dc("dcx") && !super::is_dc("tg"));
     }
 }

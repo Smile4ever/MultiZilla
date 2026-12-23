@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { netName } from "../lib/api";
+  import { isDc, netName } from "../lib/api";
   // Above a chat: photo, name, kind and network; the main facts (members, online, admins,
   // link — or for a person: username, phone, last seen); buttons (shared media, members,
   // topics, manage); the pinned message (click to jump to it) and the description (click
@@ -69,7 +69,7 @@
     </div>
     <div class="tools">
       <!-- a phone: only the icon (the text is the button's title) -->
-      {#if c.net === "dc"}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞<span class="txt"> {t("Call")}</span></button>{/if}
+      {#if isDc(c.net)}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞<span class="txt"> {t("Call")}</span></button>{/if}
       <button onclick={() => (store.panel = "shared")} title={t("Photos, videos, files and links of this chat")}><span class="ico">🖼</span><span class="txt">{t("Shared media")}</span></button>
       {#if c.forum && !topic}<button onclick={() => (store.panel = "topics")} title={t("Topics")}><span class="ico">#</span><span class="txt">{t("Topics")}</span></button>{/if}
       {#if isGroup}<button class:on={store.showMembers} onclick={members} title={t("Members")}><span class="ico">👥</span><span class="txt">{t("Members")}</span></button>{/if}

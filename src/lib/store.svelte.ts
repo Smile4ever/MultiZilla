@@ -2,7 +2,7 @@
 // Rust sends events (chats, message, …); the components read this state and call the
 // actions below.
 import { fileArrived } from "./media";
-import { api, fileNet, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type PluginLoginStep, type PluginRooms, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
+import { api, fileNet, isDc, isTg, isTgFile, netName, netOfKey, on, type PluginInfo, type PluginLoginStep, type PluginRooms, type Theme, type UpdateInfo, type AuthEvent, type Chat, type ChatInfo, type Config, type CrashReport, type Identity, type Media, type Member, type Message, type NetId } from "./api";
 import { setLanguage, t } from "./i18n.svelte";
 import { errText, notInDemo } from "./actions";
 import { stalkRegex } from "./cmdparse";
@@ -74,7 +74,7 @@ class Store {
    *  MultiZilla's own), which have their own places */
   /** The networks that are plugins of their own beyond Telegram, Discord and IRC (Matrix, …). */
   get extraPlugins(): PluginInfo[] {
-    return this.plugins.filter((p) => p.type !== "feature" && p.id !== "dc" && (!p.builtin || p.settings.length > 0));
+    return this.plugins.filter((p) => p.type !== "feature" && !isDc(p.id) && (!p.builtin || p.settings.length > 0));
   }
   /** The plugin of a network; for one more account ("matrix-2") the plugin it is one of. */
   basePlugin(net: NetId): PluginInfo | undefined {
@@ -309,7 +309,7 @@ class Store {
       if (!s.connected && s.text === "not connected") this.ready[s.net] = false;
       // Discord sends nothing of what came while it wasn't connected: the open chats fetch
       // their newest messages again (also the ones that couldn't load before it was ready)
-      if (s.connected && !before.connected && s.net === "dc" && !this.demo) void this.catchUp(s.net);
+      if (s.connected && !before.connected && isDc(s.net) && !this.demo) void this.catchUp(s.net);
       if (before.text !== s.text && s.text) this.info(`${netName[s.net]}: ${t(s.text, s.vars ?? undefined)}`);
     });
     await on<{ net: NetId; identity: Identity }>("me", ({ net, identity }) => {
@@ -492,7 +492,7 @@ class Store {
           failed += 1;
         }
       }
-      if (!this.demo) await new Promise((r) => setTimeout(r, c.net === "dc" ? 400 : 100));
+      if (!this.demo) await new Promise((r) => setTimeout(r, isDc(c.net) ? 400 : 100));
     }
     if (failed) this.error(t("{n} chats could not be marked as read.", { n: failed }));
     else this.flash(t("{n} chats marked as read.", { n: todo.length }));
@@ -511,7 +511,7 @@ class Store {
       } catch (e) {
         errors.push(`${this.chats[k]?.title ?? k}: ${errText(e)}`);
       }
-      await new Promise((r) => setTimeout(r, this.chats[k]?.net === "dc" ? 400 : 100));
+      await new Promise((r) => setTimeout(r, isDc(this.chats[k]?.net) ? 400 : 100));
     }
     if (errors.length) this.error(t("{n} chats could not be changed: {errors}", { n: errors.length, errors: errors.slice(0, 3).join("; ") }));
     else this.flash(seconds ? t("{n} chats muted.", { n: todo.length }) : t("{n} chats unmuted.", { n: todo.length }));
@@ -1159,7 +1159,7 @@ class Store {
     const list = this.messages[key];
     if (!chat || !list?.length) return;
     if (this.demo) { chat.unread = 0; chat.mentions = 0; this.dropNewLine(key); return; }
-    if (chat.unread > 0 || chat.net === "dc") {
+    if (chat.unread > 0 || isDc(chat.net)) {
       api.markRead(key, list.slice(-Math.max(chat.unread, 1)).map((m) => m.id)).catch(() => {});
       chat.unread = 0;
       chat.mentions = 0;
@@ -1533,6 +1533,13 @@ class Store {
     return null;
   }
 
+  /** Every Discord account's network: "dc" and one per other account ("dc-2", …), as far as
+   * MultiZilla has them. */
+  dcNets(): NetId[] {
+    const others = this.plugins.filter((p) => p.account_of === "dc").map((p) => p.id).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
+    return ["dc", ...others];
+  }
+
   /** Every Telegram network: "tg" and one per other account ("tg-2", …). */
   tgNets(): NetId[] {
     const others = Object.values((this.config.tg_nets as Record<string, string> | undefined) ?? {});
@@ -1566,8 +1573,9 @@ class Store {
     if (f === "all") return true;
     const tg = /^(tg(?:-\d+)?):(\d+)$/.exec(f);
     if (tg) return c.net === tg[1] && c.folders.includes(Number(tg[2]));
-    if (f === "dc:dm") return c.net === "dc" && !c.guild;
-    if (f.startsWith("dc:g:")) return c.guild === f.slice(5);
+    // a Discord account's direct messages ("dc:dm", "dc-2:dm") or one of its servers ("dc:g:<id>")
+    const dc = /^(dc(?:-\d+)?):(?:(dm)|g:(.+))$/.exec(f);
+    if (dc) return c.net === dc[1] && (dc[2] ? !c.guild : c.guild === dc[3]);
     if (f === "irc") return c.net === "irc";
     if (f.startsWith("irc:s:")) return c.net === "irc" && c.server === f.slice(6);
     if (f.startsWith("net:")) {

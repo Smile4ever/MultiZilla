@@ -1,7 +1,7 @@
 // /commands, as in ChatZilla and the Python version. Output goes to the MultiZilla tab
 // (store.info); errors also to the status line.
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { api, isTg, netName, netOfKey, type Message, type NetId } from "./api";
+import { api, isDc, isTg, netName, netOfKey, type Message, type NetId } from "./api";
 import { store, HOME } from "./store.svelte";
 import { t } from "./i18n.svelte";
 import { parseCoords, parseDuration, parsePoll, parseWhen } from "./cmdparse";
@@ -131,9 +131,9 @@ export async function command(chat: string, line: string): Promise<boolean> {
       // Telegram, which has no # names
       const hash = /^[#&]/.test(arg);
       const matches = (re: string | undefined) => { try { return Boolean(re && new RegExp(re).test(arg)); } catch { return false; } };
-      const ready = store.plugins.filter((p) => store.ready[p.id] && p.id !== "irc" && p.id !== "dc" && !isTg(p.id) && p.type !== "feature");
+      const ready = store.plugins.filter((p) => store.ready[p.id] && p.id !== "irc" && !isDc(p.id) && !isTg(p.id) && p.type !== "feature");
       // (Telegram and Discord are built-in plugins too, but join by name or invite link below)
-      const pluginNet = net !== "dc" && !isTg(net) && store.plugins.some((p) => p.id === net) ? net
+      const pluginNet = !isDc(net) && !isTg(net) && store.plugins.some((p) => p.id === net) ? net
         : ready.find((p) => matches(store.roomsOf(p.id)?.names))?.id
           ?? (hash && store.ready.irc ? "irc" : hash ? ready.find((p) => store.roomsOf(p.id)?.hash)?.id : undefined)
           ?? null;
@@ -175,7 +175,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
       }
       // only a group or channel you are in opens straight away; anything else asks first
       // (the backend refuses people and titles that merely contain the text)
-      const which = /discord\.(gg|com\/invite)/.test(arg) ? "dc" : tg;
+      // a Discord invite: with the Discord account of the open chat, otherwise the first
+      const which = /discord\.(gg|com\/invite)/.test(arg) ? (isDc(net) ? net : "dc") : tg;
       const info = await store.run<{ title: string; members?: number; description?: string; member: boolean; key?: string }>(
         "join_check", null, { target: arg }, which);
       if (!info) return true;
@@ -241,7 +242,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "whois": {
       // IRC: on the server of this chat
-      const r = await store.run<Record<string, unknown>>("whois", arg && net !== "dc" && net !== "irc" ? null : chat, arg ? { query: arg } : {}, net);
+      const r = await store.run<Record<string, unknown>>("whois", arg && !isDc(net) && net !== "irc" ? null : chat, arg ? { query: arg } : {}, net);
       if (r) {
         store.whois = r;
         store.panel = "whois";
@@ -388,7 +389,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "call":
     case "bel":
       if (!needChat()) return true;
-      if (chat.startsWith("dc:")) {
+      if (isDc(netOfKey(chat))) {
         if (await store.done("call", chat)) out(t("Discord's window shows this conversation: start the call with its phone or camera button."));
       } else {
         err(t("Calls on Telegram aren't possible in MultiZilla yet: Telegram's library doesn't do the sound and video itself."));
@@ -510,7 +511,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
       if (!arg || !needChat()) return false;
       const coords = parseCoords(arg);
       const sendAt = async (lat: number, lon: number) => {
-        if (net === "dc") {
+        if (isDc(net)) {
           await store.send(chat, `📍 https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`);
           return;
         }
@@ -541,7 +542,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
         err(t("Nobody found for “{text}”.", { text: arg }));
         return true;
       }
-      if (net === "dc") await store.send(chat, `👤 ${hit.name}${hit.phone ? ` ${hit.phone}` : ""}`);
+      if (isDc(net)) await store.send(chat, `👤 ${hit.name}${hit.phone ? ` ${hit.phone}` : ""}`);
       else {
         const r = await store.run("contact", chat, { phone: hit.phone ?? "", first: hit.first, last: hit.last, user: hit.user });
         if (r) store.messages[chat]?.push(r as Message);

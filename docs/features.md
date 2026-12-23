@@ -11,6 +11,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Telegram login inside Preferences: a QR code to scan with your phone (MultiZilla's API key built in; a build without it asks for your own key first) (or phone number, code and two-step password)
 - Several Telegram accounts, all connected at the same time: their chats share the list, each has its own page in Preferences (also `/account`); remove one (logged out at Telegram too)
 - Discord login through the real discord.com window; token kept in `plugin-data\dc`
+- Several Discord accounts at once (*Add an account… › Discord › Add one more account*), each with its own login window, page in Preferences and folders in the chat list
 - Discord directly, without the web app once logged in (experimental, on by default; Preferences › Discord): far less memory
 - Matrix login via the browser (single sign-on) or with Matrix ID and password; more than one Matrix account side by side
 - IRC servers in Preferences: host, port, TLS, nickname, channels, SASL password; several servers, reconnecting by itself
@@ -170,7 +171,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 
 | | Telegram | Discord | Matrix | IRC |
 |---|---|---|---|---|
-| Several accounts at once | yes | no | yes | yes (one per server) |
+| Several accounts at once | yes | yes | yes | yes (one per server) |
 | History | whole history, searchable | whole history, searchable | whole history, searchable (unencrypted rooms) | from the server with IRCv3 chathistory, otherwise this session only |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
 | Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |

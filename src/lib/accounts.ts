@@ -16,10 +16,10 @@ export { ircId };
 export type AccountKind = "tg" | "dc" | "irc" | "plugin";
 
 export interface AccountRow {
-  /** unique: "tg:<account>", "dc", "irc:<server id>", "plugin:<id>" */
+  /** unique: "tg:<account>", "dc" (or "dc-2", …), "irc:<server id>", "plugin:<id>" */
   key: string;
   kind: AccountKind;
-  /** the Telegram account, the IRC server id or the plugin id */
+  /** the Telegram account, the Discord network, the IRC server id or the plugin id */
   id: string;
   /** whose state (dot, text) it shows: "tg", "tg-2", "dc", "irc" or the plugin id */
   net: NetId;
@@ -86,13 +86,15 @@ export function accountRows(): AccountRow[] {
     }
   }
 
-  // Discord: one account
-  if (store.networks.includes("dc") || store.identity.dc) {
-    const me = store.identity.dc;
+  // Discord: the first account ("dc") and every other one ("dc-2", …), each a program of its own
+  for (const net of store.dcNets()) {
+    const used = net === "dc" ? store.networks.includes("dc") : Boolean(store.plugins.find((p) => p.id === net)?.enabled);
+    const me = store.identity[net];
+    if (!used && !me) continue;
     rows.push({
-      key: "dc", kind: "dc", id: "dc", net: "dc", network: "Discord",
+      key: net, kind: "dc", id: net, net, network: netName[net],
       who: me ? (me.username ? `@${me.username}` : me.name) : t("not logged in"),
-      connected: Boolean(store.netState.dc?.connected), state: state("dc"), page: "dc", removable: true, prefix: "dc:",
+      connected: Boolean(store.netState[net]?.connected), state: state(net), page: net, removable: true, prefix: `${net}:`,
     });
   }
 
@@ -177,10 +179,15 @@ export async function removeAccount(row: AccountRow): Promise<boolean> {
       }
       store.config.tg_nets = nets;
       if (!loggedOut) store.info(t("{account} is removed here, but logging out at Telegram didn't work (offline?). End that session in Telegram › Settings › Devices.", { account: name }), "error");
-    } else if (row.kind === "dc") {
+    } else if (row.kind === "dc" && row.id === "dc") {
       await api.dcLogout();
       store.identity.dc = null;
       store.networks = store.networks.filter((n) => n !== "dc");
+    } else if (row.kind === "dc") {
+      // one more Discord account: gone altogether, as one more account of a plugin
+      await api.pluginRemoveAccount(row.id);
+      store.identity[row.id] = null;
+      await store.reloadPlugins();
     } else if (row.kind === "irc") {
       await api.ircRemoveServer(row.id);
       const left = ((store.config.irc_servers as Record<string, unknown>[] | undefined) ?? [])

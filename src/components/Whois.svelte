@@ -2,11 +2,12 @@
   // /whois: who someone is — photo, name, username, phone, bio, last seen, shared groups.
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { store } from "../lib/store.svelte";
+  import { isDc, netOfKey } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
   import Avatar from "./Avatar.svelte";
 
   const w = store.whois as Record<string, any>;
-  const net = store.active.startsWith("dc:") ? "dc" : store.tgNet();
+  const net = isDc(netOfKey(store.active)) ? netOfKey(store.active) : store.tgNet();
   const photo = w.photo ? (/^https?:/.test(w.photo) ? w.photo : convertFileSrc(w.photo)) : null;
 
   async function openGroup(key: string) {
@@ -17,7 +18,7 @@
   function server(name: string) {
     const c = Object.values(store.chats).find((x) => x.server === name && x.guild);
     if (!c) return;
-    store.folder = `dc:g:${c.guild}`;
+    store.folder = `${c.net}:g:${c.guild}`;
     store.panel = null;
   }
 

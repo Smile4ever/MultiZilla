@@ -20,7 +20,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
 | Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
-| Several accounts at once | ✅ | ❌ | ✅ | ✅ one per server | ✅ |
+| Several accounts at once | ✅ | ✅ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
 | Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | 🟡 name (`/nick`) |
 | Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |

@@ -261,8 +261,9 @@ fn id_syntax(id: &str) -> bool {
 pub fn valid_id(id: &str) -> bool {
     id_syntax(id)
         && !RESERVED.contains(&id)
-        // "tg-2", "tg-3", …: Telegram's other accounts
+        // "tg-2", "tg-3", …: Telegram's other accounts; "dc-2", …: Discord's
         && !mz_core::is_tg(id)
+        && !mz_core::is_dc(id)
 }
 
 /// Where plugins live: the settings folder first, then MultiZilla's own (next to the
@@ -432,6 +433,9 @@ pub struct WindowSpec {
     pub script: String,
     /// the addresses the page may go to (plugin.json's "webview")
     pub patterns: Vec<String>,
+    /// a browser profile of its own (cookies, local storage) for one more account of a
+    /// plugin (dc-2), so its page doesn't log in as the first account; None: the app's own
+    pub profile: Option<PathBuf>,
 }
 
 /// What the plugins need of Tauri: implemented for an AppHandle of either engine (the system
@@ -500,6 +504,11 @@ impl<RT: Runtime> Host for tauri::AppHandle<RT> {
         use tauri::{WebviewUrl, WebviewWindowBuilder};
         let patterns = spec.patterns;
         let b = WebviewWindowBuilder::new(self, &spec.label, WebviewUrl::External(spec.url));
+        #[cfg(desktop)]
+        let b = match spec.profile {
+            Some(dir) => b.data_directory(dir),
+            None => b,
+        };
         // Android: every window is an activity of its own, declared in the app's manifest
         // (src-tauri/gen/android: PluginActivity)
         #[cfg(target_os = "android")]
@@ -908,10 +917,16 @@ impl Plugins {
         self.list.lock().unwrap().iter().find(|m| m.id == id).cloned()
     }
 
+    /// The plugin that `id` is one more account of ("dc-2" -> "dc"), if it is one.
+    pub fn account_of(&self, id: &str) -> Option<String> {
+        self.manifest(id).and_then(|m| m.account_of)
+    }
+
     /// One more account of a plugin (Matrix, …): its new id, switched off until it has
     /// settings.
     pub fn add_account(&self, of: &str) -> R<String> {
-        let base = self.manifest(of).filter(|m| m.account_of.is_none() && m.id != IRC && !m.settings.is_empty());
+        // a plugin with a login form, or Discord (its login is its own window)
+        let base = self.manifest(of).filter(|m| m.account_of.is_none() && m.id != IRC && (!m.settings.is_empty() || m.id == DISCORD));
         let base = base.ok_or_else(|| format!("{of}: {}", tr!("no more than one account")))?;
         let m = {
             let mut list = self.list.lock().unwrap();
@@ -1090,7 +1105,7 @@ impl Plugins {
         }
         self.start(id)?;
         for acc in self.all().into_iter().filter(|a| a.account_of.as_deref() == Some(id)) {
-            if self.enabled(&acc.id) {
+            if self.enabled(&acc.id) && (id != DISCORD || config::discord_account_logged_in(&acc.id)) {
                 self.start(&acc.id)?;
             }
         }
@@ -1168,10 +1183,12 @@ impl Plugins {
     }
 
     /// Starts every plugin that is switched on (IRC, Discord and Telegram have their own
-    /// rules: start_networks).
+    /// rules: start_networks). One more Discord account only once it has logged in: without
+    /// a login its window would open at every start.
     pub fn start_all(self: &Arc<Self>) {
         for m in self.all() {
-            if m.id != IRC && m.id != DISCORD && m.id != TELEGRAM && self.is_on(&m.id) {
+            let dc_waits = m.account_of.as_deref() == Some(DISCORD) && !config::discord_account_logged_in(&m.id);
+            if m.id != IRC && m.id != DISCORD && m.id != TELEGRAM && !dc_waits && self.is_on(&m.id) {
                 if let Err(e) = self.start(&m.id) {
                     self.info(&m.id, &e);
                 }
@@ -1250,7 +1267,7 @@ impl Plugins {
         let pid = id.to_string();
         let done = answered.clone();
         tauri::async_runtime::spawn(async move {
-            let params = json!({"settings": settings, "data_dir": data, "language": language, "version": env!("CARGO_PKG_VERSION"),
+            let params = json!({"settings": settings, "data_dir": data, "net": pid, "language": language, "version": env!("CARGO_PKG_VERSION"),
                 "config": config});
             let r = me.call(&pid, "start", params).await;
             done.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1851,6 +1868,7 @@ impl Plugins {
             visible: v.get("visible").and_then(Value::as_bool).unwrap_or(false),
             script,
             patterns: m.webview.clone(),
+            profile: m.account_of.as_ref().map(|_| config::app_dir().join("plugin-data").join(&m.id).join("webview")),
         })
     }
 
@@ -2492,6 +2510,8 @@ mod tests {
         assert!(valid_id("echo"));
         assert!(valid_id("my-net_2"));
         assert!(!valid_id("tg"));
+        // the other accounts of Telegram and Discord
+        assert!(!valid_id("tg-2") && !valid_id("dc-2") && valid_id("dc-x"));
         assert!(!valid_id("Echo"));
         assert!(!valid_id("2fast"));
         assert!(!valid_id("a:b"));

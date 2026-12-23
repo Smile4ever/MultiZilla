@@ -3,7 +3,7 @@
   // server's channel list (LIST, kept for 10 minutes), the directory of every plugin whose
   // plugin.json says it has one ("rooms": Matrix's public rooms, on its own server or
   // another), or a Discord invite. Type to search; Enter or a click joins.
-  import { api, isTg, netName, netOfKey } from "../lib/api";
+  import { api, isDc, isTg, netName, netOfKey } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { errText } from "../lib/actions";
@@ -25,7 +25,11 @@
       const me = store.identity[n]?.username;
       out.push({ value: n, net: n, server: "", label: me && n !== "tg" ? `${netName[n]} (@${me})` : netName[n] });
     }
-    if (store.ready.dc) out.push({ value: "dc", net: "dc", server: "", label: netName.dc });
+    // every Discord account ("dc", "dc-2", …): invites only
+    for (const n of store.dcNets().filter((x) => store.ready[x])) {
+      const me = store.identity[n]?.username;
+      out.push({ value: n, net: n, server: "", label: me && n !== "dc" ? `${netName[n]} (@${me})` : netName[n] });
+    }
     if (store.ready.irc) {
       for (const s of (store.config.irc_servers as Record<string, unknown>[]) ?? []) {
         const name = String(s.name || s.host || "");
@@ -33,7 +37,7 @@
       }
     }
     // every account of a plugin with a directory ("matrix", "matrix-2", …)
-    for (const p of store.plugins.filter((x) => x.id !== "irc" && x.id !== "dc" && !isTg(x.id) && hasDir(x.id) && store.ready[x.id])) {
+    for (const p of store.plugins.filter((x) => x.id !== "irc" && !isDc(x.id) && !isTg(x.id) && hasDir(x.id) && store.ready[x.id])) {
       const me = store.identity[p.id]?.username;
       out.push({ value: p.id, net: p.id, server: "", label: me ? `${p.name} (${me})` : p.name });
     }
@@ -45,11 +49,11 @@
     const want = store.rooms;
     if (want?.net && hasDir(want.net)) return want.net;
     if (want?.net === "irc" && want.server) return `irc:${want.server}`;
-    if (isTg(want?.net) || want?.net === "dc") return want!.net!;
+    if (isTg(want?.net) || isDc(want?.net)) return want!.net!;
     const c = store.chats[store.active];
     const n = c ? netOfKey(c.key) : "";
     if (n === "irc" && c?.server) return `irc:${c.server}`;
-    if (isTg(n) || n === "dc" || hasDir(n)) return n;
+    if (isTg(n) || isDc(n) || hasDir(n)) return n;
     return "";
   }
 
@@ -72,7 +76,7 @@
     if (!src) return;
     const n = ++asked;
     // Discord has no list of servers to join, only invites
-    if (src.net === "dc") {
+    if (isDc(src.net)) {
       rooms = []; total = null; partial = false; next = null; busy = false; error = "";
       return;
     }
@@ -126,7 +130,7 @@
     const q = query.trim();
     if (!q || !src || rooms.some((r) => r.id.toLowerCase() === q.toLowerCase())) return "";
     if (src.net === "irc") return /^[#&]/.test(q) ? q : /^[^\s,]+$/.test(q) ? `#${q}` : "";
-    if (src.net === "dc") return /^(https?:\/\/)?(discord\.gg|(www\.)?discord(app)?\.com\/invite)\/\S+$/.test(q) || /^[\w-]{2,}$/.test(q) ? q : "";
+    if (isDc(src.net)) return /^(https?:\/\/)?(discord\.gg|(www\.)?discord(app)?\.com\/invite)\/\S+$/.test(q) || /^[\w-]{2,}$/.test(q) ? q : "";
     if (isTg(src.net)) return /^(https?:\/\/)?t\.me\/\S+$/.test(q) || /^@\w{4,}$/.test(q) ? q : "";
     // a plugin: what its plugin.json calls a whole room name
     const names = store.roomsOf(src.net)?.names;
@@ -153,7 +157,7 @@
         {#each sources as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
       </select>
       <!-- svelte-ignore a11y_autofocus -->
-      <input class="q" type="search" bind:value={query} oninput={typed} onkeydown={key} placeholder={src?.net === "dc" ? t("Invite link (discord.gg/…)") : isTg(src?.net) ? t("Name, @name or t.me link") : t("Search by name or topic")} autofocus />
+      <input class="q" type="search" bind:value={query} oninput={typed} onkeydown={key} placeholder={isDc(src?.net) ? t("Invite link (discord.gg/…)") : isTg(src?.net) ? t("Name, @name or t.me link") : t("Search by name or topic")} autofocus />
     </div>
     {#if src && servers(src.net)}
       <label class="row muted small">{t("Rooms of another server (optional)")}
@@ -167,7 +171,7 @@
     {/if}
 
     <p class="muted small status">
-      {#if src?.net === "dc"}{t("Discord servers can only be joined with an invite.")}
+      {#if isDc(src?.net)}{t("Discord servers can only be joined with an invite.")}
       {:else if isTg(src?.net) && !busy && query.trim().length < 2}{t("Type at least two letters to search Telegram's public groups and channels.")}
       {:else if busy && !rooms.length}{src?.net === "irc" ? t("Asking the server for its channel list…") : t("Searching…")}
       {:else if partial}{t("Still receiving the list: {n} channels so far…", { n: total ?? rooms.length })}
@@ -189,7 +193,7 @@
           {#if r.topic}<span class="topic muted">{r.topic}</span>{/if}
         </button>
       {:else}
-        {#if !busy && !error && !typedName && !(src?.net === "dc" || (isTg(src?.net) && query.trim().length < 2))}<p class="muted small empty">{t("No channels found.")}</p>{/if}
+        {#if !busy && !error && !typedName && !(isDc(src?.net) || (isTg(src?.net) && query.trim().length < 2))}<p class="muted small empty">{t("No channels found.")}</p>{/if}
       {/each}
       {#if next && !partial}
         <button class="more" onclick={() => load(true)} disabled={busy}>{t("More…")}</button>

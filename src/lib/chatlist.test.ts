@@ -48,6 +48,17 @@ describe("by server", () => {
     expect(x.kind === "server" && [x.name, x.chats.length, x.unread, x.mentions]).toEqual(["X", 2, 2, 1]);
   });
 
+  it("keeps the same server apart on two Discord accounts", () => {
+    const list = [
+      chat("dc:1", { guild: "x", server: "X" }),
+      chat("dc-2:1", { net: "dc-2", guild: "x", server: "X" }),
+      chat("dc:2", { guild: "x", server: "X" }),
+      chat("dc-2:2", { net: "dc-2", guild: "x", server: "X" }),
+    ];
+    const rows = byServer(list);
+    expect(rows.map((r) => (r.kind === "server" ? [r.id, r.net, r.guild, r.chats.length] : null))).toEqual([["x", "dc", "x", 2], ["dc-2/x", "dc-2", "x", 2]]);
+  });
+
   it("shows the channel's own name under its server", () => {
     expect(channelName(chat("a", { title: "Rust › #general", guild: "g" }))).toBe("#general");
     expect(channelName(chat("a", { title: "Someone" }))).toBe("Someone");

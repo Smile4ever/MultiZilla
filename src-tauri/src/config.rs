@@ -367,6 +367,11 @@ pub fn discord_logged_in() -> bool {
     has(app_dir().join("plugin-data").join("dc").join("discord.token")) || has(app_dir().join("discord.token"))
 }
 
+/// Whether one more Discord account ("dc-2", …) has a saved login in its own folder.
+pub fn discord_account_logged_in(net: &str) -> bool {
+    fs::read_to_string(app_dir().join("plugin-data").join(net).join("discord.token")).is_ok_and(|t| !t.trim().is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

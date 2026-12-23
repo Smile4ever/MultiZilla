@@ -29,7 +29,7 @@
     if (!more) results = [];
     // all chats: Telegram, Discord and the plugins that can search (plugin.json "can")
     const plugins = store.plugins.filter((p) => p.can?.includes("search")).map((p) => p.id);
-    const nets: NetId[] = scope ? [netOfKey(scope)] : [...store.tgNets(), "dc", ...plugins].filter((n) => store.ready[n]);
+    const nets: NetId[] = scope ? [netOfKey(scope)] : [...store.tgNets(), ...store.dcNets(), ...plugins].filter((n) => store.ready[n]);
     for (const n of nets) {
       if (more && !next[n]) continue;
       try {
@@ -72,7 +72,7 @@
       {#if searched && !busy}<p class="muted">{t("Nothing found.")}</p>{/if}
     {/each}
     {#if busy}<p class="muted">{t("Searching…")}</p>{/if}
-    {#if !busy && (next.tg || next.dc)}<button class="more" onclick={() => find(true)}>{t("More results")}</button>{/if}
+    {#if !busy && Object.values(next).some(Boolean)}<button class="more" onclick={() => find(true)}>{t("More results")}</button>{/if}
   </div>
 </div>
 

@@ -95,7 +95,7 @@ impl Discord {
         let chat = self.dm_chat(&ch);
         let key = chat.key.clone();
         self.st.lock().unwrap().chats.insert(key.clone(), chat.clone());
-        self.emit("chats", json!({"net": "dc", "chats": [chat]}));
+        self.emit("chats", json!({"net": self.net(), "chats": [chat]}));
         Ok(key)
     }
 
@@ -260,7 +260,7 @@ impl Discord {
             }
             "info" => {
                 let ch = need()?;
-                let chat = self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).cloned();
+                let chat = self.st.lock().unwrap().chats.get(&self.key(&ch)).cloned();
                 let mut v = json!({});
                 if let Some(uid) = chat.as_ref().and_then(|c| c.user_id.clone()) {
                     v = self.whois(&uid).await.unwrap_or(json!({}));
@@ -392,7 +392,7 @@ impl Discord {
                         let q = arg_str(a, "query");
                         if q.is_empty() {
                             let ch = need()?;
-                            self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
+                            self.st.lock().unwrap().chats.get(&self.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
                         } else {
                             self.lookup_user(&q, channel).await?
                         }
@@ -409,7 +409,7 @@ impl Discord {
                     Some(u) => u.to_string(),
                     None => {
                         let ch = need()?;
-                        self.st.lock().unwrap().chats.get(&Net::Dc.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
+                        self.st.lock().unwrap().chats.get(&self.key(&ch)).and_then(|c| c.user_id.clone()).ok_or(tr!("That is not a person."))?
                     }
                 };
                 if arg_bool(a, "on") {
@@ -437,7 +437,7 @@ impl Discord {
                 let r = self.rest("PATCH", "/users/@me", Some(json!({"global_name": arg_str(a, "name")}))).await?;
                 self.st.lock().unwrap().me = Some(r);
                 if let Some(who) = self.identity() {
-                    self.emit("me", json!({"net": "dc", "identity": who}));
+                    self.emit("me", json!({"net": self.net(), "identity": who}));
                 }
                 Ok(Value::Null)
             }
@@ -453,13 +453,13 @@ impl Discord {
                 self.call(json!({"c": "mute", "guildId": self.guild(&ch), "channelId": ch, "muted": secs > 0, "until": until})).await?;
                 let chat = {
                     let mut st = self.st.lock().unwrap();
-                    st.chats.get_mut(&Net::Dc.key(&ch)).map(|c| {
+                    st.chats.get_mut(&self.key(&ch)).map(|c| {
                         c.muted = secs > 0;
                         c.clone()
                     })
                 };
                 if let Some(c) = chat {
-                    self.emit("chats", json!({"net": "dc", "chats": [c]}));
+                    self.emit("chats", json!({"net": self.net(), "chats": [c]}));
                 }
                 Ok(Value::Null)
             }

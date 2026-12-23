@@ -1,7 +1,7 @@
 <script lang="ts">
   // Preferences: categories on the left (General; Accounts › Telegram, Discord), the page
   // on the right. Logging in and adding an account happen in the page itself.
-  import { api, isTg, netName, openPath, type NetId } from "../lib/api";
+  import { api, isDc, isTg, netName, openPath, type NetId } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { label, languages, setLanguage, t } from "../lib/i18n.svelte";
   import TgLogin from "./TgLogin.svelte";
@@ -25,7 +25,8 @@
     ["accounts", t("Networks & accounts"), 0],
     // a page per Telegram account: all are connected at the same time
     ...(store.tgNets().length ? store.tgNets() : ["tg"]).map((n): [string, string, number] => [n, netName[n], 1]),
-    ["dc", "Discord", 1],
+    // a page per Discord account, as for Telegram
+    ...store.dcNets().filter((n) => n === "dc" || store.plugins.find((p) => p.id === n)?.enabled || store.identity[n]).map((n): [string, string, number] => [n, netName[n], 1]),
     ["irc", "IRC", 1],
     ...store.extraPlugins.map((p): [string, string, number] => [`plugin:${p.id}`, p.name, 1]),
     ["plugins", t("Plugins"), 0],
@@ -52,7 +53,7 @@
   /** The Preferences page of a plugin: Telegram, Discord and IRC have their own. */
   function pluginPage(id: string): string {
     if (isTg(id)) return store.tgNets()[0] ?? "tg";
-    if (id === "dc" || id === "irc") return id;
+    if (isDc(id) || id === "irc") return id;
     return [...store.extraPlugins, ...store.featurePlugins].some((x) => x.id === id) ? `plugin:${id}` : "accounts";
   }
 
@@ -140,15 +141,20 @@
 
   // Discord without its web app once logged in (the plugin's setting "direct", experimental,
   // on unless switched off): saved, and Discord reconnects at once if it is connected
-  const dcDirect = $derived(((store.config.plugins as Record<string, { settings?: Record<string, unknown> }> | undefined)?.dc?.settings ?? {}).direct !== false);
+  // the Discord account of this page ("dc", "dc-2", …); each has the setting of its own
+  const dcNet = $derived(isDc(store.prefsPage) ? store.prefsPage : "dc");
+  const dcState = $derived(store.netState[dcNet] ?? { text: "", connected: false });
+  const dcMe = $derived(store.identity[dcNet] ?? null);
+  const dcDirect = $derived(((store.config.plugins as Record<string, { settings?: Record<string, unknown> }> | undefined)?.[dcNet]?.settings ?? {}).direct !== false);
   async function setDcDirect(on: boolean) {
+    const net = dcNet;
     const all = { ...((store.config.plugins as Record<string, Record<string, unknown>>) ?? {}) };
-    const dc = all.dc ?? {};
-    all.dc = { ...dc, settings: { ...((dc.settings as Record<string, unknown>) ?? {}), direct: on } };
+    const dc = all[net] ?? {};
+    all[net] = { ...dc, settings: { ...((dc.settings as Record<string, unknown>) ?? {}), direct: on } };
     await store.setConfig({ plugins: all });
-    if (store.netState.dc.connected) {
+    if (store.netState[net]?.connected) {
       try {
-        await api.pluginStart("dc");
+        await api.pluginStart(net);
       } catch (e) {
         store.error(String(e));
       }
@@ -159,6 +165,7 @@
   function removed(row: AccountRow) {
     // another Telegram account has no page any more
     if (row.kind === "tg" && row.net !== "tg" && store.prefsPage === row.net) store.prefsPage = "accounts";
+    if (row.kind === "dc" && row.net !== "dc" && store.prefsPage === row.net) store.prefsPage = "accounts";
     if (row.kind === "irc") ircServers = ircServers.filter((s) => ircId(s.name, s.host) !== row.id);
     if (row.kind === "plugin") {
       pluginOn[row.id] = false;
@@ -243,7 +250,7 @@
   <nav class="tree">
     {#each pages as [key, name, depth]}
       <button class:active={store.prefsPage === key && !store.narrow} style:padding-left="{(store.narrow ? 14 : 10) + depth * 16}px" onclick={() => { store.prefsPage = key; store.prefsMenu = false; }}>
-        {#if isTg(key) || key === "dc" || key === "irc" || key.startsWith("plugin:")}<span class="dot" class:on={store.netState[netOfPage(key)]?.connected}></span>{/if}{name}
+        {#if isTg(key) || isDc(key) || key === "irc" || key.startsWith("plugin:")}<span class="dot" class:on={store.netState[netOfPage(key)]?.connected}></span>{/if}{name}
       </button>
     {/each}
   </nav>
@@ -485,32 +492,36 @@
         {#key net}<AccountExtras {net} />{/key}
       {/if}
 
-    {:else if store.prefsPage === "dc"}
-      <h2>Discord</h2>
-      <p><span class="dot" class:on={store.netState.dc.connected}></span> {t(store.netState.dc.text || "not connected")}</p>
-      {#if store.identity.dc && store.netState.dc.connected}
+    {:else if isDc(store.prefsPage)}
+      <h2>{netName[dcNet]}</h2>
+      <p><span class="dot" class:on={dcState.connected}></span> {t(dcState.text || "not connected", dcState.vars)}</p>
+      {#if dcMe && dcState.connected}
         <h3>{t("Logged in as")}</h3>
         <dl>
-          <dt>{t("Name")}</dt><dd>{store.identity.dc.name}</dd>
-          {#if store.identity.dc.username}<dt>{t("Username")}</dt><dd>@{store.identity.dc.username}</dd>{/if}
-          {#if store.identity.dc.email}<dt>{t("E-mail address")}</dt><dd>{store.identity.dc.email}</dd>{/if}
-          {#if store.identity.dc.phone}<dt>{t("Phone number")}</dt><dd>{store.identity.dc.phone}</dd>{/if}
+          <dt>{t("Name")}</dt><dd>{dcMe.name}</dd>
+          {#if dcMe.username}<dt>{t("Username")}</dt><dd>@{dcMe.username}</dd>{/if}
+          {#if dcMe.email}<dt>{t("E-mail address")}</dt><dd>{dcMe.email}</dd>{/if}
+          {#if dcMe.phone}<dt>{t("Phone number")}</dt><dd>{dcMe.phone}</dd>{/if}
         </dl>
       {/if}
       <h3>{t("Login")}</h3>
       <div class="grid">
-        <button onclick={() => api.dcStart().catch((e) => store.error(String(e)))}>{store.netState.dc.connected ? label("Log in &again…") : label("&Log in…")}</button>
-        {#if rowOf("dc")}<button onclick={() => (confirming = confirming === "dc" ? null : "dc")}>{t("Remove account…")}</button>{/if}
+        <button onclick={() => api.dcStart(dcNet).catch((e) => store.error(String(e)))}>{dcState.connected ? label("Log in &again…") : label("&Log in…")}</button>
+        {#if rowOf(dcNet)}<button onclick={() => (confirming = confirming === dcNet ? null : dcNet)}>{t("Remove account…")}</button>{/if}
       </div>
-      {#if confirming === "dc" && rowOf("dc")}<RemoveAccount row={rowOf("dc")!} onclose={() => (confirming = null)} />{/if}
+      {#if confirming === dcNet && rowOf(dcNet)}
+        {@const row = rowOf(dcNet)!}
+        <RemoveAccount {row} onclose={() => (confirming = null)} ondone={() => removed(row)} />
+      {/if}
+      <p class="muted">{t("Every Discord account is connected at the same time. Add one more with MultiZilla › Add an account… › Discord.")}</p>
       <p class="muted">{t("MultiZilla uses the real Discord web app for this. Discord doesn't allow that and can block your account for it.")}</p>
       <h3>{t("Connection")}</h3>
       <label class="check"><input type="checkbox" checked={dcDirect} onchange={(e) => setDcDirect(e.currentTarget.checked)} /> {t("Connect directly, without the Discord web app (experimental)")}</label>
       <p class="muted">{t("Uses far less memory: the Discord page only opens to log in, for a captcha or for a call. Discord may notice sooner that this isn't its own app, and ask for a captcha or verification, or block the account.")}</p>
       <h3>{t("Discord window")}</h3>
-      <button onclick={() => api.dcShow()}>{label("Show the Discord &window")}</button>
+      <button onclick={() => api.dcShow(dcNet).catch((e) => store.error(String(e)))}>{label("Show the Discord &window")}</button>
       <p class="muted">{t("The Discord page MultiZilla runs in the background, for a captcha or a warning from Discord.")}</p>
-      <AccountExtras net="dc" />
+      {#key dcNet}<AccountExtras net={dcNet} />{/key}
 
     {:else if store.prefsPage === "irc"}
       <h2>IRC</h2>
