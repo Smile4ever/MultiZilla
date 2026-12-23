@@ -372,6 +372,51 @@ struct State {
     typers: HashSet<(String, String)>,
     /// tokens of "send"s that wait for their echo
     token: u64,
+    /// the plugin's own folder ("data_dir" of "start"): received DCC files go in dcc/
+    data: std::path::PathBuf,
+    /// DCC file offers of this session: file id -> the offer
+    dcc: HashMap<String, Dcc>,
+}
+
+/// A file someone offers with DCC SEND: where to fetch it, its name and size.
+#[derive(Clone, Debug, PartialEq)]
+struct Dcc {
+    name: String,
+    addr: std::net::SocketAddr,
+    size: u64,
+}
+
+/// "SEND name ip port [size [token]]" of a CTCP DCC (the name may be quoted; the address a
+/// number for IPv4, or written out for IPv6). Port 0 is passive DCC, which needs us to listen.
+fn parse_dcc_send(arg: &str) -> Option<Dcc> {
+    let rest = arg.trim().strip_prefix("SEND ").or_else(|| arg.trim().strip_prefix("send "))?.trim_start();
+    let (name, rest) = match rest.strip_prefix('"') {
+        Some(q) => {
+            let end = q.find('"')?;
+            (q[..end].to_string(), &q[end + 1..])
+        }
+        None => {
+            let (n, r) = rest.split_once(' ')?;
+            (n.to_string(), r)
+        }
+    };
+    let mut parts = rest.split_whitespace();
+    let host = parts.next()?;
+    let ip: std::net::IpAddr = match host.parse::<u32>() {
+        Ok(n) => std::net::Ipv4Addr::from(n).into(),
+        Err(_) => host.parse().ok()?,
+    };
+    let port: u16 = parts.next()?.parse().ok()?;
+    let size = parts.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+    Some(Dcc { name, addr: std::net::SocketAddr::new(ip, port), size })
+}
+
+/// A received file's name, safe on every system: no folders, no characters Windows refuses.
+fn safe_file_name(name: &str) -> String {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or("");
+    let clean: String = base.chars().map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c }).collect();
+    let clean = clean.trim().trim_matches('.').to_string();
+    if clean.is_empty() { "file".into() } else { clean }
 }
 
 impl State {
@@ -444,7 +489,7 @@ pub fn spawn(out: mpsc::UnboundedSender<String>) -> mpsc::UnboundedSender<String
             }
             // the channel list, WHOIS and history wait for the server: their own task, so other
             // requests go on (everything else stays in order)
-            if (method == "act" && (params["op"] == "directory" || params["op"] == "whois")) || method == "open_chat" || method == "load_older" {
+            if (method == "act" && (params["op"] == "directory" || params["op"] == "whois")) || method == "open_chat" || method == "load_older" || method == "download" {
                 let irc = irc.clone();
                 tokio::spawn(async move {
                     let r = irc.handle(&method, &params).await;
@@ -782,6 +827,9 @@ impl Irc {
         match method {
             "start" => {
                 *self.cfg.lock().unwrap() = p.get("config").cloned().unwrap_or(Value::Null);
+                if let Some(d) = p.get("data_dir").and_then(Value::as_str) {
+                    self.st.lock().unwrap().data = std::path::PathBuf::from(d);
+                }
                 self.start();
                 Ok(Value::Null)
             }
@@ -809,6 +857,8 @@ impl Irc {
                 let op = p.get("op").and_then(Value::as_str).unwrap_or("");
                 self.act(op, chat, p.get("args").unwrap_or(&Value::Null)).await
             }
+            // a DCC file, fetched when it is clicked
+            "download" => self.dcc_fetch(p.get("file").and_then(Value::as_str).unwrap_or("")).await,
             // the server's history (chathistory); without it MultiZilla shows what it kept
             "open_chat" => {
                 let Ok((srv, target)) = self.split(chat.ok_or("no chat")?) else { return Ok(Value::Null) };
@@ -1770,6 +1820,82 @@ impl Irc {
         }
     }
 
+    /// A DCC file offer: a message in the chat with them, with the file to click.
+    fn dcc_offer(&self, srv: &ServerCfg, nick: &str, d: Dcc) {
+        let id = {
+            let mut st = self.st.lock().unwrap();
+            st.seq = st.seq.max(now() as u64 * 1000) + 1;
+            let id = format!("dcc-{}", st.seq);
+            st.dcc.insert(id.clone(), d.clone());
+            id
+        };
+        let text = format!("{nick} offers a file with DCC: {} — click it to receive it.", d.name);
+        let mut m = self.message(srv, nick, nick, &text, "msg", false, None, None, None);
+        m["media"] = json!([{"kind": "file", "file": id, "name": safe_file_name(&d.name), "size": d.size}]);
+        self.event("message", json!({"message": m}));
+    }
+
+    /// Receives an offered DCC file into dcc/ of the plugin's folder: connects to the sender,
+    /// reads, and acknowledges what came in (4 bytes, as DCC wants), until all of it is there.
+    async fn dcc_fetch(&self, id: &str) -> R<Value> {
+        use tokio::io::AsyncReadExt;
+        let (d, dir) = {
+            let st = self.st.lock().unwrap();
+            let d = st.dcc.get(id).cloned().ok_or("That DCC offer is from an earlier session: ask for the file again.")?;
+            (d, st.data.join("dcc"))
+        };
+        let ip = d.addr.ip();
+        if ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() {
+            return Err(format!("DCC: {} is not an address to fetch a file from.", d.addr));
+        }
+        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let name = safe_file_name(&d.name);
+        let mut path = dir.join(&name);
+        let mut n = 2;
+        while path.exists() {
+            let (stem, ext) = match name.rsplit_once('.') {
+                Some((a, b)) if !a.is_empty() => (a.to_string(), format!(".{b}")),
+                _ => (name.clone(), String::new()),
+            };
+            path = dir.join(format!("{stem} ({n}){ext}"));
+            n += 1;
+        }
+        let mut sock = tokio::time::timeout(Duration::from_secs(20), tokio::net::TcpStream::connect(d.addr))
+            .await
+            .map_err(|_| format!("DCC: {} doesn't answer (a firewall?).", d.addr))?
+            .map_err(|e| format!("DCC: {}: {e}", d.addr))?;
+        let part = path.with_file_name(format!("{}.part", path.file_name().and_then(|n| n.to_str()).unwrap_or("file")));
+        // std's files (tokio's fs is not among the workspace's tokio features): 64 KB at a time
+        let mut file = std::fs::File::create(&part).map_err(|e| format!("{}: {e}", part.display()))?;
+        let mut got: u64 = 0;
+        let mut buf = vec![0u8; 64 * 1024];
+        loop {
+            let n = match tokio::time::timeout(Duration::from_secs(60), sock.read(&mut buf)).await {
+                Ok(Ok(n)) => n,
+                Ok(Err(e)) => return Err(format!("DCC {name}: {e}")),
+                Err(_) => return Err(format!("DCC {name}: the sender stopped sending.")),
+            };
+            if n == 0 {
+                break;
+            }
+            std::io::Write::write_all(&mut file, &buf[..n]).map_err(|e| format!("{}: {e}", part.display()))?;
+            got += n as u64;
+            // the acknowledgement: what came in so far, as 32 bits
+            let _ = sock.write_all(&(got as u32).to_be_bytes()).await;
+            if d.size > 0 && got >= d.size {
+                break;
+            }
+        }
+        std::io::Write::flush(&mut file).map_err(|e| format!("{}: {e}", part.display()))?;
+        drop(file);
+        if d.size > 0 && got < d.size {
+            let _ = std::fs::remove_file(&part);
+            return Err(format!("DCC {name}: only {got} of {} bytes came.", d.size));
+        }
+        std::fs::rename(&part, &path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(json!(path.to_string_lossy()))
+    }
+
     /// A CTCP request (PRIVMSG) or answer (NOTICE).
     fn on_ctcp(&self, srv: &ServerCfg, tx: &mpsc::UnboundedSender<String>, nick: &str, what: &str, arg: &str, answer: bool) {
         if answer {
@@ -1784,7 +1910,11 @@ impl Irc {
             return;
         }
         if what == "DCC" {
-            self.info(&format!("{}: {nick} offers DCC ({}); MultiZilla does not do DCC.", srv.name, arg.split_whitespace().next().unwrap_or("")));
+            match parse_dcc_send(arg) {
+                Some(d) if d.addr.port() != 0 => self.dcc_offer(srv, nick, d),
+                Some(_) => self.info(&format!("{}: {nick} offers a file with passive DCC, which MultiZilla can't receive yet; ask them for normal DCC.", srv.name)),
+                None => self.info(&format!("{}: {nick} offers DCC ({}); MultiZilla only receives DCC SEND files.", srv.name, arg.split_whitespace().next().unwrap_or(""))),
+            }
             return;
         }
         let reply = match what {
@@ -2526,6 +2656,19 @@ fn directory(rooms: &[(String, u64, String)], query: &str, done: bool, server: &
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dcc_offers() {
+        let d = parse_dcc_send("SEND \"my file.txt\" 3232235777 5000 1234").unwrap();
+        assert_eq!((d.name.as_str(), d.addr.to_string().as_str(), d.size), ("my file.txt", "192.168.1.1:5000", 1234));
+        let d = parse_dcc_send("SEND a.zip ::1 6000").unwrap();
+        assert_eq!((d.addr.port(), d.size), (6000, 0));
+        assert_eq!(parse_dcc_send("SEND x.bin 3232235777 0 10 77").unwrap().addr.port(), 0);
+        assert!(parse_dcc_send("CHAT chat 3232235777 5000").is_none());
+        assert_eq!(safe_file_name("../../evil\\boot.ini"), "boot.ini");
+        assert_eq!(safe_file_name("a:b?.txt"), "a_b_.txt");
+        assert_eq!(safe_file_name(".."), "file");
+    }
 
     #[test]
     fn parses_lines() {

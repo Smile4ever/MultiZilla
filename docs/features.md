@@ -110,8 +110,8 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - `/notify nick` (or right-click a private chat): a notification when that person comes online, via the server's MONITOR or ISON every minute; private chats show who is online
 - irc:// and ircs:// links open the channel or person in MultiZilla, or *Add an account* filled in for a new server; on Windows the installer asks whether MultiZilla should open them (*Preferences › IRC* switches it)
 - Several hosts for one server, separated by commas (`irc.example.org, irc2.example.org`): when one can't be reached, the next is tried
-- Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a DCC offer is mentioned but not accepted
-- History from the server where it keeps one (IRCv3 chathistory: Ergo, soju), when opening a chat and scrolling up; elsewhere the last 500 messages per chat of this session
+- Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a file offered with DCC SEND shows in the chat and a click receives it (passive DCC and sending with DCC: not yet)
+- History from the server where it keeps one (IRCv3 chathistory: Ergo, soju), when opening a chat and scrolling up; elsewhere the last 500 messages per chat that this computer kept, also across restarts (*Preferences* can switch that off)
 
 ## Matrix
 
@@ -178,10 +178,10 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | | Telegram | Discord | Matrix | IRC |
 |---|---|---|---|---|
 | Several accounts at once | yes | yes | yes | yes (one per server) |
-| History | whole history, searchable | whole history, searchable | whole history, searchable (unencrypted rooms) | from the server with IRCv3 chathistory, otherwise this session only |
+| History | whole history, searchable | whole history, searchable | whole history, searchable (unencrypted rooms) | from the server with IRCv3 chathistory, otherwise the last 500 per chat kept on this computer |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
 | Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
-| Files, voice messages | yes | yes (up to 10 MB) | yes | no |
+| Files, voice messages | yes | yes (up to 10 MB) | yes | receiving DCC files |
 | Polls | yes | yes | yes (no quizzes) | no |
 | Stickers, GIFs from the picker | yes | yes | no | no |
 | Scheduled messages | yes | no | no | no |

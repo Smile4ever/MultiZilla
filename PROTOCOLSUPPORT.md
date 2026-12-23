@@ -32,7 +32,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
 | Chat list | ✅ people, groups, channels | ✅ DMs, servers with their channels | ✅ rooms and direct chats | ✅ channels and private chats | ✅ people and groups |
-| History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju), elsewhere this session only | ✅ since linking, and from the phone when you choose *Transfer message history* while linking |
+| History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju); elsewhere what this computer kept (the last 500 messages per chat, across restarts) | ✅ since linking, and from the phone when you choose *Transfer message history* while linking |
 | Search in history | ✅ | ✅ | ✅ the homeserver's search (unencrypted rooms) | — | ✅ in what this computer keeps |
 | Unread and mention counters | ✅ | ✅ | ✅ | ✅ (counted by MultiZilla) | ✅ |
 | Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | ✅ sent when on in Signal; read here = read on the phone |
@@ -72,7 +72,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | | Telegram | Discord | Matrix | IRC | Signal |
 |---|---|---|---|---|---|
 | Receive photos, videos | ✅ | ✅ | ✅ (by themselves up to 10 MB) | — | ✅ (by themselves up to 10 MB) |
-| Receive files | ✅ | ✅ | ✅ | ❌ DCC (offer shown, not accepted) | ✅ on a click |
+| Receive files | ✅ | ✅ | ✅ | 🟡 DCC SEND on a click (passive DCC ❌) | ✅ on a click |
 | Send files | ✅ | ✅ up to 10 MB | ✅ up to what the homeserver allows | ❌ DCC | ✅ up to 100 MB |
 | Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ✅ (Ogg Opus; whether Signal on an iPhone plays it is untested) |
 | Stickers: show / send | ✅ / ✅ | ✅ / ✅ this server's, Discord's own packs (others need Nitro) | ✅ / ❌ | — | ✅ / ✅ installed packs and packs seen in chats |
@@ -135,7 +135,7 @@ From the tables above, the largest ones per network:
 - **Telegram**: calls.
 - **Discord**: threads and forum channels, member list of servers.
 - **Matrix**: end-to-end encryption, threads.
-- **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
+- **IRC**: sending files with DCC, receiving passive DCC.
 - **Signal**: group calls, creating groups, joining by an invite link.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
