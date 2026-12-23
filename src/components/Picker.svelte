@@ -1,16 +1,24 @@
 <script lang="ts">
   // Choosing emoji, stickers and GIFs (Ctrl+E, /sticker, /gif). An emoji goes into your
   // message and the panel closes (Shift+click to pick several); a sticker or saved GIF is
-  // sent right away. Stickers and GIFs are Telegram's own.
+  // sent right away. Stickers and GIFs come from the network: Telegram's own, and those of a
+  // plugin whose plugin.json can "stickers" / "gifs" ("gif_search": GIFs found by a search).
   import { convertFileSrc } from "@tauri-apps/api/core";
   import groups from "unicode-emoji-json/data-by-group.json";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
+  import { isTg, netOfKey } from "../lib/api";
 
-  type Sticker = { file: number; emoji: string; width: number; height: number; path: string | null };
-  type Gif = { file: number; width: number; height: number; duration: number; thumb: string | null; preview: string | null };
+  type Sticker = { file: number | string; emoji: string; width: number; height: number; path: string | null };
+  type Gif = { file: number | string; width: number; height: number; duration: number; thumb: string | null; preview: string | null };
   const chat = store.active;
-  const tg = chat.startsWith("tg:");
+  const net = netOfKey(chat);
+  const tg = isTg(net);
+  const canStickers = tg || store.pluginCan(net, "stickers");
+  const canGifs = tg || store.pluginCan(net, "gifs");
+  const gifSearch = store.pluginCan(net, "gif_search");
+  let gq = $state("");
+  let gifTimer: ReturnType<typeof setTimeout> | undefined;
   let tab = $state<"emoji" | "stickers" | "gifs">("emoji");
   let q = $state("");
   let sets = $state<{ id: string; title: string; thumb: string | null }[]>([]);
@@ -34,7 +42,7 @@
   });
 
   async function loadSets() {
-    if (sets.length || !tg) return;
+    if (sets.length || !canStickers) return;
     busy = true;
     sets = (await store.run<typeof sets>("sticker_sets", chat)) ?? [];
     busy = false;
@@ -46,11 +54,15 @@
     stickers = (await store.run<Sticker[]>("sticker_set", chat, { id })) ?? [];
     busy = false;
   }
-  async function loadGifs() {
-    if (gifs.length || !tg) return;
+  async function loadGifs(force = false) {
+    if ((gifs.length && !force) || !canGifs) return;
     busy = true;
-    gifs = (await store.run<Gif[]>("gifs", chat)) ?? [];
+    gifs = (await store.run<Gif[]>("gifs", chat, gifSearch ? { query: gq } : {})) ?? [];
     busy = false;
+  }
+  function searchGifs() {
+    clearTimeout(gifTimer);
+    gifTimer = setTimeout(() => loadGifs(true), 400);
   }
   $effect(() => {
     if (tab === "stickers") loadSets();
@@ -68,11 +80,10 @@
 <div class="picker">
   <nav>
     <button class:on={tab === "emoji"} onclick={() => (tab = "emoji")}>☺ {t("Emoji")}</button>
-    {#if tg}
-      <button class:on={tab === "stickers"} onclick={() => (tab = "stickers")}>{t("Stickers")}</button>
-      <button class:on={tab === "gifs"} onclick={() => (tab = "gifs")}>GIF</button>
-    {/if}
+    {#if canStickers}<button class:on={tab === "stickers"} onclick={() => (tab = "stickers")}>{t("Stickers")}</button>{/if}
+    {#if canGifs}<button class:on={tab === "gifs"} onclick={() => (tab = "gifs")}>GIF</button>{/if}
     {#if tab === "emoji"}<input placeholder={t("Search emoji")} bind:value={q} />{/if}
+    {#if tab === "gifs" && gifSearch}<input placeholder={t("Search GIFs")} bind:value={gq} oninput={searchGifs} />{/if}
   </nav>
   <div class="body">
     {#if tab === "emoji"}
@@ -101,7 +112,7 @@
           </button>
         {/each}
       </div>
-      {#if !busy && !gifs.length}<p class="muted">{t("No saved GIFs. Save GIFs in the Telegram app to see them here.")}</p>{/if}
+      {#if !busy && !gifs.length}<p class="muted">{gifSearch ? t("No GIFs found.") : t("No saved GIFs. Save GIFs in the Telegram app to see them here.")}</p>{/if}
     {/if}
     {#if busy}<p class="muted">{t("Loading…")}</p>{/if}
   </div>

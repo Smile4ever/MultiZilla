@@ -517,9 +517,83 @@ impl Discord {
                 self.rest("POST", "/auth/sessions/logout", Some(json!({"session_id_hashes": [arg_str(a, "id")]}))).await?;
                 Ok(Value::Null)
             }
+            // stickers for the picker: this server's first, then Discord's own packs, then your
+            // other servers (using those needs Nitro; Discord says so when it refuses)
+            "sticker_sets" => {
+                let here = channel.and_then(|c| self.guild(c));
+                let mut guilds: Vec<(String, String)> = self.st.lock().unwrap().guild_names.iter().map(|(g, n)| (g.clone(), n.clone())).collect();
+                guilds.sort_by_key(|(g, n)| (Some(g) != here.as_ref(), n.to_lowercase()));
+                let mut out: Vec<Value> = Vec::new();
+                let (first, rest) = guilds.split_at(usize::from(here.is_some()).min(guilds.len()));
+                out.extend(first.iter().map(|(g, n)| json!({"id": format!("g:{g}"), "title": n, "thumb": null})));
+                if let Ok(r) = self.rest("GET", "/sticker-packs", None).await {
+                    for p in r.get("sticker_packs").and_then(Value::as_array).into_iter().flatten() {
+                        let cover = p.get("stickers").and_then(Value::as_array).and_then(|l| {
+                            let want = s(p, "cover_sticker_id");
+                            l.iter().find(|x| s(x, "id") == want).or(l.first()).and_then(sticker_url)
+                        });
+                        out.push(json!({"id": format!("p:{}", s(p, "id").unwrap_or_default()), "title": s(p, "name").unwrap_or_default(), "thumb": cover}));
+                    }
+                }
+                out.extend(rest.iter().map(|(g, n)| json!({"id": format!("g:{g}"), "title": n, "thumb": null})));
+                Ok(json!(out))
+            }
+            "sticker_set" => {
+                let id = arg_str(a, "id");
+                let list = match id.split_once(':') {
+                    Some(("g", g)) => self.rest("GET", &format!("/guilds/{g}/stickers"), None).await?,
+                    Some(("p", p)) => self.rest("GET", &format!("/sticker-packs/{p}"), None).await?.get("stickers").cloned().unwrap_or(Value::Null),
+                    _ => return Err("Discord: which stickers?".into()),
+                };
+                let out: Vec<Value> = list
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|x| x.get("available").and_then(Value::as_bool) != Some(false))
+                    .map(|x| {
+                        // Lottie stickers can't be shown as a picture: their name stands in
+                        let path = sticker_url(x);
+                        let emoji = if path.is_some() { s(x, "tags").unwrap_or_default() } else { s(x, "name").unwrap_or_default() };
+                        json!({"file": s(x, "id").unwrap_or_default(), "emoji": emoji, "width": 160, "height": 160, "path": path})
+                    })
+                    .collect();
+                Ok(json!(out))
+            }
+            "sticker" => {
+                let ch = need()?;
+                let r = self.rest("POST", &format!("/channels/{ch}/messages"), Some(json!({"sticker_ids": [arg_str(a, "file")]}))).await?;
+                Ok(json!(self.convert(&r)))
+            }
+            // GIFs as Discord's own picker finds them (Tenor): trending, or a search
+            "gifs" => {
+                let q = arg_str(a, "query");
+                let q = q.trim();
+                let path = if q.is_empty() {
+                    "/gifs/trending-gifs?media_format=mp4&locale=en-US".to_string()
+                } else {
+                    format!("/gifs/search?q={}&media_format=mp4&provider=tenor&locale=en-US", urlencode(q))
+                };
+                let r = self.rest("GET", &path, None).await?;
+                let out: Vec<Value> = r
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|g| {
+                        Some(json!({"file": s(g, "url")?, "width": g.get("width"), "height": g.get("height"), "duration": 0,
+                            "thumb": s(g, "gif_src").or_else(|| s(g, "preview")), "preview": s(g, "preview")}))
+                    })
+                    .take(60)
+                    .collect();
+                Ok(json!(out))
+            }
+            // a GIF goes as its link, as Discord's own picker sends it
+            "gif" => {
+                let ch = need()?;
+                Ok(json!(self.send_text(&ch, arg_str(a, "file"), None, false).await?))
+            }
             "scheduled" | "send_now" | "button" | "topics" | "comments" | "archive" | "add_contact"
-            | "set_username" | "set_photo" | "privacy" | "privacy_set" | "sticker_sets" | "sticker_set"
-            | "gifs" | "stories" | "story" | "contacts" | "location" | "contact" | "sticker" | "gif" => {
+            | "set_username" | "set_photo" | "privacy" | "privacy_set"
+            | "stories" | "story" | "contacts" | "location" | "contact" => {
                 Err(crate::actions::not_possible("Discord", op))
             }
             "draft" | "read_mentions" | "stream" | "cancel_download" => Ok(Value::Null),
@@ -578,4 +652,15 @@ fn urlencode(s: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+/// A sticker's picture: PNG and APNG as .png, GIF as .gif; Lottie (3) has none MultiZilla
+/// can show.
+fn sticker_url(x: &Value) -> Option<String> {
+    let id = s(x, "id")?;
+    match x.get("format_type").and_then(Value::as_i64).unwrap_or(1) {
+        3 => None,
+        4 => Some(format!("https://media.discordapp.net/stickers/{id}.gif?size=160")),
+        _ => Some(format!("https://media.discordapp.net/stickers/{id}.png?size=160")),
+    }
 }

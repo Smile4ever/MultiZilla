@@ -169,8 +169,15 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   "app", "device", "location", "ip", "active"}`, `terminate` with `args.id` ends one),
   `"new_group"` (*Chat › New group* for this network: `act` `new_group` with `args.title`,
   `args.description` and `args.users`, the user ids of private chats; answers the new chat's
-  id). An `info` answer with `"can_add": true` puts + in that chat's member list, which sends
-  `invite` with `args.names`. Example: Matrix.
+  id), `"stickers"` (a *Stickers* tab in the picker: `act` `sticker_sets` answers
+  `[{"id", "title", "thumb"}]`, `sticker_set` with `args.id` answers
+  `[{"file", "emoji", "width", "height", "path"}]` (`path`: a file or https address, or `null`
+  to show `emoji`), and `sticker` with the chosen one's fields as `args` sends it, answering
+  the message as sent), `"gifs"` (a *GIF* tab: `act` `gifs` answers
+  `[{"file", "width", "height", "duration", "thumb", "preview"}]`, `gif` sends one like
+  `sticker`) and `"gif_search"` (a search field on that tab: `gifs` gets `args.query`, empty
+  for what to show first). An `info` answer with `"can_add": true` puts + in that chat's
+  member list, which sends `invite` with `args.names`. Examples: Matrix, Discord.
 - **`rooms`** (optional): its groups and channels for *Join a group or channel* and `/join`,
   see *Rooms* below.
 

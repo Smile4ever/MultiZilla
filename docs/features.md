@@ -67,7 +67,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Shared media: photos and videos, files, links, music, voice messages
 - Voice messages with waveform and a mini player; recording (Ctrl+R, `/record`), sent as Ogg/Opus with a waveform
 - Sending attachments: button, drag and drop, paste
-- Emoji, sticker and GIF picker (Ctrl+E)
+- Emoji, sticker and GIF picker (Ctrl+E): Telegram's installed stickers and saved GIFs; on Discord the server's stickers, Discord's own packs and GIF search; on Signal installed sticker packs and those seen in chats
 - Warning before opening a received program or script
 
 ## Finding and organising
@@ -181,7 +181,7 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
 | Files, voice messages | yes | yes (up to 10 MB) | yes | no |
 | Polls | yes | yes | yes (no quizzes) | no |
-| Stickers, GIFs from the picker | yes | no | no | no |
+| Stickers, GIFs from the picker | yes | yes | no | no |
 | Scheduled messages | yes | no | no | no |
 | Stories, forum topics, archive | yes | no | no | no |
 | Bot buttons | yes | links only | — | — |

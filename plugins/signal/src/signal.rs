@@ -91,6 +91,9 @@ struct State {
     polls: HashMap<(String, String), Poll>,
     /// chat -> pinned message -> the latest pin or unpin of it (kept in pins.json)
     pins: HashMap<String, HashMap<u64, Pin>>,
+    /// sticker packs (id, key) of stickers seen in chats, newest first, for the picker
+    /// (kept in stickers/seen.json)
+    seen_packs: Vec<(Vec<u8>, Vec<u8>)>,
 }
 
 /// The latest pin or unpin of a message.
@@ -706,6 +709,10 @@ impl Signal {
                 Ok(info)
             }
             "poll" => self.send_poll(chat.ok_or_else(|| crate::actions::needs_chat("poll"))?, args).await,
+            // the picker's stickers: installed packs and packs of stickers seen in chats
+            "sticker_sets" => self.sticker_sets().await,
+            "sticker_set" => self.sticker_set(args["id"].as_str().unwrap_or("")).await,
+            "sticker" => self.send_sticker(chat.ok_or_else(|| crate::actions::needs_chat("sticker"))?, args["file"].as_str().unwrap_or("")).await,
             "vote" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("vote"))?;
                 let id = id_arg(&args["id"]).ok_or("Signal: which poll?")?;
@@ -1367,6 +1374,11 @@ impl Signal {
         let me = self.st.borrow().me.map(|a| a.service_id_string());
         let mentioned = !out && me.is_some_and(|me| dm.body_ranges.iter().any(|r| matches!(&r.associated_value, Some(body_range::AssociatedValue::MentionAci(a)) if *a == me)));
         let mut media = vec![];
+        if let Some(st) = &dm.sticker {
+            if let (Some(id), Some(key)) = (&st.pack_id, &st.pack_key) {
+                self.saw_pack(id, key);
+            }
+        }
         let sticker = dm.sticker.as_ref().and_then(|s| s.data.as_ref()).map(|a| (a, true));
         for (i, (a, is_sticker)) in dm.attachments.iter().map(|a| (a, false)).chain(sticker).enumerate() {
             let id = file_id(a, ts, i);
@@ -2094,6 +2106,158 @@ impl Signal {
         let text = if secs == 0 { tr!("turned disappearing messages off").to_string() } else { tr!("set disappearing messages to {time}").replace("{time}", &span(secs)) };
         let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
         self.event("message", json!({"message": {"chat": chat, "id": ts.to_string(), "date": ts / 1000, "kind": "service", "sender": tr!("you"), "sender_id": me, "out": true, "text": text}}));
+        Ok(Value::Null)
+    }
+
+    // ------------------------------------------------------------ stickers
+
+    fn stickers_dir(&self) -> PathBuf {
+        self.st.borrow().data.join("stickers")
+    }
+
+    /// The packs seen in chats, read from stickers/seen.json the first time.
+    fn seen_packs(&self) -> Vec<(Vec<u8>, Vec<u8>)> {
+        if self.st.borrow().seen_packs.is_empty() {
+            let path = self.stickers_dir().join("seen.json");
+            let list: Vec<(Vec<u8>, Vec<u8>)> = std::fs::read(&path)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Vec<(String, String)>>(&b).ok())
+                .into_iter()
+                .flatten()
+                .filter_map(|(i, k)| Some((unhex(&i)?, unhex(&k)?)))
+                .collect();
+            self.st.borrow_mut().seen_packs = list;
+        }
+        self.st.borrow().seen_packs.clone()
+    }
+
+    /// A sticker's pack, to the front of the seen ones (at most 30 kept).
+    fn saw_pack(&self, id: &[u8], key: &[u8]) {
+        let mut list = self.seen_packs();
+        if list.first().is_some_and(|(i, _)| i == id) {
+            return;
+        }
+        list.retain(|(i, _)| i != id);
+        list.insert(0, (id.to_vec(), key.to_vec()));
+        list.truncate(30);
+        let saved: Vec<(String, String)> = list.iter().map(|(i, k)| (hex(i), hex(k))).collect();
+        self.st.borrow_mut().seen_packs = list;
+        let dir = self.stickers_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("seen.json"), json!(saved).to_string());
+    }
+
+    /// A pack's title and stickers (id, emoji, mime type): installed, kept from before, or
+    /// fetched from Signal (and kept in stickers/<pack>/manifest.json).
+    async fn pack_manifest(&self, m: &Mgr, id: &[u8], key: &[u8]) -> R<Value> {
+        let dir = self.stickers_dir().join(hex(id));
+        let path = dir.join("manifest.json");
+        if let Some(v) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+            return Ok(v);
+        }
+        let manifest = match m.store().sticker_pack(id).await.ok().flatten() {
+            Some(p) => p.manifest,
+            None => m.sticker_pack_manifest(id, key).await.map_err(|e| format!("Signal: {e}"))?,
+        };
+        let stickers: Vec<Value> = manifest.stickers.iter().map(|x| json!({"id": x.id, "emoji": x.emoji, "mime": x.content_type})).collect();
+        let v = json!({"title": manifest.title, "cover": manifest.cover.as_ref().map(|c| c.id), "stickers": stickers});
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(&path, v.to_string());
+        Ok(v)
+    }
+
+    /// One sticker's picture on disk (stickers/<pack>/<id>.<ext>), fetched once.
+    async fn sticker_file(&self, m: &Mgr, id: &[u8], key: &[u8], sticker: u32, mime: &str) -> R<PathBuf> {
+        let ext = if mime == "image/png" || mime == "image/apng" { "png" } else { "webp" };
+        let path = self.stickers_dir().join(hex(id)).join(format!("{sticker}.{ext}"));
+        if path.is_file() {
+            return Ok(path);
+        }
+        let installed = m.store().sticker_pack(id).await.ok().flatten().and_then(|p| p.manifest.stickers.into_iter().find(|x| x.id == sticker).and_then(|x| x.bytes));
+        let bytes = match installed {
+            Some(b) => b,
+            None => m.download_sticker(id, key, sticker).await.map_err(|e| format!("Signal: {e}"))?,
+        };
+        let _ = std::fs::create_dir_all(path.parent().unwrap_or(&path));
+        std::fs::write(&path, bytes).map_err(err)?;
+        Ok(path)
+    }
+
+    /// Installed packs first, then the ones seen in chats.
+    async fn sticker_sets(&self) -> R<Value> {
+        let m = self.ready().await?;
+        let mut packs: Vec<(Vec<u8>, Vec<u8>)> = vec![];
+        if let Ok(list) = m.store().sticker_packs().await {
+            packs.extend(list.flatten().map(|p| (p.id, p.key)));
+        }
+        for p in self.seen_packs() {
+            if !packs.iter().any(|(i, _)| *i == p.0) {
+                packs.push(p);
+            }
+        }
+        let mut out = vec![];
+        for (id, key) in packs {
+            let Ok(v) = self.pack_manifest(&m, &id, &key).await else { continue };
+            let cover = v["cover"].as_u64().or_else(|| v["stickers"][0]["id"].as_u64()).map(|c| c as u32);
+            let mime = v["stickers"].as_array().into_iter().flatten().find(|x| x["id"].as_u64().map(|i| i as u32) == cover).and_then(|x| x["mime"].as_str()).unwrap_or("");
+            let thumb = match cover {
+                Some(c) => self.sticker_file(&m, &id, &key, c, mime).await.ok().map(|p| p.to_string_lossy().to_string()),
+                None => None,
+            };
+            out.push(json!({"id": format!("{}:{}", hex(&id), hex(&key)), "title": v["title"], "thumb": thumb}));
+        }
+        Ok(json!(out))
+    }
+
+    /// A pack's stickers, their pictures fetched a few at a time.
+    async fn sticker_set(&self, set: &str) -> R<Value> {
+        let (id, key) = set.split_once(':').and_then(|(i, k)| Some((unhex(i)?, unhex(k)?))).ok_or("Signal: which stickers?")?;
+        let m = self.ready().await?;
+        let v = self.pack_manifest(&m, &id, &key).await?;
+        let list: Vec<(u32, String, String)> = v["stickers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|x| Some((x["id"].as_u64()? as u32, x["emoji"].as_str().unwrap_or("").to_string(), x["mime"].as_str().unwrap_or("").to_string())))
+            .collect();
+        let (m, id_ref, key_ref) = (&m, &id, &key);
+        let paths: Vec<Option<PathBuf>> = futures::stream::iter(list.iter().map(|(sid, _, mime)| async move { self.sticker_file(m, id_ref, key_ref, *sid, mime).await.ok() }))
+            .buffered(6)
+            .collect()
+            .await;
+        let out: Vec<Value> = list
+            .iter()
+            .zip(paths)
+            .map(|((sid, emoji, _), path)| json!({"file": format!("{set}:{sid}"), "emoji": emoji, "width": 0, "height": 0, "path": path.map(|p| p.to_string_lossy().to_string())}))
+            .collect();
+        Ok(json!(out))
+    }
+
+    /// A sticker, sent: its picture goes along as the sticker's attachment, as Signal's apps send it.
+    async fn send_sticker(&self, chat: &str, file: &str) -> R<Value> {
+        let mut parts = file.split(':');
+        let (Some(id), Some(key), Some(sid)) = (parts.next().and_then(unhex), parts.next().and_then(unhex), parts.next().and_then(|s| s.parse::<u32>().ok())) else {
+            return Err("Signal: which sticker?".into());
+        };
+        let thread = self.thread_of(chat)?;
+        let mut m = self.ready().await?;
+        let v = self.pack_manifest(&m, &id, &key).await?;
+        let entry = v["stickers"].as_array().into_iter().flatten().find(|x| x["id"].as_u64() == Some(sid as u64)).cloned().unwrap_or(Value::Null);
+        let mime = entry["mime"].as_str().filter(|t| !t.is_empty()).unwrap_or("image/webp").to_string();
+        let path = self.sticker_file(&m, &id, &key, sid, &mime).await?;
+        let bytes = tokio::fs::read(&path).await.map_err(err)?;
+        let spec = AttachmentSpec { content_type: mime, length: bytes.len(), width: Some(512), height: Some(512), ..Default::default() };
+        let uploaded = m.upload_attachments(vec![(spec, bytes)]).await.map_err(|e| format!("Signal: {e}"))?;
+        let pointer = uploaded.into_iter().next().ok_or("Signal: the sticker didn't upload")?.map_err(|e| format!("Signal: {e}"))?;
+        let ts = now_ms();
+        // a copy where downloads go, so that the message shows it without fetching it back
+        let _ = tokio::fs::copy(&path, self.media_path(&file_id(&pointer, ts, 0), &ext_for(&pointer))).await;
+        let mut dm = self.data_message(&m, &thread, ts).await;
+        dm.sticker = Some(data_message::Sticker { pack_id: Some(id), pack_key: Some(key), sticker_id: Some(sid), data: Some(pointer), emoji: entry["emoji"].as_str().map(String::from) });
+        self.deliver(&mut m, &thread, ContentBody::DataMessage(dm.clone()), ts).await?;
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        let msg = self.message_json(chat, &dm, ts, &me, true);
+        self.event("message", json!({"message": msg}));
         Ok(Value::Null)
     }
 

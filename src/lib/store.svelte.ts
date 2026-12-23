@@ -1478,12 +1478,12 @@ class Store {
     if (r) this.pushSent(key, r);
   }
 
-  async sendSticker(key: string, s: { file: number; width: number; height: number; emoji: string }) {
+  async sendSticker(key: string, s: { file: number | string; width: number; height: number; emoji: string }) {
     const r = await this.run("sticker", key, s);
     if (r) this.pushSent(key, r);
   }
 
-  async sendGif(key: string, g: { file: number; width: number; height: number; duration: number }) {
+  async sendGif(key: string, g: { file: number | string; width: number; height: number; duration: number }) {
     const r = await this.run("gif", key, g);
     if (r) this.pushSent(key, r);
   }

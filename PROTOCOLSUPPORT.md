@@ -75,8 +75,8 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Receive files | ✅ | ✅ | ✅ | ❌ DCC (offer shown, not accepted) | ✅ on a click |
 | Send files | ✅ | ✅ up to 10 MB | ✅ up to what the homeserver allows | ❌ DCC | ✅ up to 100 MB |
 | Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ✅ (Ogg Opus; whether Signal on an iPhone plays it is untested) |
-| Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
-| GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
+| Stickers: show / send | ✅ / ✅ | ✅ / ✅ this server's, Discord's own packs (others need Nitro) | ✅ / ❌ | — | ✅ / ✅ installed packs and packs seen in chats |
+| GIFs: show / send from the picker | ✅ / ✅ | ✅ / ✅ trending and search, as Discord's picker | ✅ / ❌ | — | ✅ / ❌ |
 | Shared media of a chat | ✅ | ✅ | ✅ | — | ✅ |
 
 ## Groups and moderation
