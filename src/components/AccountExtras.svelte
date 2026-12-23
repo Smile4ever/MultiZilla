@@ -1,12 +1,14 @@
 <script lang="ts">
   // On the account pages of Preferences: your profile (name, username, bio, photo), who
   // may see what (Telegram privacy), active sessions and blocked people. Loaded when shown.
+  // A plugin's page has it when its plugin.json says "can": "profile" (me_full, set_name,
+  // set_bio); blocked people only where there is such a list (Telegram, Discord).
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { stamp } from "../lib/time";
-  import { isTg, type NetId } from "../lib/api";
+  import { isDc, isTg, type NetId } from "../lib/api";
 
   let { net }: { net: NetId } = $props();
   type Me = { first?: string; last?: string; name?: string; username?: string; bio?: string; photo?: string | null };
@@ -26,7 +28,7 @@
 
   async function load() {
     me = await store.run<Me>("me_full", null, {}, net);
-    blocked = await store.run("blocked", null, {}, net);
+    blocked = isTg(net) || isDc(net) ? await store.run("blocked", null, {}, net) : null;
     if (isTg(net)) {
       privacy = await store.run("privacy", null, {}, net);
       sessions = await store.run("sessions", null, {}, net);
@@ -103,12 +105,14 @@
     {/each}
   {/if}
 
-  <h3>{t("Blocked people")}</h3>
-  {#each blocked ?? [] as b (b.user)}
-    <div class="session"><span>{b.name}</span><button onclick={() => unblock(b)}>{t("Unblock")}</button></div>
-  {:else}
-    <p class="muted">{t("Nobody is blocked.")}</p>
-  {/each}
+  {#if isTg(net) || isDc(net)}
+    <h3>{t("Blocked people")}</h3>
+    {#each blocked ?? [] as b (b.user)}
+      <div class="session"><span>{b.name}</span><button onclick={() => unblock(b)}>{t("Unblock")}</button></div>
+    {:else}
+      <p class="muted">{t("Nobody is blocked.")}</p>
+    {/each}
+  {/if}
 {/if}
 
 <style>

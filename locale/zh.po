@@ -46,11 +46,11 @@ msgstr "{action} 只能在聊天中使用：请先打开一个聊天。"
 msgid "{action}: {name}?"
 msgstr "{action}：{name}？"
 
-#: src/App.svelte:327
+#: src/App.svelte:330
 msgid "{app} – settings wizard"
 msgstr "{app} – 设置向导"
 
-#: src/lib/store.svelte.ts:288
+#: src/lib/store.svelte.ts:290
 msgid "{chat} is gone: deleted, or you are no longer in it."
 msgstr "{chat} 已不存在：已被删除，或你已不在其中。"
 
@@ -66,23 +66,23 @@ msgstr "已查询 {n} 个地址。"
 msgid "{n} channels"
 msgstr "{n} 个频道"
 
-#: src/lib/store.svelte.ts:516
+#: src/lib/store.svelte.ts:519
 msgid "{n} chats could not be changed: {errors}"
 msgstr "有 {n} 个聊天无法更改：{errors}"
 
-#: src/lib/store.svelte.ts:497
+#: src/lib/store.svelte.ts:500
 msgid "{n} chats could not be marked as read."
 msgstr "有 {n} 个聊天无法标为已读。"
 
-#: src/lib/store.svelte.ts:498
+#: src/lib/store.svelte.ts:501
 msgid "{n} chats marked as read."
 msgstr "已将 {n} 个聊天标为已读。"
 
-#: src/lib/store.svelte.ts:517
+#: src/lib/store.svelte.ts:520
 msgid "{n} chats muted."
 msgstr "已将 {n} 个聊天设为静音。"
 
-#: src/lib/store.svelte.ts:517
+#: src/lib/store.svelte.ts:520
 msgid "{n} chats unmuted."
 msgstr "已取消 {n} 个聊天的静音。"
 
@@ -134,15 +134,19 @@ msgstr "{n} 票"
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} 没有响应。点击以停止或重新启动。"
 
-#: src/components/Members.svelte:66 src/components/MessageList.svelte:346 src/lib/commands.ts:408
+#: src/components/Members.svelte:66 src/components/MessageList.svelte:346 src/lib/commands.ts:411
 msgid "{name} is blocked."
 msgstr "已屏蔽 {name}。"
+
+#: src/components/CallBar.svelte:23 src/lib/store.svelte.ts:664
+msgid "{name} is calling"
+msgstr "{name} 来电"
 
 #: src/components/AddAccount.svelte:215
 msgid "{name} is connected."
 msgstr "{name} 已连接。"
 
-#: plugins/signal/src/signal.rs:1591
+#: plugins/signal/src/signal.rs:1608
 msgid "{name} is larger than Signal allows (100 MB)."
 msgstr "{name} 超过了 Signal 允许的大小（100 MB）。"
 
@@ -152,21 +156,21 @@ msgstr "{name} 超过了主服务器允许的大小（{max} MB）。"
 
 #: plugins/signal/src/signal.rs:768
 msgid "{name} is not in this group."
-msgstr ""
+msgstr "{name} 不在此群组中。"
 
 #: src/components/Prefs.svelte:131
 msgid "{name} is off."
 msgstr "{name} 已关闭。"
 
-#: src/lib/store.svelte.ts:1369
+#: src/lib/store.svelte.ts:1398
 msgid "{name} is off. You can switch it on again in Preferences › Plugins."
 msgstr "{name} 已关闭。可在 首选项 › 插件 中重新开启。"
 
-#: src/lib/store.svelte.ts:1373
+#: src/lib/store.svelte.ts:1402
 msgid "{name} is on."
 msgstr "{name} 已开启。"
 
-#: src/lib/store.svelte.ts:665 src/lib/store.svelte.ts:666
+#: src/lib/store.svelte.ts:694 src/lib/store.svelte.ts:695
 msgid "{name} is online now."
 msgstr "{name} 现在在线。"
 
@@ -174,7 +178,7 @@ msgstr "{name} 现在在线。"
 msgid "{name} is typing…"
 msgstr "{name} 正在输入…"
 
-#: src/components/AccountExtras.svelte:58 src/lib/commands.ts:408
+#: src/components/AccountExtras.svelte:60 src/lib/commands.ts:411
 msgid "{name} is unblocked."
 msgstr "已取消屏蔽 {name}。"
 
@@ -184,11 +188,11 @@ msgid ""
 "you trust the sender."
 msgstr "{name} 可能是程序或脚本。仍要打开吗？只有信任发送者时才这样做。"
 
-#: src/components/Prefs.svelte:618
+#: src/components/Prefs.svelte:620
 msgid "{name} on"
 msgstr "{name} 已开启"
 
-#: src/lib/store.svelte.ts:350
+#: src/lib/store.svelte.ts:352
 msgid ""
 "{name}: waiting for you to log in. Open MultiZilla › Add an account… "
 "and choose {name}."
@@ -216,7 +220,7 @@ msgid ""
 "first."
 msgstr "{room} 是 {networks} 上的频道名称：请先连接其中之一。"
 
-#: src/lib/commands.ts:479
+#: src/lib/commands.ts:482
 msgid "/{cmd} {name} in {chat}?"
 msgstr "在 {chat} 中 /{cmd} {name}？"
 
@@ -417,7 +421,7 @@ msgstr "/topics — 论坛群组的话题 · 点击频道帖子下方的“💬 
 msgid "/whois <name|@user> — info about someone · /names — member list"
 msgstr "/whois <名称|@user> — 某人的信息 · /names — 成员列表"
 
-#: src/App.svelte:333 src/components/Menubar.svelte:112
+#: src/App.svelte:336 src/components/Menubar.svelte:112
 msgid "&About {app}"
 msgstr "关于 {app}(&A)"
 
@@ -489,7 +493,7 @@ msgstr "帮助(&H)"
 msgid "&Import Google Contacts…"
 msgstr "导入 Google 联系人(&I)…"
 
-#: src/App.svelte:256 src/components/Menubar.svelte:55 src/components/OpenChat.svelte:49
+#: src/App.svelte:257 src/components/Menubar.svelte:55 src/components/OpenChat.svelte:49
 msgid "&Join a group or channel…"
 msgstr "加入群组或频道(&J)…"
 
@@ -517,7 +521,7 @@ msgstr "下一步(&N) >"
 msgid "&Next tab"
 msgstr "下一个标签页(&N)"
 
-#: src/App.svelte:331 src/components/Frequent.svelte:15 src/components/Menubar.svelte:54 src/components/Sidebar.svelte:171
+#: src/App.svelte:334 src/components/Frequent.svelte:15 src/components/Menubar.svelte:54 src/components/Sidebar.svelte:171
 msgid "&Open chat…"
 msgstr "打开聊天(&O)…"
 
@@ -615,7 +619,7 @@ msgid ""
 "words, /stalk)."
 msgstr "包含这些词之一的消息会像提及一样突出显示，其标签页变红，你会收到通知（类似 ChatZilla 的 stalk 词，/stalk）。"
 
-#: src/components/Prefs.svelte:609
+#: src/components/Prefs.svelte:611
 msgid ""
 "A plugin adds a chat network or extra functionality. Each plugin is a "
 "folder with a plugin.json in the plugins folder; MultiZilla finds new "
@@ -656,7 +660,7 @@ msgstr "添加账号(&D)…"
 msgid "Accounts on this computer"
 msgstr "此电脑上的账号"
 
-#: src/lib/commands.ts:574
+#: src/lib/commands.ts:577
 msgid "Accounts: {list}"
 msgstr "账号：{list}"
 
@@ -664,15 +668,15 @@ msgstr "账号：{list}"
 msgid "Acquaintances"
 msgstr "熟人"
 
-#: src/components/Prefs.svelte:581 src/lib/store.svelte.ts:1345
+#: src/components/Prefs.svelte:581 src/lib/store.svelte.ts:1374
 msgid "Activate"
 msgstr "启用"
 
-#: src/lib/store.svelte.ts:1344
+#: src/lib/store.svelte.ts:1373
 msgid "Activate and add an account"
 msgstr "启用并添加账号"
 
-#: src/components/AccountExtras.svelte:97
+#: src/components/AccountExtras.svelte:99
 msgid "Active sessions"
 msgstr "活跃会话"
 
@@ -700,7 +704,7 @@ msgstr "添加服务器…"
 msgid "Add a Telegram account"
 msgstr "添加 Telegram 账号"
 
-#: src/App.svelte:255
+#: src/App.svelte:256
 msgid "Add an account"
 msgstr "添加账号"
 
@@ -744,7 +748,7 @@ msgstr "添加账号"
 msgid "Address"
 msgstr "地址"
 
-#: src/lib/commands.ts:525
+#: src/lib/commands.ts:528
 msgid "Address not found: {text}"
 msgstr "未找到地址：{text}"
 
@@ -796,9 +800,13 @@ msgstr "其他 IRC 服务器…"
 msgid "Another server (fill in yourself)"
 msgstr "其他服务器（自行填写）"
 
+#: src/components/CallBar.svelte:38
+msgid "Answer"
+msgstr "接听"
+
 #: plugins/signal/src/calls.rs:132
 msgid "Answered on another device."
-msgstr ""
+msgstr "已在其他设备上接听。"
 
 #: src/components/TgLogin.svelte:88
 msgid "API key"
@@ -844,7 +852,7 @@ msgid ""
 "Press and hold a tab to close or pin it."
 msgstr "与 ChatZilla 一样，每个对话在底部都有自己的标签页。长按标签页即可关闭或固定它。"
 
-#: src/lib/store.svelte.ts:1347
+#: src/lib/store.svelte.ts:1376
 msgid "asked again next time"
 msgstr "下次会再次询问"
 
@@ -876,19 +884,19 @@ msgstr "已封禁"
 msgid "Banning someone"
 msgstr "封禁某人"
 
-#: src/components/AccountExtras.svelte:22 src/components/AccountExtras.svelte:79 src/components/Whois.svelte:38
+#: src/components/AccountExtras.svelte:24 src/components/AccountExtras.svelte:81 src/components/Whois.svelte:38
 msgid "Bio"
 msgstr "简介"
 
-#: src/components/AccountExtras.svelte:22 src/components/ChatHeader.svelte:58 src/components/Whois.svelte:40
+#: src/components/AccountExtras.svelte:24 src/components/ChatHeader.svelte:58 src/components/Whois.svelte:40
 msgid "Birthday"
 msgstr "生日"
 
-#: src/components/Members.svelte:65 src/components/MessageList.svelte:345 src/components/Sidebar.svelte:192 src/lib/commands.ts:407
+#: src/components/Members.svelte:65 src/components/MessageList.svelte:345 src/components/Sidebar.svelte:192 src/lib/commands.ts:410
 msgid "Block"
 msgstr "屏蔽"
 
-#: src/components/Members.svelte:65 src/components/MessageList.svelte:345 src/components/Sidebar.svelte:192 src/lib/commands.ts:406
+#: src/components/Members.svelte:65 src/components/MessageList.svelte:345 src/components/Sidebar.svelte:192 src/lib/commands.ts:409
 msgid "Block {name}? They can no longer send you messages."
 msgstr "屏蔽 {name}？对方将无法再给你发消息。"
 
@@ -904,7 +912,7 @@ msgstr "屏蔽…"
 msgid "Blocked"
 msgstr "已屏蔽"
 
-#: src/components/AccountExtras.svelte:106
+#: src/components/AccountExtras.svelte:109
 msgid "Blocked people"
 msgstr "已屏蔽的人"
 
@@ -930,45 +938,57 @@ msgstr "在机器人对话和群组中，MultiZilla 不认识的机器人命令�
 msgid "Both stay logged in; their chats sit side by side."
 msgstr "两个都保持登录；它们的聊天并排显示。"
 
-#: src/components/Prefs.svelte:184 src/components/Prefs.svelte:185 src/components/Prefs.svelte:186 src/components/Prefs.svelte:622
+#: src/components/Prefs.svelte:184 src/components/Prefs.svelte:185 src/components/Prefs.svelte:186 src/components/Prefs.svelte:624
 msgid "built in"
 msgstr "内置"
 
-#: src/App.svelte:339
+#: src/App.svelte:342
 msgid "Built on {time}"
 msgstr "构建于 {time}"
 
 #: plugins/signal/src/calls.rs:134
 msgid "Busy."
-msgstr ""
+msgstr "忙线。"
 
 #: src/components/Menubar.svelte:84
 msgid "C&ontacts"
 msgstr "联系人(&O)"
 
-#: src/components/ChatHeader.svelte:72
+#: src/components/ChatHeader.svelte:72 src/components/ChatHeader.svelte:73
 msgid "Call"
 msgstr "通话"
+
+#: src/components/ChatHeader.svelte:73
+msgid "Call (sound only)"
+msgstr "通话（仅语音）"
+
+#: src/components/CallBar.svelte:27
+msgid "Call with {name}"
+msgstr "与 {name} 的通话"
 
 #: src/lib/actions.ts:79 src/lib/actions.ts:80
 msgid "Calling"
 msgstr "通话"
 
-#: src/components/AccountExtras.svelte:23
+#: src/components/CallBar.svelte:24
+msgid "Calling {name}…"
+msgstr "正在呼叫 {name}…"
+
+#: src/components/AccountExtras.svelte:25
 msgid "Calls"
 msgstr "通话"
 
-#: src/lib/commands.ts:395
+#: src/lib/commands.ts:398
 msgid ""
 "Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
 "library doesn't do the sound and video itself."
 msgstr "MultiZilla 暂不支持 Telegram 通话：Telegram 的库本身不处理声音和视频。"
 
-#: plugins/signal/src/signal.rs:1271
+#: plugins/signal/src/signal.rs:1288
 msgid "calls you on Signal"
-msgstr ""
+msgstr "通过 Signal 给你打电话"
 
-#: src/lib/store.svelte.ts:1348
+#: src/lib/store.svelte.ts:1377
 msgid "can be switched on later in Preferences"
 msgstr "以后可在首选项中开启"
 
@@ -984,7 +1004,7 @@ msgstr "聊天(&A)"
 msgid "Change"
 msgstr "更改"
 
-#: src/components/AccountExtras.svelte:68
+#: src/components/AccountExtras.svelte:70
 msgid "Change photo…"
 msgstr "更换照片…"
 
@@ -1044,11 +1064,11 @@ msgstr "聊天信息"
 msgid "Chat list"
 msgstr "聊天列表"
 
-#: src/App.svelte:265
+#: src/App.svelte:266
 msgid "Chats"
 msgstr "聊天"
 
-#: src/App.svelte:353
+#: src/App.svelte:356
 msgid "Check for a new version"
 msgstr "检查新版本"
 
@@ -1056,11 +1076,11 @@ msgstr "检查新版本"
 msgid "Check spelling while typing"
 msgstr "输入时检查拼写"
 
-#: src/lib/store.svelte.ts:724
+#: src/lib/store.svelte.ts:753
 msgid "Checking for a new version failed: {error}"
 msgstr "检查新版本失败：{error}"
 
-#: src/App.svelte:353
+#: src/App.svelte:356
 msgid "Checking…"
 msgstr "正在检查…"
 
@@ -1101,7 +1121,7 @@ msgstr ""
 "•  Ctrl+S 将当前对话保存为文本文件。\n"
 "•  在输入框中输入 /help 查看所有命令。"
 
-#: src/components/AddAccount.svelte:444 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
+#: src/components/AddAccount.svelte:444 src/components/CallBar.svelte:41 src/components/Notices.svelte:12 src/components/Prefs.svelte:464
 msgid "Close"
 msgstr "关闭"
 
@@ -1177,9 +1197,13 @@ msgstr "连接"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "直接连接，不经过 Discord 网页版（实验性）"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:819 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1672 plugins/matrix/src/matrix.rs:1675 plugins/signal/src/signal.rs:1012 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:819 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1672 plugins/matrix/src/matrix.rs:1675 plugins/signal/src/signal.rs:1029 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:895
 msgid "connected"
 msgstr "已连接"
+
+#: src/components/CallBar.svelte:25
+msgid "Connecting to {name}…"
+msgstr "正在连接 {name}…"
 
 #: src/lib/actions.ts:99
 msgid "Connecting to IRC"
@@ -1189,7 +1213,7 @@ msgstr "正在连接 IRC"
 msgid "Connecting to IRC…"
 msgstr "正在连接 IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:404 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1614 plugins/matrix/src/matrix.rs:1689 plugins/signal/src/signal.rs:999 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:404 plugins/discord/src/native.rs:340 plugins/discord/src/native.rs:438 plugins/irc/src/irc.rs:890 plugins/matrix/src/matrix.rs:1614 plugins/matrix/src/matrix.rs:1689 plugins/signal/src/signal.rs:1016 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:892
 msgid "connecting…"
 msgstr "正在连接…"
 
@@ -1232,7 +1256,7 @@ msgstr "复制链接"
 msgid "Copy text"
 msgstr "复制文本"
 
-#: src/lib/store.svelte.ts:930
+#: src/lib/store.svelte.ts:959
 msgid "Couldn't load the messages: {error}"
 msgstr "无法加载消息：{error}"
 
@@ -1262,9 +1286,13 @@ msgstr "深色"
 msgid "Date and &time  [06/12 14:03]"
 msgstr "日期和时间(&T)  [06/12 14:03]"
 
+#: src/components/CallBar.svelte:39
+msgid "Decline"
+msgstr "拒绝"
+
 #: plugins/signal/src/calls.rs:133
 msgid "Declined on another device."
-msgstr ""
+msgstr "已在其他设备上拒绝。"
 
 #: src/components/Prefs.svelte:184 src/components/Prefs.svelte:325 src/components/Wizard.svelte:115
 msgid "Default"
@@ -1302,7 +1330,7 @@ msgstr "删除消息"
 msgid "demo mode: made-up chats"
 msgstr "演示模式：虚构的聊天"
 
-#: src/lib/store.svelte.ts:237
+#: src/lib/store.svelte.ts:239
 msgid "Demo mode: made-up chats, nothing is sent anywhere."
 msgstr "演示模式：虚构的聊天，不会发送任何内容。"
 
@@ -1314,7 +1342,7 @@ msgstr "描述"
 msgid "Description (optional)"
 msgstr "描述（可选）"
 
-#: src/lib/store.svelte.ts:682
+#: src/lib/store.svelte.ts:711
 msgid ""
 "Details: Help › Open log file, and crash-stderr.log in the settings "
 "folder."
@@ -1352,7 +1380,7 @@ msgstr "Discord 不向其他应用提供服务器的成员列表。"
 msgid "Discord ended the session: log in again"
 msgstr "Discord 已结束会话：请重新登录"
 
-#: src/lib/store.svelte.ts:359
+#: src/lib/store.svelte.ts:361
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr "Discord 已结束会话。请通过 MultiZilla › 账号… 重新登录。"
 
@@ -1390,11 +1418,11 @@ msgid ""
 "phone or camera button."
 msgstr "Discord 的窗口正在显示此对话：用其电话或摄像头按钮发起通话。"
 
-#: src/components/AccountExtras.svelte:76
+#: src/components/AccountExtras.svelte:78
 msgid "Display name"
 msgstr "显示名称"
 
-#: src/lib/store.svelte.ts:1348
+#: src/lib/store.svelte.ts:1377
 msgid "Don't activate"
 msgstr "不启用"
 
@@ -1406,7 +1434,7 @@ msgstr "上线时不再通知"
 msgid "Done"
 msgstr "完成"
 
-#: src/lib/commands.ts:480
+#: src/lib/commands.ts:483
 msgid "Done: /{cmd} {name}"
 msgstr "已完成：/{cmd} {name}"
 
@@ -1414,7 +1442,7 @@ msgstr "已完成：/{cmd} {name}"
 msgid "Double-click on a tab:"
 msgstr "双击标签页："
 
-#: src/App.svelte:351 src/lib/store.svelte.ts:731
+#: src/App.svelte:354 src/lib/store.svelte.ts:760
 msgid "Download it from GitHub"
 msgstr "从 GitHub 下载"
 
@@ -1422,7 +1450,7 @@ msgstr "从 GitHub 下载"
 msgid "Downloading {name}…"
 msgstr "正在下载 {name}…"
 
-#: src/App.svelte:305
+#: src/App.svelte:307
 msgid "Drop to send to {chat}"
 msgstr "松开以发送到 {chat}"
 
@@ -1466,7 +1494,7 @@ msgstr "emesene（经典表情）"
 msgid "Emoji"
 msgstr "表情符号"
 
-#: src/App.svelte:245
+#: src/App.svelte:246
 msgid "Emoji, stickers and GIFs"
 msgstr "表情符号、贴纸和 GIF"
 
@@ -1478,15 +1506,15 @@ msgstr "表情符号、贴纸和 GIF（Ctrl+E）"
 msgid "Emoticons"
 msgstr "表情"
 
-#: src/components/AccountExtras.svelte:101
+#: src/components/AccountExtras.svelte:103
 msgid "End"
 msgstr "结束"
 
-#: src/components/AccountExtras.svelte:51
+#: src/components/AccountExtras.svelte:53
 msgid "End session"
 msgstr "结束会话"
 
-#: src/components/AccountExtras.svelte:51
+#: src/components/AccountExtras.svelte:53
 msgid "End the session on {device}? That device is logged out."
 msgstr "结束 {device} 上的会话？该设备将退出登录。"
 
@@ -1522,11 +1550,11 @@ msgid ""
 "time. Each has its own page here."
 msgstr "这台电脑上的所有 Telegram 账户同时连接。每个账户在这里都有自己的页面。"
 
-#: src/components/AccountExtras.svelte:88
+#: src/components/AccountExtras.svelte:90
 msgid "Everybody"
 msgstr "所有人"
 
-#: src/components/AccountExtras.svelte:93
+#: src/components/AccountExtras.svelte:95
 msgid "Exceptions you set in the Telegram app stay as they are."
 msgstr "你在 Telegram 应用中设置的例外保持不变。"
 
@@ -1538,7 +1566,7 @@ msgstr "外部打开"
 msgid "extra functionality"
 msgstr "附加功能"
 
-#: src/components/Prefs.svelte:611
+#: src/components/Prefs.svelte:613
 msgid "Extra functionality"
 msgstr "额外功能"
 
@@ -1602,7 +1630,7 @@ msgstr "查找好友或群组"
 msgid "Find a network"
 msgstr "查找网络"
 
-#: src/components/AccountExtras.svelte:24
+#: src/components/AccountExtras.svelte:26
 msgid "Find me by my number"
 msgstr "允许通过我的号码找到我"
 
@@ -1618,11 +1646,11 @@ msgstr "查找人或群组"
 msgid "Finding someone by phone number"
 msgstr "按电话号码查找某人"
 
-#: src/lib/commands.ts:574
+#: src/lib/commands.ts:577
 msgid "first account"
 msgstr "第一个账号"
 
-#: src/components/AccountExtras.svelte:70
+#: src/components/AccountExtras.svelte:72
 msgid "First name"
 msgstr "名"
 
@@ -1638,7 +1666,7 @@ msgstr "旗帜"
 msgid "Fold {server}"
 msgstr "折叠 {server}"
 
-#: src/components/Prefs.svelte:580 src/lib/store.svelte.ts:1340
+#: src/components/Prefs.svelte:580 src/lib/store.svelte.ts:1369
 msgid "Folder: {path}"
 msgstr "文件夹：{path}"
 
@@ -1672,7 +1700,7 @@ msgstr "论坛话题"
 msgid "Forward"
 msgstr "转发"
 
-#: src/App.svelte:249
+#: src/App.svelte:250
 msgid "Forward to…"
 msgstr "转发到…"
 
@@ -1708,7 +1736,7 @@ msgstr "好友"
 msgid "Friends and groups on the &right"
 msgstr "好友和群组在右侧(&R)"
 
-#: src/App.svelte:254 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1643
+#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1672
 msgid "Friends map"
 msgstr "好友地图"
 
@@ -1740,6 +1768,10 @@ msgstr "请在时间后面写上文本。"
 msgid "Give a time, e.g. 18:30, +30m or 24/12 9:00."
 msgstr "请输入时间，例如 18:30、+30m 或 24/12 9:00。"
 
+#: plugins/signal/src/signal.rs:848
+msgid "Give yourself a name first (/nick)."
+msgstr "请先给自己起个名字（/nick）。"
+
 #: plugins/matrix/plugin.json
 msgid "GNOME desktop and apps"
 msgstr "GNOME 桌面和应用"
@@ -1757,7 +1789,7 @@ msgid ""
 "Go to contacts.google.com, choose Export and then Google CSV or vCard."
 msgstr "前往 contacts.google.com，选择“导出”，然后选择 Google CSV 或 vCard。"
 
-#: src/App.svelte:253
+#: src/App.svelte:254
 msgid "Google Contacts"
 msgstr "Google 联系人"
 
@@ -1793,6 +1825,10 @@ msgstr "超过 … 天未打开的群组放入“很少阅读”（0：从不）
 #: src/components/Sidebar.svelte:272
 msgid "Groups you haven't opened for {n} days (Preferences › Appearance)"
 msgstr "超过 {n} 天未打开的群组（首选项 › 外观）"
+
+#: src/components/CallBar.svelte:44
+msgid "Hang up"
+msgstr "挂断"
 
 #: src/components/Frequent.svelte:18
 msgid "Hide frequent chats"
@@ -1836,6 +1872,10 @@ msgstr "导入 Google 联系人…"
 msgid "Import that file here."
 msgstr "在这里导入该文件。"
 
+#: src/components/CallBar.svelte:26
+msgid "In a call with {name}"
+msgstr "正在与 {name} 通话"
+
 #: src/components/NewGroup.svelte:36
 msgid ""
 "In a channel only you, and the admins you choose, can post. "
@@ -1877,7 +1917,7 @@ msgstr "邀请"
 msgid "Invite link"
 msgstr "邀请链接"
 
-#: src/lib/commands.ts:496
+#: src/lib/commands.ts:499
 msgid "Invite link (copied): {link}"
 msgstr "邀请链接（已复制）：{link}"
 
@@ -1885,7 +1925,7 @@ msgstr "邀请链接（已复制）：{link}"
 msgid "Invite link (discord.gg/…)"
 msgstr "邀请链接（discord.gg/…）"
 
-#: src/components/Members.svelte:47 src/lib/commands.ts:471
+#: src/components/Members.svelte:47 src/lib/commands.ts:474
 msgid "Invited: {list}"
 msgstr "已邀请：{list}"
 
@@ -1926,7 +1966,7 @@ msgstr ""
 msgid "IRC: all servers"
 msgstr "IRC：所有服务器"
 
-#: src/lib/store.svelte.ts:681
+#: src/lib/store.svelte.ts:710
 msgid "Its last message: {text}"
 msgstr "最后一条消息：{text}"
 
@@ -1973,11 +2013,11 @@ msgstr ""
 "按键：Ctrl+PgUp/PgDn 切换标签页 · Ctrl+Shift+PgUp/PgDn 移动标签页 · Ctrl+Shift+U "
 "下一个未读 · Ctrl+F 在此聊天中搜索 · Esc 取消回复/编辑"
 
-#: src/lib/commands.ts:591
+#: src/lib/commands.ts:594
 msgid "Keyword added: {word}"
 msgstr "已添加关键词：{word}"
 
-#: src/lib/commands.ts:597
+#: src/lib/commands.ts:600
 msgid "Keyword removed: {word}"
 msgstr "已移除关键词：{word}"
 
@@ -1985,7 +2025,7 @@ msgstr "已移除关键词：{word}"
 msgid "Keywords"
 msgstr "关键词"
 
-#: src/lib/commands.ts:586
+#: src/lib/commands.ts:589
 msgid "Keywords: {list}"
 msgstr "关键词：{list}"
 
@@ -2001,11 +2041,11 @@ msgstr "语言"
 msgid "Language:"
 msgstr "语言："
 
-#: src/components/AccountExtras.svelte:71
+#: src/components/AccountExtras.svelte:73
 msgid "Last name"
 msgstr "姓"
 
-#: src/components/AccountExtras.svelte:21
+#: src/components/AccountExtras.svelte:23
 msgid "Last seen and online"
 msgstr "最后上线时间和在线状态"
 
@@ -2049,7 +2089,7 @@ msgstr "链接"
 msgid "Link copied: {link}"
 msgstr "已复制链接：{link}"
 
-#: src/components/AccountExtras.svelte:22
+#: src/components/AccountExtras.svelte:24
 msgid "Link in forwarded messages"
 msgstr "转发消息中的链接"
 
@@ -2057,11 +2097,11 @@ msgstr "转发消息中的链接"
 msgid "link to Signal on your phone with a QR code"
 msgstr "用二维码关联手机上的 Signal"
 
-#: plugins/signal/src/signal.rs:954
+#: plugins/signal/src/signal.rs:971
 msgid "linked: this computer is one of your Signal devices now."
 msgstr "已关联：这台电脑现在是你的 Signal 设备之一。"
 
-#: plugins/signal/src/signal.rs:965
+#: plugins/signal/src/signal.rs:982
 msgid "Linking didn't work: {error}. Try again with a new QR code."
 msgstr "关联失败：{error}。请用新的二维码重试。"
 
@@ -2161,11 +2201,11 @@ msgstr "每天在 GitHub 上检查一次 MultiZilla 的新版本"
 msgid "Look for new themes"
 msgstr "查找新主题"
 
-#: src/lib/commands.ts:522
+#: src/lib/commands.ts:525
 msgid "Look up"
 msgstr "查询"
 
-#: src/lib/commands.ts:522
+#: src/lib/commands.ts:525
 msgid ""
 "Look up “{address}” on OpenStreetMap? The address is sent to their "
 "server."
@@ -2183,7 +2223,7 @@ msgstr "正在 OpenStreetMap 上查询地址：{n} / {total}…"
 msgid "M&ute for 8 hours"
 msgstr "静音 8 小时(&U)"
 
-#: src/App.svelte:344
+#: src/App.svelte:347
 msgid "Made by {author}"
 msgstr "作者：{author}"
 
@@ -2203,11 +2243,11 @@ msgstr "将某人设为管理员"
 msgid "Mana&ge…"
 msgstr "管理(&G)…"
 
-#: src/components/ChatHeader.svelte:76 src/components/Prefs.svelte:445
+#: src/components/ChatHeader.svelte:77 src/components/Prefs.svelte:445
 msgid "Manage"
 msgstr "管理"
 
-#: src/App.svelte:252
+#: src/App.svelte:253
 msgid "Manage {chat}"
 msgstr "管理 {chat}"
 
@@ -2227,7 +2267,7 @@ msgstr "全部标为已读（{n}）"
 msgid "Mark as read"
 msgstr "标为已读"
 
-#: src/lib/store.svelte.ts:479
+#: src/lib/store.svelte.ts:482
 msgid "Marking {n} chats as read…"
 msgstr "正在将 {n} 个聊天标为已读…"
 
@@ -2253,7 +2293,7 @@ msgid ""
 "end-to-end encryption."
 msgstr "Matrix：Element、matrix.org 以及其他所有主服务器。不含端到端加密的房间。"
 
-#: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:75 src/components/Manage.svelte:47 src/components/Members.svelte:81 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:196
+#: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:76 src/components/Manage.svelte:47 src/components/Members.svelte:81 src/components/NewGroup.svelte:40 src/components/Sidebar.svelte:196
 msgid "Members"
 msgstr "成员"
 
@@ -2261,27 +2301,27 @@ msgstr "成员"
 msgid "Members of {name}: {list}"
 msgstr "{name} 的成员：{list}"
 
-#: plugins/signal/src/signal.rs:1681
+#: plugins/signal/src/signal.rs:1698
 msgid ""
 "Message history from your phone didn't come through: {error}. Chats "
 "start with the messages from now on."
 msgstr "手机上的消息记录没有传过来：{error}。聊天从现在起的消息开始。"
 
-#: plugins/signal/src/signal.rs:1676
+#: plugins/signal/src/signal.rs:1693
 msgid "Message history from your phone: {n} messages in {chats} chats."
 msgstr "来自手机的消息记录：{chats} 个聊天中的 {n} 条消息。"
 
-#: plugins/signal/src/signal.rs:1698
+#: plugins/signal/src/signal.rs:1715
 msgid "Message history: downloading it from Signal…"
 msgstr "消息记录：正在从 Signal 下载…"
 
-#: plugins/signal/src/signal.rs:1668
+#: plugins/signal/src/signal.rs:1685
 msgid ""
 "Message history: waiting for your phone. Choose \"Transfer message "
 "history\" there to get your earlier messages here."
 msgstr "消息记录：正在等待你的手机。在手机上选择“转移消息记录”，就能在这里看到以前的消息。"
 
-#: plugins/signal/src/signal.rs:1678
+#: plugins/signal/src/signal.rs:1695
 msgid ""
 "Message history: your phone didn't send it. Chats start with the "
 "messages from now on."
@@ -2351,19 +2391,19 @@ msgstr "Mozilla：Firefox、Thunderbird 等"
 msgid "multiple answers"
 msgstr "多选"
 
-#: src/App.svelte:139
+#: src/App.svelte:140
 msgid "MultiZilla – {n} unread chats"
 msgstr "MultiZilla – {n} 个未读聊天"
 
-#: src/lib/store.svelte.ts:735
+#: src/lib/store.svelte.ts:764
 msgid "MultiZilla {current} is the newest version."
 msgstr "MultiZilla {current} 已是最新版本。"
 
-#: src/lib/store.svelte.ts:730
+#: src/lib/store.svelte.ts:759
 msgid "MultiZilla {version} is out (you have {current})."
 msgstr "MultiZilla {version} 已发布（你的版本是 {current}）。"
 
-#: src/App.svelte:350
+#: src/App.svelte:353
 msgid "MultiZilla {version} is out."
 msgstr "MultiZilla {version} 已发布。"
 
@@ -2379,7 +2419,7 @@ msgid ""
 "messages on this computer. Your other IRC servers reconnect."
 msgstr "MultiZilla 会断开与此服务器的连接，并在此电脑上忘记它的频道和消息。你的其他 IRC 服务器会重新连接。"
 
-#: src/App.svelte:322
+#: src/App.svelte:325
 msgid "MultiZilla is not answering while starting."
 msgstr "MultiZilla 启动时没有响应。"
 
@@ -2401,13 +2441,13 @@ msgid ""
 "settings on this computer. The account itself stays on {network}."
 msgstr "MultiZilla 会退出此账号，并在此电脑上忘记它的会话、聊天和设置。账号本身仍保留在 {network} 上。"
 
-#: src/lib/store.svelte.ts:678
+#: src/lib/store.svelte.ts:707
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}) and was started "
 "again."
 msgstr "MultiZilla 于 {when} 意外停止（{what}），已重新启动。"
 
-#: src/lib/store.svelte.ts:679
+#: src/lib/store.svelte.ts:708
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}), {n} times within "
 "10 minutes, and was not started again."
@@ -2426,6 +2466,10 @@ msgstr "MultiZilla 自己的（角落里的小窗口）"
 #: src/components/SharedMedia.svelte:13
 msgid "Music"
 msgstr "音乐"
+
+#: src/components/CallBar.svelte:43
+msgid "Mute"
+msgstr "静音"
 
 #: src/components/Sidebar.svelte:163
 msgid "Mute all for 8 hours"
@@ -2455,11 +2499,15 @@ msgstr "永久静音"
 msgid "muted"
 msgstr "已静音"
 
+#: src/components/CallBar.svelte:43
+msgid "Muted"
+msgstr "已静音"
+
 #: src/lib/commands.ts:342
 msgid "Muted: {chat}"
 msgstr "已静音：{chat}"
 
-#: src/lib/store.svelte.ts:505
+#: src/lib/store.svelte.ts:508
 msgid "Muting {n} chats…"
 msgstr "正在将 {n} 个聊天设为静音…"
 
@@ -2467,7 +2515,7 @@ msgstr "正在将 {n} 个聊天设为静音…"
 msgid "Muting a chat"
 msgstr "将聊天设为免打扰"
 
-#: src/components/AccountExtras.svelte:88
+#: src/components/AccountExtras.svelte:90
 msgid "My contacts"
 msgstr "我的联系人"
 
@@ -2499,7 +2547,7 @@ msgstr "名字或 @用户名，用逗号分隔"
 msgid "Network"
 msgstr "网络"
 
-#: src/components/Prefs.svelte:551 src/components/Prefs.svelte:611 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:551 src/components/Prefs.svelte:613 src/components/Wizard.svelte:36
 msgid "Networks"
 msgstr "网络"
 
@@ -2515,7 +2563,7 @@ msgstr "新建群组(&G)…"
 msgid "New c&hannel…"
 msgstr "新建频道(&H)…"
 
-#: src/App.svelte:251
+#: src/App.svelte:252
 msgid "New group or channel"
 msgstr "新建群组或频道"
 
@@ -2535,11 +2583,11 @@ msgstr "新消息"
 msgid "New messages in this chat now disappear after {time}."
 msgstr "此聊天中的新消息现在将在 {time} 后消失。"
 
-#: src/components/Manage.svelte:19 src/lib/commands.ts:485
+#: src/components/Manage.svelte:19 src/lib/commands.ts:488
 msgid "New name: {name}"
 msgstr "新名称：{name}"
 
-#: src/lib/store.svelte.ts:1350
+#: src/lib/store.svelte.ts:1379
 msgid "New plugin found: {name}"
 msgstr "发现新插件：{name}"
 
@@ -2547,7 +2595,7 @@ msgstr "发现新插件：{name}"
 msgid "New server"
 msgstr "新服务器"
 
-#: src/components/Prefs.svelte:622
+#: src/components/Prefs.svelte:624
 msgid "new, not activated yet"
 msgstr "新插件，尚未启用"
 
@@ -2567,7 +2615,7 @@ msgstr "下一个未读标签页(&U)"
 msgid "Nickname"
 msgstr "昵称"
 
-#: src/lib/commands.ts:578
+#: src/lib/commands.ts:581
 msgid "No account “{name}”."
 msgstr "没有账号“{name}”。"
 
@@ -2585,7 +2633,7 @@ msgstr "非管理员"
 
 #: plugins/signal/src/calls.rs:135
 msgid "No answer."
-msgstr ""
+msgstr "无人接听。"
 
 #: src/components/Rooms.svelte:196
 msgid "No channels found."
@@ -2599,7 +2647,7 @@ msgstr "此文件中没有联系人。"
 msgid "No group or channel found with that name."
 msgstr "未找到该名称的群组或频道。"
 
-#: src/lib/commands.ts:586
+#: src/lib/commands.ts:589
 msgid "No keywords yet. /stalk <word> adds one."
 msgstr "还没有关键词。/stalk <词> 可添加一个。"
 
@@ -2619,7 +2667,7 @@ msgstr "{name} 没有可用的成员列表。"
 msgid "No microphone: {error}"
 msgstr "没有麦克风：{error}"
 
-#: src/lib/commands.ts:613
+#: src/lib/commands.ts:616
 msgid "No more notifications for {name}."
 msgstr "不再通知 {name}。"
 
@@ -2631,7 +2679,7 @@ msgstr "最多一个账号"
 msgid "No network is connected yet."
 msgstr "还没有连接任何网络。"
 
-#: src/components/Prefs.svelte:627
+#: src/components/Prefs.svelte:629
 msgid "No plugins found."
 msgstr "未找到插件。"
 
@@ -2665,37 +2713,37 @@ msgstr "目前没有动态。"
 msgid "no such server"
 msgstr "没有这个服务器"
 
-#: src/components/AccountExtras.svelte:88
+#: src/components/AccountExtras.svelte:90
 msgid "Nobody"
 msgstr "没有人"
 
-#: src/lib/commands.ts:542 crates/mz-core/src/actions.rs:23
+#: src/lib/commands.ts:545 crates/mz-core/src/actions.rs:23
 msgid "Nobody found for “{text}”."
 msgstr "未找到与“{text}”匹配的人。"
 
-#: src/components/AccountExtras.svelte:110
+#: src/components/AccountExtras.svelte:113
 msgid "Nobody is blocked."
 msgstr "没有被屏蔽的人。"
 
-#: src/lib/commands.ts:604
+#: src/lib/commands.ts:607
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "列表为空。/notify <名称> 可添加一个人。"
 
-#: src/components/Prefs.svelte:627
+#: src/components/Prefs.svelte:629
 msgid ""
 "None yet: a plugin with “type”: “feature” in its plugin.json adds "
 "commands or reacts to new messages."
 msgstr "暂无：plugin.json 中带有 “type”: “feature” 的插件可以添加命令或响应新消息。"
 
-#: src/lib/store.svelte.ts:1272
+#: src/lib/store.svelte.ts:1301
 msgid "Not an IRC link: {link}"
 msgstr "不是 IRC 链接：{link}"
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1440 plugins/discord/src/discord.rs:438 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1617 plugins/matrix/src/matrix.rs:1684 plugins/signal/src/signal.rs:1041 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1440 plugins/discord/src/discord.rs:438 plugins/irc/src/irc.rs:890 plugins/irc/src/irc.rs:1860 plugins/irc/src/irc.rs:1861 plugins/irc/src/irc.rs:2174 plugins/irc/src/irc.rs:2186 plugins/irc/src/irc.rs:2196 plugins/irc/src/irc.rs:2237 plugins/irc/src/irc.rs:2373 plugins/irc/src/irc.rs:2440 plugins/irc/src/irc.rs:2445 plugins/irc/src/irc.rs:2453 plugins/irc/src/irc.rs:2470 plugins/matrix/src/matrix.rs:1617 plugins/matrix/src/matrix.rs:1684 plugins/signal/src/signal.rs:1058 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "未连接"
 
-#: plugins/signal/src/signal.rs:928 plugins/signal/src/signal.rs:966
+#: plugins/signal/src/signal.rs:945 plugins/signal/src/signal.rs:983
 msgid "not linked: link it in Add an account"
 msgstr "未关联：请在“添加账号”中关联"
 
@@ -2711,7 +2759,7 @@ msgstr "未登录"
 msgid "not logged in yet"
 msgstr "尚未登录"
 
-#: src/lib/store.svelte.ts:1347
+#: src/lib/store.svelte.ts:1376
 msgid "Not now"
 msgstr "以后再说"
 
@@ -2731,7 +2779,7 @@ msgstr "未找到任何内容。"
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
-#: src/lib/store.svelte.ts:478
+#: src/lib/store.svelte.ts:481
 msgid "Nothing unread there."
 msgstr "那里没有未读消息。"
 
@@ -2755,7 +2803,7 @@ msgstr "仅在被提及时通知"
 msgid "Notify when online"
 msgstr "上线时通知"
 
-#: src/lib/commands.ts:604
+#: src/lib/commands.ts:607
 msgid "Notify when online: {list}"
 msgstr "上线时通知：{list}"
 
@@ -2770,15 +2818,15 @@ msgstr "当前：{engine}。更换引擎将在下次启动时生效。Servo 占�
 msgid "Objects"
 msgstr "物品"
 
-#: src/components/Prefs.svelte:623
+#: src/components/Prefs.svelte:625
 msgid "Off"
 msgstr "关"
 
-#: src/components/Prefs.svelte:617
+#: src/components/Prefs.svelte:619
 msgid "Off: click to switch it on"
 msgstr "已关闭：点击开启"
 
-#: src/components/Prefs.svelte:584 src/components/Prefs.svelte:623
+#: src/components/Prefs.svelte:584 src/components/Prefs.svelte:625
 msgid "On"
 msgstr "开"
 
@@ -2786,13 +2834,13 @@ msgstr "开"
 msgid "On Discord, roles are given in the server settings."
 msgstr "在 Discord 中，角色在服务器设置中分配。"
 
-#: plugins/signal/src/signal.rs:943
+#: plugins/signal/src/signal.rs:960
 msgid ""
 "On your phone, open Signal › Settings › Linked devices › Link new "
 "device, and scan this QR code."
 msgstr "在手机上打开 Signal › 设置 › 已关联设备 › 关联新设备，然后扫描这个二维码。"
 
-#: src/components/Prefs.svelte:617
+#: src/components/Prefs.svelte:619
 msgid "On: click to switch it off"
 msgstr "已开启：点击关闭"
 
@@ -2822,7 +2870,7 @@ msgstr "在线"
 msgid "Online"
 msgstr "在线"
 
-#: src/components/Prefs.svelte:579 src/lib/store.svelte.ts:1341
+#: src/components/Prefs.svelte:579 src/lib/store.svelte.ts:1370
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -2840,7 +2888,7 @@ msgstr "仅限服务器。"
 msgid "Only when you are mentioned"
 msgstr "仅在你被提及时"
 
-#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1471
+#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1500
 msgid "Open"
 msgstr "打开"
 
@@ -2894,7 +2942,11 @@ msgid ""
 "Device and point the camera at this code."
 msgstr "在手机上打开 Telegram，进入 设置 › 设备 › 连接桌面设备，然后用摄像头对准此二维码。"
 
-#: src/components/Prefs.svelte:631
+#: src/components/CallBar.svelte:33
+msgid "Open the conversation"
+msgstr "打开对话"
+
+#: src/components/Prefs.svelte:633
 msgid "Open the plugins folder"
 msgstr "打开插件文件夹"
 
@@ -2902,7 +2954,7 @@ msgstr "打开插件文件夹"
 msgid "Open the themes folder"
 msgstr "打开主题文件夹"
 
-#: src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1471
+#: src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1500
 msgid "Open this link? {url}"
 msgstr "打开此链接？{url}"
 
@@ -2925,6 +2977,14 @@ msgstr "或"
 #: src/components/FriendsMap.svelte:87
 msgid "Other contacts"
 msgstr "其他联系人"
+
+#: src/components/CallBar.svelte:43
+msgid "Others don't hear you"
+msgstr "对方听不到你"
+
+#: src/components/CallBar.svelte:43
+msgid "Others hear you again"
+msgstr "对方又能听到你了"
 
 #: src/components/Members.svelte:17
 msgid "owner"
@@ -2954,7 +3014,7 @@ msgstr "联系人和群组"
 msgid "Phone"
 msgstr "电话"
 
-#: src/components/AccountExtras.svelte:21 src/components/Prefs.svelte:473 src/components/Prefs.svelte:504 src/components/TgLogin.svelte:102 src/components/Whois.svelte:37
+#: src/components/AccountExtras.svelte:23 src/components/Prefs.svelte:473 src/components/Prefs.svelte:504 src/components/TgLogin.svelte:102 src/components/Whois.svelte:37
 msgid "Phone number"
 msgstr "电话号码"
 
@@ -2966,7 +3026,7 @@ msgstr "照片"
 msgid "Photos and videos"
 msgstr "照片和视频"
 
-#: src/components/ChatHeader.svelte:73
+#: src/components/ChatHeader.svelte:74
 msgid "Photos, videos, files and links of this chat"
 msgstr "此聊天的照片、视频、文件和链接"
 
@@ -2974,7 +3034,7 @@ msgstr "此聊天的照片、视频、文件和链接"
 msgid "Pick a time in the future."
 msgstr "请选择一个将来的时间。"
 
-#: src/components/AccountExtras.svelte:44 src/lib/commands.ts:424
+#: src/components/AccountExtras.svelte:46 src/lib/commands.ts:427
 msgid "Pictures"
 msgstr "图片"
 
@@ -2994,9 +3054,9 @@ msgstr "置顶标签页"
 msgid "Pinned"
 msgstr "已置顶"
 
-#: plugins/signal/src/signal.rs:1318 plugins/signal/src/signal.rs:1857
+#: plugins/signal/src/signal.rs:1335 plugins/signal/src/signal.rs:1874
 msgid "pinned a message"
-msgstr ""
+msgstr "置顶了一条消息"
 
 #: src/lib/actions.ts:18
 msgid "Pinning a chat"
@@ -3022,11 +3082,11 @@ msgstr "边下载边播放视频"
 msgid "plugin"
 msgstr "插件"
 
-#: src/lib/store.svelte.ts:195
+#: src/lib/store.svelte.ts:197
 msgid "Plugin not loaded: {problem}"
 msgstr "插件未加载：{problem}"
 
-#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:608
+#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:610
 msgid "Plugins"
 msgstr "插件"
 
@@ -3042,11 +3102,11 @@ msgstr "端口"
 msgid "Position"
 msgstr "职位"
 
-#: src/components/Prefs.svelte:261 src/lib/store.svelte.ts:1644
+#: src/components/Prefs.svelte:261 src/lib/store.svelte.ts:1673
 msgid "Preferences"
 msgstr "首选项"
 
-#: src/components/AccountExtras.svelte:83
+#: src/components/AccountExtras.svelte:85
 msgid "Privacy"
 msgstr "隐私"
 
@@ -3062,11 +3122,11 @@ msgstr "私有"
 msgid "Private chat"
 msgstr "私聊"
 
-#: src/components/AccountExtras.svelte:64
+#: src/components/AccountExtras.svelte:66
 msgid "Profile"
 msgstr "个人资料"
 
-#: src/components/AccountExtras.svelte:21
+#: src/components/AccountExtras.svelte:23
 msgid "Profile photo"
 msgstr "头像"
 
@@ -3252,11 +3312,11 @@ msgstr "保存并（重新）启动"
 msgid "Save and connect"
 msgstr "保存并连接"
 
-#: src/components/AccountExtras.svelte:80
+#: src/components/AccountExtras.svelte:82
 msgid "Save bio"
 msgstr "保存简介"
 
-#: src/components/AccountExtras.svelte:72 src/components/AccountExtras.svelte:77
+#: src/components/AccountExtras.svelte:74 src/components/AccountExtras.svelte:79
 msgid "Save name"
 msgstr "保存名称"
 
@@ -3266,7 +3326,7 @@ msgid ""
 "whole history (that can take a while)?"
 msgstr "保存与 {name} 的对话：只保存已加载的消息，还是全部历史（可能需要一些时间）？"
 
-#: src/components/AccountExtras.svelte:74
+#: src/components/AccountExtras.svelte:76
 msgid "Save username"
 msgstr "保存用户名"
 
@@ -3274,7 +3334,7 @@ msgstr "保存用户名"
 msgid "Save…"
 msgstr "保存…"
 
-#: src/lib/store.svelte.ts:413
+#: src/lib/store.svelte.ts:416
 msgid "Saved Messages"
 msgstr "收藏夹"
 
@@ -3308,7 +3368,7 @@ msgstr "定时消息(&M)"
 msgid "Scheduled for {when}: {text}"
 msgstr "定时于 {when}：{text}"
 
-#: src/App.svelte:248 src/lib/actions.ts:34
+#: src/App.svelte:249 src/lib/actions.ts:34
 msgid "Scheduled messages"
 msgstr "定时消息"
 
@@ -3328,15 +3388,15 @@ msgstr "按名称或话题搜索"
 msgid "Search emoji"
 msgstr "搜索表情符号"
 
-#: src/App.svelte:243 src/components/Search.svelte:61
+#: src/App.svelte:244 src/components/Search.svelte:61
 msgid "Search in {chat}"
 msgstr "在 {chat} 中搜索"
 
-#: src/App.svelte:243 src/components/Search.svelte:61
+#: src/App.svelte:244 src/components/Search.svelte:61
 msgid "Search in all chats"
 msgstr "在所有聊天中搜索"
 
-#: src/components/ChatHeader.svelte:77
+#: src/components/ChatHeader.svelte:78
 msgid "Search in this chat (Ctrl+F)"
 msgstr "在此聊天中搜索（Ctrl+F）"
 
@@ -3380,7 +3440,7 @@ msgstr "稍后发送…"
 msgid "Send now"
 msgstr "立即发送"
 
-#: src/lib/store.svelte.ts:1441
+#: src/lib/store.svelte.ts:1470
 msgid "Sending {n} file(s)…"
 msgstr "正在发送 {n} 个文件…"
 
@@ -3420,7 +3480,7 @@ msgstr "服务器"
 msgid "Servo (experimental)"
 msgstr "Servo（实验性）"
 
-#: plugins/signal/src/signal.rs:1324 plugins/signal/src/signal.rs:2063 plugins/signal/src/signal.rs:2074
+#: plugins/signal/src/signal.rs:1341 plugins/signal/src/signal.rs:2080 plugins/signal/src/signal.rs:2091
 msgid "set disappearing messages to {time}"
 msgstr "将阅后即焚消息设为 {time}"
 
@@ -3428,7 +3488,7 @@ msgstr "将阅后即焚消息设为 {time}"
 msgid "Settings &wizard…"
 msgstr "设置向导(&W)…"
 
-#: src/App.svelte:357
+#: src/App.svelte:360
 msgid "Settings and session: {folder}"
 msgstr "设置和会话：{folder}"
 
@@ -3446,11 +3506,11 @@ msgstr "同一聊天连续发来的多条消息会合并为一条通知，其中
 msgid "Shared &media"
 msgstr "共享媒体(&M)"
 
-#: src/components/ChatHeader.svelte:73 src/lib/actions.ts:60
+#: src/components/ChatHeader.svelte:74 src/lib/actions.ts:60
 msgid "Shared media"
 msgstr "共享媒体"
 
-#: src/App.svelte:244
+#: src/App.svelte:245
 msgid "Shared media of {chat}"
 msgstr "{chat} 的共享媒体"
 
@@ -3506,23 +3566,23 @@ msgstr "显示谁加入和离开频道"
 msgid "Shown on your phone in Settings › Linked devices"
 msgstr "显示在手机的 设置 › 已关联设备 中"
 
-#: src/App.svelte:340
+#: src/App.svelte:343
 msgid "Shown with {engine}"
 msgstr "由 {engine} 显示"
 
-#: plugins/signal/src/signal.rs:1868
+#: plugins/signal/src/signal.rs:1885
 msgid "Signal has no quizzes: leave out the * before an option."
-msgstr ""
+msgstr "Signal 没有测验：去掉选项前的 *。"
 
 #: plugins/signal/src/signal.rs:537
 msgid "Signal is not linked yet: link it in Add an account."
 msgstr "Signal 尚未关联：请在“添加账号”中关联。"
 
-#: plugins/signal/src/signal.rs:1572 plugins/signal/src/signal.rs:1844 plugins/signal/src/signal.rs:1893
+#: plugins/signal/src/signal.rs:1589 plugins/signal/src/signal.rs:1861 plugins/signal/src/signal.rs:1910
 msgid "Signal no longer has that message on this computer."
 msgstr "这台电脑上的 Signal 已没有那条消息。"
 
-#: plugins/signal/src/signal.rs:2114
+#: plugins/signal/src/signal.rs:2131
 msgid ""
 "Signal no longer has this file: it is older than the 45 days Signal "
 "keeps files for new devices."
@@ -3536,7 +3596,7 @@ msgstr "Signal，作为手机上应用的设备之一关联，就像 Signal Desk
 
 #: plugins/signal/src/calls.rs:338
 msgid "Signal: group calls don't work in MultiZilla yet."
-msgstr ""
+msgstr "Signal：MultiZilla 暂不支持群组通话。"
 
 #: src/components/Picker.svelte:23
 msgid "Smileys and emotions"
@@ -3606,7 +3666,7 @@ msgstr "已停止（退出代码 {code}）；正在重新启动…"
 msgid "Stopping a poll"
 msgstr "结束投票"
 
-#: src/App.svelte:247 src/lib/actions.ts:50 src/lib/actions.ts:51
+#: src/App.svelte:248 src/lib/actions.ts:50 src/lib/actions.ts:51
 msgid "Stories"
 msgstr "动态"
 
@@ -3725,7 +3785,7 @@ msgstr "Telegram 暂时限制了此账号的操作（向陌生人发送的请求
 msgid "Telegram through TDLib, every account in one program."
 msgstr "通过 TDLib 使用 Telegram，所有账号在一个程序中。"
 
-#: src/App.svelte:343
+#: src/App.svelte:346
 msgid ""
 "Telegram, Discord, Matrix and IRC side by side, in the style of "
 "ChatZilla."
@@ -3783,9 +3843,9 @@ msgstr "该消息已不存在。"
 msgid "That number isn't on Telegram."
 msgstr "该号码未注册 Telegram。"
 
-#: plugins/signal/src/signal.rs:1953
+#: plugins/signal/src/signal.rs:1970
 msgid "That only works in a group."
-msgstr ""
+msgstr "这只能在群组中使用。"
 
 #: src/lib/actions.ts:120
 msgid "That person is already in the group."
@@ -3821,15 +3881,15 @@ msgstr "当前使用的账号在此期间保持连接。"
 
 #: plugins/signal/src/calls.rs:136
 msgid "The call couldn't connect."
-msgstr ""
+msgstr "通话无法连接。"
 
 #: plugins/signal/src/calls.rs:137
 msgid "The call couldn't reach the other side."
-msgstr ""
+msgstr "通话未能送达对方。"
 
 #: plugins/signal/src/calls.rs:131 plugins/signal/src/calls.rs:138 plugins/signal/src/calls.rs:303
 msgid "The call ended."
-msgstr ""
+msgstr "通话已结束。"
 
 #: src/components/TgLogin.svelte:100
 msgid "The code changes now and then; that's normal."
@@ -3843,7 +3903,7 @@ msgstr "连接已关闭"
 msgid "The contact list"
 msgstr "联系人列表"
 
-#: src/components/Manage.svelte:22 src/lib/commands.ts:489
+#: src/components/Manage.svelte:22 src/lib/commands.ts:492
 msgid "The description is changed."
 msgstr "描述已更改。"
 
@@ -3861,7 +3921,7 @@ msgstr "该文件不在插件自己的文件夹中"
 msgid "The group is full."
 msgstr "群组已满。"
 
-#: src/App.svelte:323
+#: src/App.svelte:326
 msgid ""
 "The interface is waiting for MultiZilla's core. Its log says where it "
 "stopped: multizilla.log in {folder}."
@@ -3889,7 +3949,7 @@ msgstr "Matrix 会话已结束。请在 首选项 › 网络和账号 › Matrix
 msgid "The member list"
 msgstr "成员列表"
 
-#: src/lib/store.svelte.ts:1097
+#: src/lib/store.svelte.ts:1126
 msgid "The message wasn't sent: {error}"
 msgstr "消息未发送：{error}"
 
@@ -3945,7 +4005,7 @@ msgstr "主题：{list}"
 msgid "Themes…"
 msgstr "主题…"
 
-#: src/lib/store.svelte.ts:1344
+#: src/lib/store.svelte.ts:1373
 msgid "then log in on its page"
 msgstr "然后在它的页面上登录"
 
@@ -3955,7 +4015,7 @@ msgstr "然后用另一个账号登录。"
 
 #: plugins/signal/src/calls.rs:341
 msgid "There is a call going on already."
-msgstr ""
+msgstr "已有通话在进行。"
 
 #: src/lib/commands.ts:166
 msgid ""
@@ -3964,7 +4024,7 @@ msgstr "房间 {room} 存在于多个服务器上。你指的是哪一个？"
 
 #: plugins/signal/src/calls.rs:350
 msgid "There is no call to answer."
-msgstr ""
+msgstr "没有可接听的来电。"
 
 #: src/components/Prefs.svelte:406
 msgid "These differ (right-click a group in the list to change):"
@@ -3980,7 +4040,7 @@ msgstr "此账号启用了两步验证。请输入其 Telegram 密码（不是�
 msgid "This account is logged out. Remove it and add it again to log in."
 msgstr "此账户已退出登录。请移除后重新添加以登录。"
 
-#: src/components/AccountExtras.svelte:100
+#: src/components/AccountExtras.svelte:102
 msgid "this device"
 msgstr "此设备"
 
@@ -4029,11 +4089,11 @@ msgstr "关联时在手机上选择“转移消息记录”，即可带上以前
 msgid "To&pics"
 msgstr "话题(&P)"
 
-#: src/components/ChatHeader.svelte:74
+#: src/components/ChatHeader.svelte:75
 msgid "Topics"
 msgstr "话题"
 
-#: src/App.svelte:246
+#: src/App.svelte:247
 msgid "Topics of {chat}"
 msgstr "{chat} 的话题"
 
@@ -4045,7 +4105,7 @@ msgstr "旅行与地点"
 msgid "Try"
 msgstr "试试"
 
-#: plugins/signal/src/signal.rs:1324 plugins/signal/src/signal.rs:2063 plugins/signal/src/signal.rs:2074
+#: plugins/signal/src/signal.rs:1341 plugins/signal/src/signal.rs:2080 plugins/signal/src/signal.rs:2091
 msgid "turned disappearing messages off"
 msgstr "关闭了阅后即焚消息"
 
@@ -4087,11 +4147,11 @@ msgstr "取消归档"
 msgid "Unbanning someone"
 msgstr "解除封禁"
 
-#: src/components/AccountExtras.svelte:108 src/lib/commands.ts:407
+#: src/components/AccountExtras.svelte:111 src/lib/commands.ts:410
 msgid "Unblock"
 msgstr "取消屏蔽"
 
-#: src/lib/commands.ts:406
+#: src/lib/commands.ts:409
 msgid "Unblock {name}?"
 msgstr "取消屏蔽 {name}？"
 
@@ -4099,7 +4159,7 @@ msgstr "取消屏蔽 {name}？"
 msgid "Unfold {server}"
 msgstr "展开 {server}"
 
-#: src/lib/commands.ts:640
+#: src/lib/commands.ts:643
 msgid ""
 "Unknown command or missing argument: /{command}. Try /help, or type "
 "//{line} to send it literally."
@@ -4113,7 +4173,7 @@ msgstr "未知时长：{text}"
 msgid "Unknown time: {text}. E.g. 18:30, +30m, tomorrow 9:00 or 24/12 18:00."
 msgstr "未知时间：{text}。例如 18:30、+30m、tomorrow 9:00 或 24/12 18:00。"
 
-#: plugins/signal/src/signal.rs:1032
+#: plugins/signal/src/signal.rs:1049
 msgid "unlinked by the phone: link it again in Add an account"
 msgstr "已被手机取消关联：请在“添加账号”中重新关联"
 
@@ -4125,7 +4185,7 @@ msgstr "取消静音"
 msgid "Unmute all"
 msgstr "全部取消静音"
 
-#: src/lib/store.svelte.ts:505
+#: src/lib/store.svelte.ts:508
 msgid "Unmuting {n} chats…"
 msgstr "正在取消 {n} 个聊天的静音…"
 
@@ -4141,9 +4201,9 @@ msgstr "取消置顶 {n} 个标签页"
 msgid "Unpin tab"
 msgstr "取消置顶标签页"
 
-#: plugins/signal/src/signal.rs:1318 plugins/signal/src/signal.rs:1857
+#: plugins/signal/src/signal.rs:1335 plugins/signal/src/signal.rs:1874
 msgid "unpinned a message"
-msgstr ""
+msgstr "取消置顶了一条消息"
 
 #: src-tauri/src/plugins.rs:1136
 msgid "updated: {old} → {new}"
@@ -4153,7 +4213,7 @@ msgstr "已更新：{old} → {new}"
 msgid "updating…"
 msgstr "正在更新…"
 
-#: src/lib/commands.ts:503
+#: src/lib/commands.ts:506
 msgid "Usage: /add +32470… First name [Last name]"
 msgstr "用法：/add +32470… 名 [姓]"
 
@@ -4165,7 +4225,7 @@ msgstr "用法：/poll 问题？| 选项 1 | 选项 2 [| …]"
 msgid "Use another phone number"
 msgstr "使用其他电话号码"
 
-#: src/components/AccountExtras.svelte:73 src/components/Prefs.svelte:472 src/components/Prefs.svelte:502 src/components/Whois.svelte:36
+#: src/components/AccountExtras.svelte:75 src/components/Prefs.svelte:472 src/components/Prefs.svelte:502 src/components/Whois.svelte:36
 msgid "Username"
 msgstr "用户名"
 
@@ -4184,13 +4244,13 @@ msgstr "视频"
 
 #: plugins/signal/src/calls.rs:289
 msgid "video call (MultiZilla answers it with sound only)"
-msgstr ""
+msgstr "视频通话（MultiZilla 仅以语音接听）"
 
 #: src/components/Viewer.svelte:70
 msgid "Viewer"
 msgstr "查看器"
 
-#: src/components/AccountExtras.svelte:23
+#: src/components/AccountExtras.svelte:25
 msgid "Voice and video messages"
 msgstr "语音和视频消息"
 
@@ -4230,7 +4290,7 @@ msgstr "正在等待网络…"
 msgid "waiting for the login…"
 msgstr "正在等待登录…"
 
-#: plugins/signal/src/signal.rs:936
+#: plugins/signal/src/signal.rs:953
 msgid "waiting for the QR code to be scanned"
 msgstr "等待扫描二维码"
 
@@ -4273,11 +4333,11 @@ msgstr "哪个房间？例如 #matrix:matrix.org"
 msgid "Who is {name}?"
 msgstr "{name} 是谁？"
 
-#: src/App.svelte:250
+#: src/App.svelte:251
 msgid "Who is it?"
 msgstr "这是谁？"
 
-#: src/components/AccountExtras.svelte:23
+#: src/components/AccountExtras.svelte:25
 msgid "Who may add you to groups"
 msgstr "谁可以把你加入群组"
 
@@ -4300,7 +4360,7 @@ msgstr "使用你的电话号码"
 msgid "Work"
 msgstr "工作"
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:635
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -4309,11 +4369,11 @@ msgstr ""
 "编写插件：请参阅 MultiZilla 源代码中的 "
 "docs/plugins/README.md。插件是一个独立程序，可用任何语言编写，通过 JSON 行与 MultiZilla 通信。"
 
-#: src/components/Manage.svelte:36 src/components/Members.svelte:71 src/components/Sidebar.svelte:201 src/lib/commands.ts:479
+#: src/components/Manage.svelte:36 src/components/Members.svelte:71 src/components/Sidebar.svelte:201 src/lib/commands.ts:482
 msgid "Yes"
 msgstr "是"
 
-#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:556 plugins/signal/src/signal.rs:1249 plugins/signal/src/signal.rs:1376 plugins/signal/src/signal.rs:1533 plugins/signal/src/signal.rs:2076
+#: src/components/MessageList.svelte:109 plugins/signal/src/signal.rs:556 plugins/signal/src/signal.rs:1266 plugins/signal/src/signal.rs:1393 plugins/signal/src/signal.rs:1550 plugins/signal/src/signal.rs:2093
 msgid "you"
 msgstr "你"
 
@@ -4347,7 +4407,7 @@ msgstr "你现在以 {who} 身份登录。"
 msgid "You can't write in this chat."
 msgstr "你不能在此聊天中发言。"
 
-#: src/lib/commands.ts:613
+#: src/lib/commands.ts:616
 msgid "You get a notification when {name} comes online."
 msgstr "{name} 上线时你会收到通知。"
 
@@ -4355,7 +4415,7 @@ msgstr "{name} 上线时你会收到通知。"
 msgid "You log in right after this wizard."
 msgstr "你在这个向导之后马上登录。"
 
-#: src/lib/commands.ts:416
+#: src/lib/commands.ts:419
 msgid "Your bio is changed."
 msgstr "你的简介已更改。"
 
@@ -4371,11 +4431,11 @@ msgstr "你自己的服务器"
 msgid "Your profile"
 msgstr "你的个人资料"
 
-#: src/lib/commands.ts:427
+#: src/lib/commands.ts:430
 msgid "Your profile photo is changed."
 msgstr "你的头像已更改。"
 
-#: src/lib/commands.ts:420
+#: src/lib/commands.ts:423
 msgid "Your username is now @{name}."
 msgstr "你的用户名现在是 @{name}。"
 

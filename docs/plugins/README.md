@@ -161,7 +161,10 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
 - **`can`** (optional): what else it answers, for parts of the interface that ask every
   network: `"search"` (the search in all chats, `act` `search`), `"shared"` (a chat's shared
   media, `act` `shared`), `"away"` (`/away` and `/back`, `act` `away` with `args.away` and
-  `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`). Example: Matrix.
+  `args.text`), `"photo"` (`/photo`, `act` `set_photo` with `args.path`), `"profile"` (your name and bio on the plugin's
+  page in Preferences: `act` `me_full` answers `{"name", "username"?, "bio"?}`, `set_name`
+  with `args.name` and `set_bio` with `args.bio` change them; `/bio` sends `set_bio` too).
+  Example: Matrix.
 - **`rooms`** (optional): its groups and channels for *Join a group or channel* and `/join`,
   see *Rooms* below.
 

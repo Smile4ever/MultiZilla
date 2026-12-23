@@ -827,6 +827,23 @@ impl Signal {
                 self.event("identity", json!({"name": name, "username": phone, "id": me}));
                 Ok(Value::Null)
             }
+            // your profile, for its page in Preferences ("can": "profile"): name and about
+            "me_full" => {
+                let mut m = self.ready().await?;
+                let p = m.retrieve_profile().await.map_err(|e| format!("Signal: {e}"))?;
+                let name = p.name.map(|n| [n.given_name, n.family_name.unwrap_or_default()].join(" ").trim().to_string()).unwrap_or_default();
+                Ok(json!({"name": name, "username": m.registration_data().phone_number.to_string(), "bio": p.about.unwrap_or_default()}))
+            }
+            // /bio: your profile's about (its emoji stays); empty takes it away
+            "set_bio" => {
+                let bio = args["bio"].as_str().unwrap_or("").trim().to_string();
+                let mut m = self.ready().await?;
+                let now = m.retrieve_profile().await.map_err(|e| format!("Signal: {e}"))?;
+                // Signal's profile always has a name: it stays as it is
+                let pn = now.name.ok_or_else(|| tr!("Give yourself a name first (/nick).").to_string())?;
+                m.update_profile(pn, Some(bio).filter(|b| !b.is_empty()), now.about_emoji).await.map_err(|e| format!("Signal: {e}"))?;
+                Ok(Value::Null)
+            }
             // who someone is: name, number, the profile's about, groups in common
             "whois" => {
                 let q = args["user"].as_str().or_else(|| args["query"].as_str()).map(str::trim).filter(|q| !q.is_empty()).map(String::from).or_else(|| chat.filter(|c| !c.starts_with('g')).map(String::from)).ok_or_else(|| crate::actions::nobody_found(""))?;

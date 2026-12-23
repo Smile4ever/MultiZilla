@@ -145,7 +145,7 @@ Experimental: it may work, or it may not.
 - Disappearing messages: `/autodelete 1d`, `1w`, `off` for a person or a group; disappearing messages go from here too when their time is up, from when you read them
 - Polls (`/poll`): shown with their votes, voted on, taken back and ended; pinned messages both ways, the newest in the header; shared contacts shown as a card
 - Groups: name (`/title`), description (`/topic`), `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/invite`, an invite link (Manage), leaving; what others change shows as Signal says it ("Ann added Bob")
-- Search in the messages kept on this computer, and a chat's shared media; `/whois`; your profile name with `/nick`
+- Search in the messages kept on this computer, and a chat's shared media; `/whois`; your profile: name (`/nick`) and about (`/bio`), also on its page in Preferences
 - Typing shown both ways; `/query name` opens a chat with a contact; a call says to answer on the phone
 - More than one Signal account side by side (`signal`, `signal-2`, …)
 
