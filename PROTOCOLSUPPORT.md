@@ -85,7 +85,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 |---|---|---|---|---|---|
 | Member list | ✅ | 🟡 group DMs, and a server channel's first hundred with who is online (connected directly) | ✅ with roles (power levels) | ✅ owners, ops, voices (`PREFIX`) | ✅ |
 | Topic / description in the header | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ✅ |
+| Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ✅ and the group's photo (Manage) |
 | Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ✅ |
 | Create a group or channel | ✅ | 🟡 group DMs (*New group*); a server ❌ | ✅ rooms (*New group*) and direct chats (`/query @name:server`) | ✅ (by joining a new channel) | ✅ groups (*New group*): people whose profile you have join at once, others are invited |
@@ -125,7 +125,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
   005 ISUPPORT (PREFIX, CHANTYPES, CASEMAPPING, CHANMODES), several hosts per server,
   `irc://` and `ircs://` links, text in Latin-1/Windows-1252.
 - **Signal**: linked device as Signal Desktop is, typing both ways, formatting both ways, polls, pinned
-  messages, group management (name, description, members, admins, timer, invite link) with the
+  messages, group management (name, description, photo, members, admins, timer, invite link) with the
   changes others make shown as Signal says them.
 
 ## Most wanted gaps
@@ -136,7 +136,7 @@ From the tables above, the largest ones per network:
 - **Discord**: forum channels, all threads of a channel, the whole member list of big servers.
 - **Matrix**: end-to-end encryption, threads in a view of their own.
 - **IRC**: sending files with DCC, receiving passive DCC.
-- **Signal**: screen sharing, call links, a group's photo.
+- **Signal**: screen sharing, call links, your own profile photo.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.

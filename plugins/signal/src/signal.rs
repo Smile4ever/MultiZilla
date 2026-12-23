@@ -671,6 +671,13 @@ impl Signal {
         match op {
             #[cfg(not(target_os = "android"))]
             "call" | "call_accept" | "call_hangup" | "call_mute" => self.call_act(op, chat, args).await,
+            // a group's photo (your own profile's: not yet, see PROTOCOLSUPPORT.md)
+            "set_photo" if chat.is_some() => {
+                let chat = chat.unwrap_or_default();
+                let path = PathBuf::from(args["path"].as_str().unwrap_or(""));
+                let jpeg = groups::photo(&path)?;
+                self.change_group(chat, Change::Photo(jpeg)).await.map(|_| Value::Null)
+            }
             "archive" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("archive"))?;
                 self.set_flag(chat, Flag::Archive(args["on"].as_bool().unwrap_or(true))).await

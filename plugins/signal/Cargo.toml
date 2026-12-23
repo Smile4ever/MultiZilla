@@ -46,6 +46,8 @@ rand = "0.9"
 # archive, pins and mute (src/storage.rs): the storage service's records, as libsignal-service
 # decrypts them
 aes-gcm = "0.11"
+# a group's photo (src/groups.rs): the picture made small, as JPEG
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 # a profile key credential comes in base64 (src/groups.rs): the version libsignal-service brings
 base64 = "0.22"
 

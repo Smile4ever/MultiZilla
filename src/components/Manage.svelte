@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Managing a group or channel: name, description, invite link, adding people, and the
-  // members (make admin, remove, ban).
+  // Managing a group or channel: name, description, photo (plugin.json "can": "group_photo"),
+  // invite link, adding people, and the members (make admin, remove, ban).
+  import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { isTg } from "../lib/api";
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
@@ -20,6 +21,10 @@
   }
   async function saveDesc() {
     if (await store.done("topic", chat, { text: description })) { store.flash(t("The description is changed.")); store.loadInfo(chat); }
+  }
+  async function photo() {
+    const picked = await openDialog({ filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp", "gif", "bmp"] }] });
+    if (picked && (await store.done("set_photo", chat, { path: String(picked) }))) store.flash(t("The group photo is changed."));
   }
   async function newLink() {
     const l = await store.run<string>("invite_link", chat);
@@ -42,6 +47,7 @@
 <div class="manage">
   <label>{t("Name")} <span class="row"><input bind:value={title} /><button onclick={saveTitle}>{t("Save")}</button></span></label>
   <label>{t("Description")} <span class="row"><textarea rows="2" bind:value={description}></textarea><button onclick={saveDesc}>{t("Save")}</button></span></label>
+  {#if c && store.pluginCan(c.net, "group_photo")}<label>{t("Group photo")} <span class="row"><button onclick={photo}>{t("Choose a picture…")}</button></span></label>{/if}
   <label>{t("Invite link")} <span class="row"><input readonly value={link} /><button onclick={() => navigator.clipboard.writeText(link)} disabled={!link}>{t("Copy")}</button><button onclick={newLink}>{t("New link")}</button></span></label>
   <label>{t("Add people (names or @usernames, separated by commas)")} <span class="row"><input bind:value={invite} /><button onclick={add}>{t("Add")}</button></span></label>
   <h3>{t("Members")} <input placeholder={t("Filter")} bind:value={q} /></h3>

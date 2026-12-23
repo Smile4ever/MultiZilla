@@ -245,6 +245,19 @@ pub enum Change {
     Invite(Vec<Aci>),
     Leave,
     NewLink,
+    /// a JPEG (see `photo`)
+    Photo(Vec<u8>),
+}
+
+/// A picture as a group photo: at most 640 by 640, as JPEG (Signal's apps make theirs 512).
+pub fn photo(path: &std::path::Path) -> R<Vec<u8>> {
+    let name = path.display();
+    let img = image::ImageReader::open(path).and_then(|r| r.with_guessed_format()).map_err(|e| format!("{name}: {e}"))?;
+    let img = img.decode().map_err(|e| format!("{name}: {e}"))?;
+    let img = if img.width() > 640 || img.height() > 640 { img.thumbnail(640, 640) } else { img };
+    let mut out = std::io::Cursor::new(vec![]);
+    image::DynamicImage::ImageRgb8(img.to_rgb8()).write_to(&mut out, image::ImageFormat::Jpeg).map_err(|e| format!("{name}: {e}"))?;
+    Ok(out.into_inner())
 }
 
 /// Makes a change to a group, saves its new state and tells the members. Gives the invite
@@ -266,6 +279,7 @@ pub async fn change(m: &Mgr, key: [u8; 32], what: Change) -> R<Option<String>> {
     let mut a = Actions { version: group.revision + 1, ..Default::default() };
     let enc = |e: presage::libsignal_service::groups_v2::GroupDecodingError| err(format!("{e:?}"));
     let mut link = None;
+    let mut gm = manager(m).await?;
     match &what {
         Change::Title(t) => a.modify_title = Some(ops.build_modify_title_action(t, &mut rng)),
         Change::Description(d) => a.modify_description = Some(ops.build_modify_description_action(d, &mut rng)),
@@ -305,8 +319,12 @@ pub async fn change(m: &Mgr, key: [u8; 32], what: Change) -> R<Option<String>> {
                 a.modify_add_from_invite_link_access = Some(ops.build_modify_invite_link_access_action(AccessRequired::Any));
             }
         }
+        // encrypted with the group's key, on Signal's CDN; the change names it
+        Change::Photo(jpeg) => {
+            let path = gm.upload_avatar(&mut rng, &key, jpeg).await.map_err(|e| format!("Signal: uploading the group photo: {e}"))?;
+            a.modify_avatar = Some(ops.build_modify_avatar_action(path));
+        }
     }
-    let mut gm = manager(m).await?;
     gm.modify_group(&mut rng, &key, a).await.map_err(err)?;
     let store = m.store();
     // the new state: from the server, or (after leaving, when it no longer gives it) the old
@@ -390,6 +408,18 @@ mod tests {
     fn credentials_are_asked_by_path() {
         let aci = Aci::from_uuid_bytes([1; 16]);
         assert_eq!(credential_path(aci, "abcd", &[0x0f, 0xa0]), "/v1/profile/01010101-0101-0101-0101-010101010101/abcd/0fa0?credentialType=expiringProfileKey");
+    }
+
+    #[test]
+    fn a_group_photo_is_a_small_jpeg() {
+        let path = std::env::temp_dir().join(format!("mz-signal-photo-{}.png", std::process::id()));
+        image::RgbaImage::from_pixel(2000, 1000, image::Rgba([200, 10, 10, 128])).save(&path).unwrap();
+        let jpeg = photo(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(&jpeg[..2], &[0xff, 0xd8]);
+        let img = image::load_from_memory(&jpeg).unwrap();
+        assert_eq!((img.width(), img.height()), (640, 320));
+        assert!(photo(std::path::Path::new("no such picture.png")).unwrap_err().contains("no such picture.png"));
     }
 
     #[test]
