@@ -12,7 +12,9 @@
 //! edits, deletions).
 
 use crate::format::{self, Entity};
+use crate::groups::{self, Change};
 use crate::history;
+use crate::polls::Poll;
 use futures::{channel::oneshot, future, StreamExt};
 use presage::libsignal_service::configuration::SignalServers;
 use presage::libsignal_service::content::{Content, ContentBody};
@@ -37,7 +39,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 
 type R<T> = Result<T, String>;
-type Mgr = Manager<SqliteStore, Registered>;
+pub(crate) type Mgr = Manager<SqliteStore, Registered>;
 
 /// pictures up to this size are downloaded by themselves, to show in the chat
 const AUTO_DOWNLOAD: u32 = 10 * 1024 * 1024;
@@ -80,6 +82,44 @@ struct State {
     /// doesn't know (kept in history.json)
     old_names: HashMap<String, String>,
     old_groups: HashMap<String, ([u8; 32], String)>,
+    /// (chat, poll message) -> its question, options and votes
+    polls: HashMap<(String, String), Poll>,
+    /// chat -> pinned message -> the latest pin or unpin of it (kept in pins.json)
+    pins: HashMap<String, HashMap<u64, Pin>>,
+}
+
+/// The latest pin or unpin of a message.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Pin {
+    /// when it was (un)pinned: a later one wins, whichever order they are read in
+    at: u64,
+    on: bool,
+    /// a pin for a while: until then (ms)
+    until: Option<u64>,
+}
+
+impl State {
+    /// Records a pin or unpin; false when a later one is known already.
+    fn pin(&mut self, chat: &str, target: u64, pin: Pin) -> bool {
+        let by = self.pins.entry(chat.to_string()).or_default();
+        if by.get(&target).is_some_and(|p| p.at >= pin.at) {
+            return false;
+        }
+        by.insert(target, pin);
+        true
+    }
+
+    fn is_pinned(&self, chat: &str, target: u64, now: u64) -> bool {
+        self.pins.get(chat).and_then(|by| by.get(&target)).is_some_and(|p| p.on && p.until.is_none_or(|u| u > now))
+    }
+
+    /// The pinned messages of a chat, the newest pin first.
+    fn pinned(&self, chat: &str, now: u64) -> Vec<u64> {
+        let Some(by) = self.pins.get(chat) else { return vec![] };
+        let mut list: Vec<(u64, u64)> = by.iter().filter(|(_, p)| p.on && p.until.is_none_or(|u| u > now)).map(|(t, p)| (p.at, *t)).collect();
+        list.sort_by(|a, b| b.cmp(a));
+        list.into_iter().map(|(_, t)| t).collect()
+    }
 }
 
 impl State {
@@ -233,7 +273,7 @@ fn expire_of(c: &Content) -> Option<u32> {
 }
 
 /// A timer as Signal's apps write it: 30s, 5m, 8h, 1d, 4w.
-fn span(secs: u32) -> String {
+pub(crate) fn span(secs: u32) -> String {
     let s = secs as u64;
     match s {
         0 => "0".into(),
@@ -364,12 +404,85 @@ fn ranges_of(ents: &[Entity]) -> Vec<BodyRange> {
         .collect()
 }
 
+/// "@Name" of a group's members in what you typed as Signal's mentions: a U+FFFC with a
+/// range that names them, the longest name first. Formatting moves along. `members` are
+/// (service id, name); offsets are UTF-16 units.
+fn mentions_out(text: &str, ents: &[Entity], members: &[(String, String)]) -> (String, Vec<Entity>, Vec<BodyRange>) {
+    let mut names: Vec<&(String, String)> = members.iter().filter(|(_, n)| !n.trim().is_empty()).collect();
+    names.sort_by_key(|(_, n)| std::cmp::Reverse(n.len()));
+    let mut out = String::new();
+    let mut ranges = vec![];
+    // (start, end) of each mention in the typed text, and how far later positions moved
+    let mut spans: Vec<(usize, usize, isize)> = vec![];
+    let (mut i, mut pos, mut delta) = (0usize, 0usize, 0isize);
+    while let Some(c) = text[i..].chars().next() {
+        let starts_word = text[..i].chars().next_back().is_none_or(|p| !p.is_alphanumeric());
+        if c == '@' && starts_word {
+            let rest = &text[i + 1..];
+            let hit = names.iter().find(|(_, n)| {
+                rest.get(..n.len()).is_some_and(|s| s.to_lowercase() == n.to_lowercase()) && rest[n.len()..].chars().next().is_none_or(|x| !x.is_alphanumeric())
+            });
+            if let Some((id, n)) = hit {
+                let len = 1 + format::u16_len(n);
+                ranges.push(BodyRange { start: Some((pos as isize + delta) as u32), length: Some(1), associated_value: Some(body_range::AssociatedValue::MentionAci(id.clone())) });
+                out.push('\u{FFFC}');
+                delta += 1 - len as isize;
+                spans.push((pos, pos + len, delta));
+                pos += len;
+                i += 1 + n.len();
+                continue;
+            }
+        }
+        out.push(c);
+        pos += c.len_utf16();
+        i += c.len_utf8();
+    }
+    // a position of the typed text in the sent one (inside a mention: just after it)
+    let at = |p: usize| -> usize {
+        if let Some((s, e, d)) = spans.iter().find(|(s, e, _)| *s < p && p < *e) {
+            return (*s as isize + d - (1 - (*e - *s) as isize) + 1) as usize;
+        }
+        (p as isize + spans.iter().rev().find(|(_, e, _)| *e <= p).map(|(_, _, d)| *d).unwrap_or(0)) as usize
+    };
+    let moved = ents
+        .iter()
+        .filter_map(|e| {
+            let (start, end) = (at(e.offset), at(e.offset + e.length));
+            (end > start).then(|| Entity { offset: start, length: end - start, kind: e.kind.clone(), url: e.url.clone() })
+        })
+        .collect();
+    (out, moved, ranges)
+}
+
 /// What MultiZilla typed: the plain text and its formatting.
 fn typed(p: &Value) -> (String, Vec<Entity>) {
     match p["plain"].as_str() {
         Some(plain) => (plain.to_string(), format::entities_from_json(&p["entities"])),
         None => (p["text"].as_str().unwrap_or("").to_string(), vec![]),
     }
+}
+
+/// A message id from a request: text or a number.
+fn id_arg(v: &Value) -> Option<u64> {
+    v.as_str().and_then(|s| s.parse().ok()).or_else(|| v.as_u64())
+}
+
+/// A shared contact card as text: the name, then numbers and addresses.
+fn contact_text(c: &data_message::Contact) -> String {
+    let name = c.name.as_ref().map(|n| {
+        let parts = [n.given_name.as_deref(), n.middle_name.as_deref(), n.family_name.as_deref()];
+        let full = parts.iter().flatten().copied().collect::<Vec<_>>().join(" ");
+        if full.trim().is_empty() { n.nickname.clone().unwrap_or_default() } else { full }
+    });
+    let mut lines = vec![format!("👤 {}", name.filter(|n| !n.trim().is_empty()).or_else(|| c.organization.clone()).unwrap_or_else(|| tr!("Contact").to_string()))];
+    lines.extend(c.number.iter().filter_map(|p| p.value.clone()));
+    lines.extend(c.email.iter().filter_map(|e| e.value.clone()));
+    lines.join("\n")
+}
+
+/// 16 bytes of a service id's UUID, as polls and pins name an author.
+fn uuid_bytes(id: &str) -> Option<Vec<u8>> {
+    ServiceId::parse_from_service_id_string(id).map(|s| s.raw_uuid().as_bytes().to_vec()).or_else(|| uuid::Uuid::parse_str(id).ok().map(|u| u.as_bytes().to_vec()))
 }
 
 /// What a received content means for MultiZilla.
@@ -379,6 +492,10 @@ enum Seen {
     Delete { chat: String, ids: Vec<String> },
     Reaction { chat: String, id: String, emoji: String, delta: i32, mine: bool },
     Typing { chat: String, name: String, typing: bool },
+    /// a vote, or the end of a poll: its message shows again
+    Poll { chat: String, id: String },
+    /// a message (un)pinned: the line that says so, and the message itself again
+    Pin { target: u64, notice: Value },
     Nothing,
 }
 
@@ -498,6 +615,10 @@ impl Signal {
             }
             "close_chat" => Ok(Value::Null),
             "download" => self.fetch(p["file"].as_str().unwrap_or("")).await.map(|p| json!(p.to_string_lossy())),
+            "pin_message" => {
+                let id = ts("id").ok_or("Signal: which message?")?;
+                self.pin(&chat, id, p["pin"].as_bool().unwrap_or(true)).await.map(|_| Value::Null)
+            }
             "act" => self.act(p["op"].as_str().unwrap_or(""), p["chat"].as_str(), &p["args"]).await,
             _ => Err(crate::actions::not_possible("Signal", method)),
         }
@@ -551,19 +672,188 @@ impl Signal {
             }
             "info" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("info"))?;
-                match self.thread_of(chat)? {
+                let thread = self.thread_of(chat)?;
+                let m = self.manager()?;
+                let mut info = match thread {
                     Thread::Group(key) => {
-                        let m = self.manager()?;
                         let g = m.store().group(key).await.map_err(err)?.ok_or("Signal: group not found")?;
-                        Ok(json!({"description": g.description, "members": g.members.len(), "can_members": true}))
+                        let me = self.st.borrow().me;
+                        let admin = g.members.iter().any(|mb| Some(mb.aci) == me && format!("{:?}", mb.role).eq_ignore_ascii_case("administrator"));
+                        json!({"description": g.description, "members": g.members.len(), "can_members": true, "role": if admin { "admin" } else { "member" }, "link": groups::link_of(&key, &g)})
                     }
                     Thread::Contact(id) => {
-                        let m = self.manager()?;
                         let c = m.store().contact_by_id(&id).await.map_err(err)?;
                         let phone = c.and_then(|c| c.phone_number).map(|p| p.to_string());
-                        Ok(json!({"description": phone}))
+                        json!({"description": phone})
+                    }
+                };
+                // the newest pinned message, for the header
+                let pinned = self.st.borrow().pinned(chat, now_ms());
+                for id in pinned {
+                    if let Some(Seen::Message(mut msg)) = m.store().message(&thread, id).await.ok().flatten().map(|c| self.seen(chat, &c)) {
+                        msg["pinned"] = json!(true);
+                        info["pinned"] = msg;
+                        break;
                     }
                 }
+                Ok(info)
+            }
+            "poll" => self.send_poll(chat.ok_or_else(|| crate::actions::needs_chat("poll"))?, args).await,
+            "vote" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("vote"))?;
+                let id = id_arg(&args["id"]).ok_or("Signal: which poll?")?;
+                let options: Vec<u32> = args["options"].as_array().into_iter().flatten().filter_map(|v| id_arg(v).map(|n| n as u32)).collect();
+                self.poll_act(chat, id, Some(options)).await.map(|_| Value::Null)
+            }
+            "stop_poll" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("stop_poll"))?;
+                let id = id_arg(&args["id"]).ok_or("Signal: which poll?")?;
+                self.poll_act(chat, id, None).await.map(|_| Value::Null)
+            }
+            // search in what this computer keeps (Signal has no search on its servers)
+            "search" => {
+                let q = args["query"].as_str().unwrap_or("").trim().to_lowercase();
+                if q.is_empty() {
+                    return Ok(json!({"messages": []}));
+                }
+                let from = args["next"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+                self.find_messages(chat, from, |m| m["text"].as_str().unwrap_or("").to_lowercase().contains(&q) || m["poll"]["question"].as_str().is_some_and(|t| t.to_lowercase().contains(&q))).await
+            }
+            // a chat's shared media: pictures and videos, files, links, music or voice messages
+            "shared" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("shared"))?;
+                let kinds: &[&str] = match args["kind"].as_str().unwrap_or("media") {
+                    "files" => &["file"],
+                    "music" => &["audio"],
+                    "voice" => &["voice"],
+                    "links" => &[],
+                    _ => &["photo", "video", "gif"],
+                };
+                let links = kinds.is_empty();
+                let from = args["next"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+                self.find_messages(Some(chat), from, |m| {
+                    if links {
+                        let t = m["text"].as_str().unwrap_or("");
+                        t.contains("https://") || t.contains("http://")
+                    } else {
+                        m["media"].as_array().is_some_and(|l| l.iter().any(|x| kinds.contains(&x["kind"].as_str().unwrap_or(""))))
+                    }
+                })
+                .await
+            }
+            // managing a group (Signal checks that you are allowed to)
+            "title" | "topic" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat(op))?;
+                let text = args["text"].as_str().unwrap_or("").trim().to_string();
+                if op == "title" && text.is_empty() {
+                    return Err(tr!("Which name?").to_string());
+                }
+                self.change_group(chat, if op == "title" { Change::Title(text) } else { Change::Description(text) }).await.map(|_| Value::Null)
+            }
+            // /kick name, /ban, /unban, /op, /deop, and the same from the member list (args.user)
+            "kick" | "ban" | "unban" | "op" | "deop" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat(op))?;
+                let (_, g) = self.group_of(chat).await?;
+                let members: Vec<Aci> = g.members.iter().map(|mb| mb.aci).collect();
+                let q = args["user"].as_str().or_else(|| args["query"].as_str()).unwrap_or("").trim();
+                // "/kick Ann Smith" names a member; a reason after the name has no place in Signal
+                let who = self.person(&members, q).or_else(|e| q.rsplit_once(' ').map(|(name, _)| self.person(&members, name)).unwrap_or(Err(e)))?;
+                let member = members.contains(&who);
+                if !member && matches!(op, "kick" | "op" | "deop") {
+                    return Err(tr!("{name} is not in this group.").replace("{name}", &self.name_of(&who.service_id_string())));
+                }
+                let what = match op {
+                    "kick" => Change::Remove(who),
+                    "ban" => Change::Ban(who, member),
+                    "unban" => Change::Unban(who),
+                    _ => Change::Role(who, op == "op"),
+                };
+                self.change_group(chat, what).await.map(|_| Value::Null)
+            }
+            // /invite Ann, Bob: invited, they join once they accept
+            "invite" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("invite"))?;
+                let (_, g) = self.group_of(chat).await?;
+                let members: Vec<Aci> = g.members.iter().map(|mb| mb.aci).collect();
+                let mut list = vec![];
+                for name in args["names"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::trim).filter(|n| !n.is_empty()) {
+                    let who = self.person(&[], name)?;
+                    if !members.contains(&who) {
+                        list.push(who);
+                    }
+                }
+                if list.is_empty() {
+                    return Ok(json!(0));
+                }
+                let n = list.len();
+                self.change_group(chat, Change::Invite(list)).await?;
+                Ok(json!(n))
+            }
+            // a new invite link (the old one stops working): anyone with it can join
+            "invite_link" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat("invite_link"))?;
+                Ok(json!(self.change_group(chat, Change::NewLink).await?))
+            }
+            // leave a group; a person's conversation goes from this computer
+            "leave" | "delete_chat" => {
+                let chat = chat.ok_or_else(|| crate::actions::needs_chat(op))?;
+                match self.thread_of(chat)? {
+                    Thread::Group(key) => {
+                        let m = self.ready().await?;
+                        groups::change(&m, key, Change::Leave).await?;
+                        self.st.borrow_mut().groups.remove(chat);
+                    }
+                    thread @ Thread::Contact(_) => {
+                        let mut store = self.manager()?.store().clone();
+                        store.clear_thread(&thread).await.map_err(err)?;
+                    }
+                }
+                self.event("chat_gone", json!({"chat": chat}));
+                Ok(Value::Null)
+            }
+            // /nick: your profile name (first word: given name, the rest: family name)
+            "nick" | "set_name" => {
+                let name = args["name"].as_str().or_else(|| args["nick"].as_str()).unwrap_or("").trim().to_string();
+                if name.is_empty() {
+                    return Err(tr!("Which name?").to_string());
+                }
+                let mut m = self.ready().await?;
+                let now = m.retrieve_profile().await.ok();
+                let (given, family) = name.split_once(' ').map(|(g, f)| (g.to_string(), Some(f.trim().to_string()))).unwrap_or((name.clone(), None));
+                let pn = presage::libsignal_service::profile_name::ProfileName { given_name: given, family_name: family };
+                m.update_profile(pn, now.as_ref().and_then(|p| p.about.clone()), now.and_then(|p| p.about_emoji)).await.map_err(|e| format!("Signal: {e}"))?;
+                let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+                let phone = m.registration_data().phone_number.to_string();
+                self.event("identity", json!({"name": name, "username": phone, "id": me}));
+                Ok(Value::Null)
+            }
+            // who someone is: name, number, the profile's about, groups in common
+            "whois" => {
+                let q = args["user"].as_str().or_else(|| args["query"].as_str()).map(str::trim).filter(|q| !q.is_empty()).map(String::from).or_else(|| chat.filter(|c| !c.starts_with('g')).map(String::from)).ok_or_else(|| crate::actions::nobody_found(""))?;
+                let who = self.person(&[], &q)?;
+                let id = who.service_id_string();
+                let mut m = self.manager()?;
+                let contact = m.store().contact_by_id(&ServiceId::from(who)).await.ok().flatten();
+                let mut r = json!({"user": id, "name": self.name_of(&id), "contact": contact.is_some()});
+                if let Some(p) = contact.as_ref().and_then(|c| c.phone_number.as_ref()) {
+                    r["phone"] = json!(p.to_string());
+                }
+                if let Ok(Some(key)) = m.store().profile_key(&ServiceId::from(who)).await {
+                    if let Ok(Ok(p)) = tokio::time::timeout(Duration::from_secs(8), m.retrieve_profile_by_uuid(who, key)).await {
+                        let about = [p.about_emoji.unwrap_or_default(), p.about.unwrap_or_default()].join(" ").trim().to_string();
+                        if !about.is_empty() {
+                            r["bio"] = json!(about);
+                        }
+                    }
+                }
+                let common = match m.store().groups().await {
+                    Ok(list) => list.flatten().filter(|(_, g)| g.is_member(&who) && self.st.borrow().me.is_some_and(|me| g.is_member(&me))).count(),
+                    Err(_) => 0,
+                };
+                if common > 0 {
+                    r["common"] = json!(common);
+                }
+                Ok(r)
             }
             // "/query Ann": a person among the contacts, as a chat
             "find" | "query" | "open_user" => {
@@ -611,6 +901,7 @@ impl Signal {
         self.st.borrow_mut().unread = unread;
         self.load_old_names();
         self.load_expiry();
+        self.load_pins();
         let options = SqliteConnectOptions::new().filename(data.join("signal.db3")).create_if_missing(true).foreign_keys(true);
         let store = match SqliteStore::open_with_options(options, OnNewIdentity::Trust).await {
             Ok(s) => s,
@@ -811,12 +1102,16 @@ impl Signal {
             ContentBody::SynchronizeMessage(SyncMessage { content: Some(sync_message::Content::Sent(sync_message::Sent { message: Some(d), .. })), .. }) => d,
             _ => return None,
         };
-        if dm.reaction.is_some() || dm.delete.is_some() {
+        if dm.reaction.is_some() || dm.delete.is_some() || dm.admin_delete.is_some() || dm.poll_vote.is_some() || dm.poll_terminate.is_some() || dm.pin_message.is_some() || dm.unpin_message.is_some() {
             return None;
         }
-        match (&dm.body, dm.attachments.first()) {
-            (Some(b), _) if !b.is_empty() => Some(b.clone()),
-            (_, Some(a)) => Some(a.file_name.clone().unwrap_or_else(|| format!("[{}]", media_kind(a)))),
+        if let Some(p) = &dm.poll_create {
+            return Some(format!("📊 {}", p.question.as_deref().unwrap_or("")));
+        }
+        match (&dm.body, dm.attachments.first(), dm.contact.first()) {
+            (Some(b), ..) if !b.is_empty() => Some(b.clone()),
+            (_, Some(a), _) => Some(a.file_name.clone().unwrap_or_else(|| format!("[{}]", media_kind(a)))),
+            (.., Some(c)) => contact_text(c).lines().next().map(String::from),
             _ => None,
         }
     }
@@ -870,13 +1165,45 @@ impl Signal {
             }
             let out = msg["out"].as_bool().unwrap_or(true);
             self.track_expiry(&chat, c, out, false);
-            if !out && matches!(c.body, ContentBody::DataMessage(_)) {
+            if !out && matches!(c.body, ContentBody::DataMessage(_)) && msg["kind"] != "service" {
                 let sender = c.metadata.sender.service_id_string();
                 self.st.borrow_mut().unread.entry(chat.clone()).or_default().push((sender, c.timestamp()));
                 self.save_unread();
             }
         }
+        // a message (un)pinned: shown again with its pin
+        let pinned = match &seen {
+            Seen::Pin { target, .. } => Some(*target),
+            _ => None,
+        };
+        // the group changed: its name, or that you are no longer in it
+        let changed = match (&thread, &c.body) {
+            (Thread::Group(key), ContentBody::DataMessage(DataMessage { group_v2: Some(g), .. })) if g.group_change.as_ref().is_some_and(|x| !x.is_empty()) => Some(*key),
+            _ => None,
+        };
         self.emit(seen);
+        if let Some(target) = pinned {
+            self.save_pins();
+            if let Some(Seen::Message(mut msg)) = m.store().message(&thread, target).await.ok().flatten().map(|t| self.seen(&chat, &t)) {
+                msg["pinned"] = json!(self.st.borrow().is_pinned(&chat, target, now_ms()));
+                self.event("message_edit", json!({"message": msg}));
+            }
+        }
+        if let Some(key) = changed {
+            self.group_changed(m, key).await;
+        }
+    }
+
+    /// After a group change: its name in the list again, or gone when you are out of it.
+    async fn group_changed(&self, m: &Mgr, key: [u8; 32]) {
+        let chat = group_chat(&key);
+        let Ok(Some(g)) = m.store().group(key).await else { return };
+        let me = self.st.borrow().me;
+        if me.is_some_and(|me| !g.is_member(&me)) {
+            self.event("chat", json!({"chat": {"id": chat, "title": g.title, "kind": "group", "can_send": false}}));
+        } else {
+            self.event("chat", json!({"chat": {"id": chat, "title": g.title, "kind": "group", "can_send": true}}));
+        }
     }
 
     fn emit(&self, seen: Seen) {
@@ -886,8 +1213,29 @@ impl Signal {
             Seen::Delete { chat, ids } => self.event("message_delete", json!({"chat": chat, "ids": ids})),
             Seen::Reaction { chat, id, emoji, delta, mine } => self.event("reaction", json!({"chat": chat, "id": id, "emoji": emoji, "delta": delta, "mine": mine})),
             Seen::Typing { chat, name, typing } => self.event("typing", json!({"chat": chat, "name": name, "typing": typing})),
+            Seen::Poll { chat, id } => {
+                if let Some(msg) = self.poll_message(&chat, &id) {
+                    self.event("message_edit", json!({"message": msg}));
+                }
+            }
+            Seen::Pin { notice, .. } => self.event("message", json!({"message": notice})),
             Seen::Nothing => {}
         }
+    }
+
+    /// A poll's message with its votes so far, if it was seen.
+    fn poll_message(&self, chat: &str, id: &str) -> Option<Value> {
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        let st = self.st.borrow();
+        let p = st.polls.get(&(chat.to_string(), id.to_string()))?;
+        let mut msg = p.msg.clone()?;
+        msg["poll"] = p.to_json(&me);
+        Some(msg)
+    }
+
+    /// A service line ("Ann pinned a message").
+    fn notice(&self, chat: &str, ts: u64, sender: &str, out: bool, text: &str) -> Value {
+        json!({"chat": chat, "id": ts.to_string(), "date": ts / 1000, "kind": "service", "sender": if out { tr!("you").to_string() } else { self.name_of(sender) }, "sender_id": sender, "out": out, "text": text})
     }
 
     /// What a content means: a message, an edit, a deletion, a reaction, …
@@ -924,12 +1272,59 @@ impl Signal {
                 None => Seen::Nothing,
             };
         }
+        // an admin deleted someone's message in a group
+        if let Some(d) = &dm.admin_delete {
+            return match d.target_sent_timestamp {
+                Some(t) => Seen::Delete { chat: chat.into(), ids: vec![t.to_string()] },
+                None => Seen::Nothing,
+            };
+        }
+        // polls: a vote replaces that person's earlier one; the author ends it
+        if let Some(v) = &dm.poll_vote {
+            let Some(target) = v.target_sent_timestamp else { return Seen::Nothing };
+            let changed = self.st.borrow_mut().polls.entry((chat.to_string(), target.to_string())).or_default().vote(&sender, v.vote_count.unwrap_or(0), v.option_indexes.clone());
+            return if changed { Seen::Poll { chat: chat.into(), id: target.to_string() } } else { Seen::Nothing };
+        }
+        if let Some(t) = &dm.poll_terminate {
+            let Some(target) = t.target_sent_timestamp else { return Seen::Nothing };
+            self.st.borrow_mut().polls.entry((chat.to_string(), target.to_string())).or_default().closed = true;
+            return Seen::Poll { chat: chat.into(), id: target.to_string() };
+        }
+        // pinned messages: the latest pin or unpin of a message counts
+        let pin = match (&dm.pin_message, &dm.unpin_message) {
+            (Some(p), _) => p.target_sent_timestamp.map(|t| {
+                let until = match p.pin_duration {
+                    Some(data_message::pin_message::PinDuration::PinDurationSeconds(s)) if s > 0 => Some(ts + s as u64 * 1000),
+                    _ => None,
+                };
+                (t, Pin { at: ts, on: true, until })
+            }),
+            (None, Some(u)) => u.target_sent_timestamp.map(|t| (t, Pin { at: ts, on: false, until: None })),
+            _ => None,
+        };
+        if let Some((target, p)) = pin {
+            self.st.borrow_mut().pin(chat, target, p);
+            let mut notice = self.notice(chat, ts, &sender, out, if p.on { tr!("pinned a message") } else { tr!("unpinned a message") });
+            notice["reply_to"] = json!(target.to_string());
+            return Seen::Pin { target, notice };
+        }
         if dm.flags.unwrap_or(0) & TIMER_UPDATE != 0 {
             let secs = dm.expire_timer.unwrap_or(0);
             let text = if secs == 0 { tr!("turned disappearing messages off").to_string() } else { tr!("set disappearing messages to {time}").replace("{time}", &span(secs)) };
-            return Seen::Message(json!({"chat": chat, "id": ts.to_string(), "date": ts / 1000, "kind": "service", "sender": self.name_of(&sender), "sender_id": sender, "out": out, "text": text}));
+            return Seen::Message(self.notice(chat, ts, &sender, out, &text));
         }
-        if dm.body.as_deref().unwrap_or("").is_empty() && dm.attachments.is_empty() && dm.sticker.is_none() {
+        let empty = dm.body.as_deref().unwrap_or("").is_empty() && dm.attachments.is_empty() && dm.sticker.is_none() && dm.contact.is_empty() && dm.poll_create.is_none();
+        // a group change someone made: what it was, as Signal says it
+        if empty {
+            if let Some(g) = &dm.group_v2 {
+                let key = g.master_key.as_deref().and_then(|k| <[u8; 32]>::try_from(k).ok());
+                if let (Some(key), Some(change)) = (key, g.group_change.as_deref().filter(|c| !c.is_empty())) {
+                    if let Some((editor, text)) = groups::change_text(&key, change, &|s| self.name_of(&s.service_id_string())) {
+                        let mine = me.as_deref() == Some(editor.as_str());
+                        return Seen::Message(self.notice(chat, ts, &editor, mine, &text));
+                    }
+                }
+            }
             return Seen::Nothing;
         }
         Seen::Message(self.message_json(chat, dm, ts, &sender, out))
@@ -958,6 +1353,14 @@ impl Signal {
             }
             media.push(e);
         }
+        // shared contacts: their cards as text after it
+        let mut text = text;
+        for c in &dm.contact {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(&contact_text(c));
+        }
         let mut msg = json!({
             "chat": chat, "id": ts.to_string(), "date": ts / 1000, "sender": if out { tr!("you").to_string() } else { self.name_of(sender) },
             "sender_id": sender, "out": out, "text": text, "entities": format::entities_to_json(&ents), "mentioned": mentioned,
@@ -967,6 +1370,22 @@ impl Signal {
         }
         if let Some(q) = dm.quote.as_ref().and_then(|q| q.id) {
             msg["reply_to"] = json!(q.to_string());
+        }
+        if self.st.borrow().is_pinned(chat, ts, now_ms()) {
+            msg["pinned"] = json!(true);
+        }
+        // a poll: its question and options; votes that came before it stay
+        if let Some(pc) = &dm.poll_create {
+            let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+            let mut st = self.st.borrow_mut();
+            let p = st.polls.entry((chat.to_string(), ts.to_string())).or_default();
+            p.question = pc.question.clone().unwrap_or_default();
+            p.options = pc.options.clone();
+            p.multiple = pc.allow_multiple.unwrap_or(false);
+            msg["text"] = json!("");
+            msg["entities"] = json!([]);
+            p.msg = Some(msg.clone());
+            msg["poll"] = p.to_json(&me);
         }
         msg
     }
@@ -982,6 +1401,7 @@ impl Signal {
         list.reverse();
         // oldest first; edits and deletions change what came before them
         let mut out: Vec<Value> = vec![];
+        let mut pins = false;
         for c in &list {
             match self.seen(chat, c) {
                 Seen::Reaction { id, emoji, delta, .. } => {
@@ -998,8 +1418,15 @@ impl Signal {
                     }
                 }
                 Seen::Delete { ids, .. } => out.retain(|o| !ids.iter().any(|i| o["id"] == *i)),
+                Seen::Pin { notice, .. } => {
+                    pins = true;
+                    out.push(notice)
+                }
                 _ => {}
             }
+        }
+        if pins {
+            self.save_pins();
         }
         // disappeared messages: the sweep deletes them from the store
         let now = now_ms();
@@ -1012,6 +1439,15 @@ impl Signal {
             let list = self.st.borrow().reactions_of(chat, &id, &me);
             if !list.is_empty() {
                 msg["reactions"] = json!(list);
+            }
+            // pins and votes read after the message itself
+            if let Ok(ts) = id.parse::<u64>() {
+                msg["pinned"] = json!(self.st.borrow().is_pinned(chat, ts, now));
+            }
+            if msg.get("poll").is_some() {
+                if let Some(p) = self.st.borrow().polls.get(&(chat.to_string(), id.clone())) {
+                    msg["poll"] = p.to_json(&me);
+                }
             }
         }
         Ok(json!({"messages": page, "more": more || start > 0}))
@@ -1048,13 +1484,35 @@ impl Signal {
         Some((author, text))
     }
 
+    /// The body and ranges of what you typed: in a group, "@Name" of a member mentions them.
+    async fn body_of(&self, m: &Mgr, thread: &Thread, text: &str, ents: &[Entity]) -> (String, Vec<BodyRange>) {
+        let members: Vec<(String, String)> = match thread {
+            Thread::Group(key) if text.contains('@') => m
+                .store()
+                .group(*key)
+                .await
+                .ok()
+                .flatten()
+                .map(|g| g.members.iter().map(|mb| ServiceId::from(mb.aci).service_id_string()).filter(|id| self.st.borrow().me.is_none_or(|me| me.service_id_string() != *id)).map(|id| (id.clone(), self.name_of(&id))).collect())
+                .unwrap_or_default(),
+            _ => vec![],
+        };
+        if members.is_empty() {
+            return (text.to_string(), ranges_of(ents));
+        }
+        let (body, ents, mut ranges) = mentions_out(text, ents, &members);
+        ranges.extend(ranges_of(&ents));
+        (body, ranges)
+    }
+
     async fn send(&self, chat: &str, (text, ents): &(String, Vec<Entity>), reply_to: Option<u64>) -> R<Value> {
         let thread = self.thread_of(chat)?;
         let mut m = self.ready().await?;
         let ts = now_ms();
         let mut dm = self.data_message(&m, &thread, ts).await;
-        dm.body = Some(text.clone());
-        dm.body_ranges = ranges_of(ents);
+        let (body, ranges) = self.body_of(&m, &thread, text, ents).await;
+        dm.body = Some(body);
+        dm.body_ranges = ranges;
         if let Some(id) = reply_to {
             if let Some((author, quoted)) = self.author_of(&m, &thread, id).await {
                 dm.quote = Some(data_message::Quote { id: Some(id), author_aci: Some(author), text: Some(quoted), ..Default::default() });
@@ -1073,8 +1531,9 @@ impl Signal {
         let mut m = self.ready().await?;
         let ts = now_ms();
         let mut dm = self.data_message(&m, &thread, ts).await;
-        dm.body = Some(text.clone());
-        dm.body_ranges = ranges_of(ents);
+        let (text, ranges) = self.body_of(&m, &thread, text, ents).await;
+        dm.body = Some(text);
+        dm.body_ranges = ranges;
         let body = ContentBody::EditMessage(EditMessage { target_sent_timestamp: Some(id), data_message: Some(dm) });
         self.deliver(&mut m, &thread, body, ts).await
     }
@@ -1158,7 +1617,10 @@ impl Signal {
         if let Some(id) = reply_to {
             msg["reply_to"] = json!(id.to_string());
         }
-        Ok(json!([msg]))
+        // as an event: MultiZilla files it as a message of its own (an answer to `files` it
+        // would show as it is)
+        self.event("message", json!({"message": msg}));
+        Ok(json!([]))
     }
 
     // ------------------------------------------------------------ history from before linking
@@ -1337,6 +1799,187 @@ impl Signal {
         }
     }
 
+    // ------------------------------------------------------------ pinned messages
+
+    fn load_pins(&self) {
+        let path = self.st.borrow().data.join("pins.json");
+        let Some(v) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { return };
+        let mut st = self.st.borrow_mut();
+        for (chat, by) in v.as_object().into_iter().flatten() {
+            for (target, p) in by.as_object().into_iter().flatten() {
+                let (Ok(target), Some(at)) = (target.parse::<u64>(), p["at"].as_u64()) else { continue };
+                st.pin(chat, target, Pin { at, on: p["on"].as_bool().unwrap_or(false), until: p["until"].as_u64() });
+            }
+        }
+    }
+
+    fn save_pins(&self) {
+        let st = self.st.borrow();
+        let v: serde_json::Map<String, Value> = st
+            .pins
+            .iter()
+            .map(|(chat, by)| (chat.clone(), Value::Object(by.iter().map(|(t, p)| (t.to_string(), json!({"at": p.at, "on": p.on, "until": p.until}))).collect())))
+            .collect();
+        let path = st.data.join("pins.json");
+        if let Err(e) = std::fs::write(&path, Value::Object(v).to_string()) {
+            self.log(&format!("{}: {e}", path.display()));
+        }
+    }
+
+    /// Pins a message for everyone in the chat (for good, as MultiZilla pins), or unpins it.
+    async fn pin(&self, chat: &str, id: u64, on: bool) -> R<()> {
+        let thread = self.thread_of(chat)?;
+        let mut m = self.ready().await?;
+        let (author, _) = self.author_of(&m, &thread, id).await.ok_or_else(|| tr!("Signal no longer has that message on this computer.").to_string())?;
+        let author = uuid_bytes(&author);
+        let ts = now_ms();
+        let mut dm = self.data_message(&m, &thread, ts).await;
+        if on {
+            dm.pin_message = Some(data_message::PinMessage { target_author_aci_binary: author, target_sent_timestamp: Some(id), pin_duration: Some(data_message::pin_message::PinDuration::PinDurationForever(true)) });
+        } else {
+            dm.unpin_message = Some(data_message::UnpinMessage { target_author_aci_binary: author, target_sent_timestamp: Some(id) });
+        }
+        self.deliver(&mut m, &thread, ContentBody::DataMessage(dm), ts).await?;
+        self.st.borrow_mut().pin(chat, id, Pin { at: ts, on, until: None });
+        self.save_pins();
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        let mut notice = self.notice(chat, ts, &me, true, if on { tr!("pinned a message") } else { tr!("unpinned a message") });
+        notice["reply_to"] = json!(id.to_string());
+        self.event("message", json!({"message": notice}));
+        Ok(())
+    }
+
+    // ------------------------------------------------------------ polls
+
+    /// /poll: a question with options for everyone in the chat (not anonymous, as in Signal).
+    async fn send_poll(&self, chat: &str, a: &Value) -> R<Value> {
+        if a["correct"].is_number() {
+            return Err(tr!("Signal has no quizzes: leave out the * before an option.").to_string());
+        }
+        let thread = self.thread_of(chat)?;
+        let options: Vec<String> = a["options"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+        let mut m = self.ready().await?;
+        let ts = now_ms();
+        let mut dm = self.data_message(&m, &thread, ts).await;
+        dm.poll_create = Some(data_message::PollCreate { question: a["question"].as_str().map(String::from), allow_multiple: Some(a["multiple"].as_bool().unwrap_or(false)), options });
+        self.deliver(&mut m, &thread, ContentBody::DataMessage(dm.clone()), ts).await?;
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        let msg = self.message_json(chat, &dm, ts, &me, true);
+        self.event("message", json!({"message": msg}));
+        Ok(Value::Null)
+    }
+
+    /// A vote (no options: taken back), or the end of your poll.
+    async fn poll_act(&self, chat: &str, id: u64, vote: Option<Vec<u32>>) -> R<()> {
+        let thread = self.thread_of(chat)?;
+        let mut m = self.ready().await?;
+        let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+        let ts = now_ms();
+        let mut dm = self.data_message(&m, &thread, ts).await;
+        let key = (chat.to_string(), id.to_string());
+        match &vote {
+            Some(options) => {
+                let (author, _) = self.author_of(&m, &thread, id).await.ok_or_else(|| tr!("Signal no longer has that message on this computer.").to_string())?;
+                let count = self.st.borrow().polls.get(&key).map(|p| p.next_count(&me)).unwrap_or(1);
+                dm.poll_vote = Some(data_message::PollVote { target_author_aci_binary: uuid_bytes(&author), target_sent_timestamp: Some(id), option_indexes: options.clone(), vote_count: Some(count) });
+            }
+            None => dm.poll_terminate = Some(data_message::PollTerminate { target_sent_timestamp: Some(id) }),
+        }
+        let count = dm.poll_vote.as_ref().and_then(|v| v.vote_count).unwrap_or(0);
+        self.deliver(&mut m, &thread, ContentBody::DataMessage(dm), ts).await?;
+        {
+            let mut st = self.st.borrow_mut();
+            let p = st.polls.entry(key).or_default();
+            match vote {
+                Some(options) => {
+                    p.vote(&me, count, options);
+                }
+                None => p.closed = true,
+            }
+        }
+        self.emit(Seen::Poll { chat: chat.into(), id: id.to_string() });
+        Ok(())
+    }
+
+    // ------------------------------------------------------------ search and shared media
+
+    /// The messages of a chat (or of every chat) newest first, as MultiZilla shows them, that
+    /// `keep` wants: page `from` of 50.
+    async fn find_messages(&self, chat: Option<&str>, from: usize, keep: impl Fn(&Value) -> bool) -> R<Value> {
+        let m = self.manager()?;
+        let chats: Vec<String> = match chat {
+            Some(c) => vec![c.to_string()],
+            None => {
+                let st = self.st.borrow();
+                st.groups.keys().cloned().chain(st.names.keys().cloned()).collect()
+            }
+        };
+        let now = now_ms();
+        let mut found: Vec<Value> = vec![];
+        for chat in &chats {
+            let Ok(thread) = self.thread_of(chat) else { continue };
+            let Ok(list) = m.store().messages(&thread, ..).await else { continue };
+            for c in list.flatten() {
+                if let Seen::Message(msg) = self.seen(chat, &c) {
+                    if msg["kind"] != "service" && !self.st.borrow().expired(chat, c.timestamp(), now) && keep(&msg) {
+                        found.push(msg);
+                    }
+                }
+            }
+        }
+        found.sort_by_key(|m| std::cmp::Reverse(m["id"].as_str().and_then(|i| i.parse::<u64>().ok()).unwrap_or(0)));
+        let total = found.len();
+        let page: Vec<Value> = found.into_iter().skip(from).take(PAGE as usize).collect();
+        let next = (from + page.len() < total).then(|| (from + page.len()).to_string());
+        Ok(json!({"messages": page, "next": next, "total": total}))
+    }
+
+    // ------------------------------------------------------------ groups
+
+    /// The group of a chat, and its key.
+    async fn group_of(&self, chat: &str) -> R<([u8; 32], presage::model::groups::Group)> {
+        let Thread::Group(key) = self.thread_of(chat)? else {
+            return Err(tr!("That only works in a group.").to_string());
+        };
+        let m = self.manager()?;
+        let g = m.store().group(key).await.map_err(err)?.ok_or("Signal: group not found")?;
+        Ok((key, g))
+    }
+
+    /// Someone by service id, by name among the group's members, or by name among everyone
+    /// you know ("@Ann" as well).
+    fn person(&self, members: &[Aci], q: &str) -> R<Aci> {
+        let q = q.trim().trim_start_matches('@');
+        if let Some(ServiceId::Aci(a)) = ServiceId::parse_from_service_id_string(q) {
+            return Ok(a);
+        }
+        let low = q.to_lowercase();
+        let named = |id: &str| self.name_of(id).to_lowercase();
+        let in_group: Vec<(Aci, String)> = members.iter().map(|a| (*a, named(&a.service_id_string()))).collect();
+        if let Some((a, _)) = in_group.iter().find(|(_, n)| *n == low).or_else(|| in_group.iter().find(|(_, n)| n.contains(&low))) {
+            return Ok(*a);
+        }
+        let known: Vec<(String, String)> = self.st.borrow().names.iter().map(|(k, v)| (k.clone(), v.to_lowercase())).collect();
+        known
+            .iter()
+            .find(|(_, n)| *n == low)
+            .or_else(|| known.iter().find(|(_, n)| n.contains(&low)))
+            .and_then(|(id, _)| match ServiceId::parse_from_service_id_string(id) {
+                Some(ServiceId::Aci(a)) => Some(a),
+                _ => None,
+            })
+            .ok_or_else(|| crate::actions::nobody_found(q))
+    }
+
+    /// A change to a group, then its name in the list again.
+    async fn change_group(&self, chat: &str, what: Change) -> R<Option<String>> {
+        let (key, _) = self.group_of(chat).await?;
+        let m = self.ready().await?;
+        let link = groups::change(&m, key, what).await?;
+        self.group_changed(&m, key).await;
+        Ok(link)
+    }
+
     // ------------------------------------------------------------ disappearing messages
 
     fn load_expiry(&self) {
@@ -1397,12 +2040,21 @@ impl Signal {
         }
     }
 
-    /// Disappearing messages for a person: the new timer goes to them and your other devices
-    /// (a group's timer is part of the group, which only Signal on the phone changes for now).
+    /// Disappearing messages: for a person the new timer goes to them and your other devices;
+    /// a group's timer is part of the group (a group change).
     async fn set_timer(&self, chat: &str, secs: u32) -> R<Value> {
         let thread = self.thread_of(chat)?;
-        let Thread::Contact(to) = thread else {
-            return Err(tr!("Signal: a group's disappearing messages can only be set on your phone for now.").to_string());
+        let to = match thread {
+            Thread::Contact(to) => to,
+            Thread::Group(key) => {
+                let m = self.ready().await?;
+                groups::change(&m, key, Change::Timer(secs)).await?;
+                let text = if secs == 0 { tr!("turned disappearing messages off").to_string() } else { tr!("set disappearing messages to {time}").replace("{time}", &span(secs)) };
+                let me = self.st.borrow().me.map(|a| a.service_id_string()).unwrap_or_default();
+                let ts = now_ms();
+                self.event("message", json!({"message": self.notice(chat, ts, &me, true, &text)}));
+                return Ok(Value::Null);
+            }
         };
         let mut m = self.ready().await?;
         let ts = now_ms();
@@ -1522,6 +2174,39 @@ mod tests {
         assert!(!st.start_expiry("c", 5));
         assert!(!st.expired("c", 5, now_ms()));
         assert!(st.expired("c", 5, now_ms() + 61_000));
+    }
+
+    #[test]
+    fn mentions_go_out_as_ranges() {
+        let members = vec![("a-1".to_string(), "Ann Smith".to_string()), ("b-2".to_string(), "Ann".to_string())];
+        // "**hi** @Ann Smith and @ann!" with "hi" in bold and "and" in italics
+        let ents = vec![
+            Entity { offset: 0, length: 2, kind: "bold".into(), url: None },
+            Entity { offset: 14, length: 3, kind: "italic".into(), url: None },
+        ];
+        let (body, ents, ranges) = mentions_out("hi @Ann Smith and @ann!", &ents, &members);
+        assert_eq!(body, "hi \u{FFFC} and \u{FFFC}!");
+        let who: Vec<_> = ranges.iter().map(|r| (r.start(), match &r.associated_value { Some(body_range::AssociatedValue::MentionAci(a)) => a.clone(), _ => String::new() })).collect();
+        assert_eq!(who, vec![(3, "a-1".to_string()), (9, "b-2".to_string())]);
+        let moved: Vec<_> = ents.iter().map(|e| (e.offset, e.length)).collect();
+        assert_eq!(moved, vec![(0, 2), (5, 3)]);
+        // an e-mail address is no mention
+        let (body, _, ranges) = mentions_out("mail ann@ann.org", &[], &members);
+        assert_eq!((body.as_str(), ranges.len()), ("mail ann@ann.org", 0));
+    }
+
+    #[test]
+    fn the_latest_pin_counts() {
+        let mut st = State::default();
+        assert!(st.pin("c", 1, Pin { at: 10, on: true, until: None }));
+        assert!(st.pin("c", 1, Pin { at: 20, on: false, until: None }));
+        // an older pin read later (an older page of history) changes nothing
+        assert!(!st.pin("c", 1, Pin { at: 10, on: true, until: None }));
+        assert!(!st.is_pinned("c", 1, 30));
+        st.pin("c", 2, Pin { at: 30, on: true, until: Some(100) });
+        st.pin("c", 3, Pin { at: 40, on: true, until: None });
+        assert_eq!(st.pinned("c", 50), vec![3, 2]);
+        assert_eq!(st.pinned("c", 200), vec![3]);
     }
 
     #[test]

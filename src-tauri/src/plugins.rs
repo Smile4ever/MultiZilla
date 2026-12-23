@@ -14,7 +14,7 @@
 
 use crate::config::{self, Config};
 use crate::format;
-use crate::model::{Chat, Identity, Media, Message, Reaction, ReplyTo};
+use crate::model::{Chat, Identity, Media, Message, Poll, Reaction, ReplyTo};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -752,6 +752,8 @@ pub fn message_from(net: &str, chat_id: &str, v: &Value, seq: u64) -> Message {
             })
             .unwrap_or_default(),
         pinned: v.get("pinned").and_then(Value::as_bool).unwrap_or(false),
+        // a poll: its question and options are text, shown as such
+        poll: v.get("poll").filter(|p| p.is_object()).and_then(|p| serde_json::from_value::<Poll>(p.clone()).ok()),
         read: true,
         ..Default::default()
     }
@@ -2613,6 +2615,16 @@ mod tests {
         assert_eq!(m.media[1].path.as_deref(), Some("https://x.org/v.mp4"));
         assert_eq!(m.snippet(80), "a.png");
         assert_eq!(plugin_path("matrix", "relative/file.png"), None);
+    }
+
+    #[test]
+    fn poll_of_a_plugin() {
+        let m = message_from("signal", "g1", &json!({"text": "", "poll": {"question": "Lunch?", "multiple": true, "total": 2,
+            "options": [{"id": "0", "text": "pizza", "votes": 2, "percent": 100, "chosen": true}, {"id": "1", "text": "soup"}]}}), 1);
+        let p = m.poll.expect("a poll");
+        assert_eq!((p.question.as_str(), p.options.len(), p.multiple, p.total), ("Lunch?", 2, true, 2));
+        assert!(p.options[0].chosen && !p.options[1].chosen);
+        assert!(message_from("signal", "g1", &json!({"text": "x", "poll": "no"}), 2).poll.is_none());
     }
 
     #[test]

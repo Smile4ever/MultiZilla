@@ -277,8 +277,9 @@ operations:
 - `members`, with `args.query`: a list of
   `{"user", "name", "role": "owner"|"admin"|"member", "online", "username"?, "bot"?}` for the
   member list.
-- `info`: `{"description"?, "members"?, "online"?, "link"?, "can_members"?, "pinned"?}` for the chat
-  header; `pinned` is a message (see *Message*) the header shows. Errors from `info` are not shown.
+- `info`: `{"description"?, "members"?, "online"?, "link"?, "can_members"?, "pinned"?, "role"?}` for the chat
+  header; `pinned` is a message (see *Message*) the header shows; `role` (`"admin"`) shows *Manage*.
+  Errors from `info` are not shown.
 - `directory`, with `args.query`, `args.server` and `args.since`: channels the user can join,
   for *Join a group or channel*: `{"rooms": [{"id", "name", "topic"?, "members"?, "joined"?}], "total"?,
   "partial"?, "next"?}`. `id` is what `join` gets; `next` is the `since` of the next page;
@@ -420,6 +421,7 @@ shown. Discord uses it for discord.com.
 | `media` | list | Pictures and files, see below. `text` is then the caption, or empty. |
 | `reactions` | list | The reactions so far, `[{"emoji", "count", "mine"}]` (for history; later changes come as `reaction` events). |
 | `pinned` | bool | The message is pinned in its chat. |
+| `poll` | object | A poll: `{"question", "options": [{"id", "text", "votes", "percent", "chosen"}], "total", "multiple", "anonymous", "closed"}`. `act` `vote` (`args.id`, `args.options`: option ids, none to take the vote back) and `stop_poll` (`args.id`) come back; `/poll` asks `act` `poll` (`args.question`, `args.options`, `args.multiple`). Send the poll again with `message_edit` when votes change. Example: Signal. |
 
 A `media` entry:
 

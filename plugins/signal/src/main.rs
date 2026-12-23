@@ -9,7 +9,9 @@
 #[macro_use]
 extern crate mz_core;
 
+mod groups;
 mod history;
+mod polls;
 mod signal;
 
 use mz_core::{actions, format};

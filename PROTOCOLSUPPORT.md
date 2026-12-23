@@ -22,7 +22,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
 | Several accounts at once | ✅ | ❌ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
-| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | ❌ |
+| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | 🟡 display name and bio | 🟡 display name (`/nick`), photo (`/photo`) | 🟡 `/nick` | 🟡 name (`/nick`) |
 | Privacy settings, active sessions | ✅ | ❌ | ❌ | — | ❌ |
 | Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`) | — (server-side `/silence` on some networks) | ❌ |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -33,7 +33,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 |---|---|---|---|---|---|
 | Chat list | ✅ people, groups, channels | ✅ DMs, servers with their channels | ✅ rooms and direct chats | ✅ channels and private chats | ✅ people and groups |
 | History | ✅ whole history | ✅ whole history | ✅ whole history | ✅ from the server with IRCv3 `chathistory` (Ergo, soju), elsewhere this session only | ✅ since linking, and from the phone when you choose *Transfer message history* while linking |
-| Search in history | ✅ | ✅ | ✅ the homeserver's search (unencrypted rooms) | — | ❌ (local) |
+| Search in history | ✅ | ✅ | ✅ the homeserver's search (unencrypted rooms) | — | ✅ in what this computer keeps |
 | Unread and mention counters | ✅ | ✅ | ✅ | ✅ (counted by MultiZilla) | ✅ |
 | Read receipts | ✅ | — | ✅ | ✅ between your own clients: IRCv3 `read-marker` (`MARKREAD`) | ✅ sent when on in Signal; read here = read on the phone |
 | Typing notifications | ✅ | ✅ | ✅ | ✅ IRCv3 `+typing`, where the server passes it on | ✅ both ways |
@@ -43,7 +43,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Pin chats | ✅ | — | ✅ favourites (as Element) | — | ❌ |
 | Mute chats | ✅ | ✅ | ✅ (push rule, as Element) | — (MultiZilla-only) | ❌ |
 | Join from a directory | ✅ public groups and channels | 🟡 invite links | ✅ public rooms per server | ✅ `LIST` | — |
-| Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | ❌ group invite links |
+| Invitations | ✅ invite links | ✅ invite links | ✅ shown, `/join` accepts; `/invite` people | ✅ `/invite` | 🟡 `/invite` people; invite links made and copied, joining by one ❌ |
 | Threads / forum topics | ✅ topics, channel comments | ❌ threads and forum channels | ❌ threads | — | — |
 | Stories | ✅ | — | — | — | ❌ |
 
@@ -53,19 +53,19 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 |---|---|---|---|---|---|
 | Send and receive text | ✅ | ✅ | ✅ | ✅ (cut into lines, flood-safe pace) | ✅ |
 | Formatting | ✅ | ✅ markdown | ✅ HTML | ✅ bold, italics, underline, strike, monospace | ✅ bold, italics, strike, monospace, spoiler |
-| Mentions | ✅ | ✅ | ✅ | ✅ (nick in the text) | 🟡 shown as @name, not sent |
+| Mentions | ✅ | ✅ | ✅ | ✅ (nick in the text) | ✅ `@name` of a group member |
 | Reply | ✅ | ✅ | ✅ | ✅ IRCv3 `+draft/reply` | ✅ |
 | Edit | ✅ | ✅ | ✅ | — (no IRCv3 specification) | ✅ |
 | Delete | ✅ | ✅ | ✅ | ✅ IRCv3 `message-redaction` (Ergo), elsewhere only here | ✅ for everyone or only here |
 | Reactions | ✅ | ✅ | ✅ shown, sent and taken back | 🟡 IRCv3 `+draft/react` where the server has message tags, else a short message | ✅ |
 | Forward | ✅ | ✅ | 🟡 as a copy | 🟡 as a copy | 🟡 as a copy |
-| Pin messages | ✅ | ✅ | ✅ (pinned events, as Element) | — | ❌ |
-| Polls | ✅ incl. quizzes | ✅ | ❌ | — | ❌ |
+| Pin messages | ✅ | ✅ | ✅ (pinned events, as Element) | — | ✅ |
+| Polls | ✅ incl. quizzes | ✅ | ❌ | — | ✅ (no quizzes: Signal has none) |
 | Scheduled messages | ✅ | — | — | — | — |
 | Silent messages | ✅ | ✅ `/silent` or `@silent` | — | — | — |
-| Disappearing messages | ✅ `/autodelete` | — | — | — | 🟡 `/autodelete` for a person (a group's timer only on the phone); messages disappear here too |
+| Disappearing messages | ✅ `/autodelete` | — | — | — | ✅ `/autodelete`, for people and groups; messages disappear here too |
 | Bot buttons | ✅ | 🟡 link buttons only | — | — | — |
-| Location, contact | ✅ | — | ✅ location; contacts: — | — | ❌ |
+| Location, contact | ✅ | — | ✅ location; contacts: — | — | 🟡 contacts shown; location — |
 
 ## Photos, videos and files
 
@@ -77,7 +77,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Voice messages: play / record and send | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — | ✅ / ✅ (Ogg Opus; whether Signal on an iPhone plays it is untested) |
 | Stickers: show / send | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
 | GIFs: show / send from the picker | ✅ / ✅ | ✅ / ❌ | ✅ / ❌ | — | ✅ / ❌ |
-| Shared media of a chat | ✅ | ✅ | ✅ | — | ❌ |
+| Shared media of a chat | ✅ | ✅ | ✅ | — | ✅ |
 
 ## Groups and moderation
 
@@ -85,12 +85,12 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 |---|---|---|---|---|---|
 | Member list | ✅ | 🟡 DMs and small groups, not servers | ✅ with roles (power levels) | ✅ owners, ops, voices (`PREFIX`) | ✅ |
 | Topic / description in the header | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ❌ |
-| Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ❌ |
+| Change topic, title | ✅ | ✅ | ✅ | ✅ `/topic` | ✅ |
+| Kick, ban, unban | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Op / deop (admin rights) | ✅ | ✅ (roles) | ✅ power level 50 | ✅ | ✅ |
 | Create a group or channel | ✅ | ❌ | 🟡 direct chats (`/query @name:server`); rooms ❌ | ✅ (by joining a new channel) | ❌ |
-| Add people to a group | ✅ | ❌ | ✅ invite | ✅ `/invite` | ❌ |
-| Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ❌ |
+| Add people to a group | ✅ | ❌ | ✅ invite | ✅ `/invite` | ✅ invited, they join once they accept |
+| Who is it? (`/whois`) | ✅ | ✅ | ✅ | ✅ real name, host, account, idle, away | ✅ name, number, about, groups in common |
 | Modes, ban list, raw commands | — | — | — | ✅ `/mode`, `/bans`, `/quote` | — |
 
 ## Presence and calls
@@ -124,7 +124,9 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
   chathistory, echo-message, read-marker, message-redaction, typing),
   005 ISUPPORT (PREFIX, CHANTYPES, CASEMAPPING, CHANMODES), several hosts per server,
   `irc://` and `ircs://` links, text in Latin-1/Windows-1252.
-- **Signal**: linked device as Signal Desktop is, typing both ways, formatting both ways.
+- **Signal**: linked device as Signal Desktop is, typing both ways, formatting both ways, polls, pinned
+  messages, group management (name, description, members, admins, timer, invite link) with the
+  changes others make shown as Signal says them.
 
 ## Most wanted gaps
 
@@ -134,7 +136,7 @@ From the tables above, the largest ones per network:
 - **Discord**: several accounts at once, threads and forum channels, member list of servers.
 - **Matrix**: end-to-end encryption, threads and spaces, polls, creating rooms.
 - **IRC**: DCC files; history on servers without `chathistory` (Libera, OFTC).
-- **Signal**: group management (also a group's disappearing timer), calls.
+- **Signal**: calls, creating groups, blocking, joining by an invite link.
 
 Checked against the plugins' code on 2026-12-13. When a plugin gains or loses a feature, update
 this file together with `docs/features.md`.
