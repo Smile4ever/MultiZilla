@@ -838,6 +838,10 @@ impl Telegram {
             // /autodelete: messages disappear this many seconds after they are sent (0: off)
             "autodelete" => {
                 let secs = a.get("seconds").and_then(Value::as_i64).unwrap_or(0).clamp(0, i32::MAX as i64) as i32;
+                // Telegram takes whole days, up to a year (only secret chats take less)
+                if secs != 0 && (secs % 86400 != 0 || secs > 365 * 86400) {
+                    return Err(tr!("Telegram deletes messages after whole days: from 1d to 365d.").to_string());
+                }
                 f::set_chat_message_auto_delete_time(need()?, secs, id).await.map_err(err)?;
                 Ok(Value::Null)
             }
