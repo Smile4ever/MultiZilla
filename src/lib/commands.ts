@@ -50,7 +50,7 @@ export const HELP: string[] = [
   /* i18n */ "/stories — stories of your contacts · /account [name] — your Telegram accounts (and the page of one)",
   /* i18n */ "/stalk [word] · /unstalk <word> — keywords: messages with that word are highlighted and notify you",
   /* i18n */ "/notify [name] · /unnotify <name> — notify when someone comes online (without a name: the list)",
-  /* i18n */ "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · /notice <nick|#channel> <text> · /mode [+m …] · /bans · /join #channel key; other /commands go to the server as they are (/who, /motd …)",
+  /* i18n */ "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · /notice <nick|#channel> <text> · /mode [+m …] · /bans · /setname <real name> · /join #channel key; other /commands go to the server as they are (/who, /motd …)",
   /* i18n */ "Formatting: **bold**, __italic__, `code`, ~~strike~~, ||spoiler||, [text](https://link) · // at the start sends a literal /",
   /* i18n */ "Bot commands (/start, …) that MultiZilla doesn't know go to the chat in bot conversations and groups",
   /* i18n */ "Keys: Ctrl+PgUp/PgDn switch tabs · Ctrl+Shift+PgUp/PgDn move a tab · Ctrl+Shift+U next unread · Ctrl+F search in this chat · Esc cancels reply/edit",

@@ -92,22 +92,22 @@
   }
 
   // IRC servers: edited here, saved (and connected) with one button
-  type IrcServer = { name: string; host: string; port: number; tls: boolean; nick: string; password: string; channelsText: string };
+  type IrcServer = { name: string; host: string; port: number; tls: boolean; nick: string; realname: string; password: string; channelsText: string };
   let ircServers = $state<IrcServer[]>(((store.config.irc_servers as Record<string, unknown>[]) ?? []).map((s) => ({
     name: String(s.name ?? ""), host: String(s.host ?? ""), port: Number(s.port ?? 6697), tls: s.tls !== false,
-    nick: String(s.nick ?? ""), password: String(s.password ?? ""), channelsText: ((s.channels as string[]) ?? []).join(", "),
+    nick: String(s.nick ?? ""), realname: String(s.realname ?? ""), password: String(s.password ?? ""), channelsText: ((s.channels as string[]) ?? []).join(", "),
   })));
   // a network from the list (or an empty server to fill in yourself) as a new server
   function addIrc(name: string) {
     const n = IRC_NETWORKS.find((x) => x.name === name);
     const nick = store.identity.tg?.username || "";
     ircServers = [...ircServers, n
-      ? { name: n.name, host: n.host, port: n.port, tls: n.tls, nick, password: "", channelsText: "" }
-      : { name: "", host: "", port: 6697, tls: true, nick, password: "", channelsText: "" }];
+      ? { name: n.name, host: n.host, port: n.port, tls: n.tls, nick, realname: "", password: "", channelsText: "" }
+      : { name: "", host: "", port: 6697, tls: true, nick, realname: "", password: "", channelsText: "" }];
   }
   async function saveIrc() {
     const list = ircServers.filter((s) => s.host.trim()).map((s) => ({
-      name: s.name.trim(), host: s.host.trim(), port: Number(s.port) || (s.tls ? 6697 : 6667), tls: s.tls, nick: s.nick.trim(),
+      name: s.name.trim(), host: s.host.trim(), port: Number(s.port) || (s.tls ? 6697 : 6667), tls: s.tls, nick: s.nick.trim(), realname: s.realname.trim(),
       password: s.password, channels: s.channelsText.split(/[,\s]+/).map((c) => c.trim()).filter(Boolean).map((c) => (/^[#&]/.test(c) ? c : `#${c}`)),
     }));
     // servers on means IRC on (as if chosen in the wizard), none means off
@@ -547,6 +547,7 @@
           <label class="row">{t("Port")}<NumberField min="1" max="65535" bind:value={s.port} /></label>
           <label class="check"><input type="checkbox" bind:checked={s.tls} onchange={() => (s.port = s.tls ? 6697 : 6667)} /> {t("Secure connection (TLS)")}</label>
           <label class="row">{t("Nickname")}<input bind:value={s.nick} /></label>
+          <label class="row">{t("Real name")}<input bind:value={s.realname} placeholder="MultiZilla" /></label>
           <label class="row">{t("Password (SASL, optional)")}<input type="password" bind:value={s.password} autocomplete="off" /></label>
           <label class="row">{t("Channels")}<input bind:value={s.channelsText} placeholder="#multizilla, #rust" /></label>
           {#if savedIrc(s)}

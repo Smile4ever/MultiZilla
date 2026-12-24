@@ -22,7 +22,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Log in | ✅ QR code, or phone number + code + two-step password | ✅ through the discord.com window | ✅ password or single sign-on (browser) | ✅ nickname, SASL password, TLS | ✅ QR code, linked to the phone |
 | Several accounts at once | ✅ | ✅ | ✅ | ✅ one per server | ✅ |
 | Reconnect by itself | ✅ | ✅ | ✅ | ✅ also to a next host | ✅ |
-| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | ✅ display name, bio, photo (`/photo`, Preferences) | ✅ display name (`/nick`) and photo (`/photo`): all a Matrix profile has | 🟡 `/nick`; the real name only from the settings (IRCv3 `SETNAME` ❌) | ✅ name, bio and photo (`/nick`, `/bio`, `/photo`, Preferences) |
+| Edit profile (name, bio, photo) | ✅ name, username, bio, photo | ✅ display name, bio, photo (`/photo`, Preferences) | ✅ display name (`/nick`) and photo (`/photo`): all a Matrix profile has | ✅ `/nick`; the real name in Preferences, and `/setname` while connected (IRCv3 `setname`) | ✅ name, bio and photo (`/nick`, `/bio`, `/photo`, Preferences) |
 | Privacy settings, active sessions | ✅ | 🟡 active sessions (list, end one); privacy settings ❌ | ✅ sessions (devices): list, end one (confirmed with your password or single sign-on on the homeserver's own page); Matrix has no privacy settings beyond blocking | — | ✅ privacy (read receipts, typing, link previews, sealed sender indicators, who sees and finds your number), the same on the phone; linked devices listed (only the phone unlinks one, as with Signal Desktop) |
 | Block people | ✅ | ✅ `/block`, from the member list and a message, list in Preferences | ✅ ignore list (`/block`, from the member list and a message), list in Preferences | — (server-side `/silence` on some networks) | ✅ from the member list and a message, list in Preferences, the same as on your phone |
 | Log out / remove account | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -122,7 +122,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
   from power levels, sticker packs (MSC2545), ending sessions with the homeserver's own
   confirmation page.
 - **IRC**: IRCv3 (SASL, message tags, server-time, multi-prefix, away-notify, MONITOR, batch,
-  chathistory, echo-message, read-marker, message-redaction, typing),
+  chathistory, echo-message, read-marker, message-redaction, typing, setname),
   005 ISUPPORT (PREFIX, CHANTYPES, CASEMAPPING, CHANMODES), several hosts per server,
   `irc://` and `ircs://` links, text in Latin-1/Windows-1252, DCC SEND both ways (also passive).
 - **Signal**: linked device as Signal Desktop is, typing both ways, formatting both ways, polls, pinned
@@ -138,7 +138,6 @@ From the tables above, the largest ones per network:
 - **Discord**: forum channels, all threads of a channel, the whole member list of big servers,
   privacy settings, Discord's own server folders, creating a server, bots' select menus.
 - **Matrix**: end-to-end encryption, calls, threads in a view of their own.
-- **IRC**: changing the real name (`SETNAME`).
 - **Signal**: posting stories, sending GIFs from the picker, sending contacts, screen sharing,
   call links.
 

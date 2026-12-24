@@ -210,7 +210,7 @@ msgstr ""
 "{name} potrebbe essere un programma o uno script. Aprirlo comunque? "
 "Fallo solo se ti fidi del mittente."
 
-#: src/components/Prefs.svelte:634
+#: src/components/Prefs.svelte:635
 msgid "{name} on"
 msgstr "{name} attivo"
 
@@ -243,6 +243,16 @@ msgid ""
 "{room} is the name of a channel on {networks}: connect one of them "
 "first."
 msgstr "{room} è il nome di un canale su {networks}: collegane prima uno."
+
+#: plugins/irc/src/irc.rs:2651
+msgid ""
+"{server} can't change the real name while connected (no IRCv3 "
+"setname): set it under Preferences › Networks & accounts › IRC."
+msgstr ""
+
+#: plugins/irc/src/irc.rs:1720
+msgid "{server}: your real name is now “{name}”."
+msgstr ""
 
 #: src/lib/commands.ts:494
 msgid "/{cmd} {name} in {chat}?"
@@ -714,7 +724,7 @@ msgstr ""
 "menzione, la sua scheda diventa rossa e ricevi una notifica (come le "
 "parole «stalk» di ChatZilla, /stalk)."
 
-#: src/components/Prefs.svelte:625
+#: src/components/Prefs.svelte:626
 msgid ""
 "A plugin adds a chat network or extra functionality. Each plugin is a "
 "folder with a plugin.json in the plugins folder; MultiZilla finds new "
@@ -777,7 +787,7 @@ msgstr "Account: {list}"
 msgid "Acquaintances"
 msgstr "Conoscenti"
 
-#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1412
+#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1412
 msgid "Activate"
 msgstr "Attiva"
 
@@ -805,7 +815,7 @@ msgstr "Aggiungi «{word}» al dizionario"
 msgid "Add &contact…"
 msgstr "Aggiungi &contatto…"
 
-#: src/components/Prefs.svelte:562
+#: src/components/Prefs.svelte:563
 msgid "Add a server…"
 msgstr "Aggiungi un server…"
 
@@ -821,7 +831,7 @@ msgstr "Aggiungi un account"
 msgid "Add an account…"
 msgstr "Aggiungi un account…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2674 plugins/irc/src/irc.rs:2696
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2703 plugins/irc/src/irc.rs:2725
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "Aggiungi prima un server IRC: Preferenze › Reti e account › IRC."
 
@@ -909,7 +919,7 @@ msgstr "Un altro server IRC"
 msgid "Another IRC server…"
 msgstr "Un altro server IRC…"
 
-#: src/components/Prefs.svelte:563
+#: src/components/Prefs.svelte:564
 msgid "Another server (fill in yourself)"
 msgstr "Un altro server (da compilare)"
 
@@ -1062,7 +1072,7 @@ msgid "Both stay logged in; their chats sit side by side."
 msgstr ""
 "Restano collegati entrambi; le loro chat stanno una accanto all’altra."
 
-#: src/components/Prefs.svelte:196 src/components/Prefs.svelte:197 src/components/Prefs.svelte:198 src/components/Prefs.svelte:638
+#: src/components/Prefs.svelte:196 src/components/Prefs.svelte:197 src/components/Prefs.svelte:198 src/components/Prefs.svelte:639
 msgid "built in"
 msgstr "integrato"
 
@@ -1182,7 +1192,7 @@ msgstr "canale"
 msgid "Channel"
 msgstr "Canale"
 
-#: src/components/Prefs.svelte:551 src/components/Rooms.svelte:183
+#: src/components/Prefs.svelte:552 src/components/Rooms.svelte:183
 msgid "Channels"
 msgstr "Canali"
 
@@ -1318,7 +1328,7 @@ msgstr "Codice"
 msgid "Colour sc&heme"
 msgstr "&Schema colori"
 
-#: src/components/Prefs.svelte:583
+#: src/components/Prefs.svelte:584
 msgid "Commands"
 msgstr "Comandi"
 
@@ -1346,7 +1356,7 @@ msgstr "Connetti"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Connetti direttamente, senza l'app web di Discord (sperimentale)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1046 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
 msgid "connected"
 msgstr "connesso"
 
@@ -1362,7 +1372,7 @@ msgstr "Connessione a IRC"
 msgid "Connecting to IRC…"
 msgstr "Connessione a IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1046 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
 msgid "connecting…"
 msgstr "connessione…"
 
@@ -1508,7 +1518,7 @@ msgstr ""
 "Dettagli: Aiuto › Apri il file di log, e crash-stderr.log nella "
 "cartella delle impostazioni."
 
-#: src/components/Prefs.svelte:567 src/components/Prefs.svelte:611
+#: src/components/Prefs.svelte:568 src/components/Prefs.svelte:612
 msgid "Disconnect"
 msgstr "Disconnetti"
 
@@ -1761,7 +1771,7 @@ msgstr "Esterno"
 msgid "extra functionality"
 msgstr "funzioni aggiuntive"
 
-#: src/components/Prefs.svelte:627
+#: src/components/Prefs.svelte:628
 msgid "Extra functionality"
 msgstr "Funzioni in più"
 
@@ -1865,7 +1875,7 @@ msgstr "Bandiere"
 msgid "Fold {server}"
 msgstr "Comprimi {server}"
 
-#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1407
+#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1407
 msgid "Folder: {path}"
 msgstr "Cartella: {path}"
 
@@ -2097,7 +2107,7 @@ msgstr ""
 msgid "In a group everyone can write. Use it to chat together."
 msgstr "In un gruppo tutti possono scrivere. Usalo per chattare insieme."
 
-#: src/components/Prefs.svelte:575
+#: src/components/Prefs.svelte:576
 msgid ""
 "In an IRC chat: /join #channel, /part, /nick name, /msg nick text, "
 "/me does something, /quote sends a raw line."
@@ -2149,7 +2159,7 @@ msgstr "Invita persone in un server con un link d’invito."
 msgid "Invited: {list}"
 msgstr "Invitati: {list}"
 
-#: plugins/irc/src/irc.rs:2747
+#: plugins/irc/src/irc.rs:2776
 msgid "Inviting is only possible in a channel."
 msgstr "Si può invitare solo in un canale."
 
@@ -2170,7 +2180,7 @@ msgstr ""
 "un server (come Libera.Chat) con il tuo nickname e i canali in cui "
 "entrare."
 
-#: plugins/irc/src/irc.rs:2040
+#: plugins/irc/src/irc.rs:2058
 msgid ""
 "IRC sends files only to a person (DCC): open a private chat with them."
 msgstr ""
@@ -2182,14 +2192,10 @@ msgstr "IRC: {server}"
 #: src/lib/commands.ts:53
 msgid ""
 "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
-"/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
-"#channel key; other /commands go to the server as they are (/who, "
-"/motd …)"
+"/notice <nick|#channel> <text> · /mode [+m …] · /bans · /setname "
+"<real name> · /join #channel key; other /commands go to the server as "
+"they are (/who, /motd …)"
 msgstr ""
-"IRC: /away [testo] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
-"/notice <nick|#canale> <testo> · /mode [+m …] · /bans · /join #canale "
-"chiave; gli altri /comandi vanno al server così come sono (/who, "
-"/motd …)"
 
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
@@ -2626,7 +2632,7 @@ msgstr ""
 "Alt+lettera o F10 aprono i menu · ↑/↓ nell'elenco amici · Esc svuota "
 "un campo"
 
-#: src/components/Prefs.svelte:569
+#: src/components/Prefs.svelte:570
 msgid ""
 "More networks, with how many people use them and their busiest "
 "channels:"
@@ -2837,7 +2843,7 @@ msgstr "Nomi o @nomi utente, separati da virgole"
 msgid "Network"
 msgstr "Rete"
 
-#: src/components/Prefs.svelte:564 src/components/Prefs.svelte:627 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:565 src/components/Prefs.svelte:628 src/components/Wizard.svelte:36
 msgid "Networks"
 msgstr "Reti"
 
@@ -2885,11 +2891,11 @@ msgstr "Nuovo plugin trovato: {name}"
 msgid "New server"
 msgstr "Nuovo server"
 
-#: src/components/Prefs.svelte:638
+#: src/components/Prefs.svelte:639
 msgid "new, not activated yet"
 msgstr "nuovo, non ancora attivato"
 
-#: src/components/Prefs.svelte:592
+#: src/components/Prefs.svelte:593
 msgid "New: not activated yet."
 msgstr "Nuovo: non ancora attivato."
 
@@ -2973,7 +2979,7 @@ msgstr "non più di un account"
 msgid "No network is connected yet."
 msgstr "Nessuna rete è ancora connessa."
 
-#: src/components/Prefs.svelte:643
+#: src/components/Prefs.svelte:644
 msgid "No plugins found."
 msgstr "Nessun plugin trovato."
 
@@ -3033,7 +3039,7 @@ msgstr "Nessuno è bloccato."
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "Nessuno nell'elenco. /notify <nome> aggiunge qualcuno."
 
-#: src/components/Prefs.svelte:643
+#: src/components/Prefs.svelte:644
 msgid ""
 "None yet: a plugin with “type”: “feature” in its plugin.json adds "
 "commands or reacts to new messages."
@@ -3049,7 +3055,7 @@ msgstr "Non è un link IRC: {link}"
 msgid "Not confirmed within 5 minutes: the session stays."
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1046 plugins/irc/src/irc.rs:2210 plugins/irc/src/irc.rs:2211 plugins/irc/src/irc.rs:2524 plugins/irc/src/irc.rs:2536 plugins/irc/src/irc.rs:2546 plugins/irc/src/irc.rs:2587 plugins/irc/src/irc.rs:2723 plugins/irc/src/irc.rs:2790 plugins/irc/src/irc.rs:2795 plugins/irc/src/irc.rs:2803 plugins/irc/src/irc.rs:2820 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "non connesso"
 
@@ -3131,15 +3137,15 @@ msgstr ""
 msgid "Objects"
 msgstr "Oggetti"
 
-#: src/components/Prefs.svelte:639 plugins/signal/src/signal.rs:2532
+#: src/components/Prefs.svelte:640 plugins/signal/src/signal.rs:2532
 msgid "Off"
 msgstr "Spento"
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "Off: click to switch it on"
 msgstr "Disattivato: fai clic per attivarlo"
 
-#: src/components/Prefs.svelte:597 src/components/Prefs.svelte:639 plugins/signal/src/signal.rs:2532
+#: src/components/Prefs.svelte:598 src/components/Prefs.svelte:640 plugins/signal/src/signal.rs:2532
 msgid "On"
 msgstr "Attivo"
 
@@ -3155,7 +3161,7 @@ msgstr ""
 "Sul telefono apri Signal › Impostazioni › Dispositivi collegati › "
 "Collega nuovo dispositivo, e scansiona questo codice QR."
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "On: click to switch it off"
 msgstr "Attivo: fai clic per disattivarlo"
 
@@ -3187,7 +3193,7 @@ msgstr "online"
 msgid "Online"
 msgstr "Online"
 
-#: src/components/Prefs.svelte:592 src/lib/store.svelte.ts:1408
+#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1408
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -3245,7 +3251,7 @@ msgstr "Apri chat"
 msgid "Open in the viewer"
 msgstr "Apri nel visualizzatore"
 
-#: src/components/Prefs.svelte:573
+#: src/components/Prefs.svelte:574
 msgid "Open irc:// links (IRC channels on web pages) with MultiZilla"
 msgstr "Aprire i link irc:// (canali IRC nelle pagine web) con MultiZilla"
 
@@ -3273,7 +3279,7 @@ msgstr ""
 msgid "Open the conversation"
 msgstr "Apri la conversazione"
 
-#: src/components/Prefs.svelte:647
+#: src/components/Prefs.svelte:648
 msgid "Open the plugins folder"
 msgstr "Apri la cartella dei plugin"
 
@@ -3325,7 +3331,7 @@ msgstr "Password"
 msgid "Password (only to log in)"
 msgstr "Password (solo per accedere)"
 
-#: src/components/AddAccount.svelte:429 src/components/Prefs.svelte:550
+#: src/components/AddAccount.svelte:429 src/components/Prefs.svelte:551
 msgid "Password (SASL, optional)"
 msgstr "Password (SASL, facoltativa)"
 
@@ -3413,7 +3419,7 @@ msgstr "plugin"
 msgid "Plugin not loaded: {problem}"
 msgstr "Plugin non caricato: {problem}"
 
-#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:624
+#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:625
 msgid "Plugins"
 msgstr "Plugin"
 
@@ -3489,9 +3495,13 @@ msgstr "Reagire con un'emoji"
 msgid "Read receipts"
 msgstr ""
 
-#: src/components/Prefs.svelte:581
+#: src/components/Prefs.svelte:582
 msgid "Reads every new message, on every network."
 msgstr "Legge ogni nuovo messaggio, su ogni rete."
+
+#: src/components/Prefs.svelte:550
+msgid "Real name"
+msgstr ""
 
 #: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
@@ -3505,7 +3515,7 @@ msgstr "Usati di recente"
 msgid "Recording…"
 msgstr "Registrazione…"
 
-#: src/components/Contacts.svelte:30 src/components/Manage.svelte:60 src/components/Prefs.svelte:420 src/components/Prefs.svelte:441 src/components/Prefs.svelte:448 src/components/Prefs.svelte:557 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:344
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:60 src/components/Prefs.svelte:420 src/components/Prefs.svelte:441 src/components/Prefs.svelte:448 src/components/Prefs.svelte:558 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:344
 msgid "Remove"
 msgstr "Rimuovi"
 
@@ -3513,7 +3523,7 @@ msgstr "Rimuovi"
 msgid "Remove {who} and start over"
 msgstr "Rimuovi {who} e ricomincia"
 
-#: src/components/Prefs.svelte:496 src/components/Prefs.svelte:523 src/components/Prefs.svelte:613
+#: src/components/Prefs.svelte:496 src/components/Prefs.svelte:523 src/components/Prefs.svelte:614
 msgid "Remove account…"
 msgstr "Rimuovi account…"
 
@@ -3533,7 +3543,7 @@ msgstr "Rimuovi dal gruppo"
 msgid "Remove imported contacts…"
 msgstr "Rimuovi contatti importati…"
 
-#: src/components/Prefs.svelte:554
+#: src/components/Prefs.svelte:555
 msgid "Remove server…"
 msgstr "Rimuovi server…"
 
@@ -3634,7 +3644,7 @@ msgstr "S&torie"
 msgid "Sans serif"
 msgstr "Senza grazie"
 
-#: src/components/Manage.svelte:48 src/components/Manage.svelte:49 src/components/Prefs.svelte:610
+#: src/components/Manage.svelte:48 src/components/Manage.svelte:49 src/components/Prefs.svelte:611
 msgid "Save"
 msgstr "Salva"
 
@@ -3642,11 +3652,11 @@ msgstr "Salva"
 msgid "Save {name} as…"
 msgstr "Salva {name} come…"
 
-#: src/components/Prefs.svelte:610
+#: src/components/Prefs.svelte:611
 msgid "Save and (re)start"
 msgstr "Salva e (ri)avvia"
 
-#: src/components/Prefs.svelte:566
+#: src/components/Prefs.svelte:567
 msgid "Save and connect"
 msgstr "Salva e connetti"
 
@@ -3926,7 +3936,7 @@ msgstr "Mostra il codice QR"
 msgid "Show timestamps with every message"
 msgstr "Mostra l'orario con ogni messaggio"
 
-#: src/components/Prefs.svelte:571
+#: src/components/Prefs.svelte:572
 msgid "Show who joins and leaves a channel"
 msgstr "Mostra chi entra ed esce da un canale"
 
@@ -4239,7 +4249,7 @@ msgstr ""
 msgid "That group link is turned off."
 msgstr "Quel link del gruppo è disattivato."
 
-#: plugins/irc/src/irc.rs:2203
+#: plugins/irc/src/irc.rs:2221
 msgid "That IRC server is no longer in your settings."
 msgstr "Quel server IRC non è più nelle tue impostazioni."
 
@@ -4347,7 +4357,7 @@ msgstr "La fotocamera non si è avviata: {err}"
 msgid "The code changes now and then; that's normal."
 msgstr "Il codice cambia ogni tanto; è normale."
 
-#: plugins/irc/src/irc.rs:1206
+#: plugins/irc/src/irc.rs:1214
 msgid "the connection was closed"
 msgstr "la connessione è stata chiusa"
 
@@ -4916,7 +4926,7 @@ msgstr "con il tuo numero di telefono"
 msgid "Work"
 msgstr "Lavoro"
 
-#: src/components/Prefs.svelte:649
+#: src/components/Prefs.svelte:650
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -5164,6 +5174,17 @@ msgstr "Ora il tuo nome utente è @{name}."
 
 #~ msgid "Homeserver"
 #~ msgstr "Homeserver"
+
+#~ msgid ""
+#~ "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
+#~ "/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
+#~ "#channel key; other /commands go to the server as they are (/who, "
+#~ "/motd …)"
+#~ msgstr ""
+#~ "IRC: /away [testo] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
+#~ "/notice <nick|#canale> <testo> · /mode [+m …] · /bans · /join #canale "
+#~ "chiave; gli altri /comandi vanno al server così come sono (/who, "
+#~ "/motd …)"
 
 #~ msgid "Last messa&ge in the list"
 #~ msgstr "Ultimo messa&ggio nell'elenco"

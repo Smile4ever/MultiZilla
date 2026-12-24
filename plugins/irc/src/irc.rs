@@ -10,7 +10,7 @@
 //! The servers come with "start" (`config.irc_servers`), out of MultiZilla's settings (plugin-data/irc/config.json)
 //! (see Preferences › Networks & accounts › IRC):
 //! `[{"name": "Libera", "host": "irc.libera.chat", "port": 6697, "tls": true, "nick": "me",
-//! "password": "", "channels": ["#multizilla"]}]`. A password logs in with SASL PLAIN. Several
+//! "realname": "", "password": "", "channels": ["#multizilla"]}]`. A password logs in with SASL PLAIN. Several
 //! hosts, separated by commas, are tried in turn when one can't be reached.
 //!
 //! Chats: "irc:<server>/<#channel>" (a group) and "irc:<server>/<nick>" (a private chat);
@@ -23,7 +23,8 @@
 //! IRCv3, as far as the server offers it: SASL, message-tags (reactions, replies, +typing),
 //! server-time, multi-prefix, away-notify, batch with draft/chathistory, echo-message (our own
 //! messages get the server's msgid as their id, so history doesn't repeat them),
-//! draft/read-marker (MARKREAD) and draft/message-redaction (REDACT); FAIL/WARN/NOTE.
+//! draft/read-marker (MARKREAD), draft/message-redaction (REDACT) and setname (/setname);
+//! FAIL/WARN/NOTE.
 //! Lines go out through a queue that keeps under the servers' flood limits.
 
 use crate::format;
@@ -97,6 +98,8 @@ struct ServerCfg {
     port: u16,
     tls: bool,
     nick: String,
+    /// the real name in USER ("realname"; MultiZilla when empty)
+    realname: String,
     password: String,
     channels: Vec<String>,
 }
@@ -294,6 +297,8 @@ struct Conn {
     pending: VecDeque<Pending>,
     /// folded target -> when we last sent +typing=active
     typing_sent: HashMap<String, Instant>,
+    /// the real name /setname gave in this session: used on reconnects instead of the settings'
+    realname: Option<String>,
 }
 
 impl Conn {
@@ -634,6 +639,7 @@ fn servers_in(cfg: &Value) -> Vec<ServerCfg> {
                 host,
                 hosts,
                 nick: s.get("nick").and_then(Value::as_str).filter(|n| !n.is_empty()).unwrap_or("MultiZilla").to_string(),
+                realname: s.get("realname").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).unwrap_or("MultiZilla").to_string(),
                 password: s.get("password").and_then(Value::as_str).unwrap_or("").to_string(),
                 channels: s
                     .get("channels")
@@ -803,6 +809,7 @@ fn wanted_caps(offered: &str, sasl: bool) -> Vec<&'static str> {
         "chathistory",
         "draft/read-marker",
         "draft/message-redaction",
+        "setname",
     ]
     .into_iter()
     .filter(|c| has(c))
@@ -1112,7 +1119,7 @@ impl Irc {
     async fn talk<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static>(self: Arc<Self>, stream: S, srv: &ServerCfg, generation: u64) -> R<()> {
         let (rd, mut wr) = tokio::io::split(stream);
         let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-        {
+        let realname = {
             let mut st = self.st.lock().unwrap();
             let c = st.servers.entry(srv.id.clone()).or_default();
             c.tx = Some(tx.clone());
@@ -1133,11 +1140,12 @@ impl Irc {
             c.history_wait.clear();
             c.pending.clear();
             c.typing_sent.clear();
-        }
+            c.realname.clone().unwrap_or_else(|| srv.realname.clone())
+        };
         // what the server can do: SASL, message tags (reactions) and the like, asked for in on_line
         let _ = tx.send("CAP LS 302".into());
         let _ = tx.send(format!("NICK {}", srv.nick));
-        let _ = tx.send(format!("USER {} 0 * :MultiZilla", srv.nick.to_lowercase()));
+        let _ = tx.send(format!("USER {} 0 * :{realname}", srv.nick.to_lowercase()));
         let writer = tokio::spawn(async move {
             let mut pace = Throttle::new(Instant::now());
             while let Some(line) = rx.recv().await {
@@ -1700,6 +1708,16 @@ impl Irc {
                     if c.away.remove(&old) {
                         c.away.insert(folded);
                     }
+                }
+            }
+            // IRCv3 setname: someone changed their real name (only ours shows; kept for reconnects)
+            "SETNAME" => {
+                if is_me(&nick) {
+                    let name = last();
+                    if let Some(c) = self.st.lock().unwrap().servers.get_mut(&srv.id) {
+                        c.realname = Some(name.clone());
+                    }
+                    self.event("info", json!({"text": tr!("{server}: your real name is now “{name}”."), "vars": {"server": srv.name, "name": name}}));
                 }
             }
             // a channel's modes: ops and voices in the member list, and a line in the channel
@@ -2623,6 +2641,17 @@ impl Irc {
                 };
                 self.send_raw(&srv.id, line.trim_end().to_string())?;
             }
+            // IRCv3 setname: the real name, at once (the server's SETNAME echo confirms it)
+            "setname" => {
+                if rest.trim().is_empty() {
+                    return Err("/setname <real name>".into());
+                }
+                let can = self.st.lock().unwrap().servers.get(&srv.id).is_some_and(|c| c.has("setname"));
+                if !can {
+                    return Err(json!({"text": tr!("{server} can't change the real name while connected (no IRCv3 setname): set it under Preferences › Networks & accounts › IRC."), "vars": {"server": srv.name}}).to_string());
+                }
+                self.send_raw(&srv.id, format!("SETNAME :{}", rest.trim()))?;
+            }
             "bans" | "banlist" => {
                 let c = if first.is_empty() { chan.ok_or_else(|| crate::actions::needs_chat("ban"))? } else { first };
                 self.send_raw(&srv.id, format!("MODE {c} +b"))?;
@@ -2918,6 +2947,7 @@ mod tests {
         assert_eq!(wanted_caps("sasl=PLAIN,EXTERNAL message-tags server-time", true), ["message-tags", "server-time", "sasl"]);
         assert_eq!(wanted_caps("sasl message-tags away-notify multi-prefix", false), ["message-tags", "multi-prefix", "away-notify"]);
         assert!(wanted_caps("chghost", true).is_empty());
+        assert_eq!(wanted_caps("setname away-notify", false), ["away-notify", "setname"]);
         let t: HashMap<String, String> = [("time".to_string(), "2026-12-12T10:00:00.000Z".to_string())].into();
         assert_eq!(time_ms_of(&t), 1_797_069_600_000);
         assert_eq!(parse_time(&timestamp(1_797_069_600_123)), Some(1_797_069_600_123));

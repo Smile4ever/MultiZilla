@@ -211,7 +211,7 @@ msgstr ""
 "{name} is mogelijk een programma of script. Toch openen? Doe dit "
 "alleen als je de afzender vertrouwt."
 
-#: src/components/Prefs.svelte:634
+#: src/components/Prefs.svelte:635
 msgid "{name} on"
 msgstr "{name} aan"
 
@@ -246,6 +246,18 @@ msgid ""
 msgstr ""
 "{room} is de naam van een kanaal op {networks}: verbind eerst een "
 "daarvan."
+
+#: plugins/irc/src/irc.rs:2651
+msgid ""
+"{server} can't change the real name while connected (no IRCv3 "
+"setname): set it under Preferences › Networks & accounts › IRC."
+msgstr ""
+"{server} kan de echte naam niet veranderen tijdens de verbinding (geen "
+"IRCv3 setname): stel hem in onder Voorkeuren › Netwerken & accounts › IRC."
+
+#: plugins/irc/src/irc.rs:1720
+msgid "{server}: your real name is now “{name}”."
+msgstr "{server}: je echte naam is nu “{name}”."
 
 #: src/lib/commands.ts:494
 msgid "/{cmd} {name} in {chat}?"
@@ -713,7 +725,7 @@ msgstr ""
 "vermelding, het tabblad wordt rood en je krijgt een melding (zoals de "
 "stalk-woorden van ChatZilla, /stalk)."
 
-#: src/components/Prefs.svelte:625
+#: src/components/Prefs.svelte:626
 msgid ""
 "A plugin adds a chat network or extra functionality. Each plugin is a "
 "folder with a plugin.json in the plugins folder; MultiZilla finds new "
@@ -778,7 +790,7 @@ msgstr "Accounts: {list}"
 msgid "Acquaintances"
 msgstr "Kennissen"
 
-#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1412
+#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1412
 msgid "Activate"
 msgstr "Activeren"
 
@@ -806,7 +818,7 @@ msgstr "„{word}” toevoegen aan woordenboek"
 msgid "Add &contact…"
 msgstr "&Contact toevoegen…"
 
-#: src/components/Prefs.svelte:562
+#: src/components/Prefs.svelte:563
 msgid "Add a server…"
 msgstr "Een server toevoegen…"
 
@@ -822,7 +834,7 @@ msgstr "Account toevoegen"
 msgid "Add an account…"
 msgstr "Account toevoegen…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2674 plugins/irc/src/irc.rs:2696
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2703 plugins/irc/src/irc.rs:2725
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr ""
 "Voeg eerst een IRC-server toe: Voorkeuren › Netwerken & accounts › "
@@ -912,7 +924,7 @@ msgstr "Een andere IRC-server"
 msgid "Another IRC server…"
 msgstr "Een andere IRC-server…"
 
-#: src/components/Prefs.svelte:563
+#: src/components/Prefs.svelte:564
 msgid "Another server (fill in yourself)"
 msgstr "Een andere server (zelf invullen)"
 
@@ -1064,7 +1076,7 @@ msgstr ""
 msgid "Both stay logged in; their chats sit side by side."
 msgstr "Beide blijven ingelogd; hun chats staan naast elkaar."
 
-#: src/components/Prefs.svelte:196 src/components/Prefs.svelte:197 src/components/Prefs.svelte:198 src/components/Prefs.svelte:638
+#: src/components/Prefs.svelte:196 src/components/Prefs.svelte:197 src/components/Prefs.svelte:198 src/components/Prefs.svelte:639
 msgid "built in"
 msgstr "ingebouwd"
 
@@ -1184,7 +1196,7 @@ msgstr "kanaal"
 msgid "Channel"
 msgstr "Kanaal"
 
-#: src/components/Prefs.svelte:551 src/components/Rooms.svelte:183
+#: src/components/Prefs.svelte:552 src/components/Rooms.svelte:183
 msgid "Channels"
 msgstr "Kanalen"
 
@@ -1320,7 +1332,7 @@ msgstr "Code"
 msgid "Colour sc&heme"
 msgstr "&Kleurenschema"
 
-#: src/components/Prefs.svelte:583
+#: src/components/Prefs.svelte:584
 msgid "Commands"
 msgstr "Commando's"
 
@@ -1348,7 +1360,7 @@ msgstr "Verbinden"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "Rechtstreeks verbinden, zonder de Discord-webapp (experimenteel)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1046 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
 msgid "connected"
 msgstr "verbonden"
 
@@ -1364,7 +1376,7 @@ msgstr "Verbinden met IRC"
 msgid "Connecting to IRC…"
 msgstr "Verbinden met IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1046 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
 msgid "connecting…"
 msgstr "verbinden…"
 
@@ -1512,7 +1524,7 @@ msgstr ""
 "Details: Help › Logbestand openen, en crash-stderr.log in de "
 "instellingenmap."
 
-#: src/components/Prefs.svelte:567 src/components/Prefs.svelte:611
+#: src/components/Prefs.svelte:568 src/components/Prefs.svelte:612
 msgid "Disconnect"
 msgstr "Verbinding verbreken"
 
@@ -1771,7 +1783,7 @@ msgstr "Extern"
 msgid "extra functionality"
 msgstr "extra functionaliteit"
 
-#: src/components/Prefs.svelte:627
+#: src/components/Prefs.svelte:628
 msgid "Extra functionality"
 msgstr "Extra functionaliteit"
 
@@ -1875,7 +1887,7 @@ msgstr "Vlaggen"
 msgid "Fold {server}"
 msgstr "{server} inklappen"
 
-#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1407
+#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1407
 msgid "Folder: {path}"
 msgstr "Map: {path}"
 
@@ -2111,7 +2123,7 @@ msgstr ""
 msgid "In a group everyone can write. Use it to chat together."
 msgstr "In een groep kan iedereen schrijven. Handig om samen te chatten."
 
-#: src/components/Prefs.svelte:575
+#: src/components/Prefs.svelte:576
 msgid ""
 "In an IRC chat: /join #channel, /part, /nick name, /msg nick text, "
 "/me does something, /quote sends a raw line."
@@ -2163,7 +2175,7 @@ msgstr "Nodig mensen uit voor een server met een uitnodigingslink."
 msgid "Invited: {list}"
 msgstr "Uitgenodigd: {list}"
 
-#: plugins/irc/src/irc.rs:2747
+#: plugins/irc/src/irc.rs:2776
 msgid "Inviting is only possible in a channel."
 msgstr "Uitnodigen kan alleen in een kanaal."
 
@@ -2184,10 +2196,12 @@ msgstr ""
 "toe (bijvoorbeeld Libera.Chat) met je bijnaam en de kanalen waar je "
 "in wilt."
 
-#: plugins/irc/src/irc.rs:2040
+#: plugins/irc/src/irc.rs:2058
 msgid ""
 "IRC sends files only to a person (DCC): open a private chat with them."
-msgstr "IRC stuurt bestanden alleen naar een persoon (DCC): open een privégesprek met die persoon."
+msgstr ""
+"IRC stuurt bestanden alleen naar een persoon (DCC): open een "
+"privégesprek met die persoon."
 
 #: src/components/Rooms.svelte:36 src/components/Sidebar.svelte:110
 msgid "IRC: {server}"
@@ -2196,14 +2210,14 @@ msgstr "IRC: {server}"
 #: src/lib/commands.ts:53
 msgid ""
 "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
-"/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
-"#channel key; other /commands go to the server as they are (/who, "
-"/motd …)"
+"/notice <nick|#channel> <text> · /mode [+m …] · /bans · /setname "
+"<real name> · /join #channel key; other /commands go to the server as "
+"they are (/who, /motd …)"
 msgstr ""
 "IRC: /away [tekst] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
-"/notice <nick|#kanaal> <tekst> · /mode [+m …] · /bans · /join #kanaal "
-"sleutel; andere /commando's gaan zoals ze zijn naar de server (/who, "
-"/motd …)"
+"/notice <nick|#kanaal> <tekst> · /mode [+m …] · /bans · /setname "
+"<echte naam> · /join #kanaal sleutel; andere /commando's gaan zoals ze "
+"zijn naar de server (/who, /motd …)"
 
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
@@ -2639,7 +2653,7 @@ msgstr ""
 "scrollen vanuit het invoerveld · Alt+letter of F10 opent de menu's · "
 "↑/↓ in de vriendenlijst · Esc maakt een veld leeg"
 
-#: src/components/Prefs.svelte:569
+#: src/components/Prefs.svelte:570
 msgid ""
 "More networks, with how many people use them and their busiest "
 "channels:"
@@ -2853,7 +2867,7 @@ msgstr "Namen of @gebruikersnamen, gescheiden door komma's"
 msgid "Network"
 msgstr "Netwerk"
 
-#: src/components/Prefs.svelte:564 src/components/Prefs.svelte:627 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:565 src/components/Prefs.svelte:628 src/components/Wizard.svelte:36
 msgid "Networks"
 msgstr "Netwerken"
 
@@ -2901,11 +2915,11 @@ msgstr "Nieuwe plugin gevonden: {name}"
 msgid "New server"
 msgstr "Nieuwe server"
 
-#: src/components/Prefs.svelte:638
+#: src/components/Prefs.svelte:639
 msgid "new, not activated yet"
 msgstr "nieuw, nog niet geactiveerd"
 
-#: src/components/Prefs.svelte:592
+#: src/components/Prefs.svelte:593
 msgid "New: not activated yet."
 msgstr "Nieuw: nog niet geactiveerd."
 
@@ -2989,7 +3003,7 @@ msgstr "niet meer dan één account"
 msgid "No network is connected yet."
 msgstr "Er is nog geen netwerk verbonden."
 
-#: src/components/Prefs.svelte:643
+#: src/components/Prefs.svelte:644
 msgid "No plugins found."
 msgstr "Geen plugins gevonden."
 
@@ -3051,7 +3065,7 @@ msgstr "Niemand is geblokkeerd."
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "Niemand op de lijst. /notify <naam> voegt iemand toe."
 
-#: src/components/Prefs.svelte:643
+#: src/components/Prefs.svelte:644
 msgid ""
 "None yet: a plugin with “type”: “feature” in its plugin.json adds "
 "commands or reacts to new messages."
@@ -3067,7 +3081,7 @@ msgstr "Geen IRC-link: {link}"
 msgid "Not confirmed within 5 minutes: the session stays."
 msgstr "Niet binnen 5 minuten bevestigd: de sessie blijft."
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1046 plugins/irc/src/irc.rs:2210 plugins/irc/src/irc.rs:2211 plugins/irc/src/irc.rs:2524 plugins/irc/src/irc.rs:2536 plugins/irc/src/irc.rs:2546 plugins/irc/src/irc.rs:2587 plugins/irc/src/irc.rs:2723 plugins/irc/src/irc.rs:2790 plugins/irc/src/irc.rs:2795 plugins/irc/src/irc.rs:2803 plugins/irc/src/irc.rs:2820 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "niet verbonden"
 
@@ -3149,15 +3163,15 @@ msgstr ""
 msgid "Objects"
 msgstr "Voorwerpen"
 
-#: src/components/Prefs.svelte:639 plugins/signal/src/signal.rs:2532
+#: src/components/Prefs.svelte:640 plugins/signal/src/signal.rs:2532
 msgid "Off"
 msgstr "Uit"
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "Off: click to switch it on"
 msgstr "Uit: klik om aan te zetten"
 
-#: src/components/Prefs.svelte:597 src/components/Prefs.svelte:639 plugins/signal/src/signal.rs:2532
+#: src/components/Prefs.svelte:598 src/components/Prefs.svelte:640 plugins/signal/src/signal.rs:2532
 msgid "On"
 msgstr "Aan"
 
@@ -3173,7 +3187,7 @@ msgstr ""
 "Open op je telefoon Signal › Instellingen › Gekoppelde apparaten › "
 "Nieuw apparaat koppelen, en scan deze QR-code."
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "On: click to switch it off"
 msgstr "Aan: klik om uit te zetten"
 
@@ -3205,7 +3219,7 @@ msgstr "online"
 msgid "Online"
 msgstr "Online"
 
-#: src/components/Prefs.svelte:592 src/lib/store.svelte.ts:1408
+#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1408
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -3229,7 +3243,9 @@ msgstr "Alleen als je genoemd wordt"
 msgid ""
 "Only your phone can unlink another device: Signal › Settings › Linked "
 "devices."
-msgstr "Alleen je telefoon kan een ander apparaat ontkoppelen: Signal › Instellingen › Gekoppelde apparaten."
+msgstr ""
+"Alleen je telefoon kan een ander apparaat ontkoppelen: Signal › "
+"Instellingen › Gekoppelde apparaten."
 
 #: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1538
 msgid "Open"
@@ -3263,7 +3279,7 @@ msgstr "Chat openen"
 msgid "Open in the viewer"
 msgstr "Openen in de viewer"
 
-#: src/components/Prefs.svelte:573
+#: src/components/Prefs.svelte:574
 msgid "Open irc:// links (IRC channels on web pages) with MultiZilla"
 msgstr "irc://-links (IRC-kanalen op webpagina's) openen met MultiZilla"
 
@@ -3291,7 +3307,7 @@ msgstr ""
 msgid "Open the conversation"
 msgstr "Het gesprek openen"
 
-#: src/components/Prefs.svelte:647
+#: src/components/Prefs.svelte:648
 msgid "Open the plugins folder"
 msgstr "Pluginmap openen"
 
@@ -3343,7 +3359,7 @@ msgstr "Wachtwoord"
 msgid "Password (only to log in)"
 msgstr "Wachtwoord (alleen om in te loggen)"
 
-#: src/components/AddAccount.svelte:429 src/components/Prefs.svelte:550
+#: src/components/AddAccount.svelte:429 src/components/Prefs.svelte:551
 msgid "Password (SASL, optional)"
 msgstr "Wachtwoord (SASL, optioneel)"
 
@@ -3431,7 +3447,7 @@ msgstr "plugin"
 msgid "Plugin not loaded: {problem}"
 msgstr "Plugin niet geladen: {problem}"
 
-#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:624
+#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:625
 msgid "Plugins"
 msgstr "Plugins"
 
@@ -3507,9 +3523,13 @@ msgstr "Reageren met een emoji"
 msgid "Read receipts"
 msgstr "Leesbevestigingen"
 
-#: src/components/Prefs.svelte:581
+#: src/components/Prefs.svelte:582
 msgid "Reads every new message, on every network."
 msgstr "Leest elk nieuw bericht, op elk netwerk."
+
+#: src/components/Prefs.svelte:550
+msgid "Real name"
+msgstr "Echte naam"
 
 #: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
@@ -3523,7 +3543,7 @@ msgstr "Recent gebruikt"
 msgid "Recording…"
 msgstr "Opnemen…"
 
-#: src/components/Contacts.svelte:30 src/components/Manage.svelte:60 src/components/Prefs.svelte:420 src/components/Prefs.svelte:441 src/components/Prefs.svelte:448 src/components/Prefs.svelte:557 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:344
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:60 src/components/Prefs.svelte:420 src/components/Prefs.svelte:441 src/components/Prefs.svelte:448 src/components/Prefs.svelte:558 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:344
 msgid "Remove"
 msgstr "Verwijderen"
 
@@ -3531,7 +3551,7 @@ msgstr "Verwijderen"
 msgid "Remove {who} and start over"
 msgstr "{who} verwijderen en opnieuw beginnen"
 
-#: src/components/Prefs.svelte:496 src/components/Prefs.svelte:523 src/components/Prefs.svelte:613
+#: src/components/Prefs.svelte:496 src/components/Prefs.svelte:523 src/components/Prefs.svelte:614
 msgid "Remove account…"
 msgstr "Account verwijderen…"
 
@@ -3551,7 +3571,7 @@ msgstr "Uit de groep verwijderen"
 msgid "Remove imported contacts…"
 msgstr "Geïmporteerde contacten verwijderen…"
 
-#: src/components/Prefs.svelte:554
+#: src/components/Prefs.svelte:555
 msgid "Remove server…"
 msgstr "Server verwijderen…"
 
@@ -3651,7 +3671,7 @@ msgstr "&Verhalen"
 msgid "Sans serif"
 msgstr "Schreefloos"
 
-#: src/components/Manage.svelte:48 src/components/Manage.svelte:49 src/components/Prefs.svelte:610
+#: src/components/Manage.svelte:48 src/components/Manage.svelte:49 src/components/Prefs.svelte:611
 msgid "Save"
 msgstr "Opslaan"
 
@@ -3659,11 +3679,11 @@ msgstr "Opslaan"
 msgid "Save {name} as…"
 msgstr "{name} opslaan als…"
 
-#: src/components/Prefs.svelte:610
+#: src/components/Prefs.svelte:611
 msgid "Save and (re)start"
 msgstr "Opslaan en (her)starten"
 
-#: src/components/Prefs.svelte:566
+#: src/components/Prefs.svelte:567
 msgid "Save and connect"
 msgstr "Opslaan en verbinden"
 
@@ -3939,7 +3959,7 @@ msgstr "QR-code tonen"
 msgid "Show timestamps with every message"
 msgstr "Tijdstempels tonen bij elk bericht"
 
-#: src/components/Prefs.svelte:571
+#: src/components/Prefs.svelte:572
 msgid "Show who joins and leaves a channel"
 msgstr "Tonen wie een kanaal binnenkomt en verlaat"
 
@@ -4251,7 +4271,7 @@ msgstr "Dat lijkt geen telefoonnummer. Begin met + en de landcode."
 msgid "That group link is turned off."
 msgstr "Die groepslink staat uit."
 
-#: plugins/irc/src/irc.rs:2203
+#: plugins/irc/src/irc.rs:2221
 msgid "That IRC server is no longer in your settings."
 msgstr "Die IRC-server staat niet meer in je instellingen."
 
@@ -4361,7 +4381,7 @@ msgstr "De camera startte niet: {err}"
 msgid "The code changes now and then; that's normal."
 msgstr "De code verandert af en toe; dat is normaal."
 
-#: plugins/irc/src/irc.rs:1206
+#: plugins/irc/src/irc.rs:1214
 msgid "the connection was closed"
 msgstr "de verbinding werd verbroken"
 
@@ -4928,7 +4948,7 @@ msgstr "met je telefoonnummer"
 msgid "Work"
 msgstr "Werk"
 
-#: src/components/Prefs.svelte:649
+#: src/components/Prefs.svelte:650
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -5020,7 +5040,9 @@ msgstr "Het beeld van je camera ging niet weg: geen verbinding met de plugin."
 msgid ""
 "Your homeserver ends sessions on its own account page: it opened in "
 "your browser."
-msgstr "Je homeserver beëindigt sessies op zijn eigen accountpagina: die is in je browser geopend."
+msgstr ""
+"Je homeserver beëindigt sessies op zijn eigen accountpagina: die is "
+"in je browser geopend."
 
 #: src/lib/commands.ts:239
 msgid "Your name is now {name}"
@@ -6461,6 +6483,17 @@ msgstr "Je gebruikersnaam is nu @{name}."
 
 #~ msgid "Invalid phone number."
 #~ msgstr "Ongeldig telefoonnummer."
+
+#~ msgid ""
+#~ "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
+#~ "/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
+#~ "#channel key; other /commands go to the server as they are (/who, "
+#~ "/motd …)"
+#~ msgstr ""
+#~ "IRC: /away [tekst] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
+#~ "/notice <nick|#kanaal> <tekst> · /mode [+m …] · /bans · /join #kanaal "
+#~ "sleutel; andere /commando's gaan zoals ze zijn naar de server (/who, "
+#~ "/motd …)"
 
 #~ msgid "January"
 #~ msgstr "januari"

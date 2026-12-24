@@ -7,6 +7,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Added
 
+- IRC: your real name, per server in Preferences (it was always *MultiZilla*), and `/setname <real name>` changes it while connected on servers with IRCv3 `setname`, until MultiZilla closes.
 - Signal: privacy on its page in Preferences, as in Signal › Settings › Privacy: read receipts, typing indicators, link previews, sealed sender indicators, who sees your phone number and who finds you by it. They are kept with Signal for all your devices, so the phone shows the same. With typing indicators off, MultiZilla no longer shows or sends typing on Signal. The page lists your linked devices too (only the phone can unlink one).
 - Discord: your profile photo (`/photo`, *Change photo…* on Discord's page in Preferences) and a group DM's icon (*Manage*). A bot's own buttons under its messages work too, not only link buttons.
 - Matrix: stickers from the picker (Ctrl+E, `/sticker`), from the image packs that Cinny, FluffyChat and Nheko keep (MSC2545): your own, the rooms' packs you chose, and those of the room you are in.

@@ -202,7 +202,7 @@ msgid ""
 "you trust the sender."
 msgstr "{name} 可能是程序或脚本。仍要打开吗？只有信任发送者时才这样做。"
 
-#: src/components/Prefs.svelte:634
+#: src/components/Prefs.svelte:635
 msgid "{name} on"
 msgstr "{name} 已开启"
 
@@ -233,6 +233,16 @@ msgid ""
 "{room} is the name of a channel on {networks}: connect one of them "
 "first."
 msgstr "{room} 是 {networks} 上的频道名称：请先连接其中之一。"
+
+#: plugins/irc/src/irc.rs:2651
+msgid ""
+"{server} can't change the real name while connected (no IRCv3 "
+"setname): set it under Preferences › Networks & accounts › IRC."
+msgstr ""
+
+#: plugins/irc/src/irc.rs:1720
+msgid "{server}: your real name is now “{name}”."
+msgstr ""
 
 #: src/lib/commands.ts:494
 msgid "/{cmd} {name} in {chat}?"
@@ -644,7 +654,7 @@ msgid ""
 "words, /stalk)."
 msgstr "包含这些词之一的消息会像提及一样突出显示，其标签页变红，你会收到通知（类似 ChatZilla 的 stalk 词，/stalk）。"
 
-#: src/components/Prefs.svelte:625
+#: src/components/Prefs.svelte:626
 msgid ""
 "A plugin adds a chat network or extra functionality. Each plugin is a "
 "folder with a plugin.json in the plugins folder; MultiZilla finds new "
@@ -703,7 +713,7 @@ msgstr "账号：{list}"
 msgid "Acquaintances"
 msgstr "熟人"
 
-#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1412
+#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1412
 msgid "Activate"
 msgstr "启用"
 
@@ -731,7 +741,7 @@ msgstr "将“{word}”添加到词典"
 msgid "Add &contact…"
 msgstr "添加联系人(&C)…"
 
-#: src/components/Prefs.svelte:562
+#: src/components/Prefs.svelte:563
 msgid "Add a server…"
 msgstr "添加服务器…"
 
@@ -747,7 +757,7 @@ msgstr "添加账号"
 msgid "Add an account…"
 msgstr "添加账号…"
 
-#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2674 plugins/irc/src/irc.rs:2696
+#: src/components/Wizard.svelte:63 plugins/irc/src/irc.rs:2703 plugins/irc/src/irc.rs:2725
 msgid "Add an IRC server first: Preferences › Networks & accounts › IRC."
 msgstr "请先添加 IRC 服务器：首选项 › 网络和账号 › IRC。"
 
@@ -835,7 +845,7 @@ msgstr "其他 IRC 服务器"
 msgid "Another IRC server…"
 msgstr "其他 IRC 服务器…"
 
-#: src/components/Prefs.svelte:563
+#: src/components/Prefs.svelte:564
 msgid "Another server (fill in yourself)"
 msgstr "其他服务器（自行填写）"
 
@@ -981,7 +991,7 @@ msgstr "在机器人对话和群组中，MultiZilla 不认识的机器人命令�
 msgid "Both stay logged in; their chats sit side by side."
 msgstr "两个都保持登录；它们的聊天并排显示。"
 
-#: src/components/Prefs.svelte:196 src/components/Prefs.svelte:197 src/components/Prefs.svelte:198 src/components/Prefs.svelte:638
+#: src/components/Prefs.svelte:196 src/components/Prefs.svelte:197 src/components/Prefs.svelte:198 src/components/Prefs.svelte:639
 msgid "built in"
 msgstr "内置"
 
@@ -1099,7 +1109,7 @@ msgstr "频道"
 msgid "Channel"
 msgstr "频道"
 
-#: src/components/Prefs.svelte:551 src/components/Rooms.svelte:183
+#: src/components/Prefs.svelte:552 src/components/Rooms.svelte:183
 msgid "Channels"
 msgstr "频道"
 
@@ -1232,7 +1242,7 @@ msgstr "验证码"
 msgid "Colour sc&heme"
 msgstr "配色方案(&H)"
 
-#: src/components/Prefs.svelte:583
+#: src/components/Prefs.svelte:584
 msgid "Commands"
 msgstr "命令"
 
@@ -1260,7 +1270,7 @@ msgstr "连接"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "直接连接，不经过 Discord 网页版（实验性）"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1046 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
 msgid "connected"
 msgstr "已连接"
 
@@ -1276,7 +1286,7 @@ msgstr "正在连接 IRC"
 msgid "Connecting to IRC…"
 msgstr "正在连接 IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1046 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
 msgid "connecting…"
 msgstr "正在连接…"
 
@@ -1415,7 +1425,7 @@ msgid ""
 "folder."
 msgstr "详情：帮助 › 打开日志文件，以及设置文件夹中的 crash-stderr.log。"
 
-#: src/components/Prefs.svelte:567 src/components/Prefs.svelte:611
+#: src/components/Prefs.svelte:568 src/components/Prefs.svelte:612
 msgid "Disconnect"
 msgstr "断开连接"
 
@@ -1651,7 +1661,7 @@ msgstr "外部打开"
 msgid "extra functionality"
 msgstr "附加功能"
 
-#: src/components/Prefs.svelte:627
+#: src/components/Prefs.svelte:628
 msgid "Extra functionality"
 msgstr "额外功能"
 
@@ -1751,7 +1761,7 @@ msgstr "旗帜"
 msgid "Fold {server}"
 msgstr "折叠 {server}"
 
-#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1407
+#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1407
 msgid "Folder: {path}"
 msgstr "文件夹：{path}"
 
@@ -1976,7 +1986,7 @@ msgstr "在频道中，只有你和你选择的管理员可以发帖。订阅者
 msgid "In a group everyone can write. Use it to chat together."
 msgstr "在群组中，所有人都可以发言。适合一起聊天。"
 
-#: src/components/Prefs.svelte:575
+#: src/components/Prefs.svelte:576
 msgid ""
 "In an IRC chat: /join #channel, /part, /nick name, /msg nick text, "
 "/me does something, /quote sends a raw line."
@@ -2026,7 +2036,7 @@ msgstr "用邀请链接邀请别人加入服务器。"
 msgid "Invited: {list}"
 msgstr "已邀请：{list}"
 
-#: plugins/irc/src/irc.rs:2747
+#: plugins/irc/src/irc.rs:2776
 msgid "Inviting is only possible in a channel."
 msgstr "只能在频道中邀请。"
 
@@ -2044,7 +2054,7 @@ msgid ""
 "Libera.Chat) with your nickname and the channels to join."
 msgstr "IRC 无需账号：完成此向导后，添加一个服务器（例如 Libera.Chat），并填写你的昵称和要加入的频道。"
 
-#: plugins/irc/src/irc.rs:2040
+#: plugins/irc/src/irc.rs:2058
 msgid ""
 "IRC sends files only to a person (DCC): open a private chat with them."
 msgstr ""
@@ -2056,13 +2066,10 @@ msgstr "IRC：{server}"
 #: src/lib/commands.ts:53
 msgid ""
 "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
-"/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
-"#channel key; other /commands go to the server as they are (/who, "
-"/motd …)"
+"/notice <nick|#channel> <text> · /mode [+m …] · /bans · /setname "
+"<real name> · /join #channel key; other /commands go to the server as "
+"they are (/who, /motd …)"
 msgstr ""
-"IRC：/away [文字] · /back · /ctcp <昵称> <VERSION|PING|TIME> · /notice "
-"<昵称|#频道> <文字> · /mode [+m …] · /bans · /join #频道 密钥；其他 /命令 "
-"原样发送到服务器（/who、/motd …）"
 
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
@@ -2479,7 +2486,7 @@ msgstr ""
 "更多按键：Alt+1…9 转到标签页 · F6 在列表、对话和输入行之间切换 · Ctrl+O 转到输入行 · PgUp/PgDn "
 "从输入行滚动对话 · Alt+字母或 F10 打开菜单 · 好友列表中用 ↑/↓ · Esc 清空输入框"
 
-#: src/components/Prefs.svelte:569
+#: src/components/Prefs.svelte:570
 msgid ""
 "More networks, with how many people use them and their busiest "
 "channels:"
@@ -2673,7 +2680,7 @@ msgstr "名字或 @用户名，用逗号分隔"
 msgid "Network"
 msgstr "网络"
 
-#: src/components/Prefs.svelte:564 src/components/Prefs.svelte:627 src/components/Wizard.svelte:36
+#: src/components/Prefs.svelte:565 src/components/Prefs.svelte:628 src/components/Wizard.svelte:36
 msgid "Networks"
 msgstr "网络"
 
@@ -2721,11 +2728,11 @@ msgstr "发现新插件：{name}"
 msgid "New server"
 msgstr "新服务器"
 
-#: src/components/Prefs.svelte:638
+#: src/components/Prefs.svelte:639
 msgid "new, not activated yet"
 msgstr "新插件，尚未启用"
 
-#: src/components/Prefs.svelte:592
+#: src/components/Prefs.svelte:593
 msgid "New: not activated yet."
 msgstr "新插件：尚未启用。"
 
@@ -2809,7 +2816,7 @@ msgstr "最多一个账号"
 msgid "No network is connected yet."
 msgstr "还没有连接任何网络。"
 
-#: src/components/Prefs.svelte:643
+#: src/components/Prefs.svelte:644
 msgid "No plugins found."
 msgstr "未找到插件。"
 
@@ -2863,7 +2870,7 @@ msgstr "没有被屏蔽的人。"
 msgid "Nobody on the list. /notify <name> adds someone."
 msgstr "列表为空。/notify <名称> 可添加一个人。"
 
-#: src/components/Prefs.svelte:643
+#: src/components/Prefs.svelte:644
 msgid ""
 "None yet: a plugin with “type”: “feature” in its plugin.json adds "
 "commands or reacts to new messages."
@@ -2877,7 +2884,7 @@ msgstr "不是 IRC 链接：{link}"
 msgid "Not confirmed within 5 minutes: the session stays."
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1046 plugins/irc/src/irc.rs:2210 plugins/irc/src/irc.rs:2211 plugins/irc/src/irc.rs:2524 plugins/irc/src/irc.rs:2536 plugins/irc/src/irc.rs:2546 plugins/irc/src/irc.rs:2587 plugins/irc/src/irc.rs:2723 plugins/irc/src/irc.rs:2790 plugins/irc/src/irc.rs:2795 plugins/irc/src/irc.rs:2803 plugins/irc/src/irc.rs:2820 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
 msgid "not connected"
 msgstr "未连接"
 
@@ -2956,15 +2963,15 @@ msgstr "当前：{engine}。更换引擎将在下次启动时生效。Servo 占�
 msgid "Objects"
 msgstr "物品"
 
-#: src/components/Prefs.svelte:639 plugins/signal/src/signal.rs:2532
+#: src/components/Prefs.svelte:640 plugins/signal/src/signal.rs:2532
 msgid "Off"
 msgstr "关"
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "Off: click to switch it on"
 msgstr "已关闭：点击开启"
 
-#: src/components/Prefs.svelte:597 src/components/Prefs.svelte:639 plugins/signal/src/signal.rs:2532
+#: src/components/Prefs.svelte:598 src/components/Prefs.svelte:640 plugins/signal/src/signal.rs:2532
 msgid "On"
 msgstr "开"
 
@@ -2978,7 +2985,7 @@ msgid ""
 "device, and scan this QR code."
 msgstr "在手机上打开 Signal › 设置 › 已关联设备 › 关联新设备，然后扫描这个二维码。"
 
-#: src/components/Prefs.svelte:633
+#: src/components/Prefs.svelte:634
 msgid "On: click to switch it off"
 msgstr "已开启：点击关闭"
 
@@ -3008,7 +3015,7 @@ msgstr "在线"
 msgid "Online"
 msgstr "在线"
 
-#: src/components/Prefs.svelte:592 src/lib/store.svelte.ts:1408
+#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1408
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -3064,7 +3071,7 @@ msgstr "打开聊天"
 msgid "Open in the viewer"
 msgstr "在查看器中打开"
 
-#: src/components/Prefs.svelte:573
+#: src/components/Prefs.svelte:574
 msgid "Open irc:// links (IRC channels on web pages) with MultiZilla"
 msgstr "用 MultiZilla 打开 irc:// 链接（网页上的 IRC 频道）"
 
@@ -3090,7 +3097,7 @@ msgstr "在手机上打开 Telegram，进入 设置 › 设备 › 连接桌面�
 msgid "Open the conversation"
 msgstr "打开对话"
 
-#: src/components/Prefs.svelte:647
+#: src/components/Prefs.svelte:648
 msgid "Open the plugins folder"
 msgstr "打开插件文件夹"
 
@@ -3142,7 +3149,7 @@ msgstr "密码"
 msgid "Password (only to log in)"
 msgstr "密码（仅用于登录）"
 
-#: src/components/AddAccount.svelte:429 src/components/Prefs.svelte:550
+#: src/components/AddAccount.svelte:429 src/components/Prefs.svelte:551
 msgid "Password (SASL, optional)"
 msgstr "密码（SASL，可选）"
 
@@ -3230,7 +3237,7 @@ msgstr "插件"
 msgid "Plugin not loaded: {problem}"
 msgstr "插件未加载：{problem}"
 
-#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:624
+#: src/components/Prefs.svelte:32 src/components/Prefs.svelte:625
 msgid "Plugins"
 msgstr "插件"
 
@@ -3306,9 +3313,13 @@ msgstr "用表情回应"
 msgid "Read receipts"
 msgstr ""
 
-#: src/components/Prefs.svelte:581
+#: src/components/Prefs.svelte:582
 msgid "Reads every new message, on every network."
 msgstr "读取所有网络上的每条新消息。"
+
+#: src/components/Prefs.svelte:550
+msgid "Real name"
+msgstr ""
 
 #: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
@@ -3322,7 +3333,7 @@ msgstr "最近使用"
 msgid "Recording…"
 msgstr "正在录音…"
 
-#: src/components/Contacts.svelte:30 src/components/Manage.svelte:60 src/components/Prefs.svelte:420 src/components/Prefs.svelte:441 src/components/Prefs.svelte:448 src/components/Prefs.svelte:557 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:344
+#: src/components/Contacts.svelte:30 src/components/Manage.svelte:60 src/components/Prefs.svelte:420 src/components/Prefs.svelte:441 src/components/Prefs.svelte:448 src/components/Prefs.svelte:558 src/components/RemoveAccount.svelte:28 src/lib/commands.ts:344
 msgid "Remove"
 msgstr "移除"
 
@@ -3330,7 +3341,7 @@ msgstr "移除"
 msgid "Remove {who} and start over"
 msgstr "移除 {who} 并重新开始"
 
-#: src/components/Prefs.svelte:496 src/components/Prefs.svelte:523 src/components/Prefs.svelte:613
+#: src/components/Prefs.svelte:496 src/components/Prefs.svelte:523 src/components/Prefs.svelte:614
 msgid "Remove account…"
 msgstr "移除账号…"
 
@@ -3350,7 +3361,7 @@ msgstr "移出群组"
 msgid "Remove imported contacts…"
 msgstr "移除导入的联系人…"
 
-#: src/components/Prefs.svelte:554
+#: src/components/Prefs.svelte:555
 msgid "Remove server…"
 msgstr "移除服务器…"
 
@@ -3448,7 +3459,7 @@ msgstr "动态(&T)"
 msgid "Sans serif"
 msgstr "无衬线"
 
-#: src/components/Manage.svelte:48 src/components/Manage.svelte:49 src/components/Prefs.svelte:610
+#: src/components/Manage.svelte:48 src/components/Manage.svelte:49 src/components/Prefs.svelte:611
 msgid "Save"
 msgstr "保存"
 
@@ -3456,11 +3467,11 @@ msgstr "保存"
 msgid "Save {name} as…"
 msgstr "将 {name} 另存为…"
 
-#: src/components/Prefs.svelte:610
+#: src/components/Prefs.svelte:611
 msgid "Save and (re)start"
 msgstr "保存并（重新）启动"
 
-#: src/components/Prefs.svelte:566
+#: src/components/Prefs.svelte:567
 msgid "Save and connect"
 msgstr "保存并连接"
 
@@ -3728,7 +3739,7 @@ msgstr "显示二维码"
 msgid "Show timestamps with every message"
 msgstr "每条消息都显示时间戳"
 
-#: src/components/Prefs.svelte:571
+#: src/components/Prefs.svelte:572
 msgid "Show who joins and leaves a channel"
 msgstr "显示谁加入和离开频道"
 
@@ -4011,7 +4022,7 @@ msgstr "这看起来不像电话号码。请以 + 和国家代码开头。"
 msgid "That group link is turned off."
 msgstr "该群组链接已关闭。"
 
-#: plugins/irc/src/irc.rs:2203
+#: plugins/irc/src/irc.rs:2221
 msgid "That IRC server is no longer in your settings."
 msgstr "该 IRC 服务器已不在你的设置中。"
 
@@ -4115,7 +4126,7 @@ msgstr "摄像头未能启动：{err}"
 msgid "The code changes now and then; that's normal."
 msgstr "验证码会不时变化，这是正常的。"
 
-#: plugins/irc/src/irc.rs:1206
+#: plugins/irc/src/irc.rs:1214
 msgid "the connection was closed"
 msgstr "连接已关闭"
 
@@ -4642,7 +4653,7 @@ msgstr "使用你的电话号码"
 msgid "Work"
 msgstr "工作"
 
-#: src/components/Prefs.svelte:649
+#: src/components/Prefs.svelte:650
 msgid ""
 "Writing a plugin: see docs/plugins/README.md in MultiZilla's source. "
 "A plugin is a program of its own, in any language, that talks to "
@@ -4868,6 +4879,16 @@ msgstr "你的用户名现在是 @{name}。"
 
 #~ msgid "Homeserver"
 #~ msgstr "主服务器"
+
+#~ msgid ""
+#~ "IRC: /away [text] · /back · /ctcp <nick> <VERSION|PING|TIME> · "
+#~ "/notice <nick|#channel> <text> · /mode [+m …] · /bans · /join "
+#~ "#channel key; other /commands go to the server as they are (/who, "
+#~ "/motd …)"
+#~ msgstr ""
+#~ "IRC：/away [文字] · /back · /ctcp <昵称> <VERSION|PING|TIME> · /notice "
+#~ "<昵称|#频道> <文字> · /mode [+m …] · /bans · /join #频道 密钥；其他 /命令 "
+#~ "原样发送到服务器（/who、/motd …）"
 
 #~ msgid "Last messa&ge in the list"
 #~ msgstr "在列表中显示最后一条消息(&G)"
