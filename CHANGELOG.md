@@ -3,6 +3,12 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
+## 0.7.1 (not released yet)
+
+### Fixed
+
+- Android: notifications work. MultiZilla asks for permission to show them (Android 13 and up drops them silently until you allow them) and keeps running in the background with a quiet notification of its own, *MultiZilla stays connected to your chats*, so messages and their notifications keep coming after you leave the app. Swiping MultiZilla away from the recent apps stops it.
+
 ## 0.7.0 (2026-12-24)
 
 ### Added

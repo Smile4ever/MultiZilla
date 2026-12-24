@@ -57,6 +57,7 @@ class Store {
   engine = $state("");
   servoPossible = $state(false);
   windows = $state(false);
+  mobile = $state(false);
   /** an irc:// link to a server you don't have yet: Add an account opens with it filled in */
   ircLink = $state<IrcLink | null>(null);
   networks = $state<NetId[]>([]);
@@ -211,6 +212,7 @@ class Store {
     this.engine = s.engine ?? "";
     this.servoPossible = Boolean(s.servo_possible);
     this.windows = Boolean(s.windows);
+    this.mobile = Boolean(s.mobile);
     if (s.crash) this.crashed(s.crash);
     this.demo = s.demo;
     this.streamPort = s.stream_port;
@@ -235,6 +237,7 @@ class Store {
     // listen first, so no login step or status from the networks gets lost
     await this.listen().catch((e) => console.error(e));
     this.applyLook();
+    if (this.notifyOn()) void this.askNotifyPermission();
     for (const key of (this.config.pinned_tabs as string[]) ?? []) if (typeof key === "string") this.tabs.push(key);
     if (this.demo) {
       for (const c of demo.CHATS) this.chats[c.key] = c;
@@ -611,6 +614,20 @@ class Store {
 
   notifyOn(): boolean {
     return this.config.notify !== false;
+  }
+
+  /** Android (13 and up) drops every notification without a word until the user allows
+   *  them: ask at the start and when notifications are switched on. Desktops need nothing. */
+  async askNotifyPermission() {
+    if (!this.mobile) return;
+    try {
+      if (await isPermissionGranted()) return;
+      if ((await requestPermission()) !== "granted") {
+        this.info(t("Android doesn't let MultiZilla show notifications. Allow them in Android's settings: Apps › MultiZilla › Notifications."), "error");
+      }
+    } catch (e) {
+      this.info(t("Couldn't ask Android for permission to show notifications: {error}", { error: errText(e) }), "error");
+    }
   }
 
   /** Group or channel: a notification for every message ("all") or only when you are
@@ -1675,6 +1692,7 @@ class Store {
 
   async setConfig(values: Config) {
     Object.assign(this.config, values);
+    if (values.notify === true) void this.askNotifyPermission();
     await api.setConfig(values);
     this.applyLook();
   }

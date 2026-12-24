@@ -124,6 +124,7 @@ fn get_state(app: State<App>) -> Value {
         "engine": engine(),
         "servo_possible": cfg!(windows),
         "windows": cfg!(windows),
+        "mobile": cfg!(mobile),
         "crash": crash::report(),
     })
 }

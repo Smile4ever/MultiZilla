@@ -171,7 +171,7 @@ Experimental: it may work, or it may not.
 - `npm run tauri build` for Windows (NSIS), macOS (app, DMG) and Linux (AppImage, .deb, .rpm)
 - Quick build for testing on Windows (`tools\build.bat`)
 - CI workflow that tests and builds on every push (`.github/workflows/ci.yml`)
-- Android APKs (`tools/build-android.mjs`), experimental: it may work, or it may not
+- Android APKs (`tools/build-android.mjs`), experimental: it may work, or it may not. Notifications ask for Android's permission at the start; a foreground service with a quiet notification keeps MultiZilla and its connections running in the background
 - Flatpak (`tools/flatpak.sh`, from the .deb; not yet for Flathub)
 - Screenshots for the documentation from demo mode (`tools/screenshots.mjs`)
 

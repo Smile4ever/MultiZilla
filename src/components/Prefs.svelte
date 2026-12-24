@@ -420,6 +420,10 @@
         {#each groupExceptions as [k, v]}<div class="item"><span>{store.title(k)} — {v === "all" ? t("Every message") : t("Only when you are mentioned")}</span><button onclick={() => { const m = { ...cfg.notify_chat }; delete m[k]; set("notify_chat", m); }}>{t("Remove")}</button></div>{/each}
       {/if}
       <p class="muted">{t("Several messages in a row from one chat come as one notification, with the messages in it. Muted and archived chats stay quiet.")}</p>
+      <!-- Android: only the system's notifications, and no tray -->
+      {#if store.mobile}
+        <button onclick={() => store.notify("MultiZilla", t("This is how a notification looks.\nA second line, as from a second message."), "home", null)}>{t("Try")}</button>
+      {:else}
       <label class="row">{t("Kind of notification")}
         <select value={cfg.notify_style ?? "own"} onchange={(e) => set("notify_style", e.currentTarget.value)}>
           <option value="system">{t("The system's own")}</option>
@@ -431,6 +435,7 @@
       <label class="check"><input type="checkbox" checked={Boolean(cfg.minimize_to_tray)} onchange={(e) => set("minimize_to_tray", e.currentTarget.checked)} /> {t("Minimising sends MultiZilla to the system tray")}</label>
       <label class="check"><input type="checkbox" checked={Boolean(cfg.close_to_tray)} onchange={(e) => set("close_to_tray", e.currentTarget.checked)} /> {t("Closing (X) sends MultiZilla to the system tray")}</label>
       <p class="muted">{t("The tray icon gets a red dot when there are unread messages. Click it to bring MultiZilla back; right-click for the next unread chat, notifications and quitting.")}</p>
+      {/if}
 
     {:else if store.prefsPage === "watch"}
       <h2>{t("Keywords")}</h2>

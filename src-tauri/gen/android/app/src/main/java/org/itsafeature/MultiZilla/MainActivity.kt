@@ -24,6 +24,14 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  /** In the background too: messages and notifications keep coming (ConnectionService). Here
+   *  and not only at the start: back from Android's permission question, the service posts its
+   *  notification again, which Android dropped while notifications weren't allowed yet. */
+  override fun onResume() {
+    super.onResume()
+    ConnectionService.start(this)
+  }
+
   /** Opens one of MultiZilla's own files (the log, the settings, a downloaded photo) in the app
    *  Android has for it, through the FileProvider (res/xml/file_paths.xml). Called from Rust
    *  (lib.rs, open_file); returns what went wrong, or null. */

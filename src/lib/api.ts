@@ -315,6 +315,8 @@ export interface StartState {
   servo_possible: boolean;
   /** Windows: irc:// links can be switched in Preferences */
   windows?: boolean;
+  /** Android: notifications need the user's permission first */
+  mobile?: boolean;
   /** the crash before this start (src-tauri/src/crash.rs), once */
   crash: CrashReport | null;
 }
