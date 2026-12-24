@@ -246,11 +246,11 @@ msgstr "{room} 是 {networks} 上的频道名称：请先连接其中之一。"
 msgid ""
 "{server} can't change the real name while connected (no IRCv3 "
 "setname): set it under Preferences › Networks & accounts › IRC."
-msgstr ""
+msgstr "{server} 在连接时无法更改真实姓名（不支持 IRCv3 setname）：请在 首选项 › 网络和账号 › IRC 中设置。"
 
 #: plugins/irc/src/irc.rs:1720
 msgid "{server}: your real name is now “{name}”."
-msgstr ""
+msgstr "{server}：你的真实姓名现在是“{name}”。"
 
 #: src/lib/commands.ts:494
 msgid "/{cmd} {name} in {chat}?"
@@ -406,7 +406,7 @@ msgstr "/search <文本> — 在你的所有聊天中搜索（Ctrl+Shift+F）"
 msgid ""
 "/secret [name] — start a secret chat with this person or someone "
 "named (Telegram)"
-msgstr ""
+msgstr "/secret [名字] — 与此人或指定的人开始秘密聊天（Telegram）"
 
 #: src/lib/commands.ts:47
 msgid ""
@@ -686,11 +686,11 @@ msgstr "测验只有一个正确答案（一个带 * 的选项）。"
 msgid ""
 "A secret chat is with one person: open a private chat first, or name "
 "someone."
-msgstr ""
+msgstr "秘密聊天只能与一个人进行：请先打开私聊，或指定某人。"
 
 #: plugins/discord/src/more.rs:466
 msgid "A server's icon is changed in the server settings."
-msgstr ""
+msgstr "服务器的图标在服务器设置中更改。"
 
 #: plugins/matrix/plugin.json
 msgid "a small community server"
@@ -1270,7 +1270,7 @@ msgstr "评论"
 
 #: plugins/matrix/src/matrix.rs:571
 msgid "Confirm it's you"
-msgstr ""
+msgstr "确认是你本人"
 
 #: src/components/AddAccount.svelte:445
 msgid "Connect"
@@ -1341,7 +1341,7 @@ msgstr "复制文本"
 
 #: src/components/Prefs.svelte:49
 msgid "Couldn't change starting with Windows: {error}"
-msgstr ""
+msgstr "无法更改随 Windows 启动：{error}"
 
 #: src/lib/store.svelte.ts:1004
 msgid "Couldn't load the messages: {error}"
@@ -1455,7 +1455,7 @@ msgstr "Discord 已更改：实时更新不可用"
 
 #: plugins/discord/src/native.rs:361
 msgid "Discord didn't send the member list."
-msgstr ""
+msgstr "Discord 没有发送成员列表。"
 
 #: src/components/Wizard.svelte:103
 msgid ""
@@ -1485,11 +1485,11 @@ msgstr "首选项中的 Discord…"
 
 #: plugins/discord/src/more.rs:636
 msgid "Discord isn't connected yet: try the button again in a moment."
-msgstr ""
+msgstr "Discord 尚未连接：请稍后再点一次按钮。"
 
 #: plugins/discord/src/native.rs:359
 msgid "Discord isn't connected."
-msgstr ""
+msgstr "Discord 未连接。"
 
 #: plugins/discord/src/native.rs:457
 msgid "Discord refused the connection"
@@ -1511,7 +1511,7 @@ msgstr "Discord 窗口"
 msgid ""
 "Discord's member lists of servers need the direct connection "
 "(Preferences › Discord)."
-msgstr ""
+msgstr "Discord 服务器的成员列表需要直接连接（首选项 › Discord）。"
 
 #: src/lib/actions.ts:99
 msgid "Discord's own window"
@@ -2067,7 +2067,7 @@ msgstr "IRC 无需账号：完成此向导后，添加一个服务器（例如 L
 #: plugins/irc/src/irc.rs:2058
 msgid ""
 "IRC sends files only to a person (DCC): open a private chat with them."
-msgstr ""
+msgstr "IRC 只能向个人发送文件（DCC）：请先与对方打开私聊。"
 
 #: src/components/Rooms.svelte:36 src/components/Sidebar.svelte:110
 msgid "IRC: {server}"
@@ -2080,6 +2080,9 @@ msgid ""
 "<real name> · /join #channel key; other /commands go to the server as "
 "they are (/who, /motd …)"
 msgstr ""
+"IRC：/away [文字] · /back · /ctcp <昵称> <VERSION|PING|TIME> · /notice "
+"<昵称|#频道> <文字> · /mode [+m …] · /bans · /setname <真实姓名> · /join #频道 "
+"密钥；其他 /命令 原样发送到服务器（/who、/motd …）"
 
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
@@ -2222,7 +2225,7 @@ msgstr "转发消息中的链接"
 
 #: plugins/signal/src/signal.rs:2539
 msgid "Link previews"
-msgstr ""
+msgstr "链接预览"
 
 #: plugins/signal/plugin.json
 msgid "link to Signal on your phone with a QR code"
@@ -2230,7 +2233,7 @@ msgstr "用二维码关联手机上的 Signal"
 
 #: plugins/signal/src/signal.rs:712
 msgid "linked device"
-msgstr ""
+msgstr "已关联设备"
 
 #: plugins/signal/src/signal.rs:1156
 msgid "linked: this computer is one of your Signal devices now."
@@ -2412,7 +2415,7 @@ msgstr "将提及标记为已读"
 
 #: plugins/matrix/src/matrix.rs:1158
 msgid "Matrix has no quizzes: leave out the * before an option."
-msgstr ""
+msgstr "Matrix 没有测验：请去掉选项前的 *。"
 
 #: plugins/matrix/plugin.json
 msgid "Matrix ID"
@@ -2434,7 +2437,7 @@ msgstr "Matrix：Element、matrix.org 以及其他所有主服务器。不含端
 
 #: plugins/matrix/src/matrix.rs:1169
 msgid "Matrix: which poll?"
-msgstr ""
+msgstr "Matrix：哪个投票？"
 
 #: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:77 src/components/Manage.svelte:53 src/components/Members.svelte:81 src/components/NewGroup.svelte:53 src/components/Sidebar.svelte:196
 msgid "Members"
@@ -2788,7 +2791,7 @@ msgstr "此文件中没有联系人。"
 
 #: src/components/Picker.svelte:115
 msgid "No GIFs found."
-msgstr ""
+msgstr "未找到 GIF。"
 
 #: plugins/telegram/src/more.rs:297
 msgid "No group or channel found with that name."
@@ -2892,7 +2895,7 @@ msgstr "不是 IRC 链接：{link}"
 
 #: plugins/matrix/src/matrix.rs:586
 msgid "Not confirmed within 5 minutes: the session stays."
-msgstr ""
+msgstr "5 分钟内未确认：会话保留。"
 
 #: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:326 plugins/telegram/src/telegram.rs:561
 msgid "not connected"
@@ -3047,7 +3050,7 @@ msgstr "仅在你被提及时"
 msgid ""
 "Only your phone can unlink another device: Signal › Settings › Linked "
 "devices."
-msgstr ""
+msgstr "只有你的手机能取消关联其他设备：Signal › 设置 › 已关联设备。"
 
 #: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1545
 msgid "Open"
@@ -3269,7 +3272,7 @@ msgstr "首选项"
 
 #: plugins/signal/src/signal.rs:712
 msgid "primary device"
-msgstr ""
+msgstr "主设备"
 
 #: src/components/AccountExtras.svelte:98 src/components/AccountExtras.svelte:110
 msgid "Privacy"
@@ -3321,7 +3324,7 @@ msgstr "用表情回应"
 
 #: plugins/signal/src/signal.rs:2537
 msgid "Read receipts"
-msgstr ""
+msgstr "已读回执"
 
 #: src/components/Prefs.svelte:582
 msgid "Reads every new message, on every network."
@@ -3329,7 +3332,7 @@ msgstr "读取所有网络上的每条新消息。"
 
 #: src/components/Prefs.svelte:550
 msgid "Real name"
-msgstr ""
+msgstr "真实姓名"
 
 #: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
@@ -3563,7 +3566,7 @@ msgstr "搜索表情符号"
 
 #: src/components/Picker.svelte:86
 msgid "Search GIFs"
-msgstr ""
+msgstr "搜索 GIF"
 
 #: src/App.svelte:244 src/components/Search.svelte:61
 msgid "Search in {chat}"
@@ -3589,7 +3592,7 @@ msgstr "正在搜索…"
 msgid ""
 "Secret chats are Telegram's: use /secret in a Telegram chat, or "
 "/secret <name>."
-msgstr ""
+msgstr "秘密聊天是 Telegram 的功能：请在 Telegram 聊天中使用 /secret，或使用 /secret <名字>。"
 
 #: src/components/AddAccount.svelte:428 src/components/Prefs.svelte:548
 msgid "Secure connection (TLS)"
@@ -3669,7 +3672,7 @@ msgstr "将阅后即焚消息设为 {time}"
 
 #: plugins/signal/src/signal.rs:2562
 msgid "Set who sees your phone number to Nobody first."
-msgstr ""
+msgstr "请先把谁能看到你的电话号码设为“没有人”。"
 
 #: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
@@ -3723,7 +3726,7 @@ msgstr "只显示 {server}"
 
 #: plugins/signal/src/signal.rs:2540
 msgid "Show sealed sender indicators"
-msgstr ""
+msgstr "显示密封发件人指示"
 
 #: src/components/Prefs.svelte:360
 msgid "Show the chat header (name, topic and buttons above the conversation)"
@@ -3823,7 +3826,7 @@ msgstr "拼写检查语言"
 
 #: src/components/Prefs.svelte:299
 msgid "Start MultiZilla when you sign in to Windows"
-msgstr ""
+msgstr "登录 Windows 时启动 MultiZilla"
 
 #: src/components/Prefs.svelte:143
 msgid "Starting {name}…"
@@ -3835,7 +3838,7 @@ msgstr "启动插件"
 
 #: src/lib/actions.ts:26
 msgid "Starting a secret chat"
-msgstr ""
+msgstr "开始秘密聊天"
 
 #: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1268
 msgid "starting…"
@@ -4180,7 +4183,7 @@ msgstr "群组头像已更改。"
 
 #: plugins/matrix/src/matrix.rs:589
 msgid "The homeserver refused to log out that device."
-msgstr ""
+msgstr "homeserver 拒绝注销该设备。"
 
 #: src/App.svelte:326
 msgid ""
@@ -4271,7 +4274,7 @@ msgstr "有未读消息时，托盘图标会出现红点。点击它可恢复 Mu
 
 #: plugins/matrix/src/matrix.rs:583
 msgid "The window was closed before you confirmed it: the session stays."
-msgstr ""
+msgstr "你确认之前窗口已关闭：会话保留。"
 
 #: src/components/Prefs.svelte:403
 msgid "Theme not loaded: {problem}"
@@ -4439,7 +4442,7 @@ msgstr "请先输入消息。"
 
 #: plugins/signal/src/signal.rs:2538
 msgid "Typing indicators"
-msgstr ""
+msgstr "正在输入提示"
 
 #: src/components/Menubar.svelte:73
 msgid "Un&archive"
@@ -4659,7 +4662,7 @@ msgstr "谁可以把你加入群组"
 
 #: plugins/signal/src/signal.rs:2541
 msgid "Who sees my phone number"
-msgstr ""
+msgstr "谁能看到我的电话号码"
 
 #: src/lib/save.ts:40
 msgid "Whole history"
@@ -4771,7 +4774,7 @@ msgstr "你的摄像头画面未能发出：与插件没有连接。"
 msgid ""
 "Your homeserver ends sessions on its own account page: it opened in "
 "your browser."
-msgstr ""
+msgstr "你的 homeserver 在它自己的账号页面上结束会话：该页面已在浏览器中打开。"
 
 #: src/lib/commands.ts:239
 msgid "Your name is now {name}"
@@ -4783,7 +4786,7 @@ msgstr "你自己的服务器"
 
 #: plugins/signal/src/signal.rs:711
 msgid "Your phone"
-msgstr ""
+msgstr "你的手机"
 
 #: src/lib/actions.ts:70
 msgid "Your profile"
@@ -4795,7 +4798,7 @@ msgstr "你的头像已更改。"
 
 #: plugins/matrix/src/matrix.rs:1612
 msgid "Your stickers"
-msgstr ""
+msgstr "你的贴纸"
 
 #: src/lib/commands.ts:435
 msgid "Your username is now @{name}."

@@ -263,10 +263,12 @@ msgid ""
 "{server} can't change the real name while connected (no IRCv3 "
 "setname): set it under Preferences › Networks & accounts › IRC."
 msgstr ""
+"{server} bağlıyken gerçek adı değiştiremiyor (IRCv3 setname yok): "
+"Tercihler › Ağlar ve hesaplar › IRC altında ayarla."
 
 #: plugins/irc/src/irc.rs:1720
 msgid "{server}: your real name is now “{name}”."
-msgstr ""
+msgstr "{server}: gerçek adın artık “{name}”."
 
 #: src/lib/commands.ts:494
 msgid "/{cmd} {name} in {chat}?"
@@ -451,6 +453,8 @@ msgid ""
 "/secret [name] — start a secret chat with this person or someone "
 "named (Telegram)"
 msgstr ""
+"/secret [ad] — bu kişiyle ya da adını verdiğin biriyle gizli sohbet "
+"başlat (Telegram)"
 
 #: src/lib/commands.ts:47
 msgid ""
@@ -756,10 +760,12 @@ msgid ""
 "A secret chat is with one person: open a private chat first, or name "
 "someone."
 msgstr ""
+"Gizli sohbet tek bir kişiyle olur: önce özel bir sohbet aç ya da "
+"birinin adını ver."
 
 #: plugins/discord/src/more.rs:466
 msgid "A server's icon is changed in the server settings."
-msgstr ""
+msgstr "Bir sunucunun simgesi sunucu ayarlarından değiştirilir."
 
 #: plugins/matrix/plugin.json
 msgid "a small community server"
@@ -1349,7 +1355,7 @@ msgstr "Yorumlar"
 
 #: plugins/matrix/src/matrix.rs:571
 msgid "Confirm it's you"
-msgstr ""
+msgstr "Sen olduğunu onayla"
 
 #: src/components/AddAccount.svelte:445
 msgid "Connect"
@@ -1422,7 +1428,7 @@ msgstr "Metni kopyala"
 
 #: src/components/Prefs.svelte:49
 msgid "Couldn't change starting with Windows: {error}"
-msgstr ""
+msgstr "Windows ile başlatma değiştirilemedi: {error}"
 
 #: src/lib/store.svelte.ts:1004
 msgid "Couldn't load the messages: {error}"
@@ -1542,7 +1548,7 @@ msgstr "Discord değişti: canlı güncellemeler çalışmıyor"
 
 #: plugins/discord/src/native.rs:361
 msgid "Discord didn't send the member list."
-msgstr ""
+msgstr "Discord üye listesini göndermedi."
 
 #: src/components/Wizard.svelte:103
 msgid ""
@@ -1577,11 +1583,11 @@ msgstr "Tercihler'de Discord…"
 
 #: plugins/discord/src/more.rs:636
 msgid "Discord isn't connected yet: try the button again in a moment."
-msgstr ""
+msgstr "Discord henüz bağlı değil: düğmeyi birazdan yeniden dene."
 
 #: plugins/discord/src/native.rs:359
 msgid "Discord isn't connected."
-msgstr ""
+msgstr "Discord bağlı değil."
 
 #: plugins/discord/src/native.rs:457
 msgid "Discord refused the connection"
@@ -1604,6 +1610,8 @@ msgid ""
 "Discord's member lists of servers need the direct connection "
 "(Preferences › Discord)."
 msgstr ""
+"Discord sunucularının üye listeleri doğrudan bağlantı gerektirir "
+"(Tercihler › Discord)."
 
 #: src/lib/actions.ts:99
 msgid "Discord's own window"
@@ -2189,6 +2197,8 @@ msgstr ""
 msgid ""
 "IRC sends files only to a person (DCC): open a private chat with them."
 msgstr ""
+"IRC dosyaları yalnızca bir kişiye gönderir (DCC): o kişiyle özel bir "
+"sohbet aç."
 
 #: src/components/Rooms.svelte:36 src/components/Sidebar.svelte:110
 msgid "IRC: {server}"
@@ -2201,6 +2211,10 @@ msgid ""
 "<real name> · /join #channel key; other /commands go to the server as "
 "they are (/who, /motd …)"
 msgstr ""
+"IRC: /away [metin] · /back · /ctcp <takma ad> <VERSION|PING|TIME> · "
+"/notice <takma ad|#kanal> <metin> · /mode [+m …] · /bans · /setname "
+"<gerçek ad> · /join #kanal anahtar; diğer /komutlar sunucuya olduğu "
+"gibi gider (/who, /motd …)"
 
 #: src/components/Sidebar.svelte:109
 msgid "IRC: all servers"
@@ -2346,7 +2360,7 @@ msgstr "İletilen mesajlarda bağlantı"
 
 #: plugins/signal/src/signal.rs:2539
 msgid "Link previews"
-msgstr ""
+msgstr "Bağlantı önizlemeleri"
 
 #: plugins/signal/plugin.json
 msgid "link to Signal on your phone with a QR code"
@@ -2354,7 +2368,7 @@ msgstr "telefonundaki Signal’e QR koduyla bağla"
 
 #: plugins/signal/src/signal.rs:712
 msgid "linked device"
-msgstr ""
+msgstr "bağlı cihaz"
 
 #: plugins/signal/src/signal.rs:1156
 msgid "linked: this computer is one of your Signal devices now."
@@ -2538,7 +2552,7 @@ msgstr "Bahsetmeleri okundu olarak işaretleme"
 
 #: plugins/matrix/src/matrix.rs:1158
 msgid "Matrix has no quizzes: leave out the * before an option."
-msgstr ""
+msgstr "Matrix’te bilgi yarışması yok: bir seçeneğin önündeki *’ı kaldır."
 
 #: plugins/matrix/plugin.json
 msgid "Matrix ID"
@@ -2562,7 +2576,7 @@ msgstr ""
 
 #: plugins/matrix/src/matrix.rs:1169
 msgid "Matrix: which poll?"
-msgstr ""
+msgstr "Matrix: hangi anket?"
 
 #: src/components/ChatHeader.svelte:47 src/components/ChatHeader.svelte:77 src/components/Manage.svelte:53 src/components/Members.svelte:81 src/components/NewGroup.svelte:53 src/components/Sidebar.svelte:196
 msgid "Members"
@@ -2942,7 +2956,7 @@ msgstr "Bu dosyada kişi yok."
 
 #: src/components/Picker.svelte:115
 msgid "No GIFs found."
-msgstr ""
+msgstr "GIF bulunamadı."
 
 #: plugins/telegram/src/more.rs:297
 msgid "No group or channel found with that name."
@@ -3052,7 +3066,7 @@ msgstr "IRC bağlantısı değil: {link}"
 
 #: plugins/matrix/src/matrix.rs:586
 msgid "Not confirmed within 5 minutes: the session stays."
-msgstr ""
+msgstr "5 dakika içinde onaylanmadı: oturum kalıyor."
 
 #: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:326 plugins/telegram/src/telegram.rs:561
 msgid "not connected"
@@ -3217,6 +3231,8 @@ msgid ""
 "Only your phone can unlink another device: Signal › Settings › Linked "
 "devices."
 msgstr ""
+"Başka bir cihazın bağlantısını yalnızca telefonun kaldırabilir: "
+"Signal › Ayarlar › Bağlı cihazlar."
 
 #: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1545
 msgid "Open"
@@ -3442,7 +3458,7 @@ msgstr "Tercihler"
 
 #: plugins/signal/src/signal.rs:712
 msgid "primary device"
-msgstr ""
+msgstr "ana cihaz"
 
 #: src/components/AccountExtras.svelte:98 src/components/AccountExtras.svelte:110
 msgid "Privacy"
@@ -3494,7 +3510,7 @@ msgstr "Emojiyle tepki verme"
 
 #: plugins/signal/src/signal.rs:2537
 msgid "Read receipts"
-msgstr ""
+msgstr "Okundu bilgileri"
 
 #: src/components/Prefs.svelte:582
 msgid "Reads every new message, on every network."
@@ -3502,7 +3518,7 @@ msgstr "Her ağdaki her yeni mesajı okur."
 
 #: src/components/Prefs.svelte:550
 msgid "Real name"
-msgstr ""
+msgstr "Gerçek ad"
 
 #: src/components/Menubar.svelte:92
 msgid "Recent: {chat}"
@@ -3742,7 +3758,7 @@ msgstr "Emoji ara"
 
 #: src/components/Picker.svelte:86
 msgid "Search GIFs"
-msgstr ""
+msgstr "GIF ara"
 
 #: src/App.svelte:244 src/components/Search.svelte:61
 msgid "Search in {chat}"
@@ -3769,6 +3785,8 @@ msgid ""
 "Secret chats are Telegram's: use /secret in a Telegram chat, or "
 "/secret <name>."
 msgstr ""
+"Gizli sohbetler Telegram’a özgü: bir Telegram sohbetinde /secret ya "
+"da /secret <ad> kullan."
 
 #: src/components/AddAccount.svelte:428 src/components/Prefs.svelte:548
 msgid "Secure connection (TLS)"
@@ -3848,7 +3866,7 @@ msgstr "kaybolan mesajları {time} olarak ayarladı"
 
 #: plugins/signal/src/signal.rs:2562
 msgid "Set who sees your phone number to Nobody first."
-msgstr ""
+msgstr "Önce telefon numaranı kimin göreceğini Hiç kimse olarak ayarla."
 
 #: src/components/Menubar.svelte:49
 msgid "Settings &wizard…"
@@ -3905,7 +3923,7 @@ msgstr "Yalnızca {server} göster"
 
 #: plugins/signal/src/signal.rs:2540
 msgid "Show sealed sender indicators"
-msgstr ""
+msgstr "Mühürlü gönderen göstergelerini göster"
 
 #: src/components/Prefs.svelte:360
 msgid "Show the chat header (name, topic and buttons above the conversation)"
@@ -4013,7 +4031,7 @@ msgstr "Yazım dilleri"
 
 #: src/components/Prefs.svelte:299
 msgid "Start MultiZilla when you sign in to Windows"
-msgstr ""
+msgstr "Windows’ta oturum açtığında MultiZilla’yı başlat"
 
 #: src/components/Prefs.svelte:143
 msgid "Starting {name}…"
@@ -4025,7 +4043,7 @@ msgstr "Eklenti başlatma"
 
 #: src/lib/actions.ts:26
 msgid "Starting a secret chat"
-msgstr ""
+msgstr "Gizli sohbet başlatma"
 
 #: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1268
 msgid "starting…"
@@ -4394,7 +4412,7 @@ msgstr "Grup fotoğrafı değiştirildi."
 
 #: plugins/matrix/src/matrix.rs:589
 msgid "The homeserver refused to log out that device."
-msgstr ""
+msgstr "Homeserver o cihazın oturumunu kapatmayı reddetti."
 
 #: src/App.svelte:326
 msgid ""
@@ -4453,7 +4471,9 @@ msgstr "Karşı tarafın kamerası kapalı."
 #: plugins/telegram/src/calls/mod.rs:296
 msgid ""
 "The other side's Telegram uses a kind of call MultiZilla doesn't know."
-msgstr "Karşı tarafın Telegram'ı, MultiZilla'nın tanımadığı bir arama türü kullanıyor."
+msgstr ""
+"Karşı tarafın Telegram'ı, MultiZilla'nın tanımadığı bir arama türü "
+"kullanıyor."
 
 #: plugins/signal/src/signal.rs:2529 plugins/signal/src/storage.rs:445
 msgid ""
@@ -4495,7 +4515,7 @@ msgstr ""
 
 #: plugins/matrix/src/matrix.rs:583
 msgid "The window was closed before you confirmed it: the session stays."
-msgstr ""
+msgstr "Pencere sen onaylamadan kapatıldı: oturum kalıyor."
 
 #: src/components/Prefs.svelte:403
 msgid "Theme not loaded: {problem}"
@@ -4672,7 +4692,7 @@ msgstr "Önce mesajı yazın."
 
 #: plugins/signal/src/signal.rs:2538
 msgid "Typing indicators"
-msgstr ""
+msgstr "Yazıyor göstergeleri"
 
 #: src/components/Menubar.svelte:73
 msgid "Un&archive"
@@ -4903,7 +4923,7 @@ msgstr "Sizi gruplara kimler ekleyebilir"
 
 #: plugins/signal/src/signal.rs:2541
 msgid "Who sees my phone number"
-msgstr ""
+msgstr "Telefon numaramı kim görür"
 
 #: src/lib/save.ts:40
 msgid "Whole history"
@@ -5025,6 +5045,8 @@ msgid ""
 "Your homeserver ends sessions on its own account page: it opened in "
 "your browser."
 msgstr ""
+"Homeserver’ın oturumları kendi hesap sayfasında sonlandırır: sayfa "
+"tarayıcında açıldı."
 
 #: src/lib/commands.ts:239
 msgid "Your name is now {name}"
@@ -5036,7 +5058,7 @@ msgstr "kendi sunucunuz"
 
 #: plugins/signal/src/signal.rs:711
 msgid "Your phone"
-msgstr ""
+msgstr "Telefonun"
 
 #: src/lib/actions.ts:70
 msgid "Your profile"
@@ -5048,7 +5070,7 @@ msgstr "Profil fotoğrafınız değiştirildi."
 
 #: plugins/matrix/src/matrix.rs:1612
 msgid "Your stickers"
-msgstr ""
+msgstr "Çıkartmaların"
 
 #: src/lib/commands.ts:435
 msgid "Your username is now @{name}."

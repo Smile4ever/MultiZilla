@@ -130,7 +130,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # its default packages include "tools", which the current SDK no longer has
+      # ("Failed to find package 'tools'"): only platform-tools, the NDK comes below
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: NDK
         run: |
           sdkmanager --install "ndk;28.2.13676358"
