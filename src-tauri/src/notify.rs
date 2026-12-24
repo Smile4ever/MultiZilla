@@ -81,6 +81,35 @@ pub async fn show<RT: Runtime>(app: &AppHandle<RT>, note: Note, own: bool) -> Re
     b.show().map_err(|e| e.to_string())
 }
 
+/// Takes back `chat`'s notification: its messages were read (here or on another device), so
+/// what it says is old news. Windows: the toast leaves the notification centre; MultiZilla's
+/// own window closes when it shows that chat.
+pub async fn withdraw<RT: Runtime>(app: &AppHandle<RT>, chat: String) {
+    #[cfg(desktop)]
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.emit("notify-withdraw", &chat);
+    }
+    #[cfg(windows)]
+    if !cfg!(debug_assertions) {
+        let id = app.config().identifier.clone();
+        let done = tauri::async_runtime::spawn_blocking(move || -> windows::core::Result<()> {
+            use windows::core::HSTRING;
+            use windows::UI::Notifications::ToastNotificationManager;
+            use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+            // SAFETY: as in toast()
+            let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+            let tag: String = chat.chars().take(64).collect();
+            ToastNotificationManager::History()?.RemoveGroupedTagWithId(&HSTRING::from(tag), &HSTRING::from("chats"), &HSTRING::from(id))
+        })
+        .await;
+        if let Ok(Err(e)) = done {
+            log::debug!("withdraw toast: {e}");
+        }
+    }
+    #[cfg(not(any(desktop, windows)))]
+    let _ = (app, chat);
+}
+
 #[cfg(windows)]
 static KEEP: std::sync::Mutex<Vec<windows::UI::Notifications::ToastNotification>> = std::sync::Mutex::new(Vec::new());
 

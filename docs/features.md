@@ -33,7 +33,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Colour schemes (Default, Dark, Light) and themes of your own in Preferences › Themes ([themes.md](themes.md)); text size for the whole window, font, timestamp format, chat header on or off in Preferences › Appearance
 - Eleven languages (English, Dutch, German, French, Spanish, Italian, Portuguese, Polish, Russian, Turkish, Chinese), switched without restart
 - System tray icon with a red dot for unread messages, unread count on the taskbar button; minimise or close to the tray; menu with next unread, notifications, quit
-- Notifications for private messages and mentions (for groups and channels optionally every message, also per group), bundled per chat, with the sender's photo; clicking one opens the chat. Windows' own notifications or MultiZilla's own small window
+- Notifications for private messages and mentions (for groups and channels optionally every message, also per group), bundled per chat, with the sender's photo; clicking one opens the chat. Windows' own notifications or MultiZilla's own small window. Messages you already read elsewhere give none, and a chat's notification goes away once you read it, here or on another device
 - Keywords (`/stalk`, `/unstalk`, Preferences › Keywords); notify when someone comes online (`/notify`)
 - emesene emoticons (Preferences › Appearance), large emoji-only messages
 - Tab completion of names in the input line

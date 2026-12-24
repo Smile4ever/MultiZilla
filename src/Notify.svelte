@@ -28,7 +28,9 @@
   onMount(() => {
     arm();
     const un = listen<Note>("notify-show", (e) => { note = e.payload; arm(); });
-    return () => { un.then((f) => f()); clearTimeout(timer); };
+    // that chat was read (here or elsewhere): the note is old news
+    const gone = listen<string>("notify-withdraw", (e) => { if (note?.chat === e.payload) done(null); });
+    return () => { un.then((f) => f()); gone.then((f) => f()); clearTimeout(timer); };
   });
 </script>
 

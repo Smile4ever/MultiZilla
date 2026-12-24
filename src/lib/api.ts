@@ -234,6 +234,7 @@ export interface Message {
   pinned: boolean;
   mentioned: boolean;
   forwarded: string | null;
+  /** own messages: read by the other side; someone else's: already read by you elsewhere */
   read: boolean;
   album: string | null;
   poll: Poll | null;
@@ -408,6 +409,8 @@ export const api = {
   spellLearn: (word: string, lang: string, ignore: boolean) => invoke<void>("spell_learn", { word, lang, ignore }),
   /** a notification: the system's own, or MultiZilla's own window (`own`) */
   notify: (note: { chat: string; title: string; body: string; icon: string | null }, own: boolean) => invoke<void>("notify", { note, own }),
+  /** a chat was read: its notification goes (the system's and MultiZilla's own) */
+  withdrawNotify: (chat: string) => invoke<void>("notify_withdraw", { chat }),
   setTray: (unread: number, notify: boolean, tooltip: string) => invoke<void>("set_tray", { unread, notify, tooltip }),
   quit: () => invoke<void>("quit"),
   /** MultiZilla starts again (another web engine) */

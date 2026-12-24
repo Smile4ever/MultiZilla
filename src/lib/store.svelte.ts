@@ -183,6 +183,9 @@ class Store {
   private tabUse: Record<string, { seen: number; touched: boolean }> = {};
   /** per chat: the lines of the notification that shows now (a burst within a minute) */
   private notified: Record<string, { lines: string[]; at: number }> = {};
+  /** Per chat: when the network last said it was read up to its newest message, and (where it
+   *  says so) up to which id: a held notification for a message read elsewhere is dropped. */
+  private readNews: Record<string, { at: number; upto?: string }> = {};
   private wasOnline: Record<string, boolean> = {};
 
   // ------------------------------------------------------------ start
@@ -397,8 +400,14 @@ class Store {
       if (typing) this.typing[chat] = { name, until: Date.now() + 6000 };
       else delete this.typing[chat];
     });
-    await on<{ chat: string; unread: number }>("read", ({ chat, unread }) => {
+    await on<{ chat: string; unread: number; upto?: string }>("read", ({ chat, unread, upto }) => {
       if (this.chats[chat]) this.chats[chat].unread = unread;
+      if (unread === 0 || upto) this.readNews[chat] = { at: unread === 0 ? Date.now() : (this.readNews[chat]?.at ?? 0), upto };
+      // read (here or on another device): its notification is old news
+      if (unread === 0 && this.notified[chat]) {
+        delete this.notified[chat];
+        api.withdrawNotify(chat).catch((e) => console.warn("withdraw notification", e));
+      }
       // the network counted a message we already see (it came in just before our "read")
       if (unread > 0) this.readIfSeen(chat);
     });
@@ -620,7 +629,15 @@ class Store {
 
   /** A notification for private messages and mentions (and keywords), bundled per chat. */
   private async maybeNotify(msg: Message) {
-    if (msg.out || !this.notifyOn() || msg.kind !== "msg") return;
+    // read: someone else's message the network says you already read (on another device)
+    if (msg.out || msg.read || !this.notifyOn() || msg.kind !== "msg") return;
+    // An older message (the network catching up after a start or a reconnect): the network may
+    // say just after it that you read it elsewhere meanwhile, so wait for that first.
+    if (msg.date && msg.date < Date.now() / 1000 - 60) {
+      const came = Date.now();
+      await new Promise((r) => setTimeout(r, 4000));
+      if (this.readSince(msg, came)) return;
+    }
     const chat = this.chats[msg.chat];
     if (!chat || chat.archived) return;
     const private_ = chat.kind === "private" || chat.kind === "bot";
@@ -637,6 +654,18 @@ class Store {
     this.notified[msg.chat] = { lines, at: now };
     // the photo: in a private chat the person's own, in a group the group's
     await this.notify(chat.title, lines.join("\n"), msg.chat, chat.photo);
+  }
+
+  /** Whether the network said `msg` was read: up to its id, or the whole chat after `since`. */
+  private readSince(msg: Message, since: number): boolean {
+    const r = this.readNews[msg.chat];
+    if (!r) return false;
+    if (r.at >= since) return true;
+    try {
+      return !!r.upto && BigInt(msg.id) <= BigInt(r.upto);
+    } catch {
+      return false;
+    }
   }
 
   async notify(title: string, body: string, chat = "", icon: string | null = null) {

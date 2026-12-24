@@ -740,6 +740,12 @@ async fn notify<RT: Runtime>(app: AppHandle<RT>, note: notify::Note, own: bool) 
     notify::show(&app, note, own).await
 }
 
+/// A chat was read: its notification is withdrawn (see notify::withdraw).
+#[tauri::command]
+async fn notify_withdraw<RT: Runtime>(app: AppHandle<RT>, chat: String) {
+    notify::withdraw(&app, chat).await
+}
+
 /// From MultiZilla's own notification window: clicked (open `chat`) or done (closed, timed out).
 #[tauri::command]
 fn notify_done<RT: Runtime>(app: AppHandle<RT>, webview: tauri::Webview<RT>, chat: Option<String>) {
@@ -1223,6 +1229,7 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             irc_remove_server,
             notify,
             notify_done,
+            notify_withdraw,
             spell_languages,
             spell_check,
             spell_suggest,

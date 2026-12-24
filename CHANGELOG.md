@@ -49,6 +49,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Fixed
 
+- Notifications no longer show messages you already read elsewhere. After a start or a reconnect, Telegram's messages that you read on your phone meanwhile gave a notification each; now MultiZilla waits a moment for the network to say they were read. And when you read a chat on another device, its notification goes away, also from Windows' notification centre.
 - Telegram: the laughing (😂) and surprised (😮) quick reactions failed with "the reaction isn't available for the message": Telegram has no such reactions. They now give the nearest one the chat allows (🤣 or 😁, 😱 or 🤯).
 - Telegram: `/op`, `/deop`, `/kick` and `/ban` with a name looked for that name in all your chats and on all of Telegram, not among the members of the group, so they could hit someone else or seem to do nothing. They now take the member of the group with that name or @username, say so when nobody in the group is called that, and list the names when several are. `/unban` still finds people who are no longer in the group.
 - Discord: a chat that was open no longer misses the messages that came while Discord wasn't connected (MultiZilla starting, sleep, a new connection). Once Discord is connected again, every open chat fetches its newest messages; a chat opened before Discord was ready no longer stays empty.

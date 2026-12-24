@@ -169,7 +169,8 @@ pub struct Message {
     pub pinned: bool,
     pub mentioned: bool,
     pub forwarded: Option<String>,
-    /// ✓ (sent) / ✓✓ (read by the other side), own messages only
+    /// own messages: ✓ (sent) / ✓✓ (read by the other side); someone else's: already read by
+    /// you elsewhere (no notification)
     pub read: bool,
     /// messages of one album share this
     pub album: Option<String>,

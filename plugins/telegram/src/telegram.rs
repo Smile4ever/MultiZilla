@@ -731,7 +731,10 @@ impl Telegram {
                     c.unread_count = u.unread_count;
                     c.last_read_inbox_message_id = u.last_read_inbox_message_id;
                 });
-                self.emit("read", json!({"chat": self.key(u.chat_id), "unread": u.unread_count}));
+                self.emit(
+                    "read",
+                    json!({"chat": self.key(u.chat_id), "unread": u.unread_count, "upto": u.last_read_inbox_message_id.to_string()}),
+                );
             }
             Update::ChatReadOutbox(u) => {
                 self.edit_chat(u.chat_id, |c| c.last_read_outbox_message_id = u.last_read_outbox_message_id);
@@ -1328,9 +1331,13 @@ impl Telegram {
                 enums::MessageOrigin::Channel(c) => st.chats.get(&c.chat_id).map(|c| c.title.clone()).unwrap_or_default(),
             });
         }
-        if m.is_outgoing {
-            msg.read = st.chats.get(&m.chat_id).map(|c| c.last_read_outbox_message_id >= m.id).unwrap_or(false);
-        }
+        // own: read by the other side; someone else's: already read by you (on another device),
+        // so it needs no notification
+        msg.read = st
+            .chats
+            .get(&m.chat_id)
+            .map(|c| if m.is_outgoing { c.last_read_outbox_message_id } else { c.last_read_inbox_message_id } >= m.id)
+            .unwrap_or(false);
         // the tab of its topic / comment thread, if that is open
         let topic = match &m.topic_id {
             Some(enums::MessageTopic::Forum(f)) if f.forum_topic_id != 0 => Some(Topic::Forum(f.forum_topic_id)),
