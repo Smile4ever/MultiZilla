@@ -25,6 +25,22 @@ use tokio::sync::mpsc;
 #[path = "more.rs"]
 mod more;
 
+// calls (tgcalls' protocol, webrtc-rs and the sound devices): not on Android yet
+#[cfg(not(target_os = "android"))]
+#[path = "calls/mod.rs"]
+mod calls;
+#[cfg(target_os = "android")]
+mod calls {
+    use super::*;
+    impl Telegram {
+        pub(super) fn on_call(self: &Arc<Self>, _client: i32, _call: t::Call) {}
+        pub(super) fn on_call_signaling(&self, _call_id: i32, _data: &str) {}
+        pub(super) async fn call_act(self: &Arc<Self>, op: &str, _chat: Option<i64>, _a: &Value) -> Result<Value, String> {
+            Err(crate::actions::not_possible("Telegram", op))
+        }
+    }
+}
+
 type Tx = mpsc::UnboundedSender<Update>;
 
 /// A tab can show one topic of a forum group or the comments under a channel post:
@@ -887,6 +903,8 @@ impl Telegram {
                     st.dirty.insert(a.chat_id);
                 }
             }
+            Update::Call(u) => self.on_call(id, u.call),
+            Update::NewCallSignalingData(u) => self.on_call_signaling(u.call_id, &u.data),
             Update::ConnectionState(u) => {
                 let ready = self.st.lock().unwrap().ready;
                 let (text, on) = match u.state {

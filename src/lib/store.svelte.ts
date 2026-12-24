@@ -78,12 +78,19 @@ class Store {
   }
   /** The plugin of a network; for one more account ("matrix-2") the plugin it is one of. */
   basePlugin(net: NetId): PluginInfo | undefined {
-    const p = this.plugins.find((x) => x.id === net);
+    const p = this.pluginOf(net);
     return p?.account_of ? (this.plugins.find((x) => x.id === p.account_of) ?? p) : p;
+  }
+  /** A network's plugin: its own, or for "tg-2" the plugin with a network per account ("tg"). */
+  private pluginOf(net: NetId): PluginInfo | undefined {
+    const own = this.plugins.find((x) => x.id === net);
+    if (own) return own;
+    const m = /^(.+)-\d+$/.exec(net);
+    return m ? this.plugins.find((x) => x.id === m[1] && x.multi_net) : undefined;
   }
   /** Whether a network's plugin says it can do this (plugin.json "can": "search", "away" …). */
   pluginCan(net: NetId, what: string): boolean {
-    return !!this.plugins.find((x) => x.id === net)?.can?.includes(what);
+    return !!this.pluginOf(net)?.can?.includes(what);
   }
   /** What a network's plugin.json says about its rooms ("rooms"), if anything. */
   roomsOf(net: NetId): PluginRooms | null {

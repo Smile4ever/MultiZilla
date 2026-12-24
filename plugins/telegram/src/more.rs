@@ -432,6 +432,8 @@ impl Telegram {
         let topic = chat.and_then(|c| c.1);
         let need = || cid.ok_or_else(|| crate::actions::needs_chat(op));
         match op {
+            // ------------------------------------------------ calls (calls/mod.rs)
+            "call" | "call_accept" | "call_hangup" | "call_mute" => self.call_act(op, cid, a).await,
             // ------------------------------------------------ sending more than text
             "files" => {
                 let chat = need()?;

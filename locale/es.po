@@ -16,7 +16,7 @@ msgstr ", se muestran los {n} más activos"
 msgid "…"
 msgstr "…"
 
-#: plugins/telegram/src/more.rs:792
+#: plugins/telegram/src/more.rs:794
 msgid "“{name}” is not a member of this group."
 msgstr "«{name}» no es miembro de este grupo."
 
@@ -61,7 +61,7 @@ msgstr "{action}: ¿{name}?"
 msgid "{app} – settings wizard"
 msgstr "{app} – asistente de configuración"
 
-#: src/lib/store.svelte.ts:293
+#: src/lib/store.svelte.ts:300
 msgid "{chat} is gone: deleted, or you are no longer in it."
 msgstr "{chat} ya no está: se eliminó o ya no formas parte."
 
@@ -77,23 +77,23 @@ msgstr "{n} direcciones consultadas."
 msgid "{n} channels"
 msgstr "{n} canales"
 
-#: src/lib/store.svelte.ts:528
+#: src/lib/store.svelte.ts:535
 msgid "{n} chats could not be changed: {errors}"
 msgstr "No se pudieron cambiar {n} chats: {errors}"
 
-#: src/lib/store.svelte.ts:509
+#: src/lib/store.svelte.ts:516
 msgid "{n} chats could not be marked as read."
 msgstr "No se pudieron marcar {n} chats como leídos."
 
-#: src/lib/store.svelte.ts:510
+#: src/lib/store.svelte.ts:517
 msgid "{n} chats marked as read."
 msgstr "{n} chats marcados como leídos."
 
-#: src/lib/store.svelte.ts:529
+#: src/lib/store.svelte.ts:536
 msgid "{n} chats muted."
 msgstr "{n} chats silenciados."
 
-#: src/lib/store.svelte.ts:529
+#: src/lib/store.svelte.ts:536
 msgid "{n} chats unmuted."
 msgstr "{n} chats ya no están silenciados."
 
@@ -147,15 +147,23 @@ msgstr "{n} votos"
 msgid "{name} calls the group"
 msgstr "{name} llama al grupo"
 
+#: plugins/telegram/src/calls/mod.rs:188
+msgid "{name} declined the call."
+msgstr "{name} rechazó la llamada."
+
 #: src/components/StatusBar.svelte:15
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} no responde. Haz clic para detenerlo o reiniciarlo."
+
+#: plugins/telegram/src/calls/mod.rs:97
+msgid "{name} has muted the microphone."
+msgstr "{name} ha silenciado el micrófono."
 
 #: src/components/Members.svelte:66 src/components/MessageList.svelte:346 src/lib/commands.ts:423
 msgid "{name} is blocked."
 msgstr "{name} está bloqueado."
 
-#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:693
+#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:700
 msgid "{name} is calling"
 msgstr "{name} te está llamando"
 
@@ -179,17 +187,17 @@ msgstr "{name} no está en este grupo."
 msgid "{name} is off."
 msgstr "{name} está desactivado."
 
-#: src/lib/store.svelte.ts:1436
+#: src/lib/store.svelte.ts:1443
 msgid "{name} is off. You can switch it on again in Preferences › Plugins."
 msgstr ""
 "{name} está desactivado. Puedes volver a activarlo en Preferencias › "
 "Plugins."
 
-#: src/lib/store.svelte.ts:1440
+#: src/lib/store.svelte.ts:1447
 msgid "{name} is on."
 msgstr "{name} está activado."
 
-#: src/lib/store.svelte.ts:732 src/lib/store.svelte.ts:733
+#: src/lib/store.svelte.ts:739 src/lib/store.svelte.ts:740
 msgid "{name} is online now."
 msgstr "{name} está en línea ahora."
 
@@ -217,7 +225,7 @@ msgstr ""
 msgid "{name} on"
 msgstr "{name} activado"
 
-#: src/lib/store.svelte.ts:355
+#: src/lib/store.svelte.ts:362
 msgid ""
 "{name}: waiting for you to log in. Open MultiZilla › Add an account… "
 "and choose {name}."
@@ -748,7 +756,7 @@ msgstr "Un cuestionario no puede tener varias respuestas."
 msgid "A quiz has one correct answer (one option with *)."
 msgstr "Un cuestionario tiene una respuesta correcta (una opción con *)."
 
-#: plugins/telegram/src/more.rs:864
+#: plugins/telegram/src/more.rs:866
 msgid ""
 "A secret chat is with one person: open a private chat first, or name "
 "someone."
@@ -789,11 +797,11 @@ msgstr "Cuentas: {list}"
 msgid "Acquaintances"
 msgstr "Conocidos"
 
-#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1412
+#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1419
 msgid "Activate"
 msgstr "Activar"
 
-#: src/lib/store.svelte.ts:1411
+#: src/lib/store.svelte.ts:1418
 msgid "Activate and add an account"
 msgstr "Activar y añadir una cuenta"
 
@@ -985,7 +993,7 @@ msgstr ""
 "Como en ChatZilla, cada conversación tiene su propia pestaña abajo. "
 "Mantén pulsada una pestaña para cerrarla o fijarla."
 
-#: src/lib/store.svelte.ts:1414
+#: src/lib/store.svelte.ts:1421
 msgid "asked again next time"
 msgstr "se volverá a preguntar la próxima vez"
 
@@ -1117,13 +1125,13 @@ msgstr "Llamando a {name}…"
 msgid "Calls"
 msgstr "Llamadas"
 
+#: plugins/telegram/src/calls/mod.rs:234
+msgid "Calls in Telegram groups aren't possible in MultiZilla yet."
+msgstr "Las llamadas en grupos de Telegram aún no son posibles en MultiZilla."
+
 #: src/lib/commands.ts:410
-msgid ""
-"Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
-"library doesn't do the sound and video itself."
-msgstr ""
-"Las llamadas de Telegram aún no son posibles en MultiZilla: la "
-"biblioteca de Telegram no gestiona el sonido ni el vídeo por sí misma."
+msgid "Calls on {net} aren't possible in MultiZilla yet."
+msgstr "Las llamadas en {net} aún no son posibles en MultiZilla."
 
 #: plugins/signal/src/signal.rs:1510
 msgid "calls you on Signal"
@@ -1137,7 +1145,7 @@ msgstr "Cámara apagada"
 msgid "Camera on"
 msgstr "Cámara encendida"
 
-#: src/lib/store.svelte.ts:1415
+#: src/lib/store.svelte.ts:1422
 msgid "can be switched on later in Preferences"
 msgstr "se puede activar más tarde en Preferencias"
 
@@ -1225,7 +1233,7 @@ msgstr "Buscar una versión nueva"
 msgid "Check spelling while typing"
 msgstr "Revisar la ortografía al escribir"
 
-#: src/lib/store.svelte.ts:791
+#: src/lib/store.svelte.ts:798
 msgid "Checking for a new version failed: {error}"
 msgstr "Error al buscar una versión nueva: {error}"
 
@@ -1358,7 +1366,7 @@ msgid "Connect directly, without the Discord web app (experimental)"
 msgstr ""
 "Conectar directamente, sin la aplicación web de Discord (experimental)"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:485 plugins/telegram/src/telegram.rs:916
 msgid "connected"
 msgstr "conectado"
 
@@ -1374,7 +1382,7 @@ msgstr "Conectando a IRC"
 msgid "Connecting to IRC…"
 msgstr "Conectando a IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:913
 msgid "connecting…"
 msgstr "conectando…"
 
@@ -1424,7 +1432,7 @@ msgstr "Copiar texto"
 msgid "Couldn't change starting with Windows: {error}"
 msgstr ""
 
-#: src/lib/store.svelte.ts:997
+#: src/lib/store.svelte.ts:1004
 msgid "Couldn't load the messages: {error}"
 msgstr "No se pudieron cargar los mensajes: {error}"
 
@@ -1500,7 +1508,7 @@ msgstr "Eliminar un mensaje"
 msgid "demo mode: made-up chats"
 msgstr "modo demo: chats inventados"
 
-#: src/lib/store.svelte.ts:242
+#: src/lib/store.svelte.ts:249
 msgid "Demo mode: made-up chats, nothing is sent anywhere."
 msgstr "Modo demo: chats inventados, no se envía nada a ningún sitio."
 
@@ -1512,7 +1520,7 @@ msgstr "Descripción"
 msgid "Description (optional)"
 msgstr "Descripción (opcional)"
 
-#: src/lib/store.svelte.ts:749
+#: src/lib/store.svelte.ts:756
 msgid ""
 "Details: Help › Open log file, and crash-stderr.log in the settings "
 "folder."
@@ -1562,7 +1570,7 @@ msgstr ""
 msgid "Discord ended the session: log in again"
 msgstr "Discord cerró la sesión: inicia sesión de nuevo"
 
-#: src/lib/store.svelte.ts:364
+#: src/lib/store.svelte.ts:371
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr ""
 "Discord cerró la sesión. Inicia sesión de nuevo en MultiZilla › "
@@ -1622,7 +1630,7 @@ msgstr ""
 msgid "Display name"
 msgstr "Nombre visible"
 
-#: src/lib/store.svelte.ts:1415
+#: src/lib/store.svelte.ts:1422
 msgid "Don't activate"
 msgstr "No activar"
 
@@ -1642,7 +1650,7 @@ msgstr "Hecho: /{cmd} {name}"
 msgid "Double-click on a tab:"
 msgstr "Doble clic en una pestaña:"
 
-#: src/App.svelte:354 src/lib/store.svelte.ts:798
+#: src/App.svelte:354 src/lib/store.svelte.ts:805
 msgid "Download it from GitHub"
 msgstr "Descárgala de GitHub"
 
@@ -1880,7 +1888,7 @@ msgstr "Banderas"
 msgid "Fold {server}"
 msgstr "Plegar {server}"
 
-#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1407
+#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1414
 msgid "Folder: {path}"
 msgstr "Carpeta: {path}"
 
@@ -1953,7 +1961,7 @@ msgstr "Amigos"
 msgid "Friends and groups on the &right"
 msgstr "Amigos y grupos a la &derecha"
 
-#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1724
+#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1731
 msgid "Friends map"
 msgstr "Mapa de amigos"
 
@@ -2213,7 +2221,7 @@ msgstr "IRC: todos los servidores"
 msgid "is in the group call: 📞 or /call joins it"
 msgstr "está en la llamada de grupo: 📞 o /call para unirte"
 
-#: src/lib/store.svelte.ts:748
+#: src/lib/store.svelte.ts:755
 msgid "Its last message: {text}"
 msgstr "Su último mensaje: {text}"
 
@@ -2533,7 +2541,7 @@ msgstr "Marcar todo como leído ({n})"
 msgid "Mark as read"
 msgstr "Marcar como leído"
 
-#: src/lib/store.svelte.ts:491
+#: src/lib/store.svelte.ts:498
 msgid "Marking {n} chats as read…"
 msgstr "Marcando {n} chats como leídos…"
 
@@ -2679,11 +2687,11 @@ msgstr "varias respuestas"
 msgid "MultiZilla – {n} unread chats"
 msgstr "MultiZilla – {n} chats sin leer"
 
-#: src/lib/store.svelte.ts:802
+#: src/lib/store.svelte.ts:809
 msgid "MultiZilla {current} is the newest version."
 msgstr "MultiZilla {current} es la versión más reciente."
 
-#: src/lib/store.svelte.ts:797
+#: src/lib/store.svelte.ts:804
 msgid "MultiZilla {version} is out (you have {current})."
 msgstr "Ya está disponible MultiZilla {version} (tienes {current})."
 
@@ -2737,7 +2745,7 @@ msgstr ""
 "y ajustes en este ordenador. La cuenta en sí sigue existiendo en "
 "{network}."
 
-#: src/lib/store.svelte.ts:745
+#: src/lib/store.svelte.ts:752
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}) and was started "
 "again."
@@ -2745,7 +2753,7 @@ msgstr ""
 "MultiZilla se detuvo inesperadamente a las {when} ({what}) y se "
 "volvió a iniciar."
 
-#: src/lib/store.svelte.ts:746
+#: src/lib/store.svelte.ts:753
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}), {n} times within "
 "10 minutes, and was not started again."
@@ -2809,7 +2817,7 @@ msgstr "Silenciado"
 msgid "Muted: {chat}"
 msgstr "Silenciado: {chat}"
 
-#: src/lib/store.svelte.ts:517
+#: src/lib/store.svelte.ts:524
 msgid "Muting {n} chats…"
 msgstr "Silenciando {n} chats…"
 
@@ -2889,7 +2897,7 @@ msgstr "Los mensajes nuevos de este chat ahora desaparecen tras {time}."
 msgid "New name: {name}"
 msgstr "Nombre nuevo: {name}"
 
-#: src/lib/store.svelte.ts:1417
+#: src/lib/store.svelte.ts:1424
 msgid "New plugin found: {name}"
 msgstr "Nuevo plugin encontrado: {name}"
 
@@ -2933,7 +2941,7 @@ msgstr "Aún no hay cuentas."
 msgid "No admin"
 msgstr "No admin"
 
-#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776
+#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776 plugins/telegram/src/calls/mod.rs:186
 msgid "No answer."
 msgstr "Sin respuesta."
 
@@ -3057,7 +3065,7 @@ msgstr ""
 "Ninguno todavía: un plugin con “type”: “feature” en su plugin.json "
 "añade comandos o reacciona a mensajes nuevos."
 
-#: src/lib/store.svelte.ts:1339
+#: src/lib/store.svelte.ts:1346
 msgid "Not an IRC link: {link}"
 msgstr "No es un enlace IRC: {link}"
 
@@ -3065,7 +3073,7 @@ msgstr "No es un enlace IRC: {link}"
 msgid "Not confirmed within 5 minutes: the session stays."
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:326 plugins/telegram/src/telegram.rs:561
 msgid "not connected"
 msgstr "no conectado"
 
@@ -3073,7 +3081,7 @@ msgstr "no conectado"
 msgid "not linked: link it in Add an account"
 msgstr "no vinculado: vincúlalo en Añadir una cuenta"
 
-#: src/lib/accounts.ts:96 src/lib/accounts.ts:121 plugins/telegram/src/telegram.rs:241
+#: src/lib/accounts.ts:96 src/lib/accounts.ts:121 plugins/telegram/src/telegram.rs:257
 msgid "not logged in"
 msgstr "sin sesión"
 
@@ -3085,7 +3093,7 @@ msgstr "Sin sesión"
 msgid "not logged in yet"
 msgstr "aún sin sesión"
 
-#: src/lib/store.svelte.ts:1414
+#: src/lib/store.svelte.ts:1421
 msgid "Not now"
 msgstr "Ahora no"
 
@@ -3105,7 +3113,7 @@ msgstr "No se encontró nada."
 msgid "Nothing here yet."
 msgstr "Aún no hay nada aquí."
 
-#: src/lib/store.svelte.ts:490
+#: src/lib/store.svelte.ts:497
 msgid "Nothing unread there."
 msgstr "No hay nada sin leer ahí."
 
@@ -3203,7 +3211,7 @@ msgstr "en línea"
 msgid "Online"
 msgstr "En línea"
 
-#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1408
+#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1415
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -3229,7 +3237,7 @@ msgid ""
 "devices."
 msgstr ""
 
-#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1538
+#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1545
 msgid "Open"
 msgstr "Abrir"
 
@@ -3299,7 +3307,7 @@ msgstr "Abrir la carpeta de plugins"
 msgid "Open the themes folder"
 msgstr "Abrir la carpeta de temas"
 
-#: src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1538
+#: src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1545
 msgid "Open this link? {url}"
 msgstr "¿Abrir este enlace? {url}"
 
@@ -3427,7 +3435,7 @@ msgstr "Reproducir un vídeo mientras se descarga"
 msgid "plugin"
 msgstr "plugin"
 
-#: src/lib/store.svelte.ts:200
+#: src/lib/store.svelte.ts:207
 msgid "Plugin not loaded: {problem}"
 msgstr "Plugin no cargado: {problem}"
 
@@ -3447,7 +3455,7 @@ msgstr "Puerto"
 msgid "Position"
 msgstr "Posición"
 
-#: src/components/Prefs.svelte:273 src/lib/store.svelte.ts:1725
+#: src/components/Prefs.svelte:273 src/lib/store.svelte.ts:1732
 msgid "Preferences"
 msgstr "Preferencias"
 
@@ -3696,7 +3704,7 @@ msgstr "Guardar nombre de usuario"
 msgid "Save…"
 msgstr "Guardar…"
 
-#: src/lib/store.svelte.ts:425
+#: src/lib/store.svelte.ts:432
 msgid "Saved Messages"
 msgstr "Mensajes guardados"
 
@@ -3814,7 +3822,7 @@ msgstr "Enviar más tarde…"
 msgid "Send now"
 msgstr "Enviar ahora"
 
-#: src/lib/store.svelte.ts:1508
+#: src/lib/store.svelte.ts:1515
 msgid "Sending {n} file(s)…"
 msgstr "Enviando {n} archivo(s)…"
 
@@ -4168,13 +4176,17 @@ msgstr ""
 msgid "Telegram asks to wait {n} seconds before trying again."
 msgstr "Telegram pide esperar {n} segundos antes de volver a intentarlo."
 
-#: plugins/telegram/src/more.rs:843
+#: plugins/telegram/src/more.rs:845
 msgid "Telegram deletes messages after whole days: from 1d to 365d."
 msgstr "Telegram elimina los mensajes tras días completos: de 1d a 365d."
 
 #: src/components/FriendsMap.svelte:87
 msgid "Telegram friends"
 msgstr "Amigos de Telegram"
+
+#: plugins/telegram/src/calls/mod.rs:221
+msgid "Telegram is not connected"
+msgstr "Telegram no está conectado"
 
 #: src-tauri/src/lib.rs:459
 msgid "Telegram is not installed (plugins\\telegram is missing)"
@@ -4286,7 +4298,7 @@ msgstr "Ese mensaje no tiene encuesta."
 msgid "That message is no longer there."
 msgstr "Ese mensaje ya no existe."
 
-#: plugins/telegram/src/more.rs:952
+#: plugins/telegram/src/more.rs:954
 msgid "That number isn't on Telegram."
 msgstr "Ese número no está en Telegram."
 
@@ -4322,7 +4334,7 @@ msgstr "Esa reacción no es tuya: no puedes retirarla."
 msgid "That story is gone: stories last a day."
 msgstr "Esa historia ya no está: las historias duran un día."
 
-#: plugins/telegram/src/telegram.rs:625
+#: plugins/telegram/src/telegram.rs:641
 msgid ""
 "That Telegram account is already in MultiZilla. Log in with another "
 "one."
@@ -4332,7 +4344,11 @@ msgstr "Esa cuenta de Telegram ya está en MultiZilla. Inicia sesión con otra."
 msgid "The account you are using now stays connected while you do this."
 msgstr "La cuenta que usas ahora sigue conectada mientras tanto."
 
-#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894
+#: plugins/telegram/src/calls/mod.rs:191
+msgid "The call became a group call, which MultiZilla can't join yet."
+msgstr "La llamada se convirtió en una llamada de grupo, a la que MultiZilla aún no puede unirse."
+
+#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894 plugins/telegram/src/calls/mod.rs:201 plugins/telegram/src/calls/mod.rs:322 plugins/telegram/src/calls/mod.rs:349 plugins/telegram/src/calls/mod.rs:392 plugins/telegram/src/calls/mod.rs:431
 msgid "The call couldn't connect."
 msgstr "No se pudo conectar la llamada."
 
@@ -4344,7 +4360,11 @@ msgstr "La llamada no llegó al otro lado."
 msgid "The call ended for you."
 msgstr "La llamada terminó para ti."
 
-#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895
+#: plugins/telegram/src/calls/mod.rs:190 plugins/telegram/src/calls/mod.rs:431
+msgid "The call ended: the connection was lost."
+msgstr "La llamada terminó: se perdió la conexión."
+
+#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895 plugins/telegram/src/calls/mod.rs:192 plugins/telegram/src/calls/mod.rs:257
 msgid "The call ended."
 msgstr "La llamada ha terminado."
 
@@ -4432,7 +4452,7 @@ msgstr ""
 msgid "The member list"
 msgstr "La lista de miembros"
 
-#: src/lib/store.svelte.ts:1164
+#: src/lib/store.svelte.ts:1171
 msgid "The message wasn't sent: {error}"
 msgstr "No se envió el mensaje: {error}"
 
@@ -4453,6 +4473,11 @@ msgstr "Cámara de la otra persona"
 #: src/components/CallVideo.svelte:96
 msgid "The other side's camera is off."
 msgstr "La cámara de la otra persona está apagada."
+
+#: plugins/telegram/src/calls/mod.rs:296
+msgid ""
+"The other side's Telegram uses a kind of call MultiZilla doesn't know."
+msgstr "El Telegram de la otra persona usa un tipo de llamada que MultiZilla no conoce."
 
 #: plugins/signal/src/signal.rs:2529 plugins/signal/src/storage.rs:445
 msgid ""
@@ -4512,7 +4537,7 @@ msgstr "Temas: {list}"
 msgid "Themes…"
 msgstr "Temas…"
 
-#: src/lib/store.svelte.ts:1411
+#: src/lib/store.svelte.ts:1418
 msgid "then log in on its page"
 msgstr "después inicias sesión en su página"
 
@@ -4520,7 +4545,7 @@ msgstr "después inicias sesión en su página"
 msgid "Then you log in with another account."
 msgstr "Después inicias sesión con otra cuenta."
 
-#: plugins/signal/src/calls.rs:478
+#: plugins/signal/src/calls.rs:478 plugins/telegram/src/calls/mod.rs:237
 msgid "There is a call going on already."
 msgstr "Ya hay una llamada en curso."
 
@@ -4529,11 +4554,11 @@ msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "Hay una sala {room} en más de un servidor. ¿Cuál quieres decir?"
 
-#: plugins/signal/src/calls.rs:560
+#: plugins/signal/src/calls.rs:560 plugins/telegram/src/calls/mod.rs:254 plugins/telegram/src/calls/mod.rs:263
 msgid "There is no call going on."
 msgstr "No hay ninguna llamada en curso."
 
-#: plugins/signal/src/calls.rs:499
+#: plugins/signal/src/calls.rs:499 plugins/telegram/src/calls/mod.rs:244 plugins/telegram/src/calls/mod.rs:246
 msgid "There is no call to answer."
 msgstr "No hay ninguna llamada que contestar."
 
@@ -4733,7 +4758,7 @@ msgstr "Quitar silencio"
 msgid "Unmute all"
 msgstr "Quitar silencio a todo"
 
-#: src/lib/store.svelte.ts:517
+#: src/lib/store.svelte.ts:524
 msgid "Unmuting {n} chats…"
 msgstr "Quitando el silencio a {n} chats…"
 
@@ -4757,7 +4782,7 @@ msgstr "desfijó un mensaje"
 msgid "updated: {old} → {new}"
 msgstr "actualizado: {old} → {new}"
 
-#: plugins/telegram/src/telegram.rs:897
+#: plugins/telegram/src/telegram.rs:915
 msgid "updating…"
 msgstr "actualizando…"
 
@@ -4844,7 +4869,7 @@ msgstr "Votar en una encuesta"
 msgid "Waiting for an admin to let you in."
 msgstr "Esperando a que un admin te deje entrar."
 
-#: plugins/telegram/src/telegram.rs:893
+#: plugins/telegram/src/telegram.rs:911
 msgid "waiting for network…"
 msgstr "esperando a la red…"
 
@@ -4988,7 +5013,7 @@ msgstr "No puedes unirte a esta llamada."
 msgid "You can't write in this chat."
 msgstr "No puedes escribir en este chat."
 
-#: plugins/signal/src/calls.rs:520
+#: plugins/signal/src/calls.rs:520 plugins/telegram/src/calls/mod.rs:189 plugins/telegram/src/calls/mod.rs:257
 msgid "You declined the call."
 msgstr "Rechazaste la llamada."
 
@@ -5003,6 +5028,10 @@ msgstr "Saliste de la llamada."
 #: src/components/Wizard.svelte:108
 msgid "You log in right after this wizard."
 msgstr "Inicias sesión justo después de este asistente."
+
+#: plugins/telegram/src/calls/mod.rs:187
+msgid "You missed the call."
+msgstr "Perdiste la llamada."
 
 #: src/lib/commands.ts:431
 msgid "Your bio is changed."
@@ -5129,6 +5158,13 @@ msgstr "Tu nombre de usuario ahora es @{name}."
 
 #~ msgid "Both stay logged in; their rooms sit side by side."
 #~ msgstr "Ambas siguen conectadas; sus salas aparecen una junto a otra."
+
+#~ msgid ""
+#~ "Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
+#~ "library doesn't do the sound and video itself."
+#~ msgstr ""
+#~ "Las llamadas de Telegram aún no son posibles en MultiZilla: la "
+#~ "biblioteca de Telegram no gestiona el sonido ni el vídeo por sí misma."
 
 #~ msgid ""
 #~ "calls you on Signal: answer on your phone (calls don't work in "

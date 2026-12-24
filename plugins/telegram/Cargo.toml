@@ -34,3 +34,20 @@ log.workspace = true
 serde = { version = "1", features = ["derive"] }
 base64 = "0.22"
 tdlib-rs = { version = "=1.4.0", default-features = false }
+
+# calls (src/calls): tgcalls' signaling encrypted as Telegram's apps do it, WebRTC through
+# webrtc-rs (pure Rust: ICE, DTLS-SRTP, SCTP), Opus as Rust (libopus, transpiled: no C to
+# build), WebRTC's echo canceller AEC3 as Rust, and the sound devices. Not on Android yet.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+webrtc = "=0.21.5"
+rtc = "=0.21.5"
+async-trait = "0.1"
+bytes = "1"
+rand = "0.9"
+aes = "0.9"
+ctr = "0.10"
+sha2 = "0.11"
+flate2 = "1"
+cpal = "0.17"
+unsafe-libopus = "0.2"
+aec3 = "0.5"

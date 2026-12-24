@@ -7,6 +7,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ### Added
 
+- Telegram calls with one person, with sound (experimental: it may work, or it may not). 📞 in a person's chat or `/call` calls; a call coming in rings in the bar above the input line with *Answer* and *Decline*, then *Mute* and *Hang up*. MultiZilla speaks the call protocol of Telegram's own apps itself, through Telegram's servers, with your default microphone and speakers, and cancels the echo of your speakers. Video calls and group calls don't work yet, and not on Android.
 - IRC: your real name, per server in Preferences (it was always *MultiZilla*), and `/setname <real name>` changes it while connected on servers with IRCv3 `setname`, until MultiZilla closes.
 - Signal: privacy on its page in Preferences, as in Signal › Settings › Privacy: read receipts, typing indicators, link previews, sealed sender indicators, who sees your phone number and who finds you by it. They are kept with Signal for all your devices, so the phone shows the same. With typing indicators off, MultiZilla no longer shows or sends typing on Signal. The page lists your linked devices too (only the phone can unlink one).
 - Discord: your profile photo (`/photo`, *Change photo…* on Discord's page in Preferences) and a group DM's icon (*Manage*). A bot's own buttons under its messages work too, not only link buttons.

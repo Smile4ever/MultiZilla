@@ -1186,7 +1186,7 @@ impl Plugins {
                     "new": m.origin == Origin::User && m.account_of.is_none() && !conf[&m.id].2,
                     "account_of": m.account_of,
                     "type": m.kind.as_str(), "commands": m.commands, "watch_messages": m.watch_messages,
-                    "dir": m.dir, "settings": m.settings, "login": m.login, "rooms": m.rooms, "can": m.can, "enabled": conf[&m.id].0,
+                    "dir": m.dir, "settings": m.settings, "login": m.login, "rooms": m.rooms, "can": m.can, "multi_net": m.multi_net, "enabled": conf[&m.id].0,
                     "values": conf[&m.id].1,
                     "running": p.is_some_and(|p| p.running),
                     "connected": p.is_some_and(|p| p.connected),

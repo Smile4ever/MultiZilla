@@ -16,7 +16,7 @@ msgstr "，显示最活跃的 {n} 个"
 msgid "…"
 msgstr "…"
 
-#: plugins/telegram/src/more.rs:792
+#: plugins/telegram/src/more.rs:794
 msgid "“{name}” is not a member of this group."
 msgstr "“{name}”不是这个群组的成员。"
 
@@ -56,7 +56,7 @@ msgstr "{action}：{name}？"
 msgid "{app} – settings wizard"
 msgstr "{app} – 设置向导"
 
-#: src/lib/store.svelte.ts:293
+#: src/lib/store.svelte.ts:300
 msgid "{chat} is gone: deleted, or you are no longer in it."
 msgstr "{chat} 已不存在：已被删除，或你已不在其中。"
 
@@ -72,23 +72,23 @@ msgstr "已查询 {n} 个地址。"
 msgid "{n} channels"
 msgstr "{n} 个频道"
 
-#: src/lib/store.svelte.ts:528
+#: src/lib/store.svelte.ts:535
 msgid "{n} chats could not be changed: {errors}"
 msgstr "有 {n} 个聊天无法更改：{errors}"
 
-#: src/lib/store.svelte.ts:509
+#: src/lib/store.svelte.ts:516
 msgid "{n} chats could not be marked as read."
 msgstr "有 {n} 个聊天无法标为已读。"
 
-#: src/lib/store.svelte.ts:510
+#: src/lib/store.svelte.ts:517
 msgid "{n} chats marked as read."
 msgstr "已将 {n} 个聊天标为已读。"
 
-#: src/lib/store.svelte.ts:529
+#: src/lib/store.svelte.ts:536
 msgid "{n} chats muted."
 msgstr "已将 {n} 个聊天设为静音。"
 
-#: src/lib/store.svelte.ts:529
+#: src/lib/store.svelte.ts:536
 msgid "{n} chats unmuted."
 msgstr "已取消 {n} 个聊天的静音。"
 
@@ -140,15 +140,23 @@ msgstr "{n} 票"
 msgid "{name} calls the group"
 msgstr "{name} 正在呼叫群组"
 
+#: plugins/telegram/src/calls/mod.rs:188
+msgid "{name} declined the call."
+msgstr "{name} 拒绝了通话。"
+
 #: src/components/StatusBar.svelte:15
 msgid "{name} does not answer. Click to stop or restart it."
 msgstr "{name} 没有响应。点击以停止或重新启动。"
+
+#: plugins/telegram/src/calls/mod.rs:97
+msgid "{name} has muted the microphone."
+msgstr "{name} 已将麦克风静音。"
 
 #: src/components/Members.svelte:66 src/components/MessageList.svelte:346 src/lib/commands.ts:423
 msgid "{name} is blocked."
 msgstr "已屏蔽 {name}。"
 
-#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:693
+#: src/components/CallBar.svelte:28 src/lib/store.svelte.ts:700
 msgid "{name} is calling"
 msgstr "{name} 来电"
 
@@ -172,15 +180,15 @@ msgstr "{name} 不在此群组中。"
 msgid "{name} is off."
 msgstr "{name} 已关闭。"
 
-#: src/lib/store.svelte.ts:1436
+#: src/lib/store.svelte.ts:1443
 msgid "{name} is off. You can switch it on again in Preferences › Plugins."
 msgstr "{name} 已关闭。可在 首选项 › 插件 中重新开启。"
 
-#: src/lib/store.svelte.ts:1440
+#: src/lib/store.svelte.ts:1447
 msgid "{name} is on."
 msgstr "{name} 已开启。"
 
-#: src/lib/store.svelte.ts:732 src/lib/store.svelte.ts:733
+#: src/lib/store.svelte.ts:739 src/lib/store.svelte.ts:740
 msgid "{name} is online now."
 msgstr "{name} 现在在线。"
 
@@ -206,7 +214,7 @@ msgstr "{name} 可能是程序或脚本。仍要打开吗？只有信任发送�
 msgid "{name} on"
 msgstr "{name} 已开启"
 
-#: src/lib/store.svelte.ts:355
+#: src/lib/store.svelte.ts:362
 msgid ""
 "{name}: waiting for you to log in. Open MultiZilla › Add an account… "
 "and choose {name}."
@@ -674,7 +682,7 @@ msgstr "测验不能有多个答案。"
 msgid "A quiz has one correct answer (one option with *)."
 msgstr "测验只有一个正确答案（一个带 * 的选项）。"
 
-#: plugins/telegram/src/more.rs:864
+#: plugins/telegram/src/more.rs:866
 msgid ""
 "A secret chat is with one person: open a private chat first, or name "
 "someone."
@@ -713,11 +721,11 @@ msgstr "账号：{list}"
 msgid "Acquaintances"
 msgstr "熟人"
 
-#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1412
+#: src/components/Prefs.svelte:595 src/lib/store.svelte.ts:1419
 msgid "Activate"
 msgstr "启用"
 
-#: src/lib/store.svelte.ts:1411
+#: src/lib/store.svelte.ts:1418
 msgid "Activate and add an account"
 msgstr "启用并添加账号"
 
@@ -905,7 +913,7 @@ msgid ""
 "Press and hold a tab to close or pin it."
 msgstr "与 ChatZilla 一样，每个对话在底部都有自己的标签页。长按标签页即可关闭或固定它。"
 
-#: src/lib/store.svelte.ts:1414
+#: src/lib/store.svelte.ts:1421
 msgid "asked again next time"
 msgstr "下次会再次询问"
 
@@ -1035,11 +1043,13 @@ msgstr "正在呼叫 {name}…"
 msgid "Calls"
 msgstr "通话"
 
+#: plugins/telegram/src/calls/mod.rs:234
+msgid "Calls in Telegram groups aren't possible in MultiZilla yet."
+msgstr "MultiZilla 暂不支持 Telegram 群组中的通话。"
+
 #: src/lib/commands.ts:410
-msgid ""
-"Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
-"library doesn't do the sound and video itself."
-msgstr "MultiZilla 暂不支持 Telegram 通话：Telegram 的库本身不处理声音和视频。"
+msgid "Calls on {net} aren't possible in MultiZilla yet."
+msgstr "MultiZilla 暂不支持在 {net} 上通话。"
 
 #: plugins/signal/src/signal.rs:1510
 msgid "calls you on Signal"
@@ -1053,7 +1063,7 @@ msgstr "摄像头已关"
 msgid "Camera on"
 msgstr "摄像头已开"
 
-#: src/lib/store.svelte.ts:1415
+#: src/lib/store.svelte.ts:1422
 msgid "can be switched on later in Preferences"
 msgstr "以后可在首选项中开启"
 
@@ -1141,7 +1151,7 @@ msgstr "检查新版本"
 msgid "Check spelling while typing"
 msgstr "输入时检查拼写"
 
-#: src/lib/store.svelte.ts:791
+#: src/lib/store.svelte.ts:798
 msgid "Checking for a new version failed: {error}"
 msgstr "检查新版本失败：{error}"
 
@@ -1270,7 +1280,7 @@ msgstr "连接"
 msgid "Connect directly, without the Discord web app (experimental)"
 msgstr "直接连接，不经过 Discord 网页版（实验性）"
 
-#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:469 plugins/telegram/src/telegram.rs:898
+#: src/components/TgLogin.svelte:123 plugins/discord/src/discord.rs:836 plugins/discord/src/native.rs:539 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1994 plugins/matrix/src/matrix.rs:1997 plugins/signal/src/signal.rs:1214 plugins/telegram/src/telegram.rs:485 plugins/telegram/src/telegram.rs:916
 msgid "connected"
 msgstr "已连接"
 
@@ -1286,7 +1296,7 @@ msgstr "正在连接 IRC"
 msgid "Connecting to IRC…"
 msgstr "正在连接 IRC…"
 
-#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:294 plugins/telegram/src/telegram.rs:895
+#: src/components/TgLogin.svelte:86 plugins/discord/src/discord.rs:409 plugins/discord/src/native.rs:384 plugins/discord/src/native.rs:488 plugins/irc/src/irc.rs:1053 plugins/matrix/src/matrix.rs:1936 plugins/matrix/src/matrix.rs:2011 plugins/signal/src/signal.rs:1201 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:913
 msgid "connecting…"
 msgstr "正在连接…"
 
@@ -1333,7 +1343,7 @@ msgstr "复制文本"
 msgid "Couldn't change starting with Windows: {error}"
 msgstr ""
 
-#: src/lib/store.svelte.ts:997
+#: src/lib/store.svelte.ts:1004
 msgid "Couldn't load the messages: {error}"
 msgstr "无法加载消息：{error}"
 
@@ -1407,7 +1417,7 @@ msgstr "删除消息"
 msgid "demo mode: made-up chats"
 msgstr "演示模式：虚构的聊天"
 
-#: src/lib/store.svelte.ts:242
+#: src/lib/store.svelte.ts:249
 msgid "Demo mode: made-up chats, nothing is sent anywhere."
 msgstr "演示模式：虚构的聊天，不会发送任何内容。"
 
@@ -1419,7 +1429,7 @@ msgstr "描述"
 msgid "Description (optional)"
 msgstr "描述（可选）"
 
-#: src/lib/store.svelte.ts:749
+#: src/lib/store.svelte.ts:756
 msgid ""
 "Details: Help › Open log file, and crash-stderr.log in the settings "
 "folder."
@@ -1461,7 +1471,7 @@ msgstr "Discord 不向其他应用提供服务器的成员列表。"
 msgid "Discord ended the session: log in again"
 msgstr "Discord 已结束会话：请重新登录"
 
-#: src/lib/store.svelte.ts:364
+#: src/lib/store.svelte.ts:371
 msgid "Discord ended the session. Log in again via MultiZilla › Accounts…."
 msgstr "Discord 已结束会话。请通过 MultiZilla › 账号… 重新登录。"
 
@@ -1517,7 +1527,7 @@ msgstr "Discord 的窗口正在显示此对话：用其电话或摄像头按钮�
 msgid "Display name"
 msgstr "显示名称"
 
-#: src/lib/store.svelte.ts:1415
+#: src/lib/store.svelte.ts:1422
 msgid "Don't activate"
 msgstr "不启用"
 
@@ -1537,7 +1547,7 @@ msgstr "已完成：/{cmd} {name}"
 msgid "Double-click on a tab:"
 msgstr "双击标签页："
 
-#: src/App.svelte:354 src/lib/store.svelte.ts:798
+#: src/App.svelte:354 src/lib/store.svelte.ts:805
 msgid "Download it from GitHub"
 msgstr "从 GitHub 下载"
 
@@ -1761,7 +1771,7 @@ msgstr "旗帜"
 msgid "Fold {server}"
 msgstr "折叠 {server}"
 
-#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1407
+#: src/components/Prefs.svelte:594 src/lib/store.svelte.ts:1414
 msgid "Folder: {path}"
 msgstr "文件夹：{path}"
 
@@ -1831,7 +1841,7 @@ msgstr "好友"
 msgid "Friends and groups on the &right"
 msgstr "好友和群组在右侧(&R)"
 
-#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1724
+#: src/App.svelte:255 src/components/Contacts.svelte:47 src/lib/store.svelte.ts:1731
 msgid "Friends map"
 msgstr "好友地图"
 
@@ -2079,7 +2089,7 @@ msgstr "IRC：所有服务器"
 msgid "is in the group call: 📞 or /call joins it"
 msgstr "正在群组通话中：用 📞 或 /call 加入"
 
-#: src/lib/store.svelte.ts:748
+#: src/lib/store.svelte.ts:755
 msgid "Its last message: {text}"
 msgstr "最后一条消息：{text}"
 
@@ -2392,7 +2402,7 @@ msgstr "全部标为已读（{n}）"
 msgid "Mark as read"
 msgstr "标为已读"
 
-#: src/lib/store.svelte.ts:491
+#: src/lib/store.svelte.ts:498
 msgid "Marking {n} chats as read…"
 msgstr "正在将 {n} 个聊天标为已读…"
 
@@ -2528,11 +2538,11 @@ msgstr "多选"
 msgid "MultiZilla – {n} unread chats"
 msgstr "MultiZilla – {n} 个未读聊天"
 
-#: src/lib/store.svelte.ts:802
+#: src/lib/store.svelte.ts:809
 msgid "MultiZilla {current} is the newest version."
 msgstr "MultiZilla {current} 已是最新版本。"
 
-#: src/lib/store.svelte.ts:797
+#: src/lib/store.svelte.ts:804
 msgid "MultiZilla {version} is out (you have {current})."
 msgstr "MultiZilla {version} 已发布（你的版本是 {current}）。"
 
@@ -2574,13 +2584,13 @@ msgid ""
 "settings on this computer. The account itself stays on {network}."
 msgstr "MultiZilla 会退出此账号，并在此电脑上忘记它的会话、聊天和设置。账号本身仍保留在 {network} 上。"
 
-#: src/lib/store.svelte.ts:745
+#: src/lib/store.svelte.ts:752
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}) and was started "
 "again."
 msgstr "MultiZilla 于 {when} 意外停止（{what}），已重新启动。"
 
-#: src/lib/store.svelte.ts:746
+#: src/lib/store.svelte.ts:753
 msgid ""
 "MultiZilla stopped unexpectedly at {when} ({what}), {n} times within "
 "10 minutes, and was not started again."
@@ -2640,7 +2650,7 @@ msgstr "已静音"
 msgid "Muted: {chat}"
 msgstr "已静音：{chat}"
 
-#: src/lib/store.svelte.ts:517
+#: src/lib/store.svelte.ts:524
 msgid "Muting {n} chats…"
 msgstr "正在将 {n} 个聊天设为静音…"
 
@@ -2720,7 +2730,7 @@ msgstr "此聊天中的新消息现在将在 {time} 后消失。"
 msgid "New name: {name}"
 msgstr "新名称：{name}"
 
-#: src/lib/store.svelte.ts:1417
+#: src/lib/store.svelte.ts:1424
 msgid "New plugin found: {name}"
 msgstr "发现新插件：{name}"
 
@@ -2764,7 +2774,7 @@ msgstr "还没有账号。"
 msgid "No admin"
 msgstr "非管理员"
 
-#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776
+#: plugins/signal/src/calls.rs:216 plugins/signal/src/calls.rs:776 plugins/telegram/src/calls/mod.rs:186
 msgid "No answer."
 msgstr "无人接听。"
 
@@ -2876,7 +2886,7 @@ msgid ""
 "commands or reacts to new messages."
 msgstr "暂无：plugin.json 中带有 “type”: “feature” 的插件可以添加命令或响应新消息。"
 
-#: src/lib/store.svelte.ts:1339
+#: src/lib/store.svelte.ts:1346
 msgid "Not an IRC link: {link}"
 msgstr "不是 IRC 链接：{link}"
 
@@ -2884,7 +2894,7 @@ msgstr "不是 IRC 链接：{link}"
 msgid "Not confirmed within 5 minutes: the session stays."
 msgstr ""
 
-#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:310 plugins/telegram/src/telegram.rs:545
+#: src/components/HomeHeader.svelte:13 src-tauri/src/plugins.rs:1469 plugins/discord/src/discord.rs:443 plugins/irc/src/irc.rs:1053 plugins/irc/src/irc.rs:2228 plugins/irc/src/irc.rs:2229 plugins/irc/src/irc.rs:2542 plugins/irc/src/irc.rs:2554 plugins/irc/src/irc.rs:2564 plugins/irc/src/irc.rs:2605 plugins/irc/src/irc.rs:2752 plugins/irc/src/irc.rs:2819 plugins/irc/src/irc.rs:2824 plugins/irc/src/irc.rs:2832 plugins/irc/src/irc.rs:2849 plugins/matrix/src/matrix.rs:1939 plugins/matrix/src/matrix.rs:2006 plugins/signal/src/signal.rs:1252 plugins/telegram/src/main.rs:123 plugins/telegram/src/main.rs:130 plugins/telegram/src/main.rs:249 plugins/telegram/src/telegram.rs:326 plugins/telegram/src/telegram.rs:561
 msgid "not connected"
 msgstr "未连接"
 
@@ -2892,7 +2902,7 @@ msgstr "未连接"
 msgid "not linked: link it in Add an account"
 msgstr "未关联：请在“添加账号”中关联"
 
-#: src/lib/accounts.ts:96 src/lib/accounts.ts:121 plugins/telegram/src/telegram.rs:241
+#: src/lib/accounts.ts:96 src/lib/accounts.ts:121 plugins/telegram/src/telegram.rs:257
 msgid "not logged in"
 msgstr "未登录"
 
@@ -2904,7 +2914,7 @@ msgstr "未登录"
 msgid "not logged in yet"
 msgstr "尚未登录"
 
-#: src/lib/store.svelte.ts:1414
+#: src/lib/store.svelte.ts:1421
 msgid "Not now"
 msgstr "以后再说"
 
@@ -2924,7 +2934,7 @@ msgstr "未找到任何内容。"
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
-#: src/lib/store.svelte.ts:490
+#: src/lib/store.svelte.ts:497
 msgid "Nothing unread there."
 msgstr "那里没有未读消息。"
 
@@ -3015,7 +3025,7 @@ msgstr "在线"
 msgid "Online"
 msgstr "在线"
 
-#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1408
+#: src/components/Prefs.svelte:593 src/lib/store.svelte.ts:1415
 msgid ""
 "Only activate plugins that you trust. A plugin is a program that can "
 "do on this computer whatever you can."
@@ -3039,7 +3049,7 @@ msgid ""
 "devices."
 msgstr ""
 
-#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1538
+#: src/components/MessageList.svelte:270 src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1545
 msgid "Open"
 msgstr "打开"
 
@@ -3105,7 +3115,7 @@ msgstr "打开插件文件夹"
 msgid "Open the themes folder"
 msgstr "打开主题文件夹"
 
-#: src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1538
+#: src/components/MessageList.svelte:371 src/lib/store.svelte.ts:1545
 msgid "Open this link? {url}"
 msgstr "打开此链接？{url}"
 
@@ -3233,7 +3243,7 @@ msgstr "边下载边播放视频"
 msgid "plugin"
 msgstr "插件"
 
-#: src/lib/store.svelte.ts:200
+#: src/lib/store.svelte.ts:207
 msgid "Plugin not loaded: {problem}"
 msgstr "插件未加载：{problem}"
 
@@ -3253,7 +3263,7 @@ msgstr "端口"
 msgid "Position"
 msgstr "职位"
 
-#: src/components/Prefs.svelte:273 src/lib/store.svelte.ts:1725
+#: src/components/Prefs.svelte:273 src/lib/store.svelte.ts:1732
 msgid "Preferences"
 msgstr "首选项"
 
@@ -3497,7 +3507,7 @@ msgstr "保存用户名"
 msgid "Save…"
 msgstr "保存…"
 
-#: src/lib/store.svelte.ts:425
+#: src/lib/store.svelte.ts:432
 msgid "Saved Messages"
 msgstr "收藏夹"
 
@@ -3613,7 +3623,7 @@ msgstr "稍后发送…"
 msgid "Send now"
 msgstr "立即发送"
 
-#: src/lib/store.svelte.ts:1508
+#: src/lib/store.svelte.ts:1515
 msgid "Sending {n} file(s)…"
 msgstr "正在发送 {n} 个文件…"
 
@@ -3943,13 +3953,17 @@ msgstr "Telegram 要求每个登录的程序提供这些信息，只需一次。
 msgid "Telegram asks to wait {n} seconds before trying again."
 msgstr "Telegram 要求等待 {n} 秒后再试。"
 
-#: plugins/telegram/src/more.rs:843
+#: plugins/telegram/src/more.rs:845
 msgid "Telegram deletes messages after whole days: from 1d to 365d."
 msgstr "Telegram 只能按整天删除消息：1d 到 365d。"
 
 #: src/components/FriendsMap.svelte:87
 msgid "Telegram friends"
 msgstr "Telegram 好友"
+
+#: plugins/telegram/src/calls/mod.rs:221
+msgid "Telegram is not connected"
+msgstr "Telegram 未连接"
 
 #: src-tauri/src/lib.rs:459
 msgid "Telegram is not installed (plugins\\telegram is missing)"
@@ -4050,7 +4064,7 @@ msgstr "该消息没有投票。"
 msgid "That message is no longer there."
 msgstr "该消息已不存在。"
 
-#: plugins/telegram/src/more.rs:952
+#: plugins/telegram/src/more.rs:954
 msgid "That number isn't on Telegram."
 msgstr "该号码未注册 Telegram。"
 
@@ -4084,7 +4098,7 @@ msgstr "这不是你的回应，无法撤回。"
 msgid "That story is gone: stories last a day."
 msgstr "该动态已消失：动态只保留一天。"
 
-#: plugins/telegram/src/telegram.rs:625
+#: plugins/telegram/src/telegram.rs:641
 msgid ""
 "That Telegram account is already in MultiZilla. Log in with another "
 "one."
@@ -4094,7 +4108,11 @@ msgstr "该 Telegram 账号已在 MultiZilla 中。请使用其他账号登录�
 msgid "The account you are using now stays connected while you do this."
 msgstr "当前使用的账号在此期间保持连接。"
 
-#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894
+#: plugins/telegram/src/calls/mod.rs:191
+msgid "The call became a group call, which MultiZilla can't join yet."
+msgstr "通话变成了群组通话，MultiZilla 暂时无法加入。"
+
+#: plugins/signal/src/calls.rs:217 plugins/signal/src/calls.rs:894 plugins/telegram/src/calls/mod.rs:201 plugins/telegram/src/calls/mod.rs:322 plugins/telegram/src/calls/mod.rs:349 plugins/telegram/src/calls/mod.rs:392 plugins/telegram/src/calls/mod.rs:431
 msgid "The call couldn't connect."
 msgstr "通话无法连接。"
 
@@ -4106,7 +4124,11 @@ msgstr "通话未能送达对方。"
 msgid "The call ended for you."
 msgstr "通话已为你结束。"
 
-#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895
+#: plugins/telegram/src/calls/mod.rs:190 plugins/telegram/src/calls/mod.rs:431
+msgid "The call ended: the connection was lost."
+msgstr "通话已结束：连接已断开。"
+
+#: plugins/signal/src/calls.rs:212 plugins/signal/src/calls.rs:219 plugins/signal/src/calls.rs:441 plugins/signal/src/calls.rs:895 plugins/telegram/src/calls/mod.rs:192 plugins/telegram/src/calls/mod.rs:257
 msgid "The call ended."
 msgstr "通话已结束。"
 
@@ -4188,7 +4210,7 @@ msgstr "Matrix 会话已结束。请在 首选项 › 网络和账号 › Matrix
 msgid "The member list"
 msgstr "成员列表"
 
-#: src/lib/store.svelte.ts:1164
+#: src/lib/store.svelte.ts:1171
 msgid "The message wasn't sent: {error}"
 msgstr "消息未发送：{error}"
 
@@ -4208,6 +4230,11 @@ msgstr "对方的摄像头"
 #: src/components/CallVideo.svelte:96
 msgid "The other side's camera is off."
 msgstr "对方的摄像头已关闭。"
+
+#: plugins/telegram/src/calls/mod.rs:296
+msgid ""
+"The other side's Telegram uses a kind of call MultiZilla doesn't know."
+msgstr "对方的 Telegram 使用了 MultiZilla 不认识的通话类型。"
 
 #: plugins/signal/src/signal.rs:2529 plugins/signal/src/storage.rs:445
 msgid ""
@@ -4262,7 +4289,7 @@ msgstr "主题：{list}"
 msgid "Themes…"
 msgstr "主题…"
 
-#: src/lib/store.svelte.ts:1411
+#: src/lib/store.svelte.ts:1418
 msgid "then log in on its page"
 msgstr "然后在它的页面上登录"
 
@@ -4270,7 +4297,7 @@ msgstr "然后在它的页面上登录"
 msgid "Then you log in with another account."
 msgstr "然后用另一个账号登录。"
 
-#: plugins/signal/src/calls.rs:478
+#: plugins/signal/src/calls.rs:478 plugins/telegram/src/calls/mod.rs:237
 msgid "There is a call going on already."
 msgstr "已有通话在进行。"
 
@@ -4279,11 +4306,11 @@ msgid ""
 "There is a room {room} on more than one server. Which one do you mean?"
 msgstr "房间 {room} 存在于多个服务器上。你指的是哪一个？"
 
-#: plugins/signal/src/calls.rs:560
+#: plugins/signal/src/calls.rs:560 plugins/telegram/src/calls/mod.rs:254 plugins/telegram/src/calls/mod.rs:263
 msgid "There is no call going on."
 msgstr "当前没有通话。"
 
-#: plugins/signal/src/calls.rs:499
+#: plugins/signal/src/calls.rs:499 plugins/telegram/src/calls/mod.rs:244 plugins/telegram/src/calls/mod.rs:246
 msgid "There is no call to answer."
 msgstr "没有可接听的来电。"
 
@@ -4464,7 +4491,7 @@ msgstr "取消静音"
 msgid "Unmute all"
 msgstr "全部取消静音"
 
-#: src/lib/store.svelte.ts:517
+#: src/lib/store.svelte.ts:524
 msgid "Unmuting {n} chats…"
 msgstr "正在取消 {n} 个聊天的静音…"
 
@@ -4488,7 +4515,7 @@ msgstr "取消置顶了一条消息"
 msgid "updated: {old} → {new}"
 msgstr "已更新：{old} → {new}"
 
-#: plugins/telegram/src/telegram.rs:897
+#: plugins/telegram/src/telegram.rs:915
 msgid "updating…"
 msgstr "正在更新…"
 
@@ -4571,7 +4598,7 @@ msgstr "在投票中投票"
 msgid "Waiting for an admin to let you in."
 msgstr "正在等待管理员让你加入。"
 
-#: plugins/telegram/src/telegram.rs:893
+#: plugins/telegram/src/telegram.rs:911
 msgid "waiting for network…"
 msgstr "正在等待网络…"
 
@@ -4708,7 +4735,7 @@ msgstr "你无法加入此通话。"
 msgid "You can't write in this chat."
 msgstr "你不能在此聊天中发言。"
 
-#: plugins/signal/src/calls.rs:520
+#: plugins/signal/src/calls.rs:520 plugins/telegram/src/calls/mod.rs:189 plugins/telegram/src/calls/mod.rs:257
 msgid "You declined the call."
 msgstr "你拒绝了通话。"
 
@@ -4723,6 +4750,10 @@ msgstr "你离开了通话。"
 #: src/components/Wizard.svelte:108
 msgid "You log in right after this wizard."
 msgstr "你在这个向导之后马上登录。"
+
+#: plugins/telegram/src/calls/mod.rs:187
+msgid "You missed the call."
+msgstr "你错过了通话。"
 
 #: src/lib/commands.ts:431
 msgid "Your bio is changed."
@@ -4840,6 +4871,11 @@ msgstr "你的用户名现在是 @{name}。"
 
 #~ msgid "Both stay logged in; their rooms sit side by side."
 #~ msgstr "两个账号都保持登录；它们的房间并排显示。"
+
+#~ msgid ""
+#~ "Calls on Telegram aren't possible in MultiZilla yet: Telegram's "
+#~ "library doesn't do the sound and video itself."
+#~ msgstr "MultiZilla 暂不支持 Telegram 通话：Telegram 的库本身不处理声音和视频。"
 
 #~ msgid ""
 #~ "calls you on Signal: answer on your phone (calls don't work in "

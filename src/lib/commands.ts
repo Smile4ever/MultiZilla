@@ -407,7 +407,7 @@ export async function command(chat: string, line: string): Promise<boolean> {
         if (video && !store.pluginCan(netOfKey(chat), "video_call")) err(t("Video calls aren't possible on this network in MultiZilla yet: calling with sound."));
         await store.done("call", chat, video ? { video: true } : {}, netOfKey(chat));
       } else {
-        err(t("Calls on Telegram aren't possible in MultiZilla yet: Telegram's library doesn't do the sound and video itself."));
+        err(t("Calls on {net} aren't possible in MultiZilla yet.", { net: netName[netOfKey(chat)] ?? store.basePlugin(netOfKey(chat))?.name ?? netOfKey(chat) }));
       }
       return true;
     case "scheduled":

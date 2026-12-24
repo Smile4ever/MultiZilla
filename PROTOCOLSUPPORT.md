@@ -101,7 +101,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 | Own away status | ✅ (online/offline) | ✅ | ✅ `/away`, `/back` | ✅ `/away`, `/back` | — |
 | Notify when someone comes online | ✅ | ✅ | ✅ | ✅ | — |
 | CTCP (VERSION, PING, TIME) | — | — | — | ✅ | — |
-| Voice and video calls | ❌ (TDLib lacks the call engine) | 🟡 in Discord's own window | ❌ | — | 🟡 one to one and in groups, with sound and video (RingRTC and Signal's call server; the camera from the window); no screen sharing, no call links |
+| Voice and video calls | 🟡 one to one, with sound (tgcalls' protocol of our own over webrtc-rs; experimental): no video, no group calls, no reflectors | 🟡 in Discord's own window | ❌ | — | 🟡 one to one and in groups, with sound and video (RingRTC and Signal's call server; the camera from the window); no screen sharing, no call links |
 
 ## Security
 
@@ -134,7 +134,7 @@ client), Signal (`plugins/signal`, presage, as a linked device; experimental: it
 
 From the tables above, the largest ones per network:
 
-- **Telegram**: calls (TDLib has no call engine; it needs tgcalls).
+- **Telegram**: video calls and group calls; calls through Telegram's own relays (reflectors).
 - **Discord**: forum channels, all threads of a channel, the whole member list of big servers,
   privacy settings, Discord's own server folders, creating a server, bots' select menus.
 - **Matrix**: end-to-end encryption, calls, threads in a view of their own.

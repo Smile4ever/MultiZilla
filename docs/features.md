@@ -30,6 +30,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Tabs: activity colours, middle-click, double-click action, pin tab (a pinned one closes from its menu), close others / to the right / all, move, select several, next unread, closing tabs you haven't looked at for a while
 - Back and forward through the tabs you looked at, as in a browser: buttons left of the tabs (right-click one for the list of steps, to jump several at once), Alt+← / Alt+→, the mouse's side buttons
 - Drafts per tab, synced with your other Telegram apps
+- Telegram calls with one person, with sound (experimental): 📞 in a person's chat or `/call`; a call coming in rings in the call bar (*Answer*, *Decline*, then *Mute*, *Hang up*). MultiZilla speaks the call protocol of Telegram's own apps (tgcalls 7.0.0 to 9.0.0) through Telegram's STUN and TURN servers, with the default microphone and speakers and echo cancelling (AEC3). No video, group calls or Telegram's own relays (reflectors) yet; not on Android yet
 - Colour schemes (Default, Dark, Light) and themes of your own in Preferences › Themes ([themes.md](themes.md)); text size for the whole window, font, timestamp format, chat header on or off in Preferences › Appearance
 - Eleven languages (English, Dutch, German, French, Spanish, Italian, Portuguese, Polish, Russian, Turkish, Chinese), switched without restart
 - Windows: starts when you sign in (on by default, Preferences › General)
@@ -194,11 +195,11 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | Bot buttons | yes | links and the bot's own buttons | — | — |
 | Member list | yes | group DMs; servers: the first hundred (direct connection) | yes | yes |
 | End-to-end encryption | secret chats, `/secret` starts one | — | no (encrypted rooms stay closed) | — |
-| Calls | not yet | in Discord's own window | no | — |
+| Calls | one to one, with sound (experimental) | in Discord's own window | no | — |
 
 ## Not yet
 
-- Calls on Telegram
+- Telegram: video calls and group calls
 - Matrix: end-to-end encrypted rooms
 - Signal: screen sharing, call links
 - Signed packages (Windows, macOS)

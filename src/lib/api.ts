@@ -52,6 +52,8 @@ export interface PluginInfo {
   account_of?: string | null;
   /** what else it answers (plugin.json "can"): "search", "shared", "away", "photo" */
   can?: string[];
+  /** a network per account ("tg", "tg-2", …: plugin.json "multi_net"), as Telegram has */
+  multi_net?: boolean;
   settings: PluginSetting[];
   /** how Add an account logs in (plugin.json "login"); without it, one form with every setting */
   login?: PluginLogin | null;

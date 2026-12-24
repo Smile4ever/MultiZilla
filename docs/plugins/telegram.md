@@ -21,6 +21,7 @@ plus the privileges of MultiZilla's own plugins described there: `full_model`, `
 | `src/host.rs` | events for the interface, the settings, where TDLib keeps its data |
 | `src/telegram.rs` | login, accounts, chat list, messages, files; TDLib updates as events |
 | `src/more.rs` | everything beyond text: files, voice, polls, search, groups, profile, privacy, stickers, stories |
+| `src/calls/` | calls with one person: tgcalls' signaling, the connection (webrtc-rs) and the sound |
 
 ## Settings and data
 
@@ -45,6 +46,37 @@ login ask for a key from my.telegram.org. MultiZilla saves that key as user vari
 (Windows; elsewhere it says to set them) and sends it to the running plugin (`set_keys`),
 which keeps it in memory. Phone number, code and two-step password remain as the other way. Adding an
 account starts the same login for a new network while the others stay connected.
+
+## Calls
+
+TDLib does a call's setup (ringing, the key exchange, Telegram's servers) but not the call
+itself: Telegram's apps do that with tgcalls, their C++ call library on Google's WebRTC. The
+plugin speaks tgcalls' protocol itself (`src/calls/`), in Rust, for one-to-one calls with sound:
+
+- **Versions.** `createCall` and `acceptCall` offer tgcalls `9.0.0`, `8.0.0` and `7.0.0`
+  (InstanceV2), in the order Telegram Desktop uses; the first version in `callStateReady`
+  is the call's. 7.0.0 sends each signaling message as one encrypted packet; 8.0.0 and
+  9.0.0 acknowledge messages and resend them until acknowledged. 12.0.0 and up (signaling
+  over SCTP, compressed) and the older libtgvoip versions are not spoken.
+- **Signaling** (`crypto.rs`, `signaling.rs`) goes through Telegram with
+  `sendCallSignalingData` and `updateNewCallSignalingData`, encrypted with the call's
+  256-byte key as tgcalls does it (`EncryptedConnection`: MTProto 2.0's message key,
+  AES-256-CTR). The messages are tgcalls' JSON: `InitialSetup` (ICE credentials, DTLS
+  fingerprint), `NegotiateChannels` (each side offers the streams it sends, the other answers),
+  `Candidates` and `MediaState`.
+- **The connection** (`media.rs`) is ordinary WebRTC through webrtc-rs: ICE through the
+  STUN and TURN servers TDLib gives (relay only when the privacy settings don't allow a direct
+  call), DTLS-SRTP and the SCTP data channel tgcalls opens (`data`, stream 0). tgcalls writes
+  no SDP, so the other side's description is written from its `InitialSetup` and audio offer,
+  and ours read back from webrtc-rs's. The caller is ICE-controlling and the DTLS client, as
+  in tgcalls. Telegram's reflectors speak a protocol of their own: their candidates are
+  skipped.
+- **Sound** (`audio.rs`): the default microphone and speakers through cpal, Opus at 48 kHz
+  (libopus as Rust, `unsafe-libopus`, so nothing in C to build), and AEC3 with noise
+  suppression and gain control (`aec3`) on a thread of its own.
+
+The test `two_sides_connect` connects two of these sides on one computer, sound included.
+Calls are left out on Android for now.
 
 ## Crashes
 
