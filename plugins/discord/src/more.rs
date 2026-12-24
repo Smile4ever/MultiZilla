@@ -453,6 +453,28 @@ impl Discord {
                 }
                 Ok(Value::Null)
             }
+            // your avatar (/photo, Preferences), or without a server a group DM's icon (Manage)
+            "set_photo" => {
+                let path = arg_str(a, "path");
+                let name = std::path::Path::new(&path).file_name().and_then(|n| n.to_str()).unwrap_or("photo").to_string();
+                let bytes = std::fs::read(&path).map_err(|e| format!("{name}: {e}"))?;
+                if bytes.len() as u64 > MAX_UPLOAD {
+                    return Err(format!("{name} is larger than Discord allows (10 MB)."));
+                }
+                let data = format!("data:{};base64,{}", mime_of(&name), base64::engine::general_purpose::STANDARD.encode(bytes));
+                match channel {
+                    Some(ch) if self.guild(ch).is_some() => Err(tr!("A server's icon is changed in the server settings.").into()),
+                    Some(ch) => self.rest("PATCH", &format!("/channels/{ch}"), Some(json!({"icon": data}))).await.map(|_| Value::Null),
+                    None => {
+                        let r = self.rest("PATCH", "/users/@me", Some(json!({"avatar": data}))).await?;
+                        self.st.lock().unwrap().me = Some(r);
+                        if let Some(who) = self.identity() {
+                            self.emit("me", json!({"net": self.net(), "identity": who}));
+                        }
+                        Ok(Value::Null)
+                    }
+                }
+            }
             "set_bio" => {
                 self.rest("PATCH", "/users/@me/profile", Some(json!({"bio": arg_str(a, "bio")}))).await?;
                 Ok(Value::Null)
@@ -602,8 +624,25 @@ impl Discord {
                 let ch = need()?;
                 Ok(json!(self.send_text(&ch, arg_str(a, "file"), None, false).await?))
             }
-            "scheduled" | "send_now" | "button" | "topics" | "comments" | "archive" | "add_contact"
-            | "set_username" | "set_photo" | "privacy" | "privacy_set"
+            // a bot's button: an interaction, as Discord's app sends it, naming the gateway
+            // session (the direct connection's, or the web app's)
+            "button" => {
+                let ch = need()?;
+                let b: Value = serde_json::from_str(&arg_str(a, "data")).map_err(|_| "Discord: not a button of a bot".to_string())?;
+                let session = match self.direct() {
+                    Some(d) => d.session_id.lock().unwrap().clone(),
+                    None => self.call(json!({"c": "session"})).await.ok().and_then(|v| v.as_str().map(String::from)),
+                }
+                .ok_or_else(|| tr!("Discord isn't connected yet: try the button again in a moment.").to_string())?;
+                let nonce = ((chrono::Utc::now().timestamp_millis() - 1_420_070_400_000) << 22).to_string();
+                self.rest("POST", "/interactions", Some(json!({
+                    "type": 3, "nonce": nonce, "guild_id": self.guild(&ch), "channel_id": ch, "message_flags": b["f"], "message_id": arg_str(a, "id"),
+                    "application_id": b["a"], "session_id": session, "data": {"component_type": 2, "custom_id": b["c"]},
+                }))).await?;
+                Ok(Value::Null)
+            }
+            "scheduled" | "send_now" | "topics" | "comments" | "archive" | "add_contact"
+            | "set_username" | "privacy" | "privacy_set"
             | "stories" | "story" | "contacts" | "location" | "contact" => {
                 Err(crate::actions::not_possible("Discord", op))
             }

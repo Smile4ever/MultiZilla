@@ -18,7 +18,7 @@
   window.__mzAgent = true;
 
   var API = "/api/v9";
-  var token = null, Dispatcher = null, meId = null, started = false, tries = 0;
+  var token = null, Dispatcher = null, meId = null, started = false, tries = 0, sessionId = null;
   // Discord removes window.localStorage once it has booted: keep our own reference to it.
   var LS = null;
   try { LS = window.localStorage; } catch (e) {}
@@ -299,6 +299,7 @@
   function on(type, fn) { try { Dispatcher.subscribe(type, fn); } catch (e) {} }
 
   function subscribe() {
+    on("CONNECTION_OPEN", function (a) { if (a && a.sessionId) sessionId = a.sessionId; });
     on("MESSAGE_CREATE", function (a) { if (a.message) post({ t: "message", msg: a.message }); });
     on("MESSAGE_UPDATE", function (a) { if (a.message) post({ t: "edit", msg: a.message }); });
     on("MESSAGE_DELETE", function (a) { post({ t: "delete", channelId: a.channelId, ids: [a.id] }); });
@@ -418,6 +419,12 @@
         window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
       }
       done(o.rid, null);
+    } else if (c === "session") {      // the gateway session's id: a bot's buttons (interactions) name it
+      if (!sessionId) {
+        var auth = findAll(function (x) { return typeof x === "object" && typeof x.getSessionId === "function"; })[0];
+        try { sessionId = (auth && auth.getSessionId()) || null; } catch (e) {}
+      }
+      done(o.rid, sessionId);
     } else if (c === "rest") {         // any other Discord API call MultiZilla needs
       api(o.method, o.path, o.body).then(function (r) { done(o.rid, r); }).catch(function (e) { fail(o.rid, e); });
     } else if (c === "upload") {       // files (and voice messages) with an optional text

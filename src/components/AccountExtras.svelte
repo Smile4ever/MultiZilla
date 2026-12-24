@@ -2,7 +2,8 @@
   // On the account pages of Preferences: your profile (name, username, bio, photo), who
   // may see what (Telegram privacy), active sessions and blocked people. Loaded when shown.
   // A plugin's page has it when its plugin.json says "can": "profile" (me_full, set_name,
-  // set_bio), "sessions" (sessions, terminate) or "blocked" (blocked, block with args.on);
+  // set_bio), "sessions" (sessions, terminate), "privacy" (privacy: a list of settings with
+  // their options, privacy_set with args.setting and args.level) or "blocked" (blocked, block with args.on);
   // blocked people only where there is such a list (Telegram, Discord, those plugins).
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -13,9 +14,12 @@
 
   let { net }: { net: NetId } = $props();
   type Me = { first?: string; last?: string; name?: string; username?: string; bio?: string; photo?: string | null };
-  type Session = { id: string; current: boolean; app: string; device: string; location: string; ip: string; active: number };
+  // can_end: false: listed only (Signal: only the phone unlinks another device)
+  type Session = { id: string; current: boolean; app: string; device: string; location: string; ip: string; active: number; can_end?: boolean };
   let me = $state<Me | null>(null);
   let privacy = $state<Record<string, { level: string; exceptions: number }> | null>(null);
+  type Setting = { key: string; label: string; value: string; options: { value: string; label: string }[] };
+  let settings = $state<Setting[] | null>(null);
   let sessions = $state<Session[] | null>(null);
   let blocked = $state<{ user: string; name: string }[] | null>(null);
   let saved = $state("");
@@ -32,6 +36,7 @@
     me = isTg(net) || isDc(net) || store.pluginCan(net, "profile") ? await store.run<Me>("me_full", null, {}, net) : null;
     blocked = hasBlocked ? await store.run("blocked", null, {}, net) : null;
     if (isTg(net)) privacy = await store.run("privacy", null, {}, net);
+    else if (store.pluginCan(net, "privacy")) settings = await store.run("privacy", null, {}, net);
     // your sessions: Telegram's, and a plugin's with "sessions" in plugin.json's "can" (Discord)
     if (isTg(net) || store.pluginCan(net, "sessions")) sessions = await store.run("sessions", null, {}, net);
   }
@@ -49,6 +54,10 @@
   }
   async function setPrivacy(setting: string, level: string) {
     if ((await store.done("privacy_set", null, { setting, level }, net)) && privacy) privacy[setting] = { ...privacy[setting], level };
+  }
+  async function setSetting(s: Setting, value: string) {
+    if (await store.done("privacy_set", null, { setting: s.key, level: value }, net)) settings = await store.run("privacy", null, {}, net);
+    else settings = settings ? [...settings] : null;
   }
   function end(s: Session) {
     store.confirm(t("End the session on {device}? That device is logged out.", { device: s.device }), t("End session"), async () => {
@@ -97,6 +106,15 @@
       {/if}
     {/each}
     <p class="muted">{t("Exceptions you set in the Telegram app stay as they are.")}</p>
+  {:else if settings}
+    <h3 id="privacy">{t("Privacy")}</h3>
+    {#each settings as s (s.key)}
+      <label class="row">{t(s.label)}
+        <select value={s.value} onchange={(e) => setSetting(s, e.currentTarget.value)}>
+          {#each s.options as o (o.value)}<option value={o.value}>{t(o.label)}</option>{/each}
+        </select>
+      </label>
+    {/each}
   {/if}
 
   {#if sessions}
@@ -104,7 +122,7 @@
     {#each sessions as s (s.id)}
       <div class="session">
         <div><b>{s.app}</b>{s.current ? ` · ${t("this device")}` : ""}<br /><span class="muted">{[s.device, s.location, s.ip, s.active ? stamp(s.active, "datum") : ""].filter(Boolean).join(" · ")}</span></div>
-        {#if !s.current}<button onclick={() => end(s)}>{t("End")}</button>{/if}
+        {#if !s.current && s.can_end !== false}<button onclick={() => end(s)}>{t("End")}</button>{/if}
       </div>
     {/each}
   {/if}

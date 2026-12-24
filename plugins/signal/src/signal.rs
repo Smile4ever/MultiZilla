@@ -637,6 +637,9 @@ impl Signal {
                 // only to a person: a group would get it from every member's device
                 if let Ok(Thread::Contact(to)) = self.thread_of(&chat) {
                     let m = self.manager()?;
+                    if !m.settings().typing_indicators {
+                        return Ok(Value::Null);
+                    }
                     let body = ContentBody::TypingMessage(TypingMessage { timestamp: Some(now_ms()), action: Some(typing_message::Action::Started as i32), group_id: None });
                     let mut m = m;
                     let _ = m.send_message(to, body, now_ms()).await;
@@ -693,6 +696,27 @@ impl Signal {
                 Ok(Value::Null)
             }
             "stories" => self.stories().await,
+            // who sees what, as Signal's Settings › Privacy has it, for the plugin's page in
+            // Preferences ("can": "privacy"): in the storage service, the same on the phone
+            "privacy" => self.privacy().await,
+            // your linked devices ("can": "sessions"); only the phone can unlink another one
+            "sessions" => {
+                let m = self.ready().await?;
+                let here = m.registration_data().device_id.unwrap_or(1);
+                let list = m.devices().await.map_err(|e| format!("Signal: {e}"))?;
+                let out: Vec<Value> = list
+                    .iter()
+                    .map(|d| {
+                        let id = u32::from(d.id);
+                        let app = d.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| if id == 1 { tr!("Your phone").to_string() } else { format!("Signal {id}") });
+                        json!({"id": id.to_string(), "current": id == here, "app": app, "device": if id == 1 { tr!("primary device") } else { tr!("linked device") },
+                            "location": "", "ip": "", "active": d.last_seen.timestamp(), "can_end": false})
+                    })
+                    .collect();
+                Ok(json!(out))
+            }
+            "terminate" => Err(tr!("Only your phone can unlink another device: Signal › Settings › Linked devices.").into()),
+            "privacy_set" => self.privacy_set(args["setting"].as_str().unwrap_or(""), args["level"].as_str().unwrap_or("")).await,
             "story" => {
                 let chat = chat.ok_or_else(|| crate::actions::needs_chat("story"))?;
                 let id = args["id"].as_str().and_then(|s| s.parse().ok()).or_else(|| args["id"].as_u64()).ok_or("Signal: which story?")?;
@@ -1320,6 +1344,10 @@ impl Signal {
         // typing: a group names itself by its public id (presage would give every typing
         // message the sender's own chat)
         if let ContentBody::TypingMessage(t) = &c.body {
+            // typing indicators off in Signal: neither shown nor sent, as on the phone
+            if !m.settings().typing_indicators {
+                return;
+            }
             let sender = c.metadata.sender.service_id_string();
             let chat = t.group_id.as_deref().map(|g| format!("g{}", hex(g))).unwrap_or_else(|| sender.clone());
             self.emit(Seen::Typing { chat, name: self.name_of(&sender), typing: t.action() == typing_message::Action::Started });
@@ -2461,8 +2489,12 @@ impl Signal {
     /// Archive, pin or mute, the same on the phone: in the storage service, then a sync
     /// message that has your other devices fetch it.
     async fn set_flag(&self, chat: &str, what: Flag) -> R<Value> {
-        let m = self.ready().await?;
         let who = self.who_of(chat)?;
+        self.store_change(who, what).await
+    }
+
+    async fn store_change(&self, who: Who, what: Flag) -> R<Value> {
+        let m = self.ready().await?;
         let me = self.me_uuid();
         let snap = self.st.borrow_mut().storage.take();
         let snap = storage::change(&m, snap, who, what, me).await?;
@@ -2473,6 +2505,77 @@ impl Signal {
             if let Err(e) = m.clone().send_message(me, ContentBody::SynchronizeMessage(fetch), now_ms()).await {
                 self.log(&format!("telling the phone about the storage change: {e}"));
             }
+        }
+        Ok(Value::Null)
+    }
+
+    /// The storage service as read last, or read now.
+    async fn storage_now(&self, m: &Mgr) -> R<storage::Snapshot> {
+        let have = self.st.borrow().storage.clone();
+        match have {
+            Some(s) => Ok(s),
+            None => {
+                let snap = storage::load(m).await?;
+                self.apply_storage(snap.clone());
+                Ok(snap)
+            }
+        }
+    }
+
+    async fn privacy(&self) -> R<Value> {
+        use storage::setting::*;
+        let m = self.ready().await?;
+        let snap = self.storage_now(&m).await?;
+        let get = |n: u32| snap.setting(n).ok_or_else(|| tr!("The phone keeps no Signal storage for this account yet: open Signal on the phone once.").to_string());
+        let on_off = |key: &str, label: &str, n: u32| -> R<Value> {
+            Ok(json!({"key": key, "label": label, "value": if get(n)? != 0 { "on" } else { "off" },
+                "options": [{"value": "on", "label": tr!("On")}, {"value": "off", "label": tr!("Off")}]}))
+        };
+        let who = |key: &str, label: &str, everybody: bool| json!({"key": key, "label": label, "value": if everybody { "everybody" } else { "nobody" },
+            "options": [{"value": "everybody", "label": tr!("Everybody")}, {"value": "nobody", "label": tr!("Nobody")}]});
+        Ok(json!([
+            on_off("read_receipts", tr!("Read receipts"), READ_RECEIPTS)?,
+            on_off("typing", tr!("Typing indicators"), TYPING_INDICATORS)?,
+            on_off("link_previews", tr!("Link previews"), LINK_PREVIEWS)?,
+            on_off("sealed_sender", tr!("Show sealed sender indicators"), SEALED_SENDER_INDICATORS)?,
+            who("phone", tr!("Who sees my phone number"), get(PHONE_NUMBER_SHARING)? == 1),
+            who("find_by_phone", tr!("Find me by my number"), get(UNLISTED_PHONE_NUMBER)? == 0),
+        ]))
+    }
+
+    async fn privacy_set(&self, key: &str, level: &str) -> R<Value> {
+        use storage::setting::*;
+        let on = matches!(level, "on" | "everybody");
+        let (num, value) = match key {
+            "read_receipts" => (READ_RECEIPTS, on as u64),
+            "typing" => (TYPING_INDICATORS, on as u64),
+            "link_previews" => (LINK_PREVIEWS, on as u64),
+            "sealed_sender" => (SEALED_SENDER_INDICATORS, on as u64),
+            "phone" => (PHONE_NUMBER_SHARING, if on { 1 } else { 2 }),
+            "find_by_phone" => (UNLISTED_PHONE_NUMBER, (!on) as u64),
+            _ => return Err(format!("Signal: no privacy setting {key}")),
+        };
+        let mut m = self.ready().await?;
+        let snap = self.storage_now(&m).await?;
+        // as Signal's own apps: whoever sees your number can find you by it
+        if key == "find_by_phone" && !on && snap.setting(PHONE_NUMBER_SHARING) == Some(1) {
+            return Err(tr!("Set who sees your phone number to Nobody first.").to_string());
+        }
+        let me = self.me_uuid().ok_or("Signal: not linked yet")?;
+        self.store_change(Who::Person(me), Flag::Setting(num, value)).await?;
+        if key == "phone" && on && snap.setting(UNLISTED_PHONE_NUMBER) == Some(1) {
+            self.store_change(Who::Person(me), Flag::Setting(UNLISTED_PHONE_NUMBER, 0)).await?;
+        }
+        // what this program does by itself follows at once
+        let done = match key {
+            "read_receipts" => m.set_read_receipts(on).await,
+            "typing" => m.set_typing_indicators(on).await,
+            "link_previews" => m.set_link_previews(on).await,
+            "sealed_sender" => m.set_unidentified_delivery_indicators(on).await,
+            _ => Ok(()),
+        };
+        if let Err(e) = done {
+            self.log(&format!("privacy setting {key} here: {e}"));
         }
         Ok(Value::Null)
     }

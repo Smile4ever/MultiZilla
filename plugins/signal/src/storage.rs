@@ -98,6 +98,21 @@ pub enum Change {
     /// until this unix time in milliseconds; 0 unmutes
     Mute(u64),
     Pin(bool),
+    /// a setting of the account (an AccountRecord field that is a bool or an enum), not of a
+    /// chat; the `Who` of such a change is ignored
+    Setting(u32, u64),
+}
+
+/// The account's settings that the privacy page shows: AccountRecord's field numbers.
+pub mod setting {
+    pub const READ_RECEIPTS: u32 = 6;
+    pub const SEALED_SENDER_INDICATORS: u32 = 7;
+    pub const TYPING_INDICATORS: u32 = 8;
+    pub const LINK_PREVIEWS: u32 = 11;
+    /// PhoneNumberSharingMode: 0 unknown (as nobody), 1 everybody, 2 nobody
+    pub const PHONE_NUMBER_SHARING: u32 = 12;
+    /// true: nobody finds you by your number
+    pub const UNLISTED_PHONE_NUMBER: u32 = 13;
 }
 
 /// The storage service as last read: the manifest and the records used here, decrypted.
@@ -134,10 +149,19 @@ impl Snapshot {
         out
     }
 
+    /// A setting of the account record, as the phone wrote it (None: no account record yet).
+    pub fn setting(&self, num: u32) -> Option<u64> {
+        self.account.as_ref().and_then(|(_, r)| inner(r)).map(|a| wire::uint_of(a, num))
+    }
+
     /// The new record of a change. None: nothing changes.
     fn edited(&self, who: Who, what: Change, me: Option<uuid::Uuid>) -> R<Option<Edited>> {
         let account = || self.account.as_ref().ok_or_else(|| "Signal: the storage service has no account record yet; open Signal on the phone once".to_string());
         let (kind, old, record) = match (what, who) {
+            (Change::Setting(num, value), _) => {
+                let (raw, record) = account()?;
+                (ACCOUNT, Some(raw.clone()), edit(record, field::ACCOUNT, |a| wire::set_uint(a, num, value))?)
+            }
             (Change::Pin(on), _) => {
                 let (raw, record) = account()?;
                 let entries = pinned(inner(record).ok_or_else(unreadable)?);
@@ -164,7 +188,7 @@ impl Snapshot {
                 let (num, value) = match what {
                     Change::Archive(on) => (archived, on as u64),
                     Change::Mute(until) => (muted, until),
-                    Change::Pin(_) => unreachable!(),
+                    Change::Pin(_) | Change::Setting(..) => unreachable!(),
                 };
                 let (old, record) = match (self.records.get(&who), who) {
                     (Some((raw, record)), _) => (Some(raw.clone()), record.clone()),
@@ -588,6 +612,21 @@ mod tests {
         assert_eq!(f[&Who::Person(person(1))], Flags { archived: true, muted_until: 0, pinned: true });
         assert_eq!(f[&Who::Person(person(2))], Flags { archived: false, muted_until: 0, pinned: true });
         assert_eq!(f[&Who::Group([7; 32])].muted_until, 5);
+    }
+
+    #[test]
+    fn a_setting_changes_only_its_field() {
+        let s = snapshot();
+        assert_eq!(s.setting(setting::TYPING_INDICATORS), Some(0));
+        let (kind, old, record) = s.edited(Who::Person(person(9)), Change::Setting(setting::TYPING_INDICATORS, 1), None).unwrap().unwrap();
+        assert_eq!((kind, old), (ACCOUNT, Some(vec![2])));
+        let Some(storage_record::Record::Account(a)) = StorageRecord::decode(record.as_slice()).unwrap().record else { panic!("no account record") };
+        assert!(a.typing_indicators);
+        assert_eq!((a.given_name.as_str(), a.pinned_conversations.len()), ("Me", 2));
+        // the same value again: nothing to write
+        let mut s = s;
+        s.put(vec![2], record);
+        assert!(s.edited(Who::Person(person(9)), Change::Setting(setting::TYPING_INDICATORS, 1), None).unwrap().is_none());
     }
 
     #[test]

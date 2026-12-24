@@ -16,7 +16,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Matrix login via the browser (single sign-on) or with Matrix ID and password; more than one Matrix account side by side
 - IRC servers in Preferences: host, port, TLS, nickname, channels, SASL password; several servers, reconnecting by itself
 - Account pages show name, @username, phone number or e-mail, and live connection state
-- Edit profile: name, username, bio, photo (also `/nick`, `/bio`, `/username`, `/photo`); Discord: display name and bio
+- Edit profile: name, username, bio, photo (also `/nick`, `/bio`, `/username`, `/photo`); Discord: display name, bio and photo
 - Privacy settings (exceptions from the Telegram app are kept), active sessions, blocked people (`/block`, `/unblock`, `/blocked`)
 - Blocking someone from the member list or a message's menu (Telegram, Discord, Matrix); on Discord the list of blocked people follows what you block in Discord's own app
 
@@ -55,7 +55,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - `/autodelete 1d|1w|30d|off`: messages in a Telegram chat disappear after that time
 - Scheduled messages (`/schedule`, `/scheduled`: send now or delete)
 - Polls: voting, multiple answers, quizzes, retracting, stopping; `/poll` (Discord polls too)
-- Bot buttons (Telegram); link buttons (Discord)
+- Bot buttons (Telegram); on Discord link buttons and a bot's own buttons
 - `/location` (coordinates, or an address via OpenStreetMap after you confirm), `/contact`
 - Read receipts, "… is typing", unread and mention counters, older messages by scrolling up, jumping to a replied message
 - Pin and unpin messages and chats; mute and unmute
@@ -68,7 +68,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Shared media: photos and videos, files, links, music, voice messages
 - Voice messages with waveform and a mini player; recording (Ctrl+R, `/record`), sent as Ogg/Opus with a waveform
 - Sending attachments: button, drag and drop, paste
-- Emoji, sticker and GIF picker (Ctrl+E): Telegram's installed stickers and saved GIFs; on Discord the server's stickers, Discord's own packs and GIF search; on Signal installed sticker packs and those seen in chats
+- Emoji, sticker and GIF picker (Ctrl+E): Telegram's installed stickers and saved GIFs; on Discord the server's stickers, Discord's own packs and GIF search; on Matrix the image packs (MSC2545) that Cinny, FluffyChat and Nheko keep: yours, the rooms' you chose and the room's you are in; on Signal installed sticker packs and those seen in chats
 - Warning before opening a received program or script
 
 ## Finding and organising
@@ -87,7 +87,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Member list with roles and online status
 - New group or channel, managing it (panel, or `/invite`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/title`, `/topic`, `/link`)
 - *Chat › New group* also makes a Discord group DM or a Matrix room; + in the member list adds people to a Discord group DM or a Matrix room
-- Active sessions on the account page for Discord (end one there) and Matrix (listed; ending one needs Element)
+- Active sessions on the account page for Discord and Matrix, where you end one (Matrix asks you to confirm it's you, with your password or single sign-on, in a window of the homeserver's own); Signal lists your linked devices there (only the phone unlinks one)
 - *Chat › Join a group or channel…*: search Telegram's public groups and channels by name, an IRC server's channel list or a Matrix server's public rooms, or paste an invite link (Telegram or Discord); a click joins
 - `/join` (asks first; invite links too), `/add`, `/whois`, `/query`, `/names`, `/list`; unknown commands go to bots and groups
 - Stories of contacts and channels
@@ -111,7 +111,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - `/notify nick` (or right-click a private chat): a notification when that person comes online, via the server's MONITOR or ISON every minute; private chats show who is online
 - irc:// and ircs:// links open the channel or person in MultiZilla, or *Add an account* filled in for a new server; on Windows the installer asks whether MultiZilla should open them (*Preferences › IRC* switches it)
 - Several hosts for one server, separated by commas (`irc.example.org, irc2.example.org`): when one can't be reached, the next is tried
-- Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a file offered with DCC SEND shows in the chat and a click receives it (passive DCC and sending with DCC: not yet)
+- Answers to CTCP VERSION, PING, TIME and CLIENTINFO (at most one every 2 seconds); a file offered with DCC SEND shows in the chat and a click receives it, also with passive DCC; files sent in a private chat (📎, drag and drop) go with DCC SEND, as passive DCC when this computer is behind a router
 - History from the server where it keeps one (IRCv3 chathistory: Ergo, soju), when opening a chat and scrolling up; elsewhere the last 500 messages per chat that this computer kept, also across restarts (*Preferences* can switch that off)
 
 ## Matrix
@@ -151,6 +151,7 @@ Experimental: it may work, or it may not.
 - Polls (`/poll`): shown with their votes, voted on, taken back and ended; pinned messages both ways, the newest in the header; shared contacts shown as a card
 - Groups: *Chat › New group*, joining by an invite link (`/join https://signal.group/#…`, or a request an admin approves), name (`/title`), description (`/topic`), photo (Manage), `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/invite`, an invite link (Manage), leaving; what others change shows as Signal says it ("Ann added Bob")
 - Search in the messages kept on this computer, and a chat's shared media; `/whois`; your profile: name (`/nick`), about (`/bio`) and photo (`/photo`), also on its page in Preferences
+- Privacy on its page in Preferences, as in Signal › Settings › Privacy and kept with Signal for all your devices: read receipts, typing indicators, link previews, sealed sender indicators, who sees your phone number and who finds you by it; your linked devices are listed there too
 - Typing shown both ways; `/query name` opens a chat with a contact
 - Blocking people and groups (member list, a message's menu, `/block`), the same list as on your phone, with the blocked people in Preferences; stickers from your installed packs and from packs seen in chats in the picker
 - Group calls: 📞 or `/call` in a group starts the group's call or joins it, with the camera through 📹 or `/call video`; a group call ringing you rings in the call bar. The bar says who is in the call, and the cameras that are on show as tiles under it with their names. "… is in the group call" in the chat says a call is going on
@@ -185,12 +186,12 @@ A fuller table, with Signal and with what each network has but MultiZilla doesn'
 | History | whole history, searchable | whole history, searchable | whole history, searchable (unencrypted rooms) | from the server with IRCv3 chathistory, otherwise the last 500 per chat kept on this computer |
 | Formatting | yes | yes | yes | bold, italics, underline, strike, monospace |
 | Edit, delete, react | yes | yes | yes | delete with IRCv3 message-redaction; react: IRCv3 reactions where the server supports them, otherwise a short message |
-| Files, voice messages | yes | yes (up to 10 MB) | yes | receiving DCC files |
+| Files, voice messages | yes | yes (up to 10 MB) | yes | files with DCC (also passive) |
 | Polls | yes | yes | yes (no quizzes) | no |
-| Stickers, GIFs from the picker | yes | yes | no | no |
+| Stickers, GIFs from the picker | yes | yes | stickers (image packs); Matrix has no GIF search | — |
 | Scheduled messages | yes | no | no | no |
 | Stories, forum topics, archive | yes | no | no | no |
-| Bot buttons | yes | links only | — | — |
+| Bot buttons | yes | links and the bot's own buttons | — | — |
 | Member list | yes | group DMs; servers: the first hundred (direct connection) | yes | yes |
 | End-to-end encryption | secret chats, `/secret` starts one | — | no (encrypted rooms stay closed) | — |
 | Calls | not yet | in Discord's own window | no | — |

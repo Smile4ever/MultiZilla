@@ -33,8 +33,9 @@ const WAIT: Duration = Duration::from_secs(20);
 /// the same for a plugin with the full model (Discord): sending files and searching take longer
 const WAIT_FULL: Duration = Duration::from_secs(90);
 /// `act` operations of an own plugin that move whole files (Telegram: opening a big
-/// attachment, sending a video) and may take as long as the connection needs
-const LONG_OPS: &[&str] = &["download", "files", "photo", "video", "gif", "audio", "voice", "set_photo", "forward"];
+/// attachment, sending a video) and may take as long as the connection needs, or wait for the
+/// user (Matrix: confirming it's you before a session ends)
+const LONG_OPS: &[&str] = &["download", "files", "photo", "video", "gif", "audio", "voice", "set_photo", "forward", "terminate"];
 const WAIT_LONG: Duration = Duration::from_secs(3600);
 /// a plugin that hasn't answered "start" by then is reported as not responding
 const START_WAIT: Duration = Duration::from_secs(10);

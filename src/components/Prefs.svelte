@@ -617,9 +617,9 @@
         {@const r = rowOf(confirming)!}
         <RemoveAccount row={r} onclose={() => (confirming = null)} ondone={() => removed(r)} />
       {/if}
-      <!-- your profile and sessions there, where the plugin can (plugin.json "can": "profile",
-           "sessions": Signal, Matrix) -->
-      {#if store.pluginCan(p.id, "profile") || store.pluginCan(p.id, "sessions") || store.pluginCan(p.id, "blocked")}{#key p.id}<AccountExtras net={p.id} />{/key}{/if}
+      <!-- your profile, privacy and sessions there, where the plugin can (plugin.json "can":
+           "profile", "privacy", "sessions": Signal, Matrix) -->
+      {#if ["profile", "privacy", "sessions", "blocked"].some((c) => store.pluginCan(p.id, c))}{#key p.id}<AccountExtras net={p.id} />{/key}{/if}
     {:else if store.prefsPage === "plugins"}
       <h2>{t("Plugins")}</h2>
       <p class="muted">{t("A plugin adds a chat network or extra functionality. Each plugin is a folder with a plugin.json in the plugins folder; MultiZilla finds new ones when it starts.")}</p>

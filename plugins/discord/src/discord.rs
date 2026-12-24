@@ -1207,7 +1207,10 @@ impl Discord {
                     || iso_time(p.get("expiry").and_then(Value::as_str)) < chrono::Utc::now().timestamp() && p.get("expiry").map(|e| !e.is_null()).unwrap_or(false),
             });
         }
-        // link buttons under bot messages (other buttons need Discord's own client)
+        // buttons under bot messages: links, and the bot's own ones (an interaction, with what
+        // it needs in `data`: the button's custom_id, the bot and the message's flags)
+        let app = s(raw, "application_id").or_else(|| raw.pointer("/author/id").and_then(Value::as_str).map(String::from)).unwrap_or_default();
+        let flags = raw.get("flags").and_then(Value::as_i64).unwrap_or(0);
         for row in raw.get("components").and_then(Value::as_array).into_iter().flatten() {
             let buttons: Vec<Button> = row
                 .get("components")
@@ -1216,11 +1219,12 @@ impl Discord {
                 .flatten()
                 .filter(|c| c.get("type").and_then(Value::as_i64) == Some(2))
                 .map(|c| {
-                    let url = s(c, "url");
-                    Button {
-                        text: s(c, "label").or_else(|| c.pointer("/emoji/name").and_then(Value::as_str).map(String::from)).unwrap_or_default(),
-                        kind: if url.is_some() { "url" } else { "other" }.into(),
-                        data: url.unwrap_or_default(),
+                    let text = s(c, "label").or_else(|| c.pointer("/emoji/name").and_then(Value::as_str).map(String::from)).unwrap_or_default();
+                    let disabled = c.get("disabled").and_then(Value::as_bool).unwrap_or(false);
+                    match (s(c, "url"), s(c, "custom_id")) {
+                        (Some(url), _) => Button { text, kind: "url".into(), data: url },
+                        (None, Some(id)) if !disabled => Button { text, kind: "callback".into(), data: json!({"c": id, "a": app, "f": flags}).to_string() },
+                        _ => Button { text, kind: "other".into(), data: String::new() },
                     }
                 })
                 .collect();

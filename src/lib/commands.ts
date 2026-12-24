@@ -566,7 +566,8 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "sessions":
     case "privacy":
-      store.openPrefs(tg);
+      // the chat's network when its plugin has that page (plugin.json "can"), otherwise Telegram
+      store.openPrefs(store.pluginCan(net, cmd) ? `plugin:${net}` : isDc(net) && cmd === "sessions" ? net : tg);
       queueMicrotask(() => document.getElementById(cmd)?.scrollIntoView());
       return true;
     case "sticker":

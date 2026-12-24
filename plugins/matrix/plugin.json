@@ -4,7 +4,7 @@
   "version": "0.7.0",
   "description": "Matrix: Element, matrix.org and every other homeserver. Rooms without end-to-end encryption.",
   "command": ["multizilla-matrix"],
-  "can": ["search", "shared", "away", "photo", "new_group", "sessions", "blocked"],
+  "can": ["search", "shared", "away", "photo", "new_group", "sessions", "blocked", "stickers"],
   "settings": [
     { "key": "user", "label": "Matrix ID", "type": "text", "default": "", "help": "@name:matrix.org", "required": true, "pattern": "^@[^:\\s]+:\\S+$", "invalid": "Fill in your whole Matrix ID, for example @name:matrix.org" },
     { "key": "password", "label": "Password (only to log in)", "type": "password", "default": "", "required": true, "invalid": "Fill in your password." },

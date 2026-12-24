@@ -172,7 +172,11 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   page in Preferences: `act` `me_full` answers `{"name", "username"?, "bio"?}`, `set_name`
   with `args.name` and `set_bio` with `args.bio` change them; `/bio` sends `set_bio` too),
   `"sessions"` (your sessions there: `act` `sessions` answers a list of `{"id", "current",
-  "app", "device", "location", "ip", "active"}`, `terminate` with `args.id` ends one),
+  "app", "device", "location", "ip", "active", "can_end"?}`, `terminate` with `args.id` ends one;
+  `"can_end": false` lists one without *End*, as Signal's other devices, which only the phone unlinks),
+  `"privacy"` (who sees what, on the plugin's page in Preferences: `act` `privacy` answers a list
+  of `{"key", "label", "value", "options": [{"value", "label"}]}`, labels translated as status texts,
+  and `privacy_set` with `args.setting` (a `key`) and `args.level` (a `value`) changes one),
   `"new_group"` (*Chat › New group* for this network: `act` `new_group` with `args.title`,
   `args.description` and `args.users`, the user ids of private chats; answers the new chat's
   id), `"blocked"` (blocked people on the plugin's page in Preferences: `act` `blocked`

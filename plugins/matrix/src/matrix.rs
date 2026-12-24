@@ -224,6 +224,21 @@ fn media_json(msgtype: &str, c: &Value) -> Option<Value> {
     Some(md)
 }
 
+/// A pack's images meant as stickers (MSC2545: an image's own "usage", else the pack's; none
+/// at all means both stickers and emoji), with their shortcodes.
+fn pack_stickers(p: &Value) -> Vec<(String, Value)> {
+    let usage = |u: &Value| u.as_array().map(|l| l.iter().any(|x| x == "sticker"));
+    let pack_usage = usage(&p["pack"]["usage"]);
+    p["images"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, img)| img["url"].as_str().is_some_and(|u| mxc_parts(u).is_some()))
+        .filter(|(_, img)| usage(&img["usage"]).or(pack_usage).unwrap_or(true))
+        .map(|(code, img)| (code.clone(), img.clone()))
+        .collect()
+}
+
 /// Reactions as MultiZilla counts them: [{"emoji", "count", "mine"}], in the order first seen.
 fn count_reactions<'a>(list: impl Iterator<Item = (&'a str, bool)>) -> Vec<Value> {
     let mut out: Vec<(String, i64, bool)> = Vec::new();
@@ -510,6 +525,73 @@ impl Matrix {
             let text = v["error"].as_str().map(String::from).unwrap_or_else(|| code.to_string());
             Err(if err.is_empty() { text } else { format!("{text} ({err})") })
         }
+    }
+
+    /// A call to the API that wants to see the answer of a refusal too (user-interactive
+    /// authentication answers 401 with what it needs).
+    async fn api_full(&self, method: reqwest::Method, segments: &[&str], body: Value) -> R<(u16, Value)> {
+        let resp = self.http.request(method, self.url(segments)?).bearer_auth(self.token()).json(&body).send().await.map_err(|e| e.to_string())?;
+        let code = resp.status().as_u16();
+        Ok((code, resp.json().await.unwrap_or(Value::Null)))
+    }
+
+    /// Logs out another device. When the homeserver wants you to confirm it's you
+    /// (user-interactive authentication), its own page for that opens in a window
+    /// (the spec's fallback: password or single sign-on); the device is logged out once
+    /// that is done. A homeserver with its own account page (MAS, OIDC) does it there.
+    async fn end_session(&self, device: &str) -> R<Value> {
+        let path = ["_matrix", "client", "v3", "delete_devices"];
+        let ask = json!({"devices": [device]});
+        let (code, r) = self.api_full(reqwest::Method::POST, &path, ask.clone()).await?;
+        if code == 200 {
+            return Ok(Value::Null);
+        }
+        let session = r["session"].as_str().unwrap_or("").to_string();
+        let flows: Vec<Vec<String>> = r["flows"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|f| f["stages"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect())
+            .collect();
+        let stage = ["m.login.password", "m.login.sso"].into_iter().find(|s| flows.iter().any(|f| f.first().map(String::as_str) == Some(*s))).map(String::from).or_else(|| flows.first().and_then(|f| f.first().cloned()));
+        let (true, false, Some(stage)) = (code == 401, session.is_empty(), stage) else {
+            // no way to confirm it here: the homeserver's account page, if it has one
+            let meta = self.api(reqwest::Method::GET, &["_matrix", "client", "v1", "auth_metadata"], &[], None).await.unwrap_or(Value::Null);
+            if let Some(page) = meta["account_management_uri"].as_str().and_then(|u| reqwest::Url::parse(u).ok()) {
+                let mut page = page;
+                page.query_pairs_mut().append_pair("action", "org.matrix.session_end").append_pair("device_id", device);
+                self.event("open_url", json!({"url": page.as_str()}));
+                return Err(tr!("Your homeserver ends sessions on its own account page: it opened in your browser.").into());
+            }
+            return Err(r["error"].as_str().map(String::from).unwrap_or_else(|| format!("Matrix: {code}")));
+        };
+        let mut page = self.url(&["_matrix", "client", "v3", "auth", &stage, "fallback", "web"])?;
+        page.query_pairs_mut().append_pair("session", &session);
+        self.st.lock().unwrap().login_closed = false;
+        self.event("login_open", json!({"url": page.as_str(), "title": tr!("Confirm it's you")}));
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(300);
+        let mut with_auth = ask;
+        with_auth["auth"] = json!({"session": session});
+        let r = loop {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let closed = self.st.lock().unwrap().login_closed;
+            match self.api_full(reqwest::Method::POST, &path, with_auth.clone()).await {
+                Ok((200, _)) => break Ok(Value::Null),
+                // not confirmed yet
+                Ok((401, _)) => {
+                    if closed {
+                        break Err(tr!("The window was closed before you confirmed it: the session stays.").into());
+                    }
+                    if tokio::time::Instant::now() >= deadline {
+                        break Err(tr!("Not confirmed within 5 minutes: the session stays.").into());
+                    }
+                }
+                Ok((_, r)) => break Err(r["error"].as_str().map(String::from).unwrap_or_else(|| tr!("The homeserver refused to log out that device.").into())),
+                Err(e) => break Err(e),
+            }
+        };
+        self.event("login_close", json!({}));
+        r
     }
 
     fn next_txn(&self) -> String {
@@ -1194,16 +1276,9 @@ impl Matrix {
                     .collect();
                 Ok(json!(list))
             }
-            // logging out another device: the homeserver usually wants your password for it
-            // (user-interactive authentication), which MultiZilla doesn't keep
-            "terminate" => {
-                let id = s("id");
-                match self.api(reqwest::Method::POST, &["_matrix", "client", "v3", "delete_devices"], &[], Some(json!({"devices": [id]}))).await {
-                    Ok(_) => Ok(Value::Null),
-                    Err(e) if e.contains("401") => Err(tr!("Your homeserver asks for your password to log out another device: end that session in Element.").into()),
-                    Err(e) => Err(e),
-                }
-            }
+            // logging out another device: the homeserver usually wants your password (or a
+            // single sign-on) for it first
+            "terminate" => self.end_session(&s("id")).await,
             // a new room (Chat › New group): its name and topic, private, the people invited;
             // it arrives with the next sync as every room does, and now already as a chat
             "new_group" => {
@@ -1459,6 +1534,24 @@ impl Matrix {
                 self.put_event(&room, "m.room.message", content).await?;
                 Ok(Value::Null)
             }
+            // stickers from image packs (MSC2545, as Cinny, FluffyChat and Nheko keep them): your
+            // own, the rooms' you chose, and this room's
+            "sticker_sets" => self.sticker_sets(room).await,
+            "sticker_set" => self.sticker_set(&s("id")).await,
+            "sticker" => {
+                let room = need()?;
+                let url = s("file");
+                if mxc_parts(&url).is_none() {
+                    return Err(format!("Matrix: not a sticker: {url}"));
+                }
+                let mut info = json!({"w": a["width"], "h": a["height"]});
+                if let Some(m) = a["mime"].as_str().filter(|m| !m.is_empty()) {
+                    info["mimetype"] = json!(m);
+                }
+                let body = a["emoji"].as_str().filter(|b| !b.is_empty()).unwrap_or("sticker");
+                self.put_event(&room, "m.sticker", json!({"body": body, "url": url, "info": info})).await?;
+                Ok(Value::Null)
+            }
             // /photo: your avatar
             "set_photo" => {
                 let path = PathBuf::from(s("path"));
@@ -1478,6 +1571,86 @@ impl Matrix {
     }
 
     // ------------------------------------------------------------ muting
+
+    /// An image pack (MSC2545): "u" yours (account data), "r|<room>|<state key>" a room's.
+    async fn pack(&self, id: &str) -> R<Value> {
+        let get = reqwest::Method::GET;
+        if id == "u" {
+            let me = self.st.lock().unwrap().me.clone();
+            return self.api(get, &["_matrix", "client", "v3", "user", &me, "account_data", "im.ponies.user_emotes"], &[], None).await;
+        }
+        let mut parts = id.splitn(3, '|');
+        let (Some("r"), Some(room), Some(key)) = (parts.next(), parts.next(), parts.next()) else { return Err(format!("Matrix: no sticker pack {id}")) };
+        self.api(get, &["_matrix", "client", "v3", "rooms", room, "state", "im.ponies.room_emotes", key], &[], None).await
+    }
+
+    async fn sticker_sets(&self, here: Option<&str>) -> R<Value> {
+        let mut ids: Vec<String> = vec!["u".into()];
+        let me = self.st.lock().unwrap().me.clone();
+        let chosen = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "user", &me, "account_data", "im.ponies.emote_rooms"], &[], None).await.unwrap_or(Value::Null);
+        for (room, keys) in chosen["rooms"].as_object().into_iter().flatten() {
+            ids.extend(keys.as_object().into_iter().flatten().map(|(k, _)| format!("r|{room}|{k}")));
+        }
+        if let Some(room) = here {
+            let state = self.api(reqwest::Method::GET, &["_matrix", "client", "v3", "rooms", room, "state"], &[], None).await.unwrap_or(Value::Null);
+            for ev in state.as_array().into_iter().flatten().filter(|e| e["type"] == "im.ponies.room_emotes") {
+                let id = format!("r|{room}|{}", ev["state_key"].as_str().unwrap_or(""));
+                if !ids.contains(&id) {
+                    // this room's packs first after your own
+                    ids.insert(1, id);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for id in ids {
+            let Ok(p) = self.pack(&id).await else { continue };
+            if pack_stickers(&p).is_empty() {
+                continue;
+            }
+            let title = p["pack"]["display_name"].as_str().map(String::from).unwrap_or_else(|| match id.split('|').nth(1) {
+                Some(room) => self.st.lock().unwrap().rooms.get(room).map(|r| r.title(room)).unwrap_or_else(|| room.to_string()),
+                None => tr!("Your stickers").to_string(),
+            });
+            let thumb = p["pack"]["avatar_url"].as_str().and_then(|u| self.cached(u, "", "image/png")).map(|p| p.to_string_lossy().to_string());
+            out.push(json!({"id": id, "title": title, "thumb": thumb}));
+        }
+        Ok(json!(out))
+    }
+
+    /// A pack's stickers, downloaded (a few at a time) so that the picker can show them.
+    async fn sticker_set(&self, id: &str) -> R<Value> {
+        let p = self.pack(id).await?;
+        let list = pack_stickers(&p);
+        let me = self.this.upgrade().ok_or("Matrix: stopping")?;
+        let mut tasks = tokio::task::JoinSet::new();
+        for (i, (code, img)) in list.iter().enumerate().take(200) {
+            let (url, mime) = (img["url"].as_str().unwrap_or("").to_string(), img["info"]["mimetype"].as_str().unwrap_or("image/png").to_string());
+            if self.cached(&url, code, &mime).is_none() {
+                let me = me.clone();
+                tasks.spawn(async move { (i, me.fetch(&url).await.ok()) });
+            }
+        }
+        let mut fetched: HashMap<usize, PathBuf> = HashMap::new();
+        while let Some(r) = tasks.join_next().await {
+            if let Ok((i, Some(path))) = r {
+                fetched.insert(i, path);
+            }
+        }
+        let out: Vec<Value> = list
+            .iter()
+            .enumerate()
+            .take(200)
+            .map(|(i, (code, img))| {
+                let url = img["url"].as_str().unwrap_or("");
+                let mime = img["info"]["mimetype"].as_str().unwrap_or("image/png");
+                let path = fetched.get(&i).cloned().or_else(|| self.cached(url, code, mime));
+                let body = img["body"].as_str().unwrap_or(code);
+                json!({"file": url, "emoji": body, "width": img["info"]["w"].as_i64().unwrap_or(256), "height": img["info"]["h"].as_i64().unwrap_or(256),
+                    "mime": mime, "path": path.map(|p| p.to_string_lossy().to_string())})
+            })
+            .collect();
+        Ok(json!(out))
+    }
 
     fn mutes_file(&self) -> PathBuf {
         self.st.lock().unwrap().data.join("mutes.json")
@@ -2213,6 +2386,16 @@ fn sso_token_of(request: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sticker_packs() {
+        let p = json!({"pack": {"usage": ["emoticon"]}, "images": {
+            "wave": {"url": "mxc://a/1"}, "cat": {"url": "mxc://a/2", "usage": ["sticker"]}, "bad": {"url": "https://x"}}});
+        let codes: Vec<String> = pack_stickers(&p).into_iter().map(|(c, _)| c).collect();
+        assert_eq!(codes, ["cat"]);
+        let both = json!({"images": {"wave": {"url": "mxc://a/1"}}});
+        assert_eq!(pack_stickers(&both).len(), 1);
+    }
 
     #[test]
     fn finds_the_sso_token() {

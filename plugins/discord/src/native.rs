@@ -56,6 +56,8 @@ pub struct Direct {
     outbox: std::sync::Mutex<Option<mpsc::UnboundedSender<String>>>,
     /// server id -> requests that wait for its member list (GUILD_MEMBER_LIST_UPDATE)
     member_wait: std::sync::Mutex<HashMap<String, Vec<tokio::sync::oneshot::Sender<Value>>>>,
+    /// the gateway session's id (READY): a bot's buttons (interactions) name it
+    pub session_id: std::sync::Mutex<Option<String>>,
 }
 
 /// A server channel's member list as the gateway sends it (GUILD_MEMBER_LIST_UPDATE, its
@@ -125,7 +127,7 @@ impl Direct {
             .build()
             .map_err(|e| e.to_string())?;
         let (stop, stopped) = watch::channel(false);
-        let me = Arc::new(Direct { http, token, props_header, props, events, stop, outbox: Default::default(), member_wait: Default::default() });
+        let me = Arc::new(Direct { http, token, props_header, props, events, stop, outbox: Default::default(), member_wait: Default::default(), session_id: Default::default() });
         let gw = me.clone();
         tokio::spawn(async move { gw.gateway(stopped).await });
         Ok(me)
@@ -524,6 +526,7 @@ impl Direct {
                     match t {
                         "READY" => {
                             session.id = s(&d, "session_id");
+                            *self.session_id.lock().unwrap() = session.id.clone();
                             session.resume_url = s(&d, "resume_gateway_url");
                             session.me = d.pointer("/user/id").and_then(Value::as_str).unwrap_or("").to_string();
                             ok = true;
