@@ -3,7 +3,7 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
-## 0.7.0 (not released yet)
+## 0.7.0 (2026-12-24)
 
 ### Added
 
