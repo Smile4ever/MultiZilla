@@ -37,6 +37,10 @@
     !insertmacro MZ_UNREGISTER_SCHEME "irc"
     !insertmacro MZ_UNREGISTER_SCHEME "ircs"
     DeleteRegValue HKCU "Software\MultiZilla" "IrcLinksAsked"
+    ; starting at sign-in (src-tauri/src/autostart.rs): only this copy's entry
+    ReadRegStr $R0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MultiZilla"
+    StrCmp $R0 '"$INSTDIR\multizilla.exe" --autostart' 0 +2
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MultiZilla"
     DeleteRegKey /ifempty HKCU "Software\MultiZilla"
   ${EndIf}
 !macroend

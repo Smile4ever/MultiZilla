@@ -69,6 +69,8 @@ pub fn defaults() -> Map<String, Value> {
         "emoticons": "emesene",
         // once a day, a look on GitHub for a newer release (Preferences › General)
         "update_check": true,
+        // Windows starts MultiZilla when you sign in (src-tauri/src/autostart.rs)
+        "autostart": true,
         // groups not opened for this many days fold away under "Rarely read" (0: never)
         "rare_days": 28,
         // Discord servers unfolded in the chat list (folded by default)

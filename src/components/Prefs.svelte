@@ -38,6 +38,18 @@
   const cfg = store.config;
   const set = (k: string, v: unknown) => store.setConfig({ [k]: v });
 
+  // Windows: start MultiZilla when you sign in (on unless switched off; the Run key in the registry)
+  async function switchAutostart(e: Event & { currentTarget: HTMLInputElement }) {
+    const box = e.currentTarget;
+    try {
+      await store.setConfig({ autostart: box.checked });
+    } catch (err) {
+      store.config.autostart = !box.checked;
+      box.checked = !box.checked;
+      store.error(t("Couldn't change starting with Windows: {error}", { error: errText(err) }));
+    }
+  }
+
   // Windows: whether irc:// links open MultiZilla (the installer asks once; here it switches)
   let ircLinks = $state(false);
   if (store.windows) api.ircLinks().then((on) => (ircLinks = on)).catch((e) => store.error(errText(e)));
@@ -284,6 +296,7 @@
         <label class="check"><input type="checkbox" checked={Boolean(cfg[k])} onchange={(e) => set(k, e.currentTarget.checked)} /> {label(text)}</label>
       {/each}
       <label class="check"><input type="checkbox" checked={cfg.update_check !== false} onchange={(e) => set("update_check", e.currentTarget.checked)} /> {t("Look for a new version of MultiZilla on GitHub once a day")}</label>
+      {#if store.windows}<label class="check"><input type="checkbox" checked={cfg.autostart !== false} onchange={switchAutostart} /> {t("Start MultiZilla when you sign in to Windows")}</label>{/if}
       <label class="check"><input type="checkbox" checked={cfg.keep_history !== false} onchange={(e) => set("keep_history", e.currentTarget.checked)} /> {t("Keep IRC and Matrix messages on this computer (the last 500 of each chat)")}</label>
 
       {#if store.spellAvailable.length}

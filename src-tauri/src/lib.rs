@@ -11,6 +11,7 @@ macro_rules! tr {
     };
 }
 
+mod autostart;
 mod config;
 mod crash;
 // shared with the plugin programs (plugins/discord): crates/mz-core
@@ -132,6 +133,12 @@ fn get_state(app: State<App>) -> Value {
 fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
     let tg: Map<String, Value> = values.iter().filter(|(k, _)| plugins::TG_KEYS.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
     let notify = values.contains_key("notify_online");
+    // starting with Windows: the registry first, so a refusal leaves the setting as it was
+    if let Some(on) = values.get("autostart").and_then(|v| v.as_bool()) {
+        if !demo() {
+            autostart::set(on)?;
+        }
+    }
     {
         let mut cfg = app.cfg.lock().unwrap();
         for (k, v) in values {
@@ -1122,6 +1129,13 @@ fn start<RT: Runtime>(builder: tauri::Builder<RT>) {
             if tgkeys::take_from_settings(&mut cfg.values) {
                 if let Err(e) = cfg.save() {
                     log::warn!("settings not saved after removing the Telegram API key: {e}");
+                }
+            }
+            // starting with Windows (on unless switched off): the Run key follows this copy
+            // of MultiZilla; not for the demo
+            if !demo() {
+                if let Err(e) = autostart::set(autostart::wanted(&cfg.values)) {
+                    log::warn!("starting with Windows: {e}");
                 }
             }
             let cfg = Arc::new(Mutex::new(cfg));
