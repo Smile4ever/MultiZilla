@@ -89,11 +89,11 @@ if not exist "%EXE%" (
   exit /b 1
 )
 call :say built %time%
+rem only now, with the new version built, the running copy closes (a failed build leaves it
+rem running): MultiZilla and every plugin program (multizilla-<plugin>.exe; /im takes no
+rem wildcard, /fi does)
 taskkill /im multizilla.exe /f >nul 2>&1
-taskkill /im multizilla-telegram.exe /f >nul 2>&1
-taskkill /im multizilla-discord.exe /f >nul 2>&1
-taskkill /im multizilla-irc.exe /f >nul 2>&1
-taskkill /im multizilla-matrix.exe /f >nul 2>&1
+taskkill /f /fi "imagename eq multizilla-*" >nul 2>&1
 if not exist "%DEST%" mkdir "%DEST%"
 rem the killed copy lets go of its file a moment later: try for ten seconds
 rem (ping as the pause: timeout refuses to run without a console)
@@ -121,6 +121,9 @@ xcopy /e /i /y /d /q build\plugins "%DEST%\plugins" > "%TEMP%\mz-xcopy.txt" 2>&1
 if not errorlevel 2 goto :pluginscopied
 set /a TRIES+=1
 if %TRIES% lss 20 (
+  rem a plugin program that outlived the first taskkill, such as a Discord plugin left from
+  rem an earlier run, still holds its .exe: stop it again
+  taskkill /f /fi "imagename eq multizilla-*" >nul 2>&1
   ping -n 1 -w 500 192.0.2.1 >nul 2>&1
   goto :copyplugins
 )
