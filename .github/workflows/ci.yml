@@ -78,6 +78,9 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     needs: check
+    # a failing macOS build doesn't hold back the release: it then comes without the .dmg
+    # (and says so in its notes); Windows and Linux must build
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -179,7 +182,8 @@ jobs:
   release:
     name: Release ${{ needs.version.outputs.version }}
     needs: [version, build, android]
-    if: needs.version.outputs.release == 'true'
+    # build counts as passed when only macOS failed (continue-on-error above)
+    if: ${{ !cancelled() && needs.version.outputs.release == 'true' && needs.build.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -199,6 +203,9 @@ jobs:
             on && /^## / { exit }
             on { print }
           ' CHANGELOG.md > notes.md
+          if ! find packages -name '*.dmg' | grep -q .; then
+            printf '\n_The macOS package is missing from this release: its build failed._\n' >> notes.md
+          fi
           ls -lR packages
       - name: Create the release
         shell: bash

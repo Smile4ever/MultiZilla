@@ -113,7 +113,7 @@ CI makes a GitHub release by itself. To release:
 2. In `CHANGELOG.md`, change the heading `## 0.5.0 (not released yet)` into `## 0.5.0 (2027-01-15)`.
 3. Get it onto `main` and push.
 
-When the version is higher than the newest release tag (such as `0.4.0`, without a `v`) and the changelog no longer says *not released yet*, a push to `main` builds on all three systems and for Android, and creates the release `0.5.0` with every package (the APKs too) and that version's changelog section as its text. Any other push only builds; the packages are under *Artifacts* with the run.
+When the version is higher than the newest release tag (such as `0.4.0`, without a `v`) and the changelog no longer says *not released yet*, a push to `main` builds on all three systems and for Android, and creates the release `0.5.0` with every package (the APKs too) and that version's changelog section as its text. A failing macOS build doesn't stop the release: it then comes without the `.dmg` and its notes say so. Windows, Linux and Android must build. Any other push only builds; the packages are under *Artifacts* with the run.
 
 ## Translations
 
