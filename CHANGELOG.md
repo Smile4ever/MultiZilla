@@ -14,6 +14,8 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - Android: a long press on a message opens its menu (and the quick reactions) instead of selecting text; a tap elsewhere or Back closes them. Back also closes an open menu of the menu bar.
 - Android: the chat list is one list, as the narrow window always shows it.
 - Android: the emoji picker fills the screen and leaves out emoji the phone can't draw.
+- Forwarding a message to one chat opens that chat, so you see it arrive. To several chats you stay where you were. Only the chats it really reached are counted.
+- Adding an account: the labels sit in one column and the fields beside them line up with the buttons below, also under *More settings*. On a phone each label is above its field.
 - Emoji made of several parts (❤️‍🔥, 😶‍🌫️, skin tones, hair colours) show as one emoji instead of falling apart, on Windows too.
 
 ## 0.7.0 (2026-12-24)

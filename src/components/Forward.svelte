@@ -12,16 +12,20 @@
   const list = $derived(store.sortedChats().filter((c) => c.can_send && !c.archived && (!q || c.title.toLowerCase().includes(q.toLowerCase()))).slice(0, 200));
 
   async function go() {
+    const done: string[] = [];
     for (const to of picked) {
       try {
         if (to.slice(0, 2) === from.slice(0, 2)) await api.act("forward", from, { to: to.slice(3), ids: msgs.map((m) => m.id) });
         else for (const m of msgs) await api.sendText(to, `↪ ${m.sender}: ${m.text}`, null);
+        done.push(to);
       } catch (e) {
         store.error(String(e));
       }
     }
-    store.flash(t("Forwarded to {n} chat(s).", { n: picked.length }));
     store.panel = null;
+    // to one chat: show it, with the forwarded message in it; to several, stay here
+    if (picked.length === 1 && done.length === 1) await store.addTab(done[0]);
+    else if (done.length) store.flash(t("Forwarded to {n} chat(s).", { n: done.length }));
   }
 </script>
 

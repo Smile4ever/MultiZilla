@@ -448,7 +448,7 @@
 </div>
 
 <style>
-  .add { width: 520px; padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .add { width: 520px; max-width: 100%; padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
   .find { width: 100%; }
   .choices { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
   .choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; }
@@ -460,9 +460,16 @@
   .item { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 5px 10px; }
   .item:hover { background: var(--select); }
   .users { margin-left: auto; font-size: 0.85rem; }
-  .row { display: grid; grid-template-columns: 1fr 260px; align-items: center; gap: 10px; margin: 4px 0; }
+  /* every label in one column, every field beside it up to the dialog's right edge (as the buttons) */
+  .row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 10px; margin: 4px 0; }
+  .row > :global(input) { width: 100%; min-width: 0; }
+  .row > :global(.number) { justify-self: start; }
+  /* a phone: the label above its field */
+  @media (max-width: 700px) { .row { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
   .check { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
   details { margin: 4px 0; }
+  /* as far apart as the rows above it (they sit in a flex column, whose margins add up) */
+  details > .row, details > .check { margin: 14px 0; }
   summary { cursor: pointer; color: var(--info); }
   .small { font-size: 0.92rem; margin: 2px 0; }
   .progress { border-top: 1px solid var(--sep); padding-top: 6px; }
