@@ -407,6 +407,9 @@ struct State {
     seq: u64,
     /// who you are on each network of a plugin with several ("tg-2", …)
     identities: HashMap<String, Identity>,
+    /// plugins started because you asked to log in ("login": true with "start"): only then
+    /// does Discord open its login window by itself, not at every start of MultiZilla
+    login: HashSet<String>,
 }
 
 /// IRC and plugin messages, kept between sessions (the last KEEP of each chat).
@@ -1251,6 +1254,12 @@ impl Plugins {
     }
 
     /// (Re)starts one plugin.
+    /// Starts a plugin because you asked to log in: its "start" says so ("login": true).
+    pub fn start_login(self: &Arc<Self>, id: &str) -> R<()> {
+        self.st.lock().unwrap().login.insert(id.to_string());
+        self.start(id)
+    }
+
     pub fn start(self: &Arc<Self>, id: &str) -> R<()> {
         let Some(m) = self.manifest(id) else {
             log::warn!("plugin {id}: not started: no such plugin");
@@ -1268,6 +1277,7 @@ impl Plugins {
         self.status(id, tr!("starting…"), false);
 
         let settings = self.conf(id).get("settings").cloned().unwrap_or(json!({}));
+        let login = self.st.lock().unwrap().login.remove(id);
         let data = config::app_dir().join("plugin-data").join(id);
         let _ = std::fs::create_dir_all(&data);
         let language = self.cfg.lock().unwrap().values.get("language").cloned().unwrap_or(json!("en"));
@@ -1297,7 +1307,7 @@ impl Plugins {
         let done = answered.clone();
         tauri::async_runtime::spawn(async move {
             let params = json!({"settings": settings, "data_dir": data, "net": pid, "language": language, "version": env!("CARGO_PKG_VERSION"),
-                "config": config});
+                "config": config, "login": login});
             let r = me.call(&pid, "start", params).await;
             done.store(true, std::sync::atomic::Ordering::SeqCst);
             match r {

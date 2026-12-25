@@ -415,9 +415,9 @@ async fn dc_start(app: State<'_, App>, net: Option<String>) -> R<()> {
     }
     app.plugins.switch_on(&net);
     if app.plugins.running(&net) {
-        app.plugins.ask(&net, "start", json!({})).await.map(|_| ())
+        app.plugins.ask(&net, "start", json!({"login": true})).await.map(|_| ())
     } else {
-        app.plugins.start(&net)
+        app.plugins.start_login(&net)
     }
 }
 

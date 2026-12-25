@@ -11,6 +11,8 @@
 
   type Item = { text: string; key?: string; run?: () => void; check?: boolean; disabled?: boolean } | "-";
   let open = $state<string | null>(null);
+  /** on a phone: the list of menus under ⋮ is open */
+  const ALL = "\u0000all";
   // shared, so that Android's back button can close the open menu (App.svelte)
   $effect(() => { ctx.bar = open !== null; });
   $effect(() => { if (!ctx.bar) open = null; });
@@ -176,12 +178,27 @@
 </script>
 
 <svelte:window
-  onclick={(e) => { if (!(e.target as Element).closest(".menubar")) open = null; }}
+  onclick={(e) => { if (!e.composedPath().some((n) => n instanceof Element && n.classList.contains("menubar"))) open = null; }}
   onkeydowncapture={keydown}
   onkeyup={(e) => { if (e.key === "Alt") alt = false; }}
   onblur={() => (alt = false)}
 />
 
+{#snippet entries(items: Item[])}
+  {#each items as item, i}
+    {#if item === "-"}
+      <hr />
+    {:else}
+      <button role="menuitem" disabled={item.disabled} class:hi={hi === i} onclick={() => choose(item)} onmouseenter={() => (hi = i)}>
+        <span class="check">{item.check ? "✓" : ""}</span>
+        <span class="text">{#each [parts(item.text)] as [a, k, b]}{a}<u>{k}</u>{b}{/each}</span>
+        <span class="key">{item.key ?? ""}</span>
+      </button>
+    {/if}
+  {/each}
+{/snippet}
+
+{#if !store.mobile}
 <div class="menubar" class:alt role="menubar" tabindex="-1">
   {#each menus as [name, items]}
     <div class="menu">
@@ -192,22 +209,35 @@
       >{#each [parts(name)] as [a, k, b]}{a}<u>{k}</u>{b}{/each}</button>
       {#if open === name}
         <div class="drop" role="menu" use:fit>
-          {#each items as item, i}
-            {#if item === "-"}
-              <hr />
-            {:else}
-              <button role="menuitem" disabled={item.disabled} class:hi={hi === i} onclick={() => choose(item)} onmouseenter={() => (hi = i)}>
-                <span class="check">{item.check ? "✓" : ""}</span>
-                <span class="text">{#each [parts(item.text)] as [a, k, b]}{a}<u>{k}</u>{b}{/each}</span>
-                <span class="key">{item.key ?? ""}</span>
-              </button>
-            {/if}
-          {/each}
+          {@render entries(items)}
         </div>
       {/if}
     </div>
   {/each}
 </div>
+{:else}
+<!-- a phone: one ⋮ button at the end, its menus one level deeper (no room for six in a row) -->
+<div class="menubar compact" role="menubar" tabindex="-1">
+  <span class="name">MultiZilla</span>
+  <div class="menu">
+    <button class="more" class:open={open !== null} title={t("Menu")} aria-label={t("Menu")} onclick={() => { open = open === null ? ALL : null; hi = -1; }}>⋮</button>
+    {#if open !== null}
+      {@const items = menus.find(([name]) => name === open)?.[1]}
+      <div class="drop" role="menu" use:fit>
+        {#if items}
+          <button class="up" onclick={() => { open = ALL; hi = -1; }}>‹ {open}</button>
+          <hr />
+          {@render entries(items)}
+        {:else}
+          {#each menus as [name] (name)}
+            <button role="menuitem" onclick={() => { open = name; hi = -1; }}><span class="check"></span><span class="text">{name}</span><span class="key sub">›</span></button>
+          {/each}
+        {/if}
+      </div>
+    {/if}
+  </div>
+</div>
+{/if}
 
 <style>
   .menubar { display: flex; flex-wrap: wrap; background: var(--panel); border-bottom: 1px solid var(--sep); padding: 0 2px; }
@@ -220,7 +250,14 @@
     max-width: calc(100vw - 8px); overflow-y: auto; overscroll-behavior: contain;
   }
   /* a touch screen has no keyboard shortcuts to show: room for the text instead */
-  @media (pointer: coarse) { .key { display: none; } }
+  @media (pointer: coarse) {
+    .key { display: none; }
+    .key.sub { display: inline; padding-left: 18px; }
+  }
+  .compact { flex-wrap: nowrap; align-items: center; }
+  .compact .name { flex: 1; font-weight: 600; padding: 0 10px; }
+  .compact .menu > button.more { font-size: 1.35em; line-height: 1; padding: 8px 16px; }
+  .drop button.up { display: block; font-weight: 600; }
   .drop button {
     display: grid; grid-template-columns: 18px 1fr auto; width: 100%; text-align: left;
     border: 0; border-radius: 0; background: none; padding: 4px 12px 4px 6px; gap: 4px;
@@ -231,4 +268,10 @@
   .key { color: var(--list-off); padding-left: 18px; }
   .check { text-align: center; }
   hr { border: 0; border-top: 1px solid var(--sep); margin: 3px 0; }
+  /* fingers, not a mouse pointer: rows a finger can hit (after the rules above, to win) */
+  @media (pointer: coarse) {
+    .drop button { padding: 12px 14px 12px 6px; }
+    /* no keyboard: no access keys to underline */
+    .drop u { text-decoration: none; }
+  }
 </style>

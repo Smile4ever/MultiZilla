@@ -107,4 +107,10 @@
     .ico { display: inline; }
     .txt { display: none; }
   }
+  /* a phone's touch screen: plain icons, as other phone apps have them, each big enough for a finger */
+  @media (max-width: 700px) and (pointer: coarse) {
+    .tools { gap: 0; }
+    .tools button { border: 0; background: none; min-width: 44px; min-height: 44px; padding: 4px 6px; font-size: 1.15rem; border-radius: 22px; }
+    .tools button:active, .tools button.on { background: var(--select); }
+  }
 </style>

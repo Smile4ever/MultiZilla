@@ -309,7 +309,8 @@ impl Discord {
                 if p.get("data_dir").is_some() {
                     self.setup(p);
                 }
-                self.start();
+                // MultiZilla starting up opens no login window by itself: only you asking to log in
+                self.start(p["login"].as_bool().unwrap_or(false));
                 Ok(Value::Null)
             }
             "open_chat" | "load_older" => {
@@ -391,8 +392,14 @@ impl Discord {
 
     /// Asks MultiZilla for the hidden Discord window. Without a saved login it shows itself,
     /// so you can log in there (captcha and two-step verification work as on the website).
-    pub fn start(self: &Arc<Self>) {
+    pub fn start(self: &Arc<Self>, login: bool) {
         let token = self.read_token();
+        // no saved login, and nobody asked to log in (MultiZilla starting): say so, and wait.
+        // On Android a window can't be hidden: the login page came up at every start.
+        if token.is_none() && !login {
+            self.state(tr!("not logged in: MultiZilla › Add an account… › Discord"), false);
+            return;
+        }
         // connected directly: the window only for logging in
         if let Some(t) = token.clone().filter(|_| self.st.lock().unwrap().direct_on) {
             self.start_direct(t);

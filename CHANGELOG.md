@@ -12,6 +12,8 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - Android: a ➤ button sends what you typed (Enter makes a new line), and the keyboard stays open after sending. While recording a voice message, ✕ cancels it.
 - Android: with the keyboard open, the tab bar and status bar make way for the chat.
 - Android: a long press on a message opens its menu (and the quick reactions) instead of selecting text; a tap elsewhere or Back closes them. Back also closes an open menu of the menu bar.
+- Android: the menu bar is one ⋮ button, with MultiZilla, Chat, Edit, Contacts, Tabs and Help behind it and rows big enough for a finger. The buttons above a chat (call, shared media, search) are plain icons with room for a finger.
+- Discord no longer opens its login page by itself at every start when you aren't logged in (on Android it covered MultiZilla). Its status says where to log in: *MultiZilla › Add an account… › Discord*.
 - Android: the chat list is one list, as the narrow window always shows it.
 - Android: the emoji picker fills the screen and leaves out emoji the phone can't draw.
 - Forwarding a message to one chat opens that chat, so you see it arrive. To several chats you stay where you were. Only the chats it really reached are counted.
