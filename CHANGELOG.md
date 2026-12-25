@@ -8,6 +8,13 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 ### Fixed
 
 - Android: notifications work. MultiZilla asks for permission to show them (Android 13 and up drops them silently until you allow them) and keeps running in the background with a quiet notification of its own, *MultiZilla stays connected to your chats*, so messages and their notifications keep coming after you leave the app. Swiping MultiZilla away from the recent apps stops it.
+- Android: opening a chat no longer pops up the keyboard; it comes when you tap the input line.
+- Android: a ➤ button sends what you typed (Enter makes a new line), and the keyboard stays open after sending. While recording a voice message, ✕ cancels it.
+- Android: with the keyboard open, the tab bar and status bar make way for the chat.
+- Android: a long press on a message opens its menu (and the quick reactions) instead of selecting text; a tap elsewhere or Back closes them. Back also closes an open menu of the menu bar.
+- Android: the chat list is one list, as the narrow window always shows it.
+- Android: the emoji picker fills the screen and leaves out emoji the phone can't draw.
+- Emoji made of several parts (❤️‍🔥, 😶‍🌫️, skin tones, hair colours) show as one emoji instead of falling apart, on Windows too.
 
 ## 0.7.0 (2026-12-24)
 

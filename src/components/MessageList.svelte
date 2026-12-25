@@ -58,6 +58,8 @@
   // again at what is under the pointer after every change of height and every scroll.
   let pointer: { x: number; y: number } | null = null;
   function rehover() {
+    // Android has no pointer that hovers: the bar is the long-pressed message's (see context)
+    if (store.mobile) return;
     if (!pointer || !box) return;
     const row = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>(".row[data-id]");
     const id = row && box.contains(row) ? (row.dataset.id ?? null) : null;
@@ -156,6 +158,7 @@
 
   async function scrolled() {
     rehover();
+    if (store.mobile && hover) hover = null;
     const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     if (bottom) atBottom = true;
     else if (dragging || Date.now() - userScroll < 800) atBottom = false;
@@ -197,6 +200,8 @@
 
   // links open in your browser, never inside MultiZilla
   function click(e: MouseEvent) {
+    // Android: a tap anywhere but on the bar of quick reactions puts it away
+    if (store.mobile && !(e.target as Element).closest(".hoverbar")) hover = null;
     const a = (e.target as Element).closest("a");
     if (a?.href) {
       e.preventDefault();
@@ -414,9 +419,9 @@
       class:flash={store.highlight === m.id}
       class:cont={sameSender(list[i - 1], m)}
       data-id={m.id}
-      oncontextmenu={(e) => context(e, m)}
-      onmouseenter={() => (hover = m.id)}
-      onmouseleave={() => { if (hover === m.id) hover = null; }}
+      oncontextmenu={(e) => { if (store.mobile) hover = m.id; context(e, m); }}
+      onmouseenter={() => { if (!store.mobile) hover = m.id; }}
+      onmouseleave={() => { if (hover === m.id && !store.mobile) hover = null; }}
       role="article"
     >
       {#if showTime}

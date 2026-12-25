@@ -8,6 +8,7 @@
   import { store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { isTg, netOfKey } from "../lib/api";
+  import { emojiSupported } from "../lib/emojisupport";
 
   type Sticker = { file: number | string; emoji: string; width: number; height: number; path: string | null };
   type Gif = { file: number | string; width: number; height: number; duration: number; thumb: string | null; preview: string | null };
@@ -36,8 +37,10 @@
   const shown = $derived.by(() => {
     const s = q.trim().toLowerCase();
     type G = { name: string; emojis: { emoji: string; name: string }[] };
-    const all = groups as unknown as G[];
-    if (!s) return all.filter((g) => g.name !== "Component");
+    // Android: only what its font can draw (no empty boxes, no sequences falling apart); on
+    // the desktops everything, as before (Windows shows flags as letters on purpose)
+    const all = (groups as unknown as G[]).map((g) => (store.mobile ? { ...g, emojis: g.emojis.filter((e) => emojiSupported(e.emoji)) } : g));
+    if (!s) return all.filter((g) => g.name !== "Component" && g.emojis.length);
     return [{ name: t("Found"), emojis: all.flatMap((g) => g.emojis).filter((e) => e.name.includes(s)).slice(0, 200) }];
   });
 
@@ -124,6 +127,11 @@
   nav input { flex: 1; }
   nav button.on { background: var(--select); border-color: var(--accent); }
   .body { height: 52vh; overflow-y: auto; overflow-x: hidden; padding: 4px 8px 8px; }
+  /* a phone: the picker fills the screen (Overlay), its emoji all of what is left */
+  @media (max-width: 700px) {
+    .picker { min-height: 0; }
+    .body { height: auto; flex: 1; min-height: 0; }
+  }
   h4 { margin: 8px 0 4px; font-size: 0.92rem; color: var(--info); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
   .e { font-size: 22px; padding: 2px; border: 0; background: none; line-height: 1.2; }

@@ -11,6 +11,8 @@ class ContextMenu {
   x = $state(0);
   y = $state(0);
   open = $state(false);
+  /** a menu of the menu bar is open (Android's back button closes it first) */
+  bar = $state(false);
 }
 
 export const ctx = new ContextMenu();

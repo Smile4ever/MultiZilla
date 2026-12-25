@@ -27,7 +27,7 @@
   import OpenChat from "./components/OpenChat.svelte";
   import Rooms from "./components/Rooms.svelte";
   import ContextMenu from "./components/ContextMenu.svelte";
-  import { fallbackMenu, trimCopy } from "./lib/contextmenu.svelte";
+  import { ctx, fallbackMenu, trimCopy } from "./lib/contextmenu.svelte";
   import Members from "./components/Members.svelte";
   import Viewer from "./components/Viewer.svelte";
   import Player from "./components/Player.svelte";
@@ -72,34 +72,22 @@
       store.listOpen = false;
     }
   });
-  // Android's back button goes back in the page's history: an entry of our own while there
-  // is something to go back from (a panel, the picture viewer, a conversation)
-  const backable = $derived(store.narrow && (!store.listOpen || !!store.viewer || (!!store.panel && !(store.panel === "wizard" && store.isNew))));
-  let pushed = false;
-  let skipPop = false;
-  $effect(() => {
-    if (backable && !pushed) {
-      history.pushState({ mz: 1 }, "");
-      pushed = true;
-    } else if (!backable && pushed) {
-      // gone back with a button on screen: take our entry away again
-      pushed = false;
-      skipPop = true;
-      history.back();
-    }
-  });
-  function onPop() {
-    if (skipPop) {
-      skipPop = false;
-      return;
-    }
-    pushed = false;
-    if (store.viewer) store.viewer = null;
+  // Android's back button (MainActivity.kt asks this first): closes what is on top, an open
+  // menu first. False when there is nothing to go back from: Android then leaves the app.
+  // Not through the page's history: the WebView skips entries added without a tap, so after
+  // a back that only closed a menu, the next one left the app instead of the conversation.
+  function back(): boolean {
+    if (ctx.open) ctx.open = false;
+    else if (ctx.bar) ctx.bar = false;
+    else if (store.viewer) store.viewer = null;
     else if (store.panel && !(store.panel === "wizard" && store.isNew)) store.panel = null;
     // a page of Preferences: back to its list of pages
-    else if (store.active === PREFS && !store.prefsMenu) store.prefsMenu = true;
-    else store.listOpen = true;
+    else if (store.narrow && store.active === PREFS && !store.prefsMenu) store.prefsMenu = true;
+    else if (store.narrow && !store.listOpen) store.listOpen = true;
+    else return false;
+    return true;
   }
+  (window as unknown as { mzBack: () => boolean }).mzBack = back;
 
   onMount(async () => {
     try {
@@ -258,9 +246,9 @@
   });
 </script>
 
-<svelte:window onpopstate={onPop} onkeydown={keys} oncontextmenu={fallbackMenu} oncopy={trimCopy} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
+<svelte:window onkeydown={keys} oncontextmenu={fallbackMenu} oncopy={trimCopy} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
 
-<div class="app" class:narrow={store.narrow}>
+<div class="app" class:narrow={store.narrow} class:mobile={store.mobile}>
   <div class="top">
     {#if store.narrow && !store.listOpen}
       <button class="tolist" onclick={() => (store.listOpen = true)} title={t("Chats")} aria-label={t("Chats")}>☰</button>
@@ -392,6 +380,14 @@
   .main.right .sash { order: 2; }
   .main.right .chat { order: 1; }
   .sash { cursor: col-resize; background: var(--sep); }
+  /* a phone with its keyboard open (a short window): the conversation and the input line get
+     the room, not the tab bar and the network status */
+  /* Android: a long press opens a message's menu (Copy text is in it), not a text selection
+     whose handles cover that menu */
+  .mobile :global(.messages) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  @media (max-height: 560px) {
+    .narrow > :global(.tabbar), .narrow > :global(.status) { display: none; }
+  }
   .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); position: relative; }
   .body { flex: 1; display: flex; min-height: 0; }
   .body > :global(.messages) { flex: 1; }

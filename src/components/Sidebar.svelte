@@ -14,7 +14,9 @@
   import { menu, type MenuItem } from "../lib/contextmenu.svelte";
 
   const both = $derived(Object.values(store.ready).filter(Boolean).length > 1);
-  const split = $derived(store.config.sidebar_split !== false);
+  // people and groups each scrolling by themselves (the default), or one list: on a phone one
+  // list unless chosen otherwise, two half screens leave too little of each
+  const split = $derived(store.narrow ? store.config.sidebar_split === true : store.config.sidebar_split !== false);
   const preview = $derived(store.config.sidebar_preview !== false);
   const query = $derived(store.filter.trim().toLowerCase());
 

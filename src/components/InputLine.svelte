@@ -117,7 +117,9 @@
     if (shownFor !== chat) {
       shownFor = chat;
       text = store.drafts[chat] ?? "";
-      queueMicrotask(() => field?.focus());
+      // Android: no keyboard over half the conversation just for opening a chat (a tap on
+      // the field brings it)
+      if (!store.mobile) queueMicrotask(() => field?.focus());
     }
   });
   // editing: the text of the message in the field
@@ -232,7 +234,8 @@
 
   function key(e: KeyboardEvent) {
     if (e.key !== "Tab") completing = null;
-    if (e.key === "Enter" && !e.shiftKey) {
+    // Android, as its chat apps: Enter is a new line, the ➤ button sends
+    if (e.key === "Enter" && !e.shiftKey && !store.mobile) {
       e.preventDefault();
       submit();
     } else if (e.key === "Tab" && inChat) {
@@ -385,7 +388,12 @@
     {/if}
     {#if store.recording}
       <div class="rec">● {t("Recording…")} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        <span class="muted">{t("Click ● again to send, Esc cancels")}</span></div>
+        {#if store.mobile}
+          <span class="muted">{t("Tap ● again to send, ✕ cancels")}</span>
+          <button class="cancel" title={t("Cancel")} onclick={cancelRecord}>✕</button>
+        {:else}
+          <span class="muted">{t("Click ● again to send, Esc cancels")}</span>
+        {/if}</div>
     {:else}
       <div class="field" class:own={ownSpell}>
         {#if ownSpell}
@@ -410,7 +418,15 @@
         <button class="tool" class:sched-on={scheduling} title={t("Send later…")} onclick={() => (scheduling ? (scheduling = false) : startSchedule())}>⏰</button>
       {/if}
       <button class="tool" title={t("Emoji, stickers and GIFs (Ctrl+E)")} onclick={() => (store.panel = "picker")} {disabled}>☺</button>
-      <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>●</button>
+      <!-- Android: with something typed, ➤ sends instead of ● recording (Enter makes a new line
+           there); pressing it leaves the focus (and the keyboard) in the field -->
+      {#if store.mobile && text.trim() && !store.recording}
+        <button class="tool send" title={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={submit} {disabled}>➤</button>
+      {:else}
+        <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>●</button>
+      {/if}
+    {:else if store.mobile && text.trim()}
+      <button class="tool send" title={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={submit} {disabled}>➤</button>
     {/if}
   </div>
 </div>
@@ -435,5 +451,7 @@
   .err { text-decoration: underline wavy #e02020; text-decoration-skip-ink: none; text-underline-offset: 2px; }
   .tool { padding: 3px 8px; min-height: 30px; }
   .rec-on { color: #fff; background: #d02020 !important; border-color: #d02020; }
+  .send { color: #fff; background: var(--accent) !important; border-color: transparent; }
+  .rec .cancel { margin-left: auto; padding: 0 10px; }
   .rec { flex: 1; min-height: 30px; display: flex; gap: 10px; align-items: center; color: #d02020; padding: 0 8px; background: var(--input-bg); border: 1px solid var(--sep); border-radius: 3px; }
 </style>

@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.webkit.MimeTypeMap
+import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -11,7 +13,29 @@ import androidx.core.view.WindowInsetsCompat
 import java.io.File
 
 class MainActivity : TauriActivity() {
+  // Back asks the interface first (App.svelte, mzBack: a menu, the picture viewer, a panel,
+  // the conversation), not the WebView's history: that skips entries added without a tap
+  override val handleBackNavigation: Boolean = false
+
+  override fun onWebViewCreate(webView: WebView) {
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        webView.evaluateJavascript("window.mzBack ? window.mzBack() : false") { done ->
+          if (done != "true") {
+            // nothing left to go back from: what Android does without us (leave the app)
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
+          }
+        }
+      }
+    })
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
+    // demo mode (made-up chats, no network) for testing: there are no command line arguments
+    // here, so `--ez demo true` on `adb shell am start` becomes MZ_DEMO for Rust (lib.rs, demo)
+    if (intent?.getBooleanExtra("demo", false) == true) android.system.Os.setenv("MZ_DEMO", "1", true)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     // Android 15 draws apps up to the screen's edges: keep MultiZilla clear of the status bar,

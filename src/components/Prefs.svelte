@@ -361,7 +361,7 @@
 
       <h3>{t("Chat list")}</h3>
       <label class="row">{t("People and groups")}
-        <select value={cfg.sidebar_split === false ? "one" : "split"} onchange={(e) => set("sidebar_split", e.currentTarget.value === "split")}>
+        <select value={(store.narrow ? cfg.sidebar_split !== true : cfg.sidebar_split === false) ? "one" : "split"} onchange={(e) => set("sidebar_split", e.currentTarget.value === "split")}>
           <option value="split">{t("Two lists, each with its own scroll bar")}</option>
           <option value="one">{t("One list")}</option>
         </select>

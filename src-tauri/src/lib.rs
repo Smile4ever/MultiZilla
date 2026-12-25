@@ -83,8 +83,10 @@ pub fn stream() -> Option<&'static Arc<media::Stream>> {
     STREAM.get()
 }
 
+/// Demo mode: `--demo`, or MZ_DEMO=1 (Android has no arguments: MainActivity sets it for
+/// `adb shell am start -n org.itsafeature.MultiZilla/.MainActivity --ez demo true`).
 fn demo() -> bool {
-    std::env::args().any(|a| a == "--demo")
+    std::env::args().any(|a| a == "--demo") || std::env::var("MZ_DEMO").is_ok_and(|v| v == "1")
 }
 
 struct App {

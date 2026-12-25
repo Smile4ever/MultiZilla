@@ -46,12 +46,15 @@
 ::selection { background-color: var(--selection); }
 
 /* Emoji in colour, also the ones that text fonts have as a black sign (❤ ♥ ☺ ✌ ☀ …):
-   the colour emoji font first, but only for emoji (letters, arrows and ✓ ✕ ❚ keep the text font). */
+   the colour emoji font first, but only for emoji (letters, arrows and ✓ ✕ ❚ keep the text font).
+   The glue of emoji sequences belongs to it too: the joiner U+200D, the emoji form U+FE0F, the
+   keycap U+20E3 and the tags of flags such as Scotland's. Left to the text font, the pieces of
+   😶‍🌫️, ❤️‍🔥 or 👨‍🦰 land in two fonts and can't be joined: they show one beside or over the other. */
 @font-face {
   font-family: "MZ Emoji";
   src: local("Segoe UI Emoji"), local("Apple Color Emoji"), local("Noto Color Emoji");
-  unicode-range: U+2600-26FF, U+2708-270D, U+2728, U+2744, U+2747, U+274C, U+274E, U+2753-2755, U+2757,
-    U+2763-2767, U+2795-2797, U+27A1, U+27B0, U+27BF, U+2B50, U+2B55, U+1F000-1FAFF;
+  unicode-range: U+200D, U+20E3, U+FE0F, U+2600-26FF, U+2708-270D, U+2728, U+2744, U+2747, U+274C, U+274E, U+2753-2755, U+2757,
+    U+2763-2767, U+2795-2797, U+27A1, U+27B0, U+27BF, U+2B50, U+2B55, U+1F000-1FAFF, U+E0020-E007F;
 }
 :root { --font-size: 13px; --ui-font: "MZ Emoji", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; --chat-font: var(--ui-font); }
 [data-font="serif"] { --chat-font: "MZ Emoji", Georgia, "Times New Roman", serif; }

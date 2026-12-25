@@ -7,9 +7,13 @@
   import { api } from "../lib/api";
   import { command, HELP } from "../lib/commands";
   import { saveConversation } from "../lib/save";
+  import { ctx } from "../lib/contextmenu.svelte";
 
   type Item = { text: string; key?: string; run?: () => void; check?: boolean; disabled?: boolean } | "-";
   let open = $state<string | null>(null);
+  // shared, so that Android's back button can close the open menu (App.svelte)
+  $effect(() => { ctx.bar = open !== null; });
+  $effect(() => { if (!ctx.bar) open = null; });
   /** the highlighted item of the open menu (keyboard) */
   let hi = $state(-1);
   /** Alt is held: the access keys show underlined, as in Windows */
