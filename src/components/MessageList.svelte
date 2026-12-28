@@ -15,6 +15,9 @@
   import { copySelection, ctx, menu, type MenuItem } from "../lib/contextmenu.svelte";
   import { emesene, onlyEmoji } from "../lib/emoticons";
   import { infoLine } from "../lib/infolinks";
+  import { errText } from "../lib/actions";
+  import { hasMessageLink, linkToCopy } from "../lib/links";
+  import { writeText } from "@tauri-apps/plugin-clipboard-manager";
   const mediaKinds: Record<string, string> = {
     photo: /* i18n */ "photo", video: /* i18n */ "video", gif: /* i18n */ "gif", sticker: /* i18n */ "sticker",
     voice: /* i18n */ "voice message", audio: /* i18n */ "audio", file: /* i18n */ "file", location: /* i18n */ "location",
@@ -317,10 +320,24 @@
 
   async function link(m: Message) {
     const l = await store.run<string>("link", m.chat, { id: m.id });
-    if (l) {
-      await navigator.clipboard.writeText(l);
-      store.flash(t("Link copied: {link}", { link: l }));
+    if (l) await copyUrl(l);
+  }
+
+  async function copyUrl(url: string) {
+    try {
+      await writeText(url);
+      store.flash(t("Link copied: {link}", { link: url }));
+    } catch (e) {
+      store.error(t("Couldn't copy the link: {error}", { error: errText(e) }));
     }
+  }
+  /** The link in a message that its menu can copy: see linkToCopy. */
+  function urlIn(target: EventTarget | null): string | null {
+    const el = target instanceof Element ? target : null;
+    const href = (a: Element) => a.getAttribute("href") ?? "";
+    const all = [...(el?.closest(".row")?.querySelectorAll(".body a[href]") ?? [])].map(href).filter(Boolean);
+    const a = el?.closest("a[href]");
+    return linkToCopy(a ? href(a) : null, all);
   }
 
   async function comments(m: Message) {
@@ -329,7 +346,8 @@
     await store.openKey(key);
   }
 
-  function items(m: Message): MenuItem[] {
+  function items(m: Message, target: EventTarget | null): MenuItem[] {
+    const url = urlIn(target);
     const out: MenuItem[] = [
       // the usual three first, as in other chat apps: reply, edit (your own), forward
       { text: t("Reply"), run: () => store.replyWith(m) },
@@ -337,7 +355,8 @@
       { text: t("Forward…"), run: () => { store.forwarding = [m]; store.panel = "forward"; } },
       "-",
       { text: t("Copy text"), run: () => navigator.clipboard.writeText(m.text) },
-      { text: t("Copy link"), run: () => link(m) },
+      ...(url ? [{ text: t("Copy link"), run: () => void copyUrl(url) }] : []),
+      ...(hasMessageLink(m.chat, (n, what) => store.pluginCan(n, what)) ? [{ text: t("Copy message link"), run: () => void link(m) }] : []),
       { text: m.pinned ? t("Unpin") : t("Pin"), run: () => store.pinMessage(m, !m.pinned) },
     ];
     for (const md of m.media) if (md.kind !== "location") out.push({ text: t("Save {name} as…", { name: md.name || t(mediaKinds[md.kind] ?? md.kind) }), run: () => saveAs(md) });
@@ -357,10 +376,10 @@
   function context(e: MouseEvent, m: Message) {
     if (m.kind !== "msg") return;
     // selected text first: "Copy", then the message's own menu (as in the Python version)
-    if (!store.mobile) return menu(e, [...copySelection(), ...items(m)]);
+    if (!store.mobile) return menu(e, [...copySelection(), ...items(m, e.target)]);
     // Android: the message stays marked while its menu is open
     held = m.id;
-    menu(e, items(m), m.deleted ? [] : QUICK.slice(0, 6).map((em) => ({ text: em, run: () => react(m, em) })));
+    menu(e, items(m, e.target), m.deleted ? [] : QUICK.slice(0, 6).map((em) => ({ text: em, run: () => react(m, em) })));
   }
   let held = $state<string | null>(null);
   $effect(() => { if (!ctx.open) held = null; });
@@ -568,7 +587,7 @@
         <div class="hoverbar">
           {#each QUICK.slice(0, 4) as em}<button title={t("React")} onclick={() => react(m, em)}>{em}</button>{/each}
           <button title={t("Reply")} onclick={() => store.replyWith(m)}>↳</button>
-          <button title={t("More")} onclick={(e) => menu(e, items(m))}>⋯</button>
+          <button title={t("More")} onclick={(e) => menu(e, items(m, e.target))}>⋯</button>
         </div>
       {/if}
     </div>

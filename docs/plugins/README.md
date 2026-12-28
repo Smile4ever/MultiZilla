@@ -165,7 +165,8 @@ MultiZilla and choose *Activate*. Python must be installed and available as `pyt
   header and `/call`, see the `call` event), `"video_call"` (📹 and `/call video`, the camera
   button: video in the `call` event), `"group_call"` (📞 in a group's header too: `call`
   with a group's `chat`), `"archive"` (*Archive* in a chat's menu, as for Telegram: `act`
-  `archive` with `args.on`), `"group_photo"` (*Group photo* in Manage: `act` `set_photo`
+  `archive` with `args.on`), `"message_link"` (*Copy message link* in a message's menu: `act`
+  `link` with `args.id` answers the link), `"group_photo"` (*Group photo* in Manage: `act` `set_photo`
   with the group's `chat` and `args.path`), `"stories"` (*Chat › Stories*: `act` `stories`
   answers a list of `{"chat"` (a whole chat key, `net:id`)`, "title", "photo", "unseen", "stories": [{"id", "date"}]}`,
   `act` `story` with `args.id` answers `{"id", "date", "caption", "media": {"kind", "path", "width", "height"}}`), `"profile"` (your name and bio on the plugin's

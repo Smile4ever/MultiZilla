@@ -50,7 +50,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Telegram formatting, Discord markdown, Matrix's formatted messages and IRC's bold/italics codes (plugins can send formatting too); typing `**bold**`, `__italic__`, `` `code` ``, `~~strike~~`, `||spoiler||`, `[text](link)`
 - Send, reply (also by clicking the time), edit, delete, react, copy text
 - Hover bar with quick reactions, Reply and a menu with everything else
-- Forward (to another network as a copy), copy link, save attachment as…
+- Forward (to another network as a copy), copy a link in a message or the link to the message, save attachment as…
 - Keep messages others delete, in light grey
 - `/silent`, `//text`, `/me` and many more commands (`/help` lists them); on Discord also `@silent` at the start
 - `/autodelete 1d|1w|30d|off`: messages in a Telegram chat disappear after that time

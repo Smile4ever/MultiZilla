@@ -105,7 +105,7 @@ msgstr "{n} discussions ne sont plus en sourdine."
 msgid "{n} chats: {list}"
 msgstr "{n} discussions : {list}"
 
-#: src/components/MessageList.svelte:556
+#: src/components/MessageList.svelte:575
 msgid "{n} comments"
 msgstr "{n} commentaires"
 
@@ -129,7 +129,7 @@ msgstr "{n} groupes"
 msgid "{n} members"
 msgstr "{n} membres"
 
-#: src/components/MessageList.svelte:112
+#: src/components/MessageList.svelte:115
 msgid "{n} reactions"
 msgstr "{n} réactions"
 
@@ -141,7 +141,7 @@ msgstr "{n} stories"
 msgid "{n} users"
 msgstr "{n} utilisateurs"
 
-#: src/components/MessageList.svelte:535
+#: src/components/MessageList.svelte:554
 msgid "{n} votes"
 msgstr "{n} votes"
 
@@ -161,7 +161,7 @@ msgstr "{name} ne répond pas. Cliquez pour l’arrêter ou le redémarrer."
 msgid "{name} has muted the microphone."
 msgstr "{name} a coupé son micro."
 
-#: src/components/Members.svelte:69 src/components/MessageList.svelte:350 src/lib/commands.ts:423
+#: src/components/Members.svelte:69 src/components/MessageList.svelte:369 src/lib/commands.ts:423
 msgid "{name} is blocked."
 msgstr "{name} est bloqué."
 
@@ -205,7 +205,7 @@ msgstr "{name} est activé."
 msgid "{name} is online now."
 msgstr "{name} est en ligne."
 
-#: src/components/ChatHeader.svelte:35 src/components/MessageList.svelte:578 src/components/Tabs.svelte:189
+#: src/components/ChatHeader.svelte:35 src/components/MessageList.svelte:597 src/components/Tabs.svelte:189
 msgid "{name} is typing…"
 msgstr "{name} écrit…"
 
@@ -217,7 +217,7 @@ msgstr "{name} est débloqué."
 msgid "{name} is video calling"
 msgstr "{name} vous appelle en vidéo"
 
-#: src/components/MessageList.svelte:274
+#: src/components/MessageList.svelte:277
 msgid ""
 "{name} may be a program or script. Open it anyway? Only do this if "
 "you trust the sender."
@@ -237,7 +237,7 @@ msgstr ""
 "{name} : en attente de ta connexion. Ouvre MultiZilla › Ajouter un "
 "compte… et choisis {name}."
 
-#: src/components/MessageList.svelte:114
+#: src/components/MessageList.svelte:117
 msgid "{names} and {n} more"
 msgstr "{names} et {n} autres"
 
@@ -1036,7 +1036,7 @@ msgstr "Demande de la liste des canaux au serveur…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "Joindre des fichiers… (ou les glisser ici, ou coller avec Ctrl+V)"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:509 plugins/matrix/src/matrix.rs:2278
+#: src/components/MessageList.svelte:23 src/components/MessageList.svelte:528 plugins/matrix/src/matrix.rs:2278
 msgid "audio"
 msgstr "audio"
 
@@ -1064,17 +1064,17 @@ msgstr "Bio"
 msgid "Birthday"
 msgstr "Anniversaire"
 
-#: src/components/Members.svelte:68 src/components/MessageList.svelte:349 src/components/Sidebar.svelte:194 src/lib/commands.ts:422
+#: src/components/Members.svelte:68 src/components/MessageList.svelte:368 src/components/Sidebar.svelte:194 src/lib/commands.ts:422
 msgid "Block"
 msgstr "Bloquer"
 
-#: src/components/Members.svelte:68 src/components/MessageList.svelte:349 src/components/Sidebar.svelte:194 src/lib/commands.ts:421
+#: src/components/Members.svelte:68 src/components/MessageList.svelte:368 src/components/Sidebar.svelte:194 src/lib/commands.ts:421
 msgid "Block {name}? They can no longer send you messages."
 msgstr ""
 "Bloquer {name} ? Cette personne ne pourra plus vous envoyer de "
 "messages."
 
-#: src/components/MessageList.svelte:349
+#: src/components/MessageList.svelte:368
 msgid "Block {name}…"
 msgstr "Bloquer {name}…"
 
@@ -1358,7 +1358,7 @@ msgstr "Fermer les autres onglets"
 msgid "Close the tabs to the right"
 msgstr "Fermer les onglets à droite"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "closed"
 msgstr "fermé"
 
@@ -1386,7 +1386,7 @@ msgstr "Commandes"
 msgid "Commands:"
 msgstr "Commandes :"
 
-#: src/components/MessageList.svelte:328 src/components/MessageList.svelte:556
+#: src/components/MessageList.svelte:345 src/components/MessageList.svelte:575
 msgid "comments"
 msgstr "commentaires"
 
@@ -1454,7 +1454,7 @@ msgstr "Conversation avec {name}"
 msgid "Conversations"
 msgstr "Conversations"
 
-#: src/components/MessageList.svelte:381
+#: src/components/MessageList.svelte:400
 msgid "Copied: {text}"
 msgstr "Copié : {text}"
 
@@ -1462,11 +1462,15 @@ msgstr "Copié : {text}"
 msgid "Copy"
 msgstr "Copier"
 
-#: src/components/MessageList.svelte:340
+#: src/components/MessageList.svelte:358
 msgid "Copy link"
 msgstr "Copier le lien"
 
-#: src/components/MessageList.svelte:339
+#: src/components/MessageList.svelte:359
+msgid "Copy message link"
+msgstr "Copier le lien du message"
+
+#: src/components/MessageList.svelte:357
 msgid "Copy text"
 msgstr "Copier le texte"
 
@@ -1480,11 +1484,15 @@ msgstr ""
 msgid "Couldn't change starting with Windows: {error}"
 msgstr "Impossible de modifier le démarrage avec Windows : {error}"
 
+#: src/components/MessageList.svelte:331
+msgid "Couldn't copy the link: {error}"
+msgstr "Impossible de copier le lien : {error}"
+
 #: src/lib/store.svelte.ts:1027
 msgid "Couldn't load the messages: {error}"
 msgstr "Impossible de charger les messages : {error}"
 
-#: src/components/MessageList.svelte:255
+#: src/components/MessageList.svelte:258
 msgid "Couldn't open {name}: {error}"
 msgstr "Impossible d’ouvrir {name} : {error}"
 
@@ -1524,7 +1532,7 @@ msgstr "Refusé sur un autre appareil."
 msgid "Default"
 msgstr "Par défaut"
 
-#: src/components/MessageList.svelte:353 src/components/Scheduled.svelte:29 src/lib/commands.ts:296
+#: src/components/MessageList.svelte:372 src/components/Scheduled.svelte:29 src/lib/commands.ts:296
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -1536,11 +1544,11 @@ msgstr "Supprimer la discussion…"
 msgid "Delete the whole conversation with {name}? This can't be undone."
 msgstr "Supprimer toute la conversation avec {name} ? C’est irréversible."
 
-#: src/components/MessageList.svelte:353
+#: src/components/MessageList.svelte:372
 msgid "Delete this message for everyone?"
 msgstr "Supprimer ce message pour tout le monde ?"
 
-#: src/components/MessageList.svelte:544
+#: src/components/MessageList.svelte:563
 msgid "deleted"
 msgstr "supprimé"
 
@@ -1707,7 +1715,7 @@ msgstr "Double-clic sur un onglet :"
 msgid "Download it from GitHub"
 msgstr "La télécharger sur GitHub"
 
-#: src/components/MessageList.svelte:244
+#: src/components/MessageList.svelte:247
 msgid "Downloading {name}…"
 msgstr "Téléchargement de {name}…"
 
@@ -1731,11 +1739,11 @@ msgstr "p. ex. +32 470 12 34 56"
 msgid "e.g. 12345"
 msgstr "p. ex. 12345"
 
-#: src/components/MessageList.svelte:336
+#: src/components/MessageList.svelte:354
 msgid "Edit"
 msgstr "Modifier"
 
-#: src/components/MessageList.svelte:543
+#: src/components/MessageList.svelte:562
 msgid "edited"
 msgstr "modifié"
 
@@ -1845,7 +1853,7 @@ msgstr "Fonctions en plus"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:2279
+#: src/components/MessageList.svelte:23 plugins/matrix/src/matrix.rs:2279
 msgid "file"
 msgstr "fichier"
 
@@ -1983,11 +1991,11 @@ msgstr "Transférer"
 msgid "Forward to…"
 msgstr "Transférer à…"
 
-#: src/components/MessageList.svelte:337
+#: src/components/MessageList.svelte:355
 msgid "Forward…"
 msgstr "Transférer…"
 
-#: src/components/MessageList.svelte:441
+#: src/components/MessageList.svelte:460
 msgid "forwarded"
 msgstr "transféré"
 
@@ -2025,7 +2033,7 @@ msgstr ""
 "Amis : personnes à qui vous avez envoyé quelque chose ces … derniers "
 "jours"
 
-#: src/components/MessageList.svelte:187
+#: src/components/MessageList.svelte:190
 msgid "From the plugin {name}"
 msgstr "Du plugin {name}"
 
@@ -2033,7 +2041,7 @@ msgstr "Du plugin {name}"
 msgid "General"
 msgstr "Général"
 
-#: src/components/MessageList.svelte:19
+#: src/components/MessageList.svelte:22
 msgid "gif"
 msgstr "gif"
 
@@ -2295,7 +2303,7 @@ msgstr "Son dernier message : {text}"
 msgid "Join"
 msgstr "Rejoindre"
 
-#: src/components/MessageList.svelte:453 src/components/Rooms.svelte:186
+#: src/components/MessageList.svelte:472 src/components/Rooms.svelte:186
 msgid "Join {chat}"
 msgstr "Rejoindre {chat}"
 
@@ -2303,7 +2311,7 @@ msgstr "Rejoindre {chat}"
 msgid "Join {chat}?"
 msgstr "Rejoindre {chat} ?"
 
-#: src/components/MessageList.svelte:455 src/components/Rooms.svelte:192 src/lib/save.ts:14
+#: src/components/MessageList.svelte:474 src/components/Rooms.svelte:192 src/lib/save.ts:14
 msgid "joined"
 msgstr "a rejoint"
 
@@ -2402,7 +2410,7 @@ msgstr "Quitter…"
 msgid "Leaving a chat"
 msgstr "Quitter une discussion"
 
-#: src/components/MessageList.svelte:455 src/lib/save.ts:15
+#: src/components/MessageList.svelte:474 src/lib/save.ts:15
 msgid "left"
 msgstr "est parti"
 
@@ -2414,7 +2422,7 @@ msgstr "Clair"
 msgid "link"
 msgstr "lien"
 
-#: src/components/MessageList.svelte:322
+#: src/components/MessageList.svelte:329
 msgid "Link copied: {link}"
 msgstr "Lien copié : {link}"
 
@@ -2459,11 +2467,11 @@ msgstr "Chargement des anciens messages"
 msgid "Loading the whole history…"
 msgstr "Chargement de tout l’historique…"
 
-#: src/components/MessageList.svelte:411 src/components/Picker.svelte:120 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:113
+#: src/components/MessageList.svelte:430 src/components/Picker.svelte:120 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:113
 msgid "Loading…"
 msgstr "Chargement…"
 
-#: src/components/MessageList.svelte:20
+#: src/components/MessageList.svelte:23
 msgid "location"
 msgstr "position"
 
@@ -2705,7 +2713,7 @@ msgstr "Les messages de cette discussion ne disparaissent plus."
 msgid "Minimising sends MultiZilla to the system tray"
 msgstr "Réduire envoie MultiZilla dans la zone de notification"
 
-#: src/components/MessageList.svelte:571 src/components/SharedMedia.svelte:86
+#: src/components/MessageList.svelte:590 src/components/SharedMedia.svelte:86
 msgid "More"
 msgstr "Plus"
 
@@ -2761,7 +2769,7 @@ msgstr "Déplacer l’onglet à &droite"
 msgid "Mozilla: Firefox, Thunderbird and more"
 msgstr "Mozilla : Firefox, Thunderbird et plus"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "multiple answers"
 msgstr "plusieurs réponses"
 
@@ -2966,7 +2974,7 @@ msgstr "Nouveau mot-clé"
 msgid "New link"
 msgstr "Nouveau lien"
 
-#: src/components/MessageList.svelte:416
+#: src/components/MessageList.svelte:435
 msgid "new messages"
 msgstr "nouveaux messages"
 
@@ -3325,11 +3333,11 @@ msgstr ""
 "Seul ton téléphone peut délier un autre appareil : Signal › "
 "Paramètres › Appareils liés."
 
-#: src/components/MessageList.svelte:274 src/components/MessageList.svelte:380 src/lib/store.svelte.ts:1589
+#: src/components/MessageList.svelte:277 src/components/MessageList.svelte:399 src/lib/store.svelte.ts:1589
 msgid "Open"
 msgstr "Ouvrir"
 
-#: src/components/MessageList.svelte:446
+#: src/components/MessageList.svelte:465
 msgid "Open {chat}"
 msgstr "Ouvrir {chat}"
 
@@ -3355,7 +3363,7 @@ msgstr "Ouvrez d’abord une discussion."
 msgid "Open chat"
 msgstr "Ouvrir une discussion"
 
-#: src/components/MessageList.svelte:473
+#: src/components/MessageList.svelte:492
 msgid "Open in the viewer"
 msgstr "Ouvrir dans la visionneuse"
 
@@ -3399,7 +3407,7 @@ msgstr "Ouvrir le dossier des plugins"
 msgid "Open the themes folder"
 msgstr "Ouvrir le dossier des thèmes"
 
-#: src/components/MessageList.svelte:380 src/lib/store.svelte.ts:1589
+#: src/components/MessageList.svelte:399 src/lib/store.svelte.ts:1589
 msgid "Open this link? {url}"
 msgstr "Ouvrir ce lien ? {url}"
 
@@ -3463,7 +3471,7 @@ msgstr "Téléphone"
 msgid "Phone number"
 msgstr "Numéro de téléphone"
 
-#: src/components/MessageList.svelte:19
+#: src/components/MessageList.svelte:22
 msgid "photo"
 msgstr "photo"
 
@@ -3483,7 +3491,7 @@ msgstr "Choisissez une heure dans le futur."
 msgid "Pictures"
 msgstr "Images"
 
-#: src/components/MessageList.svelte:341 src/components/Sidebar.svelte:174
+#: src/components/MessageList.svelte:360 src/components/Sidebar.svelte:174
 msgid "Pin"
 msgstr "Épingler"
 
@@ -3495,7 +3503,7 @@ msgstr "Épingler {n} onglets"
 msgid "Pin tab"
 msgstr "Épingler l’onglet"
 
-#: src/components/MessageList.svelte:546
+#: src/components/MessageList.svelte:565
 msgid "Pinned"
 msgstr "Épinglé"
 
@@ -3579,7 +3587,7 @@ msgstr "Profil"
 msgid "Profile photo"
 msgstr "Photo de profil"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "public"
 msgstr "public"
 
@@ -3587,7 +3595,7 @@ msgstr "public"
 msgid "QR code"
 msgstr "Code QR"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "quiz"
 msgstr "quiz"
 
@@ -3595,7 +3603,7 @@ msgstr "quiz"
 msgid "Rarely read ({n})"
 msgstr "Rarement lus ({n})"
 
-#: src/components/MessageList.svelte:569
+#: src/components/MessageList.svelte:588
 msgid "React"
 msgstr "Réagir"
 
@@ -3719,7 +3727,7 @@ msgstr "Retrait…"
 msgid "Renaming a group"
 msgstr "Renommer un groupe"
 
-#: src/components/MessageList.svelte:335 src/components/MessageList.svelte:433 src/components/MessageList.svelte:570
+#: src/components/MessageList.svelte:353 src/components/MessageList.svelte:452 src/components/MessageList.svelte:589
 msgid "Reply"
 msgstr "Répondre"
 
@@ -3735,7 +3743,7 @@ msgstr "Redémarrer maintenant"
 msgid "restricted"
 msgstr "restreint"
 
-#: src/components/MessageList.svelte:344
+#: src/components/MessageList.svelte:363
 msgid "Retract vote"
 msgstr "Retirer le vote"
 
@@ -3759,7 +3767,7 @@ msgstr "Sans empattement"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/components/MessageList.svelte:343
+#: src/components/MessageList.svelte:362
 msgid "Save {name} as…"
 msgstr "Enregistrer {name} sous…"
 
@@ -3799,7 +3807,7 @@ msgstr "Enregistrer…"
 msgid "Saved Messages"
 msgstr "Messages enregistrés"
 
-#: src/components/MessageList.svelte:287 src/components/Viewer.svelte:74 src/lib/save.ts:30
+#: src/components/MessageList.svelte:290 src/components/Viewer.svelte:74 src/lib/save.ts:30
 msgid "Saved: {file}"
 msgstr "Enregistré : {file}"
 
@@ -4162,7 +4170,7 @@ msgstr "démarrage…"
 msgid "Status"
 msgstr "Statut"
 
-#: src/components/MessageList.svelte:19
+#: src/components/MessageList.svelte:22
 msgid "sticker"
 msgstr "sticker"
 
@@ -4174,7 +4182,7 @@ msgstr "Stickers"
 msgid "Still receiving the list: {n} channels so far…"
 msgstr "Réception de la liste en cours : {n} canaux jusqu’ici…"
 
-#: src/components/MessageList.svelte:345
+#: src/components/MessageList.svelte:364
 msgid "Stop poll"
 msgstr "Arrêter le sondage"
 
@@ -4885,7 +4893,7 @@ msgstr "Tout réactiver"
 msgid "Unmuting {n} chats…"
 msgstr "Réactivation de {n} discussions…"
 
-#: src/components/MessageList.svelte:341 src/components/Sidebar.svelte:174
+#: src/components/MessageList.svelte:360 src/components/Sidebar.svelte:174
 msgid "Unpin"
 msgstr "Désépingler"
 
@@ -4936,7 +4944,7 @@ msgstr ""
 "remarquer plus tôt que ce n’est pas sa propre application, et "
 "demander un captcha ou une vérification, ou bloquer le compte."
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:2277
+#: src/components/MessageList.svelte:22 plugins/matrix/src/matrix.rs:2277
 msgid "video"
 msgstr "vidéo"
 
@@ -4960,7 +4968,7 @@ msgstr "Visionneuse"
 msgid "Voice and video messages"
 msgstr "Messages vocaux et vidéo"
 
-#: src/components/MessageList.svelte:20
+#: src/components/MessageList.svelte:23
 msgid "voice message"
 msgstr "message vocal"
 
@@ -4980,7 +4988,7 @@ msgstr "Messages vocaux"
 msgid "Voice or video call, in Discord's own window"
 msgstr "Appel vocal ou vidéo, dans la fenêtre de Discord"
 
-#: src/components/MessageList.svelte:536
+#: src/components/MessageList.svelte:555
 msgid "vote"
 msgstr "vote"
 
@@ -5043,7 +5051,7 @@ msgstr "Quel salon ?"
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "Quel salon ? Par exemple #matrix:matrix.org"
 
-#: src/components/Members.svelte:64 src/components/MessageList.svelte:346 src/components/Sidebar.svelte:190
+#: src/components/Members.svelte:64 src/components/MessageList.svelte:365 src/components/Sidebar.svelte:190
 msgid "Who is {name}?"
 msgstr "Qui est {name} ?"
 
@@ -5095,7 +5103,7 @@ msgstr ""
 msgid "Yes"
 msgstr "Oui"
 
-#: src/components/MessageList.svelte:111 plugins/signal/src/signal.rs:586 plugins/signal/src/signal.rs:1488 plugins/signal/src/signal.rs:1624 plugins/signal/src/signal.rs:1781 plugins/signal/src/signal.rs:2332
+#: src/components/MessageList.svelte:114 plugins/signal/src/signal.rs:586 plugins/signal/src/signal.rs:1488 plugins/signal/src/signal.rs:1624 plugins/signal/src/signal.rs:1781 plugins/signal/src/signal.rs:2332
 msgid "you"
 msgstr "vous"
 

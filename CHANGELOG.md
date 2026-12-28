@@ -18,6 +18,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - Android: the bars around the app (clock, navigation) have MultiZilla's own colour, also with a dark theme.
 - Android: *Members* opens a group's members; on a phone the button did nothing. A tap on someone opens their menu.
 - Android: the tabs slide with your finger, and tapping the open chat again in the list or the tab bar shows it. Closing a chat's tab brings you back to the chat list.
+- *Copy link* in a message's menu copies the link in that message: the one you right-click (or press long), or the only one in it. The link to the message itself is now *Copy message link*, and only there where such a link exists: Telegram has none for private chats and basic groups, and said so with an error.
 - Going from a conversation to the chat list on a phone (or in a narrow window) no longer loses the message you were typing.
 - Android: a long press in a text field shows Android's own menu with *Paste* and its selection handles. Back also closes a question and an open list, and clears the search field of the chat list.
 - Android: in the picture viewer a swipe left or right goes to the next picture and a swipe down closes it; a picture gets the full width.

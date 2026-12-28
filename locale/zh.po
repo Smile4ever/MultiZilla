@@ -96,7 +96,7 @@ msgstr "已取消 {n} 个聊天的静音。"
 msgid "{n} chats: {list}"
 msgstr "{n} 个聊天：{list}"
 
-#: src/components/MessageList.svelte:556
+#: src/components/MessageList.svelte:575
 msgid "{n} comments"
 msgstr "{n} 条评论"
 
@@ -120,7 +120,7 @@ msgstr "{n} 个群组"
 msgid "{n} members"
 msgstr "{n} 名成员"
 
-#: src/components/MessageList.svelte:112
+#: src/components/MessageList.svelte:115
 msgid "{n} reactions"
 msgstr "{n} 个回应"
 
@@ -132,7 +132,7 @@ msgstr "{n} 条动态"
 msgid "{n} users"
 msgstr "{n} 位用户"
 
-#: src/components/MessageList.svelte:535
+#: src/components/MessageList.svelte:554
 msgid "{n} votes"
 msgstr "{n} 票"
 
@@ -152,7 +152,7 @@ msgstr "{name} 没有响应。点击以停止或重新启动。"
 msgid "{name} has muted the microphone."
 msgstr "{name} 已将麦克风静音。"
 
-#: src/components/Members.svelte:69 src/components/MessageList.svelte:350 src/lib/commands.ts:423
+#: src/components/Members.svelte:69 src/components/MessageList.svelte:369 src/lib/commands.ts:423
 msgid "{name} is blocked."
 msgstr "已屏蔽 {name}。"
 
@@ -192,7 +192,7 @@ msgstr "{name} 已开启。"
 msgid "{name} is online now."
 msgstr "{name} 现在在线。"
 
-#: src/components/ChatHeader.svelte:35 src/components/MessageList.svelte:578 src/components/Tabs.svelte:189
+#: src/components/ChatHeader.svelte:35 src/components/MessageList.svelte:597 src/components/Tabs.svelte:189
 msgid "{name} is typing…"
 msgstr "{name} 正在输入…"
 
@@ -204,7 +204,7 @@ msgstr "已取消屏蔽 {name}。"
 msgid "{name} is video calling"
 msgstr "{name} 正在视频通话呼叫你"
 
-#: src/components/MessageList.svelte:274
+#: src/components/MessageList.svelte:277
 msgid ""
 "{name} may be a program or script. Open it anyway? Only do this if "
 "you trust the sender."
@@ -220,7 +220,7 @@ msgid ""
 "and choose {name}."
 msgstr "{name}：等待你登录。打开 MultiZilla › 添加账号…，然后选择 {name}。"
 
-#: src/components/MessageList.svelte:114
+#: src/components/MessageList.svelte:117
 msgid "{names} and {n} more"
 msgstr "{names} 等 {n} 人"
 
@@ -931,7 +931,7 @@ msgstr "正在向服务器请求频道列表…"
 msgid "Attach files… (or drag them in, or paste with Ctrl+V)"
 msgstr "附加文件…（或拖进来，或用 Ctrl+V 粘贴）"
 
-#: src/components/MessageList.svelte:20 src/components/MessageList.svelte:509 plugins/matrix/src/matrix.rs:2278
+#: src/components/MessageList.svelte:23 src/components/MessageList.svelte:528 plugins/matrix/src/matrix.rs:2278
 msgid "audio"
 msgstr "音频"
 
@@ -959,15 +959,15 @@ msgstr "简介"
 msgid "Birthday"
 msgstr "生日"
 
-#: src/components/Members.svelte:68 src/components/MessageList.svelte:349 src/components/Sidebar.svelte:194 src/lib/commands.ts:422
+#: src/components/Members.svelte:68 src/components/MessageList.svelte:368 src/components/Sidebar.svelte:194 src/lib/commands.ts:422
 msgid "Block"
 msgstr "屏蔽"
 
-#: src/components/Members.svelte:68 src/components/MessageList.svelte:349 src/components/Sidebar.svelte:194 src/lib/commands.ts:421
+#: src/components/Members.svelte:68 src/components/MessageList.svelte:368 src/components/Sidebar.svelte:194 src/lib/commands.ts:421
 msgid "Block {name}? They can no longer send you messages."
 msgstr "屏蔽 {name}？对方将无法再给你发消息。"
 
-#: src/components/MessageList.svelte:349
+#: src/components/MessageList.svelte:368
 msgid "Block {name}…"
 msgstr "屏蔽 {name}…"
 
@@ -1238,7 +1238,7 @@ msgstr "关闭其他标签页"
 msgid "Close the tabs to the right"
 msgstr "关闭右侧标签页"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "closed"
 msgstr "已关闭"
 
@@ -1266,7 +1266,7 @@ msgstr "命令"
 msgid "Commands:"
 msgstr "命令："
 
-#: src/components/MessageList.svelte:328 src/components/MessageList.svelte:556
+#: src/components/MessageList.svelte:345 src/components/MessageList.svelte:575
 msgid "comments"
 msgstr "评论"
 
@@ -1329,7 +1329,7 @@ msgstr "与 {name} 的对话"
 msgid "Conversations"
 msgstr "对话"
 
-#: src/components/MessageList.svelte:381
+#: src/components/MessageList.svelte:400
 msgid "Copied: {text}"
 msgstr "已复制：{text}"
 
@@ -1337,11 +1337,15 @@ msgstr "已复制：{text}"
 msgid "Copy"
 msgstr "复制"
 
-#: src/components/MessageList.svelte:340
+#: src/components/MessageList.svelte:358
 msgid "Copy link"
 msgstr "复制链接"
 
-#: src/components/MessageList.svelte:339
+#: src/components/MessageList.svelte:359
+msgid "Copy message link"
+msgstr "复制消息链接"
+
+#: src/components/MessageList.svelte:357
 msgid "Copy text"
 msgstr "复制文本"
 
@@ -1353,11 +1357,15 @@ msgstr "无法向 Android 请求显示通知的权限：{error}"
 msgid "Couldn't change starting with Windows: {error}"
 msgstr "无法更改随 Windows 启动：{error}"
 
+#: src/components/MessageList.svelte:331
+msgid "Couldn't copy the link: {error}"
+msgstr "无法复制链接：{error}"
+
 #: src/lib/store.svelte.ts:1027
 msgid "Couldn't load the messages: {error}"
 msgstr "无法加载消息：{error}"
 
-#: src/components/MessageList.svelte:255
+#: src/components/MessageList.svelte:258
 msgid "Couldn't open {name}: {error}"
 msgstr "无法打开 {name}：{error}"
 
@@ -1395,7 +1403,7 @@ msgstr "已在其他设备上拒绝。"
 msgid "Default"
 msgstr "默认"
 
-#: src/components/MessageList.svelte:353 src/components/Scheduled.svelte:29 src/lib/commands.ts:296
+#: src/components/MessageList.svelte:372 src/components/Scheduled.svelte:29 src/lib/commands.ts:296
 msgid "Delete"
 msgstr "删除"
 
@@ -1407,11 +1415,11 @@ msgstr "删除聊天…"
 msgid "Delete the whole conversation with {name}? This can't be undone."
 msgstr "删除与 {name} 的全部对话？此操作无法撤销。"
 
-#: src/components/MessageList.svelte:353
+#: src/components/MessageList.svelte:372
 msgid "Delete this message for everyone?"
 msgstr "为所有人删除这条消息？"
 
-#: src/components/MessageList.svelte:544
+#: src/components/MessageList.svelte:563
 msgid "deleted"
 msgstr "已删除"
 
@@ -1561,7 +1569,7 @@ msgstr "双击标签页："
 msgid "Download it from GitHub"
 msgstr "从 GitHub 下载"
 
-#: src/components/MessageList.svelte:244
+#: src/components/MessageList.svelte:247
 msgid "Downloading {name}…"
 msgstr "正在下载 {name}…"
 
@@ -1585,11 +1593,11 @@ msgstr "例如 +32 470 12 34 56"
 msgid "e.g. 12345"
 msgstr "例如 12345"
 
-#: src/components/MessageList.svelte:336
+#: src/components/MessageList.svelte:354
 msgid "Edit"
 msgstr "编辑"
 
-#: src/components/MessageList.svelte:543
+#: src/components/MessageList.svelte:562
 msgid "edited"
 msgstr "已编辑"
 
@@ -1689,7 +1697,7 @@ msgstr "额外功能"
 msgid "Fedora Linux"
 msgstr "Fedora Linux"
 
-#: src/components/MessageList.svelte:20 plugins/matrix/src/matrix.rs:2279
+#: src/components/MessageList.svelte:23 plugins/matrix/src/matrix.rs:2279
 msgid "file"
 msgstr "文件"
 
@@ -1819,11 +1827,11 @@ msgstr "转发"
 msgid "Forward to…"
 msgstr "转发到…"
 
-#: src/components/MessageList.svelte:337
+#: src/components/MessageList.svelte:355
 msgid "Forward…"
 msgstr "转发…"
 
-#: src/components/MessageList.svelte:441
+#: src/components/MessageList.svelte:460
 msgid "forwarded"
 msgstr "已转发"
 
@@ -1859,7 +1867,7 @@ msgstr "好友地图"
 msgid "Friends: people you sent something in the last … days"
 msgstr "好友：最近 … 天内你发过消息的人"
 
-#: src/components/MessageList.svelte:187
+#: src/components/MessageList.svelte:190
 msgid "From the plugin {name}"
 msgstr "来自插件 {name}"
 
@@ -1867,7 +1875,7 @@ msgstr "来自插件 {name}"
 msgid "General"
 msgstr "常规"
 
-#: src/components/MessageList.svelte:19
+#: src/components/MessageList.svelte:22
 msgid "gif"
 msgstr "GIF"
 
@@ -2110,7 +2118,7 @@ msgstr "最后一条消息：{text}"
 msgid "Join"
 msgstr "加入"
 
-#: src/components/MessageList.svelte:453 src/components/Rooms.svelte:186
+#: src/components/MessageList.svelte:472 src/components/Rooms.svelte:186
 msgid "Join {chat}"
 msgstr "加入 {chat}"
 
@@ -2118,7 +2126,7 @@ msgstr "加入 {chat}"
 msgid "Join {chat}?"
 msgstr "加入 {chat}？"
 
-#: src/components/MessageList.svelte:455 src/components/Rooms.svelte:192 src/lib/save.ts:14
+#: src/components/MessageList.svelte:474 src/components/Rooms.svelte:192 src/lib/save.ts:14
 msgid "joined"
 msgstr "已加入"
 
@@ -2213,7 +2221,7 @@ msgstr "退出…"
 msgid "Leaving a chat"
 msgstr "退出聊天"
 
-#: src/components/MessageList.svelte:455 src/lib/save.ts:15
+#: src/components/MessageList.svelte:474 src/lib/save.ts:15
 msgid "left"
 msgstr "已离开"
 
@@ -2225,7 +2233,7 @@ msgstr "浅色"
 msgid "link"
 msgstr "链接"
 
-#: src/components/MessageList.svelte:322
+#: src/components/MessageList.svelte:329
 msgid "Link copied: {link}"
 msgstr "已复制链接：{link}"
 
@@ -2269,11 +2277,11 @@ msgstr "加载更早的消息"
 msgid "Loading the whole history…"
 msgstr "正在加载全部历史…"
 
-#: src/components/MessageList.svelte:411 src/components/Picker.svelte:120 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:113
+#: src/components/MessageList.svelte:430 src/components/Picker.svelte:120 src/components/Scheduled.svelte:23 src/components/SharedMedia.svelte:85 src/components/Stories.svelte:38 src/components/Topics.svelte:19 src/components/Viewer.svelte:113
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: src/components/MessageList.svelte:20
+#: src/components/MessageList.svelte:23
 msgid "location"
 msgstr "位置"
 
@@ -2495,7 +2503,7 @@ msgstr "此聊天中的消息不再消失。"
 msgid "Minimising sends MultiZilla to the system tray"
 msgstr "最小化会将 MultiZilla 放到系统托盘"
 
-#: src/components/MessageList.svelte:571 src/components/SharedMedia.svelte:86
+#: src/components/MessageList.svelte:590 src/components/SharedMedia.svelte:86
 msgid "More"
 msgstr "更多"
 
@@ -2547,7 +2555,7 @@ msgstr "标签页右移(&R)"
 msgid "Mozilla: Firefox, Thunderbird and more"
 msgstr "Mozilla：Firefox、Thunderbird 等"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "multiple answers"
 msgstr "多选"
 
@@ -2735,7 +2743,7 @@ msgstr "新关键词"
 msgid "New link"
 msgstr "新链接"
 
-#: src/components/MessageList.svelte:416
+#: src/components/MessageList.svelte:435
 msgid "new messages"
 msgstr "新消息"
 
@@ -3070,11 +3078,11 @@ msgid ""
 "devices."
 msgstr "只有你的手机能取消关联其他设备：Signal › 设置 › 已关联设备。"
 
-#: src/components/MessageList.svelte:274 src/components/MessageList.svelte:380 src/lib/store.svelte.ts:1589
+#: src/components/MessageList.svelte:277 src/components/MessageList.svelte:399 src/lib/store.svelte.ts:1589
 msgid "Open"
 msgstr "打开"
 
-#: src/components/MessageList.svelte:446
+#: src/components/MessageList.svelte:465
 msgid "Open {chat}"
 msgstr "打开 {chat}"
 
@@ -3098,7 +3106,7 @@ msgstr "请先打开一个聊天。"
 msgid "Open chat"
 msgstr "打开聊天"
 
-#: src/components/MessageList.svelte:473
+#: src/components/MessageList.svelte:492
 msgid "Open in the viewer"
 msgstr "在查看器中打开"
 
@@ -3136,7 +3144,7 @@ msgstr "打开插件文件夹"
 msgid "Open the themes folder"
 msgstr "打开主题文件夹"
 
-#: src/components/MessageList.svelte:380 src/lib/store.svelte.ts:1589
+#: src/components/MessageList.svelte:399 src/lib/store.svelte.ts:1589
 msgid "Open this link? {url}"
 msgstr "打开此链接？{url}"
 
@@ -3200,7 +3208,7 @@ msgstr "电话"
 msgid "Phone number"
 msgstr "电话号码"
 
-#: src/components/MessageList.svelte:19
+#: src/components/MessageList.svelte:22
 msgid "photo"
 msgstr "照片"
 
@@ -3220,7 +3228,7 @@ msgstr "请选择一个将来的时间。"
 msgid "Pictures"
 msgstr "图片"
 
-#: src/components/MessageList.svelte:341 src/components/Sidebar.svelte:174
+#: src/components/MessageList.svelte:360 src/components/Sidebar.svelte:174
 msgid "Pin"
 msgstr "置顶"
 
@@ -3232,7 +3240,7 @@ msgstr "置顶 {n} 个标签页"
 msgid "Pin tab"
 msgstr "置顶标签页"
 
-#: src/components/MessageList.svelte:546
+#: src/components/MessageList.svelte:565
 msgid "Pinned"
 msgstr "已置顶"
 
@@ -3316,7 +3324,7 @@ msgstr "个人资料"
 msgid "Profile photo"
 msgstr "头像"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "public"
 msgstr "公开"
 
@@ -3324,7 +3332,7 @@ msgstr "公开"
 msgid "QR code"
 msgstr "二维码"
 
-#: src/components/MessageList.svelte:527
+#: src/components/MessageList.svelte:546
 msgid "quiz"
 msgstr "测验"
 
@@ -3332,7 +3340,7 @@ msgstr "测验"
 msgid "Rarely read ({n})"
 msgstr "很少阅读（{n}）"
 
-#: src/components/MessageList.svelte:569
+#: src/components/MessageList.svelte:588
 msgid "React"
 msgstr "回应"
 
@@ -3454,7 +3462,7 @@ msgstr "正在移除…"
 msgid "Renaming a group"
 msgstr "重命名群组"
 
-#: src/components/MessageList.svelte:335 src/components/MessageList.svelte:433 src/components/MessageList.svelte:570
+#: src/components/MessageList.svelte:353 src/components/MessageList.svelte:452 src/components/MessageList.svelte:589
 msgid "Reply"
 msgstr "回复"
 
@@ -3470,7 +3478,7 @@ msgstr "立即重启"
 msgid "restricted"
 msgstr "受限"
 
-#: src/components/MessageList.svelte:344
+#: src/components/MessageList.svelte:363
 msgid "Retract vote"
 msgstr "撤回投票"
 
@@ -3494,7 +3502,7 @@ msgstr "无衬线"
 msgid "Save"
 msgstr "保存"
 
-#: src/components/MessageList.svelte:343
+#: src/components/MessageList.svelte:362
 msgid "Save {name} as…"
 msgstr "将 {name} 另存为…"
 
@@ -3532,7 +3540,7 @@ msgstr "保存…"
 msgid "Saved Messages"
 msgstr "收藏夹"
 
-#: src/components/MessageList.svelte:287 src/components/Viewer.svelte:74 src/lib/save.ts:30
+#: src/components/MessageList.svelte:290 src/components/Viewer.svelte:74 src/lib/save.ts:30
 msgid "Saved: {file}"
 msgstr "已保存：{file}"
 
@@ -3870,7 +3878,7 @@ msgstr "正在启动…"
 msgid "Status"
 msgstr "状态"
 
-#: src/components/MessageList.svelte:19
+#: src/components/MessageList.svelte:22
 msgid "sticker"
 msgstr "贴纸"
 
@@ -3882,7 +3890,7 @@ msgstr "贴纸"
 msgid "Still receiving the list: {n} channels so far…"
 msgstr "仍在接收列表：目前已有 {n} 个频道…"
 
-#: src/components/MessageList.svelte:345
+#: src/components/MessageList.svelte:364
 msgid "Stop poll"
 msgstr "结束投票"
 
@@ -4520,7 +4528,7 @@ msgstr "全部取消静音"
 msgid "Unmuting {n} chats…"
 msgstr "正在取消 {n} 个聊天的静音…"
 
-#: src/components/MessageList.svelte:341 src/components/Sidebar.svelte:174
+#: src/components/MessageList.svelte:360 src/components/Sidebar.svelte:174
 msgid "Unpin"
 msgstr "取消置顶"
 
@@ -4569,7 +4577,7 @@ msgstr ""
 "占用内存少得多：Discord 页面只在登录、验证码或通话时打开。Discord "
 "可能更早发现这不是它自己的应用，并要求验证码或验证，或封禁账号。"
 
-#: src/components/MessageList.svelte:19 plugins/matrix/src/matrix.rs:2277
+#: src/components/MessageList.svelte:22 plugins/matrix/src/matrix.rs:2277
 msgid "video"
 msgstr "视频"
 
@@ -4591,7 +4599,7 @@ msgstr "查看器"
 msgid "Voice and video messages"
 msgstr "语音和视频消息"
 
-#: src/components/MessageList.svelte:20
+#: src/components/MessageList.svelte:23
 msgid "voice message"
 msgstr "语音消息"
 
@@ -4611,7 +4619,7 @@ msgstr "语音消息"
 msgid "Voice or video call, in Discord's own window"
 msgstr "语音或视频通话，在 Discord 自己的窗口中"
 
-#: src/components/MessageList.svelte:536
+#: src/components/MessageList.svelte:555
 msgid "vote"
 msgstr "票"
 
@@ -4670,7 +4678,7 @@ msgstr "哪个房间？"
 msgid "Which room? For example #matrix:matrix.org"
 msgstr "哪个房间？例如 #matrix:matrix.org"
 
-#: src/components/Members.svelte:64 src/components/MessageList.svelte:346 src/components/Sidebar.svelte:190
+#: src/components/Members.svelte:64 src/components/MessageList.svelte:365 src/components/Sidebar.svelte:190
 msgid "Who is {name}?"
 msgstr "{name} 是谁？"
 
@@ -4718,7 +4726,7 @@ msgstr ""
 msgid "Yes"
 msgstr "是"
 
-#: src/components/MessageList.svelte:111 plugins/signal/src/signal.rs:586 plugins/signal/src/signal.rs:1488 plugins/signal/src/signal.rs:1624 plugins/signal/src/signal.rs:1781 plugins/signal/src/signal.rs:2332
+#: src/components/MessageList.svelte:114 plugins/signal/src/signal.rs:586 plugins/signal/src/signal.rs:1488 plugins/signal/src/signal.rs:1624 plugins/signal/src/signal.rs:1781 plugins/signal/src/signal.rs:2332
 msgid "you"
 msgstr "你"
 
