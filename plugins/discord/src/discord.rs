@@ -33,6 +33,17 @@ const PAGE: i64 = 50;
 /// text, announcement, and threads (announcement, public, private): chats of a server
 const TEXT_CHANNELS: [i64; 5] = [0, 5, 10, 11, 12];
 
+/// A channel you may not see. The gateway sends those too, named "___hidden___" and with the
+/// flag CHANNEL_OBFUSCATED (1 << 17).
+fn is_hidden(ch: &Value) -> bool {
+    ch.get("flags").and_then(Value::as_u64).unwrap_or(0) & (1 << 17) != 0 || ch.get("name").and_then(Value::as_str) == Some("___hidden___")
+}
+
+/// Whether a server's channel is a chat in MultiZilla: a text channel or thread you may see.
+fn is_chat(ch: &Value) -> bool {
+    TEXT_CHANNELS.contains(&ch.get("type").and_then(Value::as_i64).unwrap_or(-1)) && !is_hidden(ch)
+}
+
 #[derive(Default)]
 struct State {
     me: Option<Value>,
@@ -573,7 +584,7 @@ impl Discord {
                         .and_then(Value::as_array)
                         .into_iter()
                         .flatten()
-                        .filter(|ch| TEXT_CHANNELS.contains(&ch.get("type").and_then(Value::as_i64).unwrap_or(-1)))
+                        .filter(|ch| is_chat(ch))
                         .map(|ch| self.guild_chat(g, ch))
                         .collect();
                     let mut st = self.st.lock().unwrap();
@@ -643,7 +654,7 @@ impl Discord {
                     let kind = ch.get("type").and_then(Value::as_i64).unwrap_or(-1);
                     let chat = if kind == 1 || kind == 3 {
                         Some(self.dm_chat(ch))
-                    } else if let (true, Some(gid)) = (TEXT_CHANNELS.contains(&kind), s(ch, "guild_id")) {
+                    } else if let (true, Some(gid)) = (is_chat(ch), s(ch, "guild_id")) {
                         // a new channel of a server, or a thread you started or joined
                         let name = self.st.lock().unwrap().guild_names.get(&gid).cloned().unwrap_or_default();
                         Some(self.guild_chat(&json!({"id": gid, "name": name}), ch))
@@ -654,6 +665,17 @@ impl Discord {
                         self.st.lock().unwrap().chats.insert(chat.key.clone(), chat.clone());
                         self.emit("chats", json!({"net": self.net(), "chats": [chat]}));
                     }
+                }
+            }
+            // a server's channel changed: did you get to see it, or no longer?
+            "channel_update" => {
+                let Some(ch) = m.get("channel") else { return };
+                let Some(id) = s(ch, "id").filter(|_| ch.get("guild_id").is_some()) else { return };
+                let known = self.st.lock().unwrap().chats.contains_key(&self.key(&id));
+                if known && is_hidden(ch) {
+                    self.on_report(&json!({"t": "gone", "channelId": id}));
+                } else if !known && is_chat(ch) {
+                    self.on_report(&json!({"t": "channel", "channel": ch}));
                 }
             }
             "gone" => {
@@ -812,7 +834,7 @@ impl Discord {
             }
         } else if let Some(g) = m.get("guild") {
             for ch in &channels {
-                if TEXT_CHANNELS.contains(&ch.get("type").and_then(Value::as_i64).unwrap_or(-1)) {
+                if is_chat(ch) {
                     let c = self.guild_chat(g, ch);
                     self.st.lock().unwrap().loading.insert(c.key.clone(), c);
                 }
@@ -1336,6 +1358,32 @@ mod tests {
     fn adds_query_parameters() {
         assert_eq!(with_query("https://media.discordapp.net/a/v.mp4?ex=1&hm=2", "format=jpeg"), "https://media.discordapp.net/a/v.mp4?ex=1&hm=2&format=jpeg");
         assert_eq!(with_query("https://media.discordapp.net/a/v.mp4", "format=jpeg"), "https://media.discordapp.net/a/v.mp4?format=jpeg");
+    }
+
+    #[test]
+    fn channels_you_may_not_see() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let d = Discord::new(tx);
+        let hidden = json!({"id": "51", "type": 0, "guild_id": "5", "name": "___hidden___", "flags": 1 << 17});
+        let seen = json!({"id": "51", "type": 0, "guild_id": "5", "name": "secret", "flags": 0});
+        assert!(is_hidden(&hidden) && !is_chat(&hidden));
+        assert!(is_chat(&seen) && !is_chat(&json!({"id": "52", "type": 2, "name": "voice"})));
+        d.on_report(&json!({"t": "dialogs", "kind": "guild", "guild": {"id": "5", "name": "S"},
+            "channels": [{"id": "50", "type": 0, "name": "general"}, hidden]}));
+        assert_eq!(d.st.lock().unwrap().loading.len(), 1);
+        // access given, then taken away again
+        let keys = || d.st.lock().unwrap().chats.keys().cloned().collect::<Vec<_>>();
+        d.on_report(&json!({"t": "channel_update", "channel": hidden}));
+        assert!(keys().is_empty());
+        d.on_report(&json!({"t": "channel_update", "channel": seen}));
+        assert_eq!(keys(), vec![d.key("51")]);
+        d.on_report(&json!({"t": "channel_update", "channel": hidden}));
+        assert!(keys().is_empty());
+        let mut last = String::new();
+        while let Ok(l) = rx.try_recv() {
+            last = l;
+        }
+        assert!(last.contains("chat_gone"), "{last}");
     }
 
     #[test]

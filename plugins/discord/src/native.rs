@@ -746,6 +746,7 @@ fn dispatch(t: &str, mut d: Value, me: &str) -> Option<Value> {
             json!({"t": "relationship", "add": t == "RELATIONSHIP_ADD", "id": s(&d, "id")?, "type": d.get("type"), "user": d.get("user")})
         }
         "CHANNEL_CREATE" | "THREAD_CREATE" => json!({"t": "channel", "channel": d}),
+        "CHANNEL_UPDATE" => json!({"t": "channel_update", "channel": d}),
         "CHANNEL_DELETE" | "THREAD_DELETE" => json!({"t": "gone", "channelId": s(&d, "id")}),
         // left a thread (or removed from it): it goes from the list
         "THREAD_MEMBERS_UPDATE" if d.get("removed_member_ids").and_then(Value::as_array).is_some_and(|l| l.iter().any(|u| u.as_str() == Some(me))) => {

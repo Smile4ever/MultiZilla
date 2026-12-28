@@ -3,6 +3,12 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
+## 0.7.2 (not released yet)
+
+### Fixed
+
+- Discord: channels of a server that you have no access to no longer appear in the chat list as *#\_\_\_hidden\_\_\_*. When you get access to a channel it appears by itself, and when you lose it the channel goes.
+
 ## 0.7.1 (2026-12-28)
 
 ### Fixed
