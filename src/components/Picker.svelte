@@ -136,6 +136,11 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
   .e { font-size: 22px; padding: 2px; border: 0; background: none; line-height: 1.2; }
   .e:hover { background: var(--select); }
+  :global(.mobile) nav { flex-wrap: wrap; }
+  :global(.mobile) nav input { min-width: 45%; }
+  :global(.mobile) .grid { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+  :global(.mobile) .e { font-size: 28px; min-height: 46px; padding: 0; }
+  :global(.mobile) .sets button { width: 48px; height: 48px; }
   .sets { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--sep); margin-bottom: 6px; }
   .sets button { width: 40px; height: 40px; padding: 2px; flex: none; }
   .sets button.on { border-color: var(--accent); background: var(--select); }

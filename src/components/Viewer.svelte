@@ -42,6 +42,21 @@
     else if (e.key === "ArrowRight") go(1);
   }
 
+  // a finger: left and right for the next and previous one, down closes. Not on a video (its
+  // controls slide too) and not with two fingers.
+  let from: { x: number; y: number } | null = null;
+  function touch(e: TouchEvent) {
+    const one = e.touches.length === 1 && !(e.target instanceof HTMLVideoElement);
+    from = one ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }
+  function lift(e: TouchEvent) {
+    if (!from) return;
+    const dx = e.changedTouches[0].clientX - from.x, dy = e.changedTouches[0].clientY - from.y;
+    from = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) { if (v.items.length > 1) go(dx < 0 ? 1 : -1); }
+    else if (dy > 90 && dy > 1.5 * Math.abs(dx)) store.closeViewer();
+  }
+
   async function external() {
     const p = md.path ?? (md.file && !/^https?:/.test(md.file) ? await api.download(md.file, true) : md.file);
     if (!p) return;
@@ -78,7 +93,7 @@
   </div>
   <!-- a click beside the photo or video closes the viewer (Escape does the same) -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="stage" onclick={(e) => { if (e.target === e.currentTarget) store.closeViewer(); }}>
+  <div class="stage" ontouchstart={touch} ontouchend={lift} ontouchcancel={() => (from = null)} onclick={(e) => { if (e.target === e.currentTarget) store.closeViewer(); }}>
     {#if v.items.length > 1}<button class="nav left" onclick={() => go(-1)}>◀</button>{/if}
     {#key md}
       {#if md.mime === "application/pdf" && md.path}
@@ -121,5 +136,11 @@
   .right { right: 8px; }
   .progress { position: absolute; bottom: 12px; left: 30%; right: 30%; height: 4px; background: #444; border-radius: 2px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: #7fa8ff; }
+  /* a touch screen: the picture gets the whole width, a swipe replaces the arrows */
+  :global(.mobile) .nav { display: none; }
+  :global(.mobile) :is(.stage > img, .stage > video, iframe) { max-width: 100%; }
+  :global(.mobile) iframe { width: 100%; }
+  :global(.mobile) .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.mobile) .bar button { min-width: 44px; }
   .caption { padding: 8px 16px 14px; text-align: center; max-height: 20vh; overflow-y: auto; }
 </style>

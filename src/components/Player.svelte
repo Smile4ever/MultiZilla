@@ -66,6 +66,8 @@
 <style>
   .player { display: flex; gap: 8px; align-items: center; padding: 3px 10px; background: var(--header-bg); border-top: 1px solid var(--sep); }
   .player button { padding: 0 8px; }
+  :global(.mobile) .player button { min-width: 44px; border: 0; background: none; }
+  input { min-width: 60px; }
   .title { max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   input { flex: 1; }
 </style>

@@ -4,6 +4,8 @@
 </script>
 
 <script lang="ts">
+  import { ctx } from "../lib/contextmenu.svelte";
+
   // A drop-down list of our own: the webview's <select> pop-up does not scroll, and real
   // lists (chat folders, IRC networks) are long. Esc or a click beside it closes it.
   let { groups, text, value = "", title = "", onpick }: {
@@ -17,6 +19,13 @@
   } = $props();
 
   let open = $state(false);
+  // Android's back button closes the open list
+  $effect(() => {
+    if (!open) return;
+    const close = () => (open = false);
+    ctx.drop = close;
+    return () => { if (ctx.drop === close) ctx.drop = null; };
+  });
   function pick(v: string) {
     open = false;
     onpick(v);
@@ -58,4 +67,10 @@
   .group { padding: 5px 8px 2px; font-weight: 600; color: var(--info); }
   .list button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 3px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .list button:hover, .list button.chosen { background: var(--select); }
+  /* Android: from the bottom of the screen, as the other menus there */
+  :global(.mobile) .btn { padding: 2px 12px; }
+  :global(.mobile) .shade { background: rgba(0, 0, 0, 0.4); }
+  :global(.mobile) .list { position: fixed; left: 0; right: 0; top: auto; bottom: 0; max-width: 560px; max-height: 75%; margin: 0 auto; padding: 8px 0; border-width: 1px 0 0; border-radius: 14px 14px 0 0; overscroll-behavior: contain; }
+  :global(.mobile) .list button { min-height: 46px; padding: 6px 20px; }
+  :global(.mobile) .group { padding: 10px 20px 2px; }
 </style>

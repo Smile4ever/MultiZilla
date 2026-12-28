@@ -16,7 +16,7 @@
   const both = $derived(Object.values(store.ready).filter(Boolean).length > 1);
   // people and groups each scrolling by themselves (the default), or one list: on a phone one
   // list unless chosen otherwise, two half screens leave too little of each
-  const split = $derived(store.narrow ? store.config.sidebar_split === true : store.config.sidebar_split !== false);
+  const split = $derived(store.small ? store.config.sidebar_split === true : store.config.sidebar_split !== false);
   const preview = $derived(store.config.sidebar_preview !== false);
   const query = $derived(store.filter.trim().toLowerCase());
 
@@ -207,12 +207,14 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <aside class="sidebar" onkeydown={keys}>
+  <div class="above">
   {#if groups.length > 1}
     <div class="folder"><DropList {groups} text={current} value={store.folder} title={t("Chat folder")} onpick={(v) => (store.folder = v)} /></div>
   {/if}
   <div class="find">
     <input class="search" placeholder={t("Find a friend or group")} bind:value={store.filter} />
     {#if store.filter}<button class="clear" title={t("Clear (Esc)")} onclick={(e) => { store.filter = ""; (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.focus(); }}>✕</button>{/if}
+  </div>
   </div>
   {#snippet rows(list: Chat[], inServer = false)}
     {#each list as c (c.key)}
@@ -225,13 +227,17 @@
         oncontextmenu={(e) => context(e, c)}
         title={c.title}
       >
-        <span class="av" class:story={c.stories}><Avatar name={c.title} photo={c.photo} online={c.online} /></span>
+        <span class="av" class:story={c.stories}><Avatar name={c.title} photo={c.photo} online={c.online} size={store.mobile ? 44 : 28} /></span>
         <span class="name">
           <span class="title">
             {#if c.pinned}<span class="pin">📌</span>{/if}{inServer ? channelName(c) : c.title}
-            {#if tag(c)}<span class="tag">{tag(c)}</span>{/if}
+            {#if tag(c) && !store.mobile}<span class="tag">{tag(c)}</span>{/if}
           </span>
-          {#if preview && c.last_text}<span class="last">{c.last_text}</span>{/if}
+          <!-- Android: the network under the name, so that both have room -->
+          {#if store.mobile}
+            {@const under = [tag(c), preview ? c.last_text : ""].filter(Boolean).join(" · ")}
+            {#if under}<span class="last">{under}</span>{/if}
+          {:else if preview && c.last_text}<span class="last">{c.last_text}</span>{/if}
         </span>
         {#if c.unread > 0}<span class="badge" class:mention={c.mentions > 0} class:quiet={c.muted}>{c.unread}</span>{/if}
       </button>
@@ -253,7 +259,7 @@
         <button class="row server" class:unread={r.unread > 0} onclick={() => store.toggleServer(r.id)} oncontextmenu={(e) => bulkMenu(e, r.chats, r)}
           title={open ? t("Fold {server}", { server: r.name }) : t("Unfold {server}", { server: r.name })} aria-expanded={open}>
           <span class="fold">{open ? "▼" : "►"}</span>
-          <span class="av"><Avatar name={r.name} photo={r.photo} /></span>
+          <span class="av"><Avatar name={r.name} photo={r.photo} size={store.mobile ? 44 : 28} /></span>
           <span class="name"><span class="title">{r.name} {#if r.net !== "dc" && store.dcNets().length > 1}<span class="tag">{netName[r.net]}</span> {/if}<span class="tag">{t("{n} channels", { n: r.chats.length })}</span></span></span>
           {#if r.unread > 0 || r.mentions > 0}<span class="badge" class:mention={r.mentions > 0}>{r.unread || r.mentions}</span>{/if}
         </button>
@@ -327,7 +333,8 @@
     display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
     border: 0; border-radius: 0; background: none; padding: 4px 8px; font-size: var(--font-size);
   }
-  .row:hover { background: var(--strip); }
+  /* only with a pointer that hovers: a touch screen keeps the last row you tapped "hovered" */
+  @media (hover: hover) { .row:hover { background: var(--strip); } }
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row.active { background: var(--select); }
   .name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -344,4 +351,16 @@
   .server .fold { width: 1em; color: var(--list-off); font-size: 0.8em; }
   .server .title { font-weight: 600; }
   .row.sub { padding-left: 26px; }
+  /* Android: rows for a finger; the folder and the search field share a line */
+  :global(.mobile) .above { display: flex; flex-direction: row-reverse; gap: 6px; padding: 6px 8px; }
+  :global(.mobile) .find { flex: 3; min-width: 0; margin: 0; }
+  :global(.mobile) .folder { flex: 2; min-width: 0; margin: 0; }
+  :global(.mobile) .search { padding-right: 44px; }
+  :global(.mobile) .clear { min-width: 44px; }
+  :global(.mobile) .heading { padding: 10px 14px 4px; }
+  :global(.mobile) .row { min-height: 60px; gap: 12px; padding: 6px 14px; }
+  :global(.mobile) .row:active { background: var(--strip); }
+  :global(.mobile) .row.archived { min-height: 48px; }
+  :global(.mobile) .row.sub { padding-left: 40px; }
+  :global(.mobile) .badge { min-width: 22px; line-height: 22px; border-radius: 11px; text-align: center; }
 </style>

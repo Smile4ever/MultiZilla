@@ -19,5 +19,6 @@
   .notice.error { border-left: 4px solid var(--error); }
   .notice.error .text { color: var(--error); font-weight: 600; }
   .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  :global(.mobile) .x { min-width: 44px; }
   .x { border: 0; background: none; padding: 0 6px; }
 </style>

@@ -28,7 +28,7 @@ export const PREFS = "view:prefs";
 export const isChat = (key: string) => key !== HOME && !key.startsWith("view:");
 
 type Panel = null | "wizard" | "open" | "about" | "addaccount" | "search" | "shared" | "picker" | "topics"
-  | "stories" | "manage" | "contacts" | "scheduled" | "whois" | "newgroup" | "forward" | "addaccount" | "rooms" | "choose";
+  | "stories" | "manage" | "contacts" | "scheduled" | "whois" | "newgroup" | "forward" | "addaccount" | "rooms" | "choose" | "members";
 
 /** A question in the window itself (never a window on top): text, and what "yes" does. */
 /** A question with several answers, in a small window ("which room do you mean?"). */
@@ -144,6 +144,9 @@ class Store {
   filter = $state("");
   /** a narrow screen (a phone): the chat list and the conversation each fill the screen */
   narrow = $state(false);
+  /** no room for the member list beside the conversation: a narrow window, a phone on its
+   *  side, an upright tablet */
+  small = $state(false);
   /** on a narrow screen: the chat list is shown instead of the conversation */
   listOpen = $state(true);
   /** short messages above the input line (an error, something done), newest last */
@@ -995,6 +998,9 @@ class Store {
     if (this.tabUse[prev]) this.tabUse[prev].seen = Date.now();
     if (this.tabUse[key]) this.tabUse[key].seen = Date.now();
     this.active = key;
+    // a narrow screen shows what you open instead of the chat list, also when it was the
+    // active one already
+    this.listOpen = false;
     this.replyTo = null;
     this.editing = null;
     if (isChat(key)) this.markRead(key);
@@ -1083,7 +1089,11 @@ class Store {
     delete this.messages[key];
     delete this.tabUse[key];
     api.closeChat(key).catch(() => {});
-    if (this.active === key) this.activate(this.tabs[Math.min(i, this.tabs.length - 1)] ?? HOME);
+    if (this.active === key) {
+      this.activate(this.tabs[Math.min(i, this.tabs.length - 1)] ?? HOME);
+      // a narrow screen: back to the chat list, not to whatever tab was next to it
+      this.listOpen = true;
+    }
     // a closed tab is no place to go back to
     this.backStack = this.backStack.filter((k) => k !== key);
     this.forwardStack = this.forwardStack.filter((k) => k !== key);
@@ -1479,8 +1489,25 @@ class Store {
     this.panel = "addaccount";
   }
 
-  /** The member list on or off; remembered. */
+  /** The message pinned in a chat: the network's, unless the loaded copy says it was unpinned
+   *  since; otherwise the newest pinned one that is loaded. */
+  pinnedIn(chat: string): Message | undefined {
+    const list = this.messages[chat] ?? [];
+    const known = this.facts[chat.split("~")[0]]?.pinned;
+    const own = known && list.find((m) => m.id === known.id);
+    if (known && (!own || own.pinned)) return known;
+    return [...list].reverse().find((m) => m.pinned);
+  }
+
+  /** The member list on or off; remembered. Without room beside the conversation it opens as a
+   *  panel over it. */
   toggleMembers(on = !this.showMembers) {
+    if (this.small) {
+      const group = this.active.split("~")[0];
+      this.panel = "members";
+      if (!this.members[group]) this.loadMembers(group);
+      return;
+    }
     this.showMembers = on;
     this.setConfig({ show_members: on });
     const base = this.active.split("~")[0];
@@ -1729,7 +1756,14 @@ class Store {
       sheet.textContent = theme.css;
       document.head.append(sheet);
     } else sheet?.remove();
-    root.style.setProperty("--font-size", `${Number(this.config.font_size ?? 10) + 3}px`);
+    // a phone is held closer but its pixels are smaller: 16 px is its normal text (as in other
+    // Android apps), 13 px a desktop's
+    root.style.setProperty("--font-size", `${Number(this.config.font_size ?? 10) + (this.mobile ? 6 : 3)}px`);
+    // app.css: controls sized for a finger
+    root.classList.toggle("mobile", this.mobile);
+    // Android's status and navigation bar in the colour of the bars next to them (MainActivity.kt)
+    const android = (window as unknown as { MzAndroid?: { bars(colour: string, dark: boolean): void } }).MzAndroid;
+    android?.bars(getComputedStyle(root).getPropertyValue("--panel").trim(), root.dataset.scheme === "dark");
     const face = String(this.config.font_face ?? "standaard");
     root.dataset.font = { schreef: "serif", schreefloos: "sans", vast: "mono" }[face] ?? "default";
     root.dataset.sidebar = this.config.sidebar_right ? "right" : "left";

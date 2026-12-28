@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   // The input line: Enter sends, Shift+Enter starts a new line, ↑ edits your last message,
   // Esc cancels a reply, an edit or a recording, or else empties the line; Tab completes names. Half-typed messages
   // are kept per tab. Buttons: attach files, emoji/stickers/GIFs, record a voice message.
@@ -73,7 +74,8 @@
   });
 
   async function context(e: MouseEvent) {
-    if (!field) return;
+    // Android's own menu for text: paste, its handles, the keyboard's suggestions
+    if (!field || store.mobile) return;
     e.preventDefault();
     e.stopPropagation();
     const at = field.selectionStart ?? 0;
@@ -121,6 +123,12 @@
       // the field brings it)
       if (!store.mobile) queueMicrotask(() => field?.focus());
     }
+  });
+  // a narrow screen shows the chat list instead of the conversation, so this line goes: what you
+  // typed waits for you, and a recording stops (nobody sees any more that the microphone is on)
+  onDestroy(() => {
+    if (shownFor && !store.editing) store.drafts[shownFor] = text;
+    if (recorder) cancelRecord();
   });
   // editing: the text of the message in the field
   $effect(() => {
@@ -414,7 +422,8 @@
       </div>
     {/if}
     {#if inChat}
-      {#if canSchedule}
+      <!-- Android: only with something to send later -->
+      {#if canSchedule && (!store.mobile || scheduling || (text.trim() && !store.editing))}
         <button class="tool" class:sched-on={scheduling} title={t("Send later…")} onclick={() => (scheduling ? (scheduling = false) : startSchedule())}>⏰</button>
       {/if}
       <button class="tool" title={t("Emoji, stickers and GIFs (Ctrl+E)")} onclick={() => (store.panel = "picker")} {disabled}>☺</button>
@@ -423,7 +432,7 @@
       {#if store.mobile && text.trim() && !store.recording}
         <button class="tool send" title={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={submit} {disabled}>➤</button>
       {:else}
-        <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>●</button>
+        <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>{store.mobile && !store.recording ? "🎤" : "●"}</button>
       {/if}
     {:else if store.mobile && text.trim()}
       <button class="tool send" title={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={submit} {disabled}>➤</button>
@@ -452,6 +461,20 @@
   .tool { padding: 3px 8px; min-height: 30px; }
   .rec-on { color: #fff; background: #d02020 !important; border-color: #d02020; }
   .send { color: #fff; background: var(--accent) !important; border-color: transparent; }
+  /* Android: a round field and plain icons a finger can hit, as its other chat apps have */
+  :global(.mobile) .input { padding: 6px 4px; }
+  :global(.mobile) .line { gap: 0; }
+  :global(.mobile) .tool { flex: none; min-width: 42px; min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; font-size: 1.2em; }
+  :global(.mobile) .tool.send { min-width: 44px; margin-left: 4px; }
+  :global(.mobile) textarea { min-height: 44px; padding: 10px 14px; border-radius: 22px; }
+  :global(.mobile) .field.own { border-radius: 22px; }
+  :global(.mobile) .context { padding: 0 6px 6px; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+  :global(.mobile) .context button { flex: none; min-width: 44px; }
+  :global(.mobile) .context button:not(.go) { border: 0; background: none; }
+  :global(.mobile) .sched { flex-wrap: wrap; }
+  :global(.mobile) .sched .muted { display: none; }
+  :global(.mobile) .rec { min-height: 44px; border-radius: 22px; padding: 0 4px 0 14px; }
+  :global(.mobile) .rec .cancel { min-width: 44px; min-height: 40px; border: 0; background: none; }
   .rec .cancel { margin-left: auto; padding: 0 10px; }
   .rec { flex: 1; min-height: 30px; display: flex; gap: 10px; align-items: center; color: #d02020; padding: 0 8px; background: var(--input-bg); border: 1px solid var(--sep); border-radius: 3px; }
 </style>

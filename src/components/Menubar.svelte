@@ -119,6 +119,22 @@
     ]],
   ]);
 
+  // Android: what you do with the open chat first, without a level in between; and only what is
+  // possible now (a long grey list is all scrolling on a phone)
+  const here = $derived<Item[]>(!store.mobile || !inChat || (store.narrow && store.listOpen) ? [] : possible([
+    { text: label("Shared &media"), run: panel("shared") },
+    { text: label("To&pics"), disabled: !c?.forum || store.active.includes("~"), run: panel("topics") },
+    { text: label("&Members"), disabled: !c || c.kind === "private" || c.kind === "bot", run: () => (store.panel = "members") },
+    { text: label("Mana&ge…"), disabled: !["owner", "admin"].includes(store.facts[c?.key ?? ""]?.role ?? ""), run: () => { store.managing = c!.key; store.panel = "manage"; } },
+    { text: c?.muted ? label("&Unmute") : label("M&ute for 8 hours"), run: () => store.setMuted(c!.key, c?.muted ? 0 : 8 * 3600) },
+    { text: label("&Close tab"), run: () => store.closeTab(store.active, true) },
+    "-",
+  ]));
+  function possible(items: Item[]): Item[] {
+    const left = items.filter((it) => it === "-" || !it.disabled);
+    return left.filter((it, i) => it !== "-" || (i > 0 && left[i - 1] !== "-"));
+  }
+
   /** Keeps an open menu on screen: shifted left when it would stick out on the right (Tabs and
    *  Help on a phone), and scrolling when it is taller than the space below the bar. */
   function fit(node: HTMLElement) {
@@ -218,7 +234,6 @@
 {:else}
 <!-- a phone: one ⋮ button at the end, its menus one level deeper (no room for six in a row) -->
 <div class="menubar compact" role="menubar" tabindex="-1">
-  <span class="name">MultiZilla</span>
   <div class="menu">
     <button class="more" class:open={open !== null} title={t("Menu")} aria-label={t("Menu")} onclick={() => { open = open === null ? ALL : null; hi = -1; }}>⋮</button>
     {#if open !== null}
@@ -227,8 +242,10 @@
         {#if items}
           <button class="up" onclick={() => { open = ALL; hi = -1; }}>‹ {open}</button>
           <hr />
-          {@render entries(items)}
+          <!-- Copy and Select all: a long press does that here -->
+          {@render entries(possible(open === label("&Edit") ? items.slice(3) : items))}
         {:else}
+          {@render entries(here)}
           {#each menus as [name] (name)}
             <button role="menuitem" onclick={() => { open = name; hi = -1; }}><span class="check"></span><span class="text">{name}</span><span class="key sub">›</span></button>
           {/each}
@@ -255,8 +272,7 @@
     .key.sub { display: inline; padding-left: 18px; }
   }
   .compact { flex-wrap: nowrap; align-items: center; }
-  .compact .name { flex: 1; font-weight: 600; padding: 0 10px; }
-  .compact .menu > button.more { font-size: 1.35em; line-height: 1; padding: 8px 16px; }
+  .compact .menu > button.more { font-size: 1.35em; line-height: 1; min-width: 48px; min-height: 48px; padding: 0; border-radius: 24px; }
   .drop button.up { display: block; font-weight: 600; }
   .drop button {
     display: grid; grid-template-columns: 18px 1fr auto; width: 100%; text-align: left;
@@ -270,7 +286,7 @@
   hr { border: 0; border-top: 1px solid var(--sep); margin: 3px 0; }
   /* fingers, not a mouse pointer: rows a finger can hit (after the rules above, to win) */
   @media (pointer: coarse) {
-    .drop button { padding: 12px 14px 12px 6px; }
+    .drop button { padding: 12px 14px 12px 6px; min-height: 46px; align-items: center; }
     /* no keyboard: no access keys to underline */
     .drop u { text-decoration: none; }
   }

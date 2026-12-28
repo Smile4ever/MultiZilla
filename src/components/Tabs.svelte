@@ -42,7 +42,9 @@
     }
     selected = [];
     // a phone: the tab you tap shows its conversation, also the one that is already active
+    const list = store.narrow && store.listOpen;
     store.listOpen = false;
+    if (key === store.active && (list || store.mobile)) return;
     // a click on the tab you are in: back to the one before. With a double-click action set,
     // wait a moment first: the second click of a double-click is not "back"
     if (key === store.active) {
@@ -133,7 +135,8 @@
       store.closeTab(key);
       return;
     }
-    if (e.button !== 0 || key === HOME) return;
+    // a finger scrolls the tabs (moving one is in the Tabs menu)
+    if (e.button !== 0 || key === HOME || e.pointerType === "touch") return;
     const x0 = e.clientX, y0 = e.clientY;
     moved = false;
     const move = (m: PointerEvent) => {
@@ -200,6 +203,10 @@
   .tabbar.top { border-top: 0; border-bottom: 1px solid var(--sep); align-items: flex-end; }
   .nav { display: flex; gap: 1px; padding: 2px 2px 0 4px; flex: none; align-items: flex-start; }
   .top .nav { align-items: flex-end; padding: 2px 2px 2px 4px; }
+  /* Android: as tall as a finger, and sliding them scrolls */
+  :global(.mobile) .tabbar { background: var(--panel); }
+  :global(.mobile) .tabs { scrollbar-width: none; }
+  :global(.mobile) .tab { min-height: 42px; padding: 4px 12px; flex: none; max-width: 13em; touch-action: pan-x; }
   /* a phone has its own back button: the tabs get the room */
   @media (max-width: 700px) {
     .nav { display: none; }

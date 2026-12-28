@@ -11,8 +11,16 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - Android: opening a chat no longer pops up the keyboard; it comes when you tap the input line.
 - Android: a ➤ button sends what you typed (Enter makes a new line), and the keyboard stays open after sending. While recording a voice message, ✕ cancels it.
 - Android: with the keyboard open, the tab bar and status bar make way for the chat.
-- Android: a long press on a message opens its menu (and the quick reactions) instead of selecting text; a tap elsewhere or Back closes them. Back also closes an open menu of the menu bar.
-- Android: the menu bar is one ⋮ button, with MultiZilla, Chat, Edit, Contacts, Tabs and Help behind it and rows big enough for a finger. The buttons above a chat (call, shared media, search) are plain icons with room for a finger.
+- Android: a long press on a message, a chat, a tab or a member opens its menu from the bottom of the screen, with rows big enough for a finger; for a message with the quick reactions on top. A tap beside it or Back closes it.
+- Android: one bar at the top instead of two. In a conversation it holds ← (back to the chat list), the chat's photo and name, the call buttons and search; a tap on the name shows who someone is or who is in the group. Behind ⋮ come the things to do with the open chat first (shared media, topics, members, manage, mute, close the tab), then the menus, with only what is possible at that moment. The pinned message has a line of its own under the bar.
+- Android: text, buttons, fields, checkboxes and the chat list have the size of other phone apps. In the chat list the network and the last message stand under the name. The network states show with the chat list only, so a conversation gets more room.
+- Android: the bars around the app (clock, navigation) have MultiZilla's own colour, also with a dark theme.
+- Android: *Members* opens a group's members; on a phone the button did nothing. A tap on someone opens their menu.
+- Android: the tabs slide with your finger, and tapping the open chat again in the list or the tab bar shows it. Closing a chat's tab brings you back to the chat list.
+- Going from a conversation to the chat list on a phone (or in a narrow window) no longer loses the message you were typing.
+- Android: a long press in a text field shows Android's own menu with *Paste* and its selection handles. Back also closes a question and an open list, and clears the search field of the chat list.
+- Android: in the picture viewer a swipe left or right goes to the next picture and a swipe down closes it; a picture gets the full width.
+- Android: on a tablet or a phone on its side, the chat list next to the conversation leaves enough room for the messages.
 - Discord no longer opens its login page by itself at every start when you aren't logged in (on Android it covered MultiZilla). Its status says where to log in: *MultiZilla › Add an account… › Discord*.
 - Android: the chat list is one list, as the narrow window always shows it.
 - Android: the emoji picker fills the screen and leaves out emoji the phone can't draw.

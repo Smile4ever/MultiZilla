@@ -6,21 +6,32 @@ import { label } from "./i18n.svelte";
 
 export type MenuItem = { text: string; run: () => void; disabled?: boolean; bold?: boolean } | "-";
 
+/** a row of emoji above the menu on Android: quick reactions to a message */
+export type Quick = { text: string; run: () => void }[];
+
 class ContextMenu {
   items = $state<MenuItem[]>([]);
+  quick = $state<Quick>([]);
   x = $state(0);
   y = $state(0);
   open = $state(false);
   /** a menu of the menu bar is open (Android's back button closes it first) */
   bar = $state(false);
+  /** closes the drop-down list that is open, if any (Android's back button) */
+  drop = $state<(() => void) | null>(null);
 }
+
+/** Android: menus come up from the bottom of the screen, and text fields keep Android's own
+ *  long-press menu (its handles, clipboard and keyboard suggestions). */
+export const onAndroid = () => document.documentElement.classList.contains("mobile");
 
 export const ctx = new ContextMenu();
 
-export function menu(e: MouseEvent, items: MenuItem[]) {
+export function menu(e: MouseEvent, items: MenuItem[], quick: Quick = []) {
   e.preventDefault();
   e.stopPropagation();
   ctx.items = items;
+  ctx.quick = quick;
   ctx.x = e.clientX;
   ctx.y = e.clientY;
   ctx.open = true;
@@ -66,8 +77,9 @@ export function trimCopy(e: ClipboardEvent) {
 /** For the whole window (svelte:window oncontextmenu): runs when no component showed a menu. */
 export function fallbackMenu(e: MouseEvent) {
   if (e.defaultPrevented) return;
-  e.preventDefault();
   const field = fieldOf(e.target);
+  if (field && onAndroid()) return;
+  e.preventDefault();
   if (!field) {
     const items = copySelection();
     if (items.length) menu(e, items.slice(0, 1));

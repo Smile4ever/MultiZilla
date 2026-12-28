@@ -27,6 +27,9 @@
     .status { gap: 10px; overflow-x: auto; }
     .state { display: none; }
   }
+  :global(.mobile) .status { padding: 0 14px; gap: 18px; scrollbar-width: none; }
+  :global(.mobile) .state { display: none; }
+  :global(.mobile) .net { min-height: 38px; flex: none; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--list-off); }
   .dot.on { background: #2ea043; }
   /* a network or plugin that hangs: impossible to miss */

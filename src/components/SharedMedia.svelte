@@ -90,6 +90,9 @@
 <style>
   .shared { width: 760px; max-width: 92vw; display: flex; flex-direction: column; }
   nav { display: flex; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--sep); }
+  :global(.mobile) nav { overflow-x: auto; scrollbar-width: none; }
+  :global(.mobile) nav button { flex: none; }
+  :global(.mobile) .link { min-height: 0; padding: 10px 0; }
   nav button.on { background: var(--select); border-color: var(--accent); }
   .body { max-height: 65vh; overflow-y: auto; padding: 8px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px; }

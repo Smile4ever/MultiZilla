@@ -458,6 +458,7 @@
   .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--sep); }
   .list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--sep); border-radius: 4px; }
   .item { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 5px 10px; }
+  :global(.mobile) .item { align-items: center; }
   .item:hover { background: var(--select); }
   .users { margin-left: auto; font-size: 0.85rem; }
   /* every label in one column, every field beside it up to the dialog's right edge (as the buttons) */

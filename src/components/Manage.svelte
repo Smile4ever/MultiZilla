@@ -74,5 +74,9 @@
   .list { max-height: 34vh; overflow-y: auto; }
   .m { display: flex; gap: 4px; align-items: center; padding: 2px 0; border-bottom: 1px solid var(--sep); }
   .m .name { flex: 1; }
+  /* Android: the buttons under the name, they don't fit beside it */
+  :global(.mobile) .m { flex-wrap: wrap; padding: 6px 0; }
+  :global(.mobile) .m .name { flex-basis: 100%; }
+  :global(.mobile) .m button { padding: 0 14px; }
   .m button { padding: 0 8px; font-size: 0.92rem; }
 </style>

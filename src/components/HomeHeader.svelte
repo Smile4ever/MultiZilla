@@ -54,6 +54,9 @@
     display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--sep); border-radius: 10px;
     background: var(--list-bg); color: var(--list-fg); font-size: 0.9em;
   }
+  :global(.mobile) .home > b, :global(.mobile) .home > .ver { display: none; }
+  :global(.mobile) .chips { margin-left: 0; }
+  :global(.mobile) .chip { min-height: 36px; border-radius: 18px; padding: 1px 12px; }
   .chip:hover { background: var(--strip); }
   .chip .ver { margin-left: 0; }
   .who { color: var(--list-off); }

@@ -11,18 +11,14 @@
   import Avatar from "./Avatar.svelte";
   import { prettyBirthday } from "../lib/contacts";
 
-  let { chat }: { chat: string } = $props();
+  /** bar: Android's bar at the top (App.svelte) holds it: photo, name, one line of facts, and
+   *  only the buttons you need at hand; the others are in the ⋮ menu */
+  let { chat, bar = false }: { chat: string; bar?: boolean } = $props();
   const base = $derived(chat.split("~")[0]);
   const c = $derived(store.chats[base]);
   const f = $derived(store.facts[base] ?? {});
   const topic = $derived(chat.includes("~"));
-  // the network's pinned message, unless the loaded copy says it was unpinned since
-  const pinned = $derived.by(() => {
-    const list = store.messages[chat] ?? [];
-    const own = f.pinned && list.find((m) => m.id === f.pinned!.id);
-    if (f.pinned && (!own || own.pinned)) return f.pinned;
-    return [...list].reverse().find((m) => m.pinned);
-  });
+  const pinned = $derived(store.pinnedIn(chat));
   const kinds: Record<string, string> = { private: /* i18n */ "private", group: /* i18n */ "group", channel: /* i18n */ "channel", bot: /* i18n */ "bot" };
   let longDesc = $state(false);
   const isGroup = $derived(c?.kind === "group" || c?.kind === "channel");
@@ -32,9 +28,44 @@
   const g = $derived(store.links[base]);
 
   const members = () => store.toggleMembers();
+
+  /** Android: the line under the name */
+  const facts = $derived.by(() => {
+    const typing = store.typing[chat];
+    if (typing) return t("{name} is typing…", { name: typing.name });
+    const seen = person ? (c?.online ? t("online") : f.seen) : f.members ? t("{n} members", { n: f.members }) : "";
+    return [topic ? c?.title : "", seen, c ? netName[c.net] : "", c?.muted ? t("muted") : ""].filter(Boolean).join(" · ");
+  });
+  /** Android: a tap on the name says more: who someone is, or who is in the group */
+  async function about() {
+    if (person) {
+      const r = await store.run<Record<string, unknown>>("whois", base);
+      if (r) { store.whois = r; store.panel = "whois"; }
+    } else if (c?.kind === "group" || f.can_members) {
+      store.panel = "members";
+    } else store.panel = "shared";
+  }
 </script>
 
-{#if c && store.config.show_header !== false}
+{#snippet calls(text: boolean)}
+  {#if c && isDc(c.net)}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞{#if text}<span class="txt"> {t("Call")}</span>{/if}</button>
+  {:else if c && ((person && store.pluginCan(c.net, "call")) || (isGroup && store.pluginCan(c.net, "group_call")))}<button onclick={() => command(chat, "/call")} disabled={!!store.call && store.call.state !== "ended"} title={t("Call (sound only)")}>📞{#if text}<span class="txt"> {t("Call")}</span>{/if}</button>
+    {#if store.pluginCan(c.net, "video_call")}<button onclick={() => command(chat, "/call video")} disabled={!!store.call && store.call.state !== "ended"} title={t("Video call")}>📹{#if text}<span class="txt"> {t("Video call")}</span>{/if}</button>{/if}{/if}
+{/snippet}
+
+{#if c && bar}
+  <button class="who" onclick={about}>
+    <Avatar name={c.title} photo={c.photo} size={38} online={c.online} />
+    <span class="facts">
+      <span class="title">{topic ? store.title(chat).split("›").pop()?.trim() : c.title}</span>
+      <span class="sub">{facts}</span>
+    </span>
+  </button>
+  <div class="icons">
+    {@render calls(false)}
+    <button onclick={() => { store.searchIn = chat; store.panel = "search"; }} title={t("Search in this chat (Ctrl+F)")}>🔍</button>
+  </div>
+{:else if c && store.config.show_header !== false}
   <header class="head">
     <Avatar name={c.title} photo={c.photo} size={store.narrow ? 32 : 40} online={c.online} />
     <div class="facts">
@@ -69,12 +100,10 @@
     </div>
     <div class="tools">
       <!-- a phone: only the icon (the text is the button's title) -->
-      {#if isDc(c.net)}<button onclick={() => command(chat, "/call")} title={t("Voice or video call, in Discord's own window")}>📞<span class="txt"> {t("Call")}</span></button>
-      {:else if (person && store.pluginCan(c.net, "call")) || (isGroup && store.pluginCan(c.net, "group_call"))}<button onclick={() => command(chat, "/call")} disabled={!!store.call && store.call.state !== "ended"} title={t("Call (sound only)")}>📞<span class="txt"> {t("Call")}</span></button>
-        {#if store.pluginCan(c.net, "video_call")}<button onclick={() => command(chat, "/call video")} disabled={!!store.call && store.call.state !== "ended"} title={t("Video call")}>📹<span class="txt"> {t("Video call")}</span></button>{/if}{/if}
+      {@render calls(true)}
       <button onclick={() => (store.panel = "shared")} title={t("Photos, videos, files and links of this chat")}><span class="ico">🖼</span><span class="txt">{t("Shared media")}</span></button>
       {#if c.forum && !topic}<button onclick={() => (store.panel = "topics")} title={t("Topics")}><span class="ico">#</span><span class="txt">{t("Topics")}</span></button>{/if}
-      {#if isGroup}<button class:on={store.showMembers} onclick={members} title={t("Members")}><span class="ico">👥</span><span class="txt">{t("Members")}</span></button>{/if}
+      {#if isGroup}<button class:on={store.showMembers && !store.small} onclick={members} title={t("Members")}><span class="ico">👥</span><span class="txt">{t("Members")}</span></button>{/if}
       {#if isGroup && admin}<button onclick={() => { store.managing = base; store.panel = "manage"; }} title={t("Manage")}><span class="ico">⚙</span><span class="txt">{t("Manage")}</span></button>{/if}
       <button onclick={() => { store.searchIn = chat; store.panel = "search"; }} title={t("Search in this chat (Ctrl+F)")}>🔍</button>
     </div>
@@ -107,10 +136,11 @@
     .ico { display: inline; }
     .txt { display: none; }
   }
-  /* a phone's touch screen: plain icons, as other phone apps have them, each big enough for a finger */
-  @media (max-width: 700px) and (pointer: coarse) {
-    .tools { gap: 0; }
-    .tools button { border: 0; background: none; min-width: 44px; min-height: 44px; padding: 4px 6px; font-size: 1.15rem; border-radius: 22px; }
-    .tools button:active, .tools button.on { background: var(--select); }
-  }
+  /* in Android's bar: plain icons, as other phone apps have them, each big enough for a finger */
+  .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px; border: 0; border-radius: 0; background: none !important; text-align: left; }
+  .who .title, .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { font-size: 0.8rem; color: var(--header-lab); opacity: 0.8; }
+  .icons { flex: none; display: flex; }
+  .icons button { border: 0; background: none; min-width: 44px; min-height: 48px; padding: 0; font-size: 1.15rem; border-radius: 22px; }
+  .icons button:active { background: var(--select); }
 </style>

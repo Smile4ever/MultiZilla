@@ -12,7 +12,7 @@
   import { HOME, store } from "../lib/store.svelte";
   import { t } from "../lib/i18n.svelte";
   import { nickColour, size, stamp } from "../lib/time";
-  import { copySelection, menu, type MenuItem } from "../lib/contextmenu.svelte";
+  import { copySelection, ctx, menu, type MenuItem } from "../lib/contextmenu.svelte";
   import { emesene, onlyEmoji } from "../lib/emoticons";
   import { infoLine } from "../lib/infolinks";
   const mediaKinds: Record<string, string> = {
@@ -58,7 +58,7 @@
   // again at what is under the pointer after every change of height and every scroll.
   let pointer: { x: number; y: number } | null = null;
   function rehover() {
-    // Android has no pointer that hovers: the bar is the long-pressed message's (see context)
+    // Android has no pointer that hovers: the quick reactions are in the long-press menu (context)
     if (store.mobile) return;
     if (!pointer || !box) return;
     const row = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>(".row[data-id]");
@@ -157,8 +157,8 @@
   });
 
   async function scrolled() {
+    if (!box) return; // a last scroll event of a conversation that just closed
     rehover();
-    if (store.mobile && hover) hover = null;
     const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     if (bottom) atBottom = true;
     else if (dragging || Date.now() - userScroll < 800) atBottom = false;
@@ -169,6 +169,7 @@
       const before = box.scrollHeight;
       await store.loadOlder(chat);
       await tick();
+      if (!box) return;
       box.scrollTop = box.scrollHeight - before + box.scrollTop;
     }
   }
@@ -200,8 +201,6 @@
 
   // links open in your browser, never inside MultiZilla
   function click(e: MouseEvent) {
-    // Android: a tap anywhere but on the bar of quick reactions puts it away
-    if (store.mobile && !(e.target as Element).closest(".hoverbar")) hover = null;
     const a = (e.target as Element).closest("a");
     if (a?.href) {
       e.preventDefault();
@@ -358,8 +357,13 @@
   function context(e: MouseEvent, m: Message) {
     if (m.kind !== "msg") return;
     // selected text first: "Copy", then the message's own menu (as in the Python version)
-    menu(e, [...copySelection(), ...items(m)]);
+    if (!store.mobile) return menu(e, [...copySelection(), ...items(m)]);
+    // Android: the message stays marked while its menu is open
+    held = m.id;
+    menu(e, items(m), m.deleted ? [] : QUICK.slice(0, 6).map((em) => ({ text: em, run: () => react(m, em) })));
   }
+  let held = $state<string | null>(null);
+  $effect(() => { if (!ctx.open) held = null; });
 
   function vote(m: Message, id: string) {
     if (!m.poll || m.poll.closed) return;
@@ -419,7 +423,8 @@
       class:flash={store.highlight === m.id}
       class:cont={sameSender(list[i - 1], m)}
       data-id={m.id}
-      oncontextmenu={(e) => { if (store.mobile) hover = m.id; context(e, m); }}
+      class:held={held === m.id}
+      oncontextmenu={(e) => context(e, m)}
       onmouseenter={() => { if (!store.mobile) hover = m.id; }}
       onmouseleave={() => { if (hover === m.id && !store.mobile) hover = null; }}
       role="article"
@@ -585,7 +590,8 @@
   .messages:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row { display: grid; grid-template-columns: var(--time-w) 150px 1fr; align-items: start; line-height: 1.45; position: relative; }
   .row:not(:has(.time)) { grid-template-columns: 150px 1fr; }
-  .row:hover { background: var(--strip); }
+  /* only with a pointer that hovers: a touch screen keeps the last row you tapped "hovered" */
+  @media (hover: hover) { .row:hover { background: var(--strip); } }
   .row.cont { margin-top: -1px; }
   .time { color: var(--time); padding: 1px 8px; white-space: nowrap; font-size: 0.9em; border: 0; background: none; border-radius: 0; text-align: left; font-family: inherit; overflow: hidden; }
   .time:hover { text-decoration: underline; background: none !important; }
@@ -602,8 +608,9 @@
   .row.service .body { color: var(--info); font-style: italic; }
   .row.mentioned { background: var(--hilite); }
   /* a phone: name and time on a line of their own, the message below over the whole width
-     (three columns left the text a strip of a third of the screen) */
-  @media (max-width: 700px) {
+     (three columns left the text a strip of a third of the screen); a tablet too, where the
+     chat list stands beside it */
+  @media (max-width: 700px), (max-width: 1000px) and (pointer: coarse) {
     .row, .row:not(:has(.time)) { grid-template-columns: auto minmax(0, 1fr); padding: 0 2px; }
     .row:not(:has(.time)) .nick { grid-column: 1 / -1; }
     .nick { grid-row: 1; grid-column: 1; text-align: left; background: none; border-right: 0; padding: 4px 6px 0; }
@@ -612,6 +619,7 @@
     .row.cont .nick, .row.cont .time { display: none; }
     .media img, .media video { max-width: 100%; }
   }
+  .row.held { background: var(--select); }
   .row.deleted .body { color: var(--list-off); }
   .row.flash { animation: flash 2.4s ease-out; }
   @keyframes flash { 0%, 40% { background: var(--attention); } 100% { background: transparent; } }
@@ -625,6 +633,7 @@
   .media.playing video { object-fit: contain; background: #000; }
   .expand { position: absolute; right: 4px; top: 4px; padding: 0 6px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, 0.55); border: 0; border-radius: 3px; opacity: 0; }
   .media.playing:hover .expand, .expand:focus-visible { opacity: 1; }
+  @media (hover: none) { .expand { opacity: 1; } }
   .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 28px; text-shadow: 0 0 6px #000; }
   .dur { position: absolute; right: 4px; bottom: 4px; color: #fff; background: rgba(0, 0, 0, 0.55); font-size: 0.85rem; padding: 0 4px; border-radius: 3px; }
   .file { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0; font-size: 0.95em; }
@@ -669,4 +678,15 @@
   .newline::before, .newline::after { content: ""; flex: 1; border-top: 1px solid var(--activity); }
   .newline span { padding: 0 8px; }
   .typing, .note { padding: 4px 166px; font-style: italic; }
+  @media (max-width: 700px) { .typing, .note { padding: 4px 8px; } }
+  /* Android: what you tap in a message has room for a finger, the lines of text stay together */
+  :global(.mobile) .messages button { min-height: 0; }
+  :global(.mobile) .messages .time { padding-left: 2px; justify-self: start; }
+  :global(.mobile) .messages :is(.opt, .brow button, .voice, .vote) { min-height: 42px; align-items: center; }
+  :global(.mobile) .messages .file { min-height: 42px; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+  :global(.mobile) .messages .comments { min-height: 36px; }
+  :global(.mobile) .messages .reply { padding: 4px 0 4px 8px; }
+  :global(.mobile) .messages .reactions { gap: 6px; margin: 4px 0; }
+  :global(.mobile) .messages .reactions button { min-height: 32px; padding: 0 10px; border-radius: 16px; }
+  :global(.mobile) .messages .expand { min-width: 40px; min-height: 40px; }
 </style>

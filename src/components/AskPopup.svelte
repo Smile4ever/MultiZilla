@@ -37,5 +37,6 @@
   .ask.danger { border-top-color: #c0392b; }
   .text { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
   .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  :global(.mobile) .buttons button { min-width: 84px; }
   .red { background: #c0392b !important; border-color: #c0392b; }
 </style>

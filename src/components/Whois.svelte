@@ -59,10 +59,12 @@
 
 <style>
   .whois { display: flex; gap: 16px; padding: 14px 18px; width: 520px; max-width: 90vw; }
+  /* a phone: the photo above the facts */
+  @media (max-width: 700px) { .whois { flex-direction: column; align-items: flex-start; } }
   h2 { margin: 0 0 8px; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0 0 10px; }
   dt { color: var(--list-off); }
   dd { margin: 0; }
   .bio { white-space: pre-wrap; }
-  .link { border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; }
+  .link { min-height: 0; border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; }
 </style>

@@ -15,6 +15,7 @@
   import Menubar from "./components/Menubar.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import ChatHeader from "./components/ChatHeader.svelte";
+  import PinnedBar from "./components/PinnedBar.svelte";
   import MessageList from "./components/MessageList.svelte";
   import Frequent from "./components/Frequent.svelte";
   import HomeHeader from "./components/HomeHeader.svelte";
@@ -63,27 +64,30 @@
   const narrowQuery = window.matchMedia("(max-width: 700px)");
   store.narrow = narrowQuery.matches;
   narrowQuery.addEventListener("change", (e) => (store.narrow = e.matches));
-  let shownChat = store.active;
-  $effect(() => {
-    // another chat or tab became active (the list, a notification, a tab): show it
-    const now = store.active;
-    if (now !== shownChat) {
-      shownChat = now;
-      store.listOpen = false;
-    }
-  });
+  // the same, a phone on its side or an upright tablet: no room for the member list beside the
+  // conversation
+  const smallQuery = window.matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse), (max-width: 1000px) and (pointer: coarse)");
+  store.small = smallQuery.matches;
+  smallQuery.addEventListener("change", (e) => (store.small = e.matches));
   // Android's back button (MainActivity.kt asks this first): closes what is on top, an open
   // menu first. False when there is nothing to go back from: Android then leaves the app.
   // Not through the page's history: the WebView skips entries added without a tap, so after
   // a back that only closed a menu, the next one left the app instead of the conversation.
   function back(): boolean {
     if (ctx.open) ctx.open = false;
+    else if (ctx.drop) ctx.drop();
     else if (ctx.bar) ctx.bar = false;
-    else if (store.viewer) store.viewer = null;
-    else if (store.panel && !(store.panel === "wizard" && store.isNew)) store.panel = null;
+    else if (store.ask) store.ask = null;
+    else if (store.viewer) store.closeViewer();
+    else if (store.panel && !(store.panel === "wizard" && store.isNew)) {
+      if (store.panel === "choose") store.choice = null;
+      store.panel = null;
+    }
     // a page of Preferences: back to its list of pages
     else if (store.narrow && store.active === PREFS && !store.prefsMenu) store.prefsMenu = true;
     else if (store.narrow && !store.listOpen) store.listOpen = true;
+    // the chat list: what you were looking for first
+    else if (store.filter) store.filter = "";
     else return false;
     return true;
   }
@@ -243,25 +247,48 @@
     map: t("Friends map"),
     addaccount: t("Add an account"),
     rooms: label("&Join a group or channel…").replace("…", ""),
+    members: t("Members"),
   });
 </script>
 
 <svelte:window onkeydown={keys} oncontextmenu={fallbackMenu} oncopy={trimCopy} onmouseup={(e) => { if (e.button === 3) { e.preventDefault(); store.goBack(); } else if (e.button === 4) { e.preventDefault(); store.goForward(); } }} />
 
 <div class="app" class:narrow={store.narrow} class:mobile={store.mobile}>
+  {#if store.mobile}
+  <!-- Android: one bar, as its other chat apps have it: back to the chat list, the chat with its
+       buttons, and the ⋮ menu -->
+  {@const conversation = !store.narrow || !store.listOpen}
+  <div class="top appbar">
+    {#if store.narrow && conversation}
+      {@const to = store.active === PREFS && !store.prefsMenu ? t("Preferences") : t("Chats")}
+      <button class="tolist" onclick={back} title={to} aria-label={to}>←</button>
+    {/if}
+    {#if conversation && isChat(store.active) && store.chats[store.active.split("~")[0]]}
+      <ChatHeader chat={store.active} bar />
+    {:else}
+      <span class="name">{conversation ? store.title(store.active) : "MultiZilla"}</span>
+    {/if}
+    <Menubar />
+  </div>
+  {:else}
   <div class="top">
     {#if store.narrow && !store.listOpen}
       <button class="tolist" onclick={() => (store.listOpen = true)} title={t("Chats")} aria-label={t("Chats")}>☰</button>
     {/if}
     <Menubar />
   </div>
+  {/if}
   {#if store.config.tabs_top}<Tabs top />{/if}
-  <div class="main" class:right={store.config.sidebar_right} class:list={store.narrow && store.listOpen} style:grid-template-columns={store.narrow ? "minmax(0, 1fr)" : store.config.sidebar_right ? `1fr 4px ${width}px` : `${width}px 4px 1fr`}>
+  <div class="main" class:right={store.config.sidebar_right} class:list={store.narrow && store.listOpen} style:grid-template-columns={store.narrow ? "minmax(0, 1fr)" : store.config.sidebar_right ? `1fr 4px ${width}px` : `${store.mobile ? Math.max(width, 280) : width}px 4px minmax(0, 1fr)`}>
     {#if !store.narrow || store.listOpen}<Sidebar />{/if}
     {#if !store.narrow}<div class="sash" role="separator" onpointerdown={drag}></div>{/if}
     {#if !store.narrow || !store.listOpen}
     <section class="chat" class:dropping>
-      {#if store.active === MAP || store.active === PREFS}
+      {#if store.mobile && isChat(store.active)}
+        <PinnedBar chat={store.active} />
+      {:else if store.mobile && store.active !== HOME}
+        <!-- its name is in the bar at the top -->
+      {:else if store.active === MAP || store.active === PREFS}
         <header class="home"><b>{store.title(store.active)}</b></header>
       {:else if isChat(store.active)}
         <ChatHeader chat={store.active} />
@@ -285,7 +312,7 @@
             <MessageList chat={store.active} />
           {/key}
         {/if}
-        {#if store.showMembers && membersFit && isChat(store.active) && !store.narrow}
+        {#if store.showMembers && membersFit && isChat(store.active) && !store.small}
           <Members chat={store.active} />
         {/if}
       </div>
@@ -293,7 +320,7 @@
       <Notices />
       {#if store.active !== PREFS}<InputLine chat={isChat(store.active) ? store.active : HOME} />{/if}
       {#if dropping}<div class="drop">{t("Drop to send to {chat}", { chat: store.title(store.active) })}</div>{/if}
-      {#if store.ask}<AskPopup />{/if}
+      {#if store.ask}<AskPopup fixed={store.mobile} />{/if}
     </section>
     {/if}
   </div>
@@ -305,7 +332,8 @@
   {/if}
   {#if store.player}<Player />{/if}
   {#if !store.config.tabs_top}<Tabs />{/if}
-  <StatusBar />
+  <!-- a phone shows the network states with the chat list; the conversation gets the room -->
+  {#if !store.mobile || (store.narrow ? store.listOpen : !store.small)}<StatusBar />{/if}
 </div>
 
 {#if !started && slowStart}
@@ -363,6 +391,7 @@
     {:else if store.panel === "addaccount"}<AddAccount />
     {:else if store.panel === "rooms"}<Rooms />
     {:else if store.panel === "contacts"}<Contacts />
+    {:else if store.panel === "members"}<Members chat={store.active} panel />
     {/if}
   </Overlay>
 {/if}
@@ -374,6 +403,11 @@
   .top { display: flex; align-items: stretch; background: var(--panel); }
   .top > :global(.menubar) { flex: 1; min-width: 0; flex-wrap: wrap; }
   .tolist { border: 0; border-bottom: 1px solid var(--sep); border-radius: 0; background: none; padding: 2px 12px; font-size: 1.2em; }
+  .appbar { flex: none; min-height: 56px; align-items: center; border-bottom: 1px solid var(--sep); }
+  .appbar > :global(.menubar) { flex: none; border: 0; padding: 0; }
+  .appbar .tolist { flex: none; width: 48px; min-height: 48px; border: 0; padding: 0; font-size: 1.4em; }
+  .appbar .name { flex: 1; min-width: 0; padding: 0 14px; font-weight: 600; font-size: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .appbar .tolist + .name { padding-left: 4px; }
   /* the window never scrolls as a whole: only the friends list and the messages do */
   .main { display: grid; flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .main.right :global(.sidebar) { order: 3; }
@@ -386,7 +420,7 @@
      whose handles cover that menu */
   .mobile :global(.messages) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   @media (max-height: 560px) {
-    .narrow > :global(.tabbar), .narrow > :global(.status) { display: none; }
+    .narrow > :global(.tabbar), .narrow > :global(.status), .mobile > :global(.tabbar) { display: none; }
   }
   .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); position: relative; }
   .body { flex: 1; display: flex; min-height: 0; }

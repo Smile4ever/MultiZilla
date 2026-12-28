@@ -38,5 +38,8 @@
   .steps { display: flex; flex-direction: column; }
   .steps button { flex: 1; padding: 0 5px; font-size: 0.6em; line-height: 1; border-left: none; border-radius: 0; }
   .steps button:first-child { border-top-right-radius: 3px; border-bottom: none; }
+  /* Android: two buttons beside each other that a finger can hit */
+  :global(.mobile) .steps { flex-direction: row-reverse; }
+  :global(.mobile) .steps button { min-width: 46px; font-size: 0.8em; border: 1px solid var(--sep); border-left: 0; border-radius: 0; }
   .steps button:last-child { border-bottom-right-radius: 3px; }
 </style>

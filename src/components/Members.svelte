@@ -6,7 +6,8 @@
   import { menu } from "../lib/contextmenu.svelte";
   import { isTg, netOfKey, type Member } from "../lib/api";
 
-  let { chat }: { chat: string } = $props();
+  /** panel: over the conversation instead of beside it (no room there) */
+  let { chat, panel = false }: { chat: string; panel?: boolean } = $props();
   let q = $state("");
   const base = $derived(chat.split("~")[0]);
   const list = $derived(
@@ -52,7 +53,9 @@
   }
 
   async function dm(m: Member) {
-    await store.openKey(await store.run<string>("open_user", base, { user: m.user }));
+    const key = await store.run<string>("open_user", base, { user: m.user });
+    if (key && panel) store.panel = null;
+    await store.openKey(key);
   }
 
   function context(e: MouseEvent, m: Member) {
@@ -76,12 +79,12 @@
   }
 </script>
 
-<aside class="members">
+<aside class="members" class:panel>
   <div class="top">
-    <b>{t("Members")}</b> <span class="muted">({store.members[base]?.length ?? "…"})</span>
+    {#if !panel}<b>{t("Members")}</b>{/if} <span class="muted">({store.members[base]?.length ?? "…"})</span>
     <span class="grow"></span>
     {#if canAdd}<button class="add" class:on={adding} onclick={() => (adding = !adding)} title={t("Add someone")} aria-label={t("Add someone")}>+</button>{/if}
-    <button class="close" onclick={() => (store.showMembers = false)}>✕</button>
+    {#if !panel}<button class="close" onclick={() => (store.showMembers = false)}>✕</button>{/if}
   </div>
   {#if adding}
     <!-- svelte-ignore a11y_autofocus -->
@@ -93,7 +96,8 @@
   <input placeholder={t("Filter")} bind:value={q} />
   <div class="list">
     {#each list as m (m.user)}
-      <button class="m" ondblclick={() => dm(m)} oncontextmenu={(e) => context(e, m)} title={m.username ? `@${m.username}` : m.name}>
+      <!-- a finger can't double-click or right-click: a tap opens the menu -->
+      <button class="m" onclick={(e) => { if (store.mobile) context(e, m); }} ondblclick={() => { if (!store.mobile) dm(m); }} oncontextmenu={(e) => context(e, m)} title={m.username ? `@${m.username}` : m.name}>
         <span class="dot" class:on={m.online}></span>
         <span class="name">{m.role === "owner" || m.role === "admin" ? "@" : ""}{m.name}</span>
         {#if roles[m.role]}<span class="role">{t(roles[m.role])}</span>{:else if m.bot}<span class="role">bot</span>{/if}
@@ -117,6 +121,10 @@
   .m:hover { background: var(--strip); }
   .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .role { font-size: 0.85rem; color: var(--list-off); }
+  .members.panel { border: 0; background: none; overflow: hidden !important; }
+  .panel .list { min-height: 0; }
+  :global(.mobile) .m { min-height: 46px; padding: 6px 12px; gap: 10px; }
+  :global(.mobile) .top button { min-width: 44px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--list-off); flex: none; }
   .dot.on { background: #2ea043; }
 </style>

@@ -57,6 +57,8 @@
   .callbar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--hilite); border-top: 1px solid var(--sep); flex-wrap: wrap; }
   .callbar.ringing { border-left: 4px solid #2e9d4f; }
   .callbar.ended { opacity: 0.8; }
+  :global(.mobile) .who { flex: 1 1 calc(100% - 60px); text-align: left; }
+  :global(.mobile) .answer, :global(.mobile) .hang { flex: 1; }
   .who { border: 0; background: none; padding: 0; font-weight: 600; cursor: pointer; }
   .time { font-variant-numeric: tabular-nums; }
   .note { opacity: 0.8; }

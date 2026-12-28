@@ -86,6 +86,20 @@ input[type="text"], input[type="password"], input[type="number"], input:not([typ
   background: var(--input-bg); color: var(--input-fg); border: 1px solid var(--sep); border-radius: 3px; padding: 4px 6px;
 }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* Android (the store sets .mobile on <html>): every control is big enough for a finger. :where()
+   keeps these rules as weak as the ones above, so a component's own rule still wins; buttons
+   that stand in a line of text say min-height: 0 there. */
+.mobile { -webkit-tap-highlight-color: transparent; }
+:where(.mobile) button, :where(.mobile) select { min-height: 44px; }
+:where(.mobile) button { padding: 4px 14px; border-radius: 6px; }
+:where(.mobile) button:active:not(:disabled) { filter: brightness(0.93); }
+:where(.mobile) input:not([type="checkbox"], [type="radio"], [type="range"]) { min-height: 44px; padding: 4px 12px; }
+:where(.mobile) :is(input:not([type]), input[type="text"], input[type="password"], input[type="number"], select, textarea) { border-radius: 6px; }
+:where(.mobile) textarea { padding: 10px 12px; }
+:where(.mobile) input:is([type="checkbox"], [type="radio"]) { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
+:where(.mobile) label:has(> input:is([type="checkbox"], [type="radio"])) { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+
 .muted { color: var(--list-off); }
 .error-text { color: var(--error); }
 .selectable { user-select: text; }

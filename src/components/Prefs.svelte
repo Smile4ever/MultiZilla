@@ -270,7 +270,8 @@
 
   {#if !store.narrow || !store.prefsMenu}
   <section class="page">
-    {#if store.narrow}<button class="back" onclick={() => (store.prefsMenu = true)}>‹ {t("Preferences")}</button>{/if}
+    <!-- Android: the ← in the bar at the top -->
+    {#if store.narrow && !store.mobile}<button class="back" onclick={() => (store.prefsMenu = true)}>‹ {t("Preferences")}</button>{/if}
     {#if store.prefsPage === "general"}
       <h2>{t("General")}</h2>
       <label class="row">{t("Language")}
@@ -278,11 +279,13 @@
           {#each languages as [code, name]}<option value={code}>{code === "auto" ? t(name) : name}</option>{/each}
         </select>
       </label>
+      {#if !store.mobile}
       <label class="row">{t("Double-click on a tab:")}
         <select value={cfg.tab_dblclick ?? "none"} onchange={(e) => set("tab_dblclick", e.currentTarget.value)}>
           <option value="none">{t("Nothing (like ChatZilla)")}</option><option value="close">{t("Close tab")}</option><option value="read">{t("Mark as read")}</option>
         </select>
       </label>
+      {/if}
       <label class="row">{t("Close a tab you opened and did nothing in after … minutes (0: never)")}
         <NumberField min="0" max="1440" value={cfg.tab_untouched_minutes ?? 10} onchange={(e) => set("tab_untouched_minutes", Number(e.currentTarget.value))} />
       </label>
@@ -361,7 +364,7 @@
 
       <h3>{t("Chat list")}</h3>
       <label class="row">{t("People and groups")}
-        <select value={(store.narrow ? cfg.sidebar_split !== true : cfg.sidebar_split === false) ? "one" : "split"} onchange={(e) => set("sidebar_split", e.currentTarget.value === "split")}>
+        <select value={(store.small ? cfg.sidebar_split !== true : cfg.sidebar_split === false) ? "one" : "split"} onchange={(e) => set("sidebar_split", e.currentTarget.value === "split")}>
           <option value="split">{t("Two lists, each with its own scroll bar")}</option>
           <option value="one">{t("One list")}</option>
         </select>
@@ -725,6 +728,10 @@
   .narrow .account { flex-wrap: wrap; row-gap: 4px; padding: 8px 4px; }
   .narrow .account .state { flex-basis: 100%; white-space: normal; }
   .narrow .account button { padding: 4px 12px; }
+  :global(.mobile) .check, :global(.mobile) .narrow .check { align-items: center; margin: 2px 0; }
+  :global(.mobile) .narrow .check input { margin-top: 0; }
+  :global(.mobile) .tree button { min-height: 50px; }
+  :global(.mobile) .buttons, :global(.mobile) .item { flex-wrap: wrap; gap: 8px; }
   .narrow .themes { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   .narrow .irc { padding: 4px 8px 8px; }
 </style>
