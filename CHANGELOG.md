@@ -3,12 +3,6 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
-## 0.7.2 (not released yet)
-
-### Fixed
-
-- Discord: channels of a server that you have no access to no longer appear in the chat list as *#\_\_\_hidden\_\_\_*. When you get access to a channel it appears by itself, and when you lose it the channel goes.
-
 ## 0.7.1 (2026-12-28)
 
 ### Fixed
@@ -30,6 +24,7 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 - Android: in the picture viewer a swipe left or right goes to the next picture and a swipe down closes it; a picture gets the full width.
 - Android: on a tablet or a phone on its side, the chat list next to the conversation leaves enough room for the messages.
 - Discord no longer opens its login page by itself at every start when you aren't logged in (on Android it covered MultiZilla). Its status says where to log in: *MultiZilla › Add an account… › Discord*.
+- Discord: channels of a server that you have no access to no longer appear in the chat list as *#\_\_\_hidden\_\_\_*. When you get access to a channel it appears by itself, and when you lose it the channel goes.
 - Android: the chat list is one list, as the narrow window always shows it.
 - Android: the emoji picker fills the screen and leaves out emoji the phone can't draw.
 - Forwarding a message to one chat opens that chat, so you see it arrive. To several chats you stay where you were. Only the chats it really reached are counted.
