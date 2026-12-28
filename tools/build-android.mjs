@@ -1,5 +1,6 @@
 // Builds MultiZilla for Android: one APK per processor type (arm64-v8a for phones and
-// tablets, x86_64 for the emulator and Chromebooks) in build/android.
+// tablets, x86_64 for the emulator and Chromebooks) in %LOCALAPPDATA%\MultiZilla-android-build\apk
+// on Windows, in build/android elsewhere (CI takes them from there).
 //
 //   node tools/build-android.mjs                    both processor types
 //   node tools/build-android.mjs --target aarch64   only one (aarch64 or x86_64)
@@ -24,6 +25,9 @@
 //
 // The Rust build folder: %LOCALAPPDATA%\MultiZilla-android-build (~/.cache/multizilla-android-build),
 // never the quick build's: Android's compiler settings would make that one rebuild everything.
+// Gradle's output (gradle, gradle-cache) and the plugin programs (plugin-libs) go there too: the
+// project can be in Dropbox. Only Tauri insists on a place in it, for libmultizilla_lib.so:
+// app/src/main/jniLibs, which Dropbox is told to skip and which is emptied after the build.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -80,7 +84,12 @@ const target =
   process.env.MZ_ANDROID_TARGET_DIR ||
   (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "MultiZilla-android-build") : join(homedir(), ".cache", "multizilla-android-build"));
 
-const env = { ...process.env, ANDROID_HOME: sdk, NDK_HOME: ndk, JAVA_HOME: java, CARGO_TARGET_DIR: target };
+const env = {
+  ...process.env, ANDROID_HOME: sdk, NDK_HOME: ndk, JAVA_HOME: java, CARGO_TARGET_DIR: target,
+  // read by the build.gradle.kts files
+  MZ_ANDROID_TARGET_DIR: target,
+  GRADLE_OPTS: `${process.env.GRADLE_OPTS ?? ""} "-Dorg.gradle.projectcachedir=${join(target, "gradle-cache")}"`.trim(),
+};
 
 // Telegram's API key, built into the plugin (see docs/development.md): on Windows also from the
 // user variables in the registry, as tools\build.bat does, for a console opened before setx
@@ -109,7 +118,20 @@ if (!existsSync(join(gen, "app", "build.gradle.kts"))) fail(`${gen} is missing: 
 // every plugin folder of the repository (tools/own-plugins.mjs), each workspace built once
 const own = ownPlugins();
 const plugins = own.map((p) => p.bin);
-const jniLibs = join(gen, "app", "src", "main", "jniLibs");
+const pluginLibs = join(target, "plugin-libs");
+const tauriLibs = join(gen, "app", "src", "main", "jniLibs");
+const emptyTauriLibs = () => {
+  for (const f of existsSync(tauriLibs) ? readdirSync(tauriLibs) : []) rmSync(join(tauriLibs, f), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+};
+if (win) {
+  mkdirSync(tauriLibs, { recursive: true });
+  try {
+    writeFileSync(`${tauriLibs}:com.dropbox.ignored`, "1");
+  } catch {
+    // not NTFS: then it isn't a Dropbox folder that can be told so either
+  }
+}
+emptyTauriLibs();
 
 for (const t of targets) {
   const { triple, abi, clang } = TARGETS[t];
@@ -154,7 +176,7 @@ for (const t of targets) {
     const wenv = needsProtoc(manifest) ? await protocEnv(target, tenv) : tenv;
     execFileSync("cargo", ["build", "--release", "--target", triple, "--manifest-path", manifest], { stdio: "inherit", env: wenv });
   }
-  const out = join(jniLibs, abi);
+  const out = join(pluginLibs, abi);
   mkdirSync(out, { recursive: true });
   for (const p of plugins) {
     const built = join(target, triple, "release", p);
@@ -163,7 +185,7 @@ for (const t of targets) {
   }
 }
 // processor types not built this time: their old programs must not end up in the APK
-for (const t of Object.keys(TARGETS)) if (!targets.includes(t)) rmSync(join(jniLibs, TARGETS[t].abi), { recursive: true, force: true });
+for (const t of Object.keys(TARGETS)) if (!targets.includes(t)) rmSync(join(pluginLibs, TARGETS[t].abi), { recursive: true, force: true });
 
 // ---------------------------------------------------------------- 2. MultiZilla and the APK
 
@@ -185,13 +207,14 @@ try {
   execFileSync("npx", tauri, { stdio: "inherit", env, cwd: root, shell: win });
 } finally {
   restore();
+  emptyTauriLibs();
 }
 
 // ---------------------------------------------------------------- 3. the APKs
 
 const version = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")).version;
-const outputs = join(gen, "app", "build", "outputs", "apk");
-const dest = join(root, "build", "android");
+const outputs = join(target, "gradle", "app", "outputs", "apk");
+const dest = win ? join(target, "apk") : join(root, "build", "android");
 mkdirSync(dest, { recursive: true });
 const found = [];
 const walk = (dir) => {
