@@ -193,8 +193,9 @@ jobs:
   release:
     name: Release ${{ needs.version.outputs.version }}
     needs: [version, build, android]
-    # build counts as passed when only macOS failed (continue-on-error above)
-    if: ${{ !cancelled() && needs.version.outputs.release == 'true' && needs.build.result == 'success' && needs.android.result == 'success' }}
+    # build counts as passed when only macOS failed (continue-on-error above), but as cancelled
+    # when GitHub had no Mac to run it on: the first step then checks that the rest is there
+    if: ${{ !cancelled() && needs.version.outputs.release == 'true' && (needs.build.result == 'success' || needs.build.result == 'cancelled') && needs.android.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -204,6 +205,12 @@ jobs:
         with:
           path: packages
           merge-multiple: true
+      - name: Windows and Linux must be there
+        shell: bash
+        run: |
+          for e in exe AppImage deb rpm; do
+            find packages -name "*.$e" | grep -q . || { echo "::error::No .$e package: no release"; exit 1; }
+          done
       - name: Release notes from CHANGELOG.md
         shell: bash
         env:
