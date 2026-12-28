@@ -391,13 +391,12 @@
     </div>
   {/if}
   <div class="line">
-    {#if inChat}
+    {#if inChat && !(store.mobile && store.recording)}
       <button class="tool" title={t("Attach files… (or drag them in, or paste with Ctrl+V)")} onclick={attach} {disabled}>📎</button>
     {/if}
     {#if store.recording}
       <div class="rec">● {t("Recording…")} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         {#if store.mobile}
-          <span class="muted">{t("Tap ● again to send, ✕ cancels")}</span>
           <button class="cancel" title={t("Cancel")} onclick={cancelRecord}>✕</button>
         {:else}
           <span class="muted">{t("Click ● again to send, Esc cancels")}</span>
@@ -421,22 +420,21 @@
         ></textarea>
       </div>
     {/if}
-    {#if inChat}
+    <!-- Android: while recording only ✕ (cancel) and ➤ (send) -->
+    {#if inChat && !(store.mobile && store.recording)}
       <!-- Android: only with something to send later -->
       {#if canSchedule && (!store.mobile || scheduling || (text.trim() && !store.editing))}
         <button class="tool" class:sched-on={scheduling} title={t("Send later…")} onclick={() => (scheduling ? (scheduling = false) : startSchedule())}>⏰</button>
       {/if}
       <button class="tool" title={t("Emoji, stickers and GIFs (Ctrl+E)")} onclick={() => (store.panel = "picker")} {disabled}>☺</button>
-      <!-- Android: with something typed, ➤ sends instead of ● recording (Enter makes a new line
-           there); pressing it leaves the focus (and the keyboard) in the field -->
-      {#if store.mobile && text.trim() && !store.recording}
-        <button class="tool send" title={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={submit} {disabled}>➤</button>
-      {:else}
-        <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>{store.mobile && !store.recording ? "🎤" : "●"}</button>
+      <!-- Android: no room for recording beside what you typed -->
+      {#if !store.mobile || !text.trim()}
+        <button class="tool" class:rec-on={store.recording} title={t("Voice message (Ctrl+R)")} onclick={toggleRecord} {disabled}>{store.mobile ? "🎤" : "●"}</button>
       {/if}
-    {:else if store.mobile && text.trim()}
-      <button class="tool send" title={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={submit} {disabled}>➤</button>
     {/if}
+    <!-- always there, dimmed with nothing to send; it sends a recording too. Pressing it leaves
+         the focus (and Android's keyboard) in the field -->
+    <button class="tool send" title={t("Send")} aria-label={t("Send")} onmousedown={(e) => e.preventDefault()} onclick={() => (store.recording ? toggleRecord() : submit())} disabled={disabled || (!store.recording && !text.trim())}>➤</button>
   </div>
 </div>
 

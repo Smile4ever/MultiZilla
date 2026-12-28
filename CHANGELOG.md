@@ -9,7 +9,8 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 - Android: notifications work. MultiZilla asks for permission to show them (Android 13 and up drops them silently until you allow them) and keeps running in the background with a quiet notification of its own, *MultiZilla stays connected to your chats*, so messages and their notifications keep coming after you leave the app. Swiping MultiZilla away from the recent apps stops it.
 - Android: opening a chat no longer pops up the keyboard; it comes when you tap the input line.
-- Android: a ➤ button sends what you typed (Enter makes a new line), and the keyboard stays open after sending. While recording a voice message, ✕ cancels it.
+- A ➤ button beside the input line sends what you typed, or the voice message you are recording, on the desktop too (Enter still sends there). It is dimmed while there is nothing to send.
+- Android: Enter makes a new line (➤ sends), and the keyboard stays open after sending. While recording a voice message, ✕ cancels it.
 - Android: with the keyboard open, the tab bar and status bar make way for the chat.
 - Android: a long press on a message, a chat, a tab or a member opens its menu from the bottom of the screen, with rows big enough for a finger; for a message with the quick reactions on top. A tap beside it or Back closes it.
 - Android: one bar at the top instead of two. In a conversation it holds ← (back to the chat list), the chat's photo and name, the call buttons and search; a tap on the name shows who someone is or who is in the group. Behind ⋮ come the things to do with the open chat first (shared media, topics, members, manage, mute, close the tab), then the menus, with only what is possible at that moment. The pinned message has a line of its own under the bar.
