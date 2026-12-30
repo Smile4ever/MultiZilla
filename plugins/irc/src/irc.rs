@@ -363,6 +363,9 @@ struct State {
     topics: HashMap<String, String>,
     /// channel key -> its key (+k), to join again after reconnecting
     chan_keys: HashMap<String, String>,
+    /// channels (keys) you left: not joined again after reconnecting, though the settings
+    /// may have them for the next start
+    left: HashSet<String>,
     seq: u64,
     generation: u64,
     /// our message id -> where it came from; (server, msgid) -> our message id
@@ -1454,7 +1457,9 @@ impl Irc {
                 }
                 self.state();
                 self.me();
-                for ch in &srv.channels {
+                let first = |c: &str| c.split_whitespace().next().unwrap_or("").to_string();
+                let left = self.st.lock().unwrap().left.clone();
+                for ch in srv.channels.iter().filter(|c| !left.contains(&chan_key(&first(c)))) {
                     let _ = tx.send(format!("JOIN {ch}"));
                 }
                 // channels you joined later in this session too (with their key)
@@ -1462,11 +1467,10 @@ impl Irc {
                     let st = self.st.lock().unwrap();
                     st.chats
                         .values()
-                        .filter(|c| c.kind == "group" && c.id.starts_with(&format!("{}/", srv.id)))
+                        .filter(|c| c.kind == "group" && c.id.starts_with(&format!("{}/", srv.id)) && !left.contains(&c.key))
                         .map(|c| (c.title.clone(), st.chan_keys.get(&c.key).cloned()))
                         .collect()
                 };
-                let first = |c: &str| c.split_whitespace().next().unwrap_or("").to_string();
                 for (ch, key) in extra.iter().filter(|(c, _)| !srv.channels.iter().any(|x| isup.same(&first(x), c))) {
                     let _ = tx.send(match key {
                         Some(k) => format!("JOIN {ch} {k}"),
@@ -1609,6 +1613,7 @@ impl Irc {
                 if is_me(&nick) {
                     let chat = {
                         let mut st = self.st.lock().unwrap();
+                        st.left.remove(&key);
                         st.names.insert(key, BTreeMap::new());
                         if let Some(c) = st.servers.get_mut(&srv.id) {
                             // how long our "nick!user@host" is: long lines are cut to fit
@@ -2760,7 +2765,10 @@ impl Irc {
                 let (srv, target) = self.split(id)?;
                 if self.isup(&srv.id).is_chan(&target) {
                     self.send_raw(&srv.id, format!("PART {target} :MultiZilla"))?;
-                    self.st.lock().unwrap().chan_keys.remove(&format!("{ID}:{id}"));
+                    let key = format!("{ID}:{id}");
+                    let mut st = self.st.lock().unwrap();
+                    st.chan_keys.remove(&key);
+                    st.left.insert(key);
                 } else {
                     let key = format!("{ID}:{id}");
                     self.st.lock().unwrap().chats.remove(&key);
@@ -3198,6 +3206,51 @@ mod tests {
         // typing went out once
         assert!(seen.try_recv().map_or(true, |l| !l.contains("+typing")));
         tx.send(json!({"method": "stop"}).to_string()).unwrap();
+    }
+
+    /// A channel you left stays away when the connection comes back, though it is in the settings.
+    #[tokio::test]
+    async fn stays_out_of_a_channel_you_left() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (out, mut rx) = mpsc::unbounded_channel();
+        let tx = spawn(out);
+        let cfg = json!({"irc_servers": [{"name": "local", "host": "127.0.0.1", "port": port, "tls": false, "nick": "me", "channels": ["#x", "#y"]}]});
+        tx.send(json!({"id": 1, "method": "start", "params": {"config": cfg}}).to_string()).unwrap();
+        tokio::spawn(async move { while rx.recv().await.is_some() {} });
+        let joined = tokio::time::timeout(Duration::from_secs(60), async {
+            let mut joined = Vec::new();
+            for round in 0..2 {
+                let (sock, _) = listener.accept().await.unwrap();
+                let (rd, mut wr) = tokio::io::split(sock);
+                let mut rd = BufReader::new(rd).lines();
+                let mut joins = Vec::new();
+                while let Ok(Some(line)) = rd.next_line().await {
+                    if line.starts_with("CAP LS") {
+                        wr.write_all(b":srv CAP * LS :\r\n:srv 001 me :hi\r\n").await.unwrap();
+                    } else if let Some(ch) = line.strip_prefix("JOIN ") {
+                        joins.push(ch.to_string());
+                        wr.write_all(format!(":me!u@h JOIN {ch}\r\n:srv PING :{ch}\r\n").as_bytes()).await.unwrap();
+                    } else if line == "PONG :#y" {
+                        // both joins are handled: leave #x, then the connection drops
+                        if round == 1 {
+                            break;
+                        }
+                        tx.send(json!({"id": 2, "method": "act", "params": {"op": "leave", "chat": "local/#x", "args": {}}}).to_string()).unwrap();
+                    } else if line.starts_with("PART #x") {
+                        // `left` is noted right after the line is queued
+                        tokio::time::sleep(Duration::from_millis(200)).await;
+                        break;
+                    }
+                }
+                joined.push(joins);
+            }
+            joined
+        })
+        .await
+        .expect("no second connection");
+        assert_eq!(joined, [vec!["#x", "#y"], vec!["#y"]]);
     }
 
     /// IRC as a plugin: questions in, answers and events out, as in docs/plugins/README.md.

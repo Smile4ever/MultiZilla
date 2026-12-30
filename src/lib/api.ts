@@ -361,7 +361,8 @@ export const api = {
   dcLogout: (net: NetId = "dc") => invoke<void>("dc_logout", { net }),
   dcShow: (net: NetId = "dc") => invoke<void>("dc_show", { net }),
   /** (re)connect the IRC servers of the settings, or disconnect them */
-  ircStart: () => invoke<void>("irc_start"),
+  /** gone: chats (keys) of channels taken out of the settings, to forget */
+  ircStart: (gone: string[] = []) => invoke<void>("irc_start", { gone }),
   ircStop: () => invoke<void>("irc_stop"),
   /** the irc:// link MultiZilla was started with, once (later ones come as "open-link") */
   takeLink: () => invoke<string | null>("take_link"),

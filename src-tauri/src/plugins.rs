@@ -1040,6 +1040,16 @@ impl Plugins {
         self.emit("chats-reset", json!({"net": net, "prefix": prefix}));
     }
 
+    /// Forgets these chats and their kept messages; the interface has dropped them itself.
+    pub fn forget_chats(&self, keys: &[String]) {
+        let mut st = self.st.lock().unwrap();
+        for k in keys {
+            st.chats.remove(k);
+            st.history.remove(k);
+        }
+        st.dirty = true;
+    }
+
     /// The plugin a chat key ("<id>:…") or network id belongs to; "tg-2" belongs to
     /// Telegram, which has a network per account (`multi_net`).
     pub fn owns(&self, key_or_net: &str) -> Option<String> {

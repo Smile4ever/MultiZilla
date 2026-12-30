@@ -5,8 +5,14 @@ Everything MultiZilla can do now is listed in [docs/features.md](docs/features.m
 
 ## Not released yet
 
+### Added
+
+- IRC: when you leave a channel (`/part`, `/delete` or *Leave…* in the chat list), MultiZilla asks whether to open it again the next time it starts, and puts it in or takes it out of the server's channels in Preferences.
+
 ### Fixed
 
+- IRC: a channel you take out of a server's channels in Preferences is closed as well when you save: its tab and its row in the chat list go.
+- IRC: a channel you left no longer comes back by itself when the connection drops and returns.
 - Windows: shutting down or restarting the PC while MultiZilla runs no longer shows *taskkill.exe - Application Error (0xc0000142)*. MultiZilla now ends its network programs itself, and doesn't start one again while Windows is shutting down. That window also kept MultiZilla from closing and from saving the last messages.
 
 ## 0.7.1 (2026-12-28)

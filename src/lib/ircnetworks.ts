@@ -11,6 +11,35 @@ export function ircId(name: string, host: string): string {
   return s.replace(/[^a-z0-9]/g, "-").replace(/^-+|-+$/g, "");
 }
 
+/** A server as the settings have it (`irc_servers`). */
+export type IrcServerConfig = Record<string, unknown> & { name?: string; host?: string; channels?: string[] };
+
+const idOf = (s: IrcServerConfig) => ircId(String(s.name ?? ""), String(s.host ?? ""));
+
+/** A channel name to compare: case doesn't count, and IRC takes {}|^ for the small []\\~.
+ * An entry in the settings may have the channel's key behind it ("#chan key"). */
+const fold = (channel: string) => channel.trim().split(/\s+/)[0].toLowerCase()
+  .replace(/[[\]\\~]/g, (c) => ({ "[": "{", "]": "}", "\\": "|", "~": "^" })[c]!);
+
+/** The servers with `channel` of server `id` joined at every start, or not any more. The same
+ * list when nothing changes. */
+export function keepChannel(servers: IrcServerConfig[], id: string, channel: string, keep: boolean): IrcServerConfig[] {
+  const srv = servers.find((s) => idOf(s) === id);
+  const now = srv?.channels ?? [];
+  if (!srv || now.some((c) => fold(c) === fold(channel)) === keep) return servers;
+  const channels = keep ? [...now, channel] : now.filter((c) => fold(c) !== fold(channel));
+  return servers.map((s) => (s === srv ? { ...s, channels } : s));
+}
+
+/** Which of `chats` are channels that `before` had and `after` hasn't, on a server that stays. */
+export function removedChannels<T extends { key: string; title: string }>(before: IrcServerConfig[], after: IrcServerConfig[], chats: T[]): T[] {
+  return chats.filter((c) => {
+    const id = /^irc:([^/]+)\//.exec(c.key)?.[1];
+    const has = (list: IrcServerConfig[]) => list.some((s) => idOf(s) === id && (s.channels ?? []).some((x) => fold(x) === fold(c.title)));
+    return has(before) && after.some((s) => idOf(s) === id) && !has(after);
+  });
+}
+
 export interface IrcNetwork { name: string; host: string; port: number; tls: boolean; users: number }
 
 const n = (name: string, host: string, port: number, tls: boolean, users: number): IrcNetwork => ({ name, host, port, tls, users });

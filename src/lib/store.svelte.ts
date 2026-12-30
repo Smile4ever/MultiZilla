@@ -11,6 +11,7 @@ import { loadSmileys, textHearts } from "./emoticons";
 import { matchContacts, type Contact } from "./contacts";
 import { bump, frequent, pruned, type Use } from "./frequent";
 import { isRare, type RareRule } from "./chatlist";
+import { keepChannel, type IrcServerConfig } from "./ircnetworks";
 import { hostMatches, parseIrcLink, type IrcLink } from "./irclink";
 import * as demo from "./demo";
 import { needsAccount, pending, pluginsConfig } from "./newplugins";
@@ -1076,6 +1077,12 @@ class Store {
     for (const k of Object.keys(this.chats)) if (k.startsWith(prefix)) delete this.chats[k];
   }
 
+  /** One chat out of the list, and its tab closed, also a pinned one. */
+  dropChat(key: string) {
+    this.closeTab(key, true);
+    delete this.chats[key];
+  }
+
   /** A pinned tab stays open unless `unpin`: then it is unpinned and closed. */
   closeTab(key: string, unpin = false) {
     if (key === HOME) return;
@@ -1338,6 +1345,26 @@ class Store {
   /** In-window question; the action runs on "yes". */
   confirm(text: string, ok: string, run: () => void, danger = false, alt?: Ask["alt"]) {
     this.ask = { text, ok, run, danger, alt };
+  }
+
+  /** Leaving an IRC channel: first whether to join it again at the next start, which goes
+   * into the server's channels in the settings. */
+  leaveIrc(chat: Chat) {
+    const leave = async (keep: boolean) => {
+      if (!(await this.done("leave", chat.key))) return;
+      this.closeTab(chat.key);
+      const servers = (this.config.irc_servers as IrcServerConfig[] | undefined) ?? [];
+      const id = chat.key.slice("irc:".length).split("/")[0];
+      const next = keepChannel(servers, id, chat.title, keep);
+      if (next === servers) return;
+      try {
+        await this.setConfig({ irc_servers: next });
+      } catch (e) {
+        this.error(String(e));
+      }
+    };
+    this.confirm(t("You are leaving {name}. Open this channel again the next time MultiZilla starts?", { name: chat.title }),
+      t("Yes"), () => void leave(true), false, { text: t("No"), run: () => void leave(false) });
   }
 
   // ------------------------------------------------------------ more actions

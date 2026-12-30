@@ -13,7 +13,7 @@
   import { accountRows, ircId, tgAccount, type AccountRow } from "../lib/accounts";
   import { loadSmileys } from "../lib/emoticons";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { IRC_DIRECTORY, IRC_NETWORKS } from "../lib/ircnetworks";
+  import { IRC_DIRECTORY, IRC_NETWORKS, removedChannels, type IrcServerConfig } from "../lib/ircnetworks";
   import { errText } from "../lib/actions";
 
   const pages = $derived<[string, string, number][]>([
@@ -110,13 +110,16 @@
       name: s.name.trim(), host: s.host.trim(), port: Number(s.port) || (s.tls ? 6697 : 6667), tls: s.tls, nick: s.nick.trim(), realname: s.realname.trim(),
       password: s.password, channels: s.channelsText.split(/[,\s]+/).map((c) => c.trim()).filter(Boolean).map((c) => (/^[#&]/.test(c) ? c : `#${c}`)),
     }));
+    // channels taken out here: their tabs close and they leave the chat list
+    const gone = removedChannels((store.config.irc_servers as IrcServerConfig[]) ?? [], list, Object.values(store.chats)).map((c) => c.key);
     // servers on means IRC on (as if chosen in the wizard), none means off
     const networks = list.length ? [...new Set([...store.networks, "irc" as NetId])] : store.networks.filter((n) => n !== "irc");
     await store.setConfig({ irc_servers: list, networks });
     store.networks = networks;
     try {
-      if (list.length) await api.ircStart();
+      if (list.length) await api.ircStart(gone);
       else await api.ircStop();
+      for (const key of gone) store.dropChat(key);
       store.flash(list.length ? t("Connecting to IRC…") : t("IRC is off."));
       // done here: back to the chats (on an error the page stays open to fix the server)
       store.closePrefs();

@@ -99,6 +99,7 @@ Not every network can do everything: see [Per network](#per-network) at the end.
 - Channels among the groups, private chats among the friends, a folder per server
 - Join a group or channel: the server's channel list with a search on name and topic; a click joins
 - `/join` (also `#channel key`), `/part`, `/nick`, `/msg`, `/me` (a real action), `/whois`, `/names`, `/quote` (a raw line), `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/topic`
+- Leaving a channel asks whether to open it again at the next start; taking a channel out of a server's settings closes it
 - `/away` and `/back`, `/ctcp nick VERSION|PING|TIME` (PING shows the lag), `/notice`, `/mode` (in a channel: that channel's modes), `/bans`, `/setname <real name>` (IRCv3 setname; the real name itself is set per server in Preferences); any other /command in an IRC chat goes to the server as it is (`/who`, `/motd`, …), and the server's answer appears in the *MultiZilla* tab
 - WHOIS with real name, user@host, account, server, channels, idle time and away message
 - Member list with owners, operators and voices as the server names them (005 PREFIX), kept up to date when modes change; away people show as offline; the channel topic in the header, and on joining a line with the topic and who set it

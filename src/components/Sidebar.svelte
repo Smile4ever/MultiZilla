@@ -198,7 +198,7 @@
       items.push({ text: t("Members"), run: async () => { await store.addTab(c.key); store.toggleMembers(true); } });
       items.push({ text: t("Manage…"), run: () => { store.managing = c.key; store.panel = "manage"; } });
     }
-    items.push({ text: c.kind === "private" || c.kind === "bot" ? t("Delete chat…") : t("Leave…"), run: () =>
+    items.push({ text: c.kind === "private" || c.kind === "bot" ? t("Delete chat…") : t("Leave…"), run: () => c.net === "irc" && c.kind === "group" ? store.leaveIrc(c) :
       store.confirm(c.kind === "private" || c.kind === "bot" ? t("Delete the whole conversation with {name}? This can't be undone.", { name: c.title }) : t("Leave {name}?", { name: c.title }),
         t("Yes"), async () => { if (await store.done(c.kind === "private" || c.kind === "bot" ? "delete_chat" : "leave", c.key)) store.closeTab(c.key); }, true) });
     menu(e, items);

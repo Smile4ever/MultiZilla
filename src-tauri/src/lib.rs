@@ -162,10 +162,15 @@ fn set_config(app: State<App>, values: Map<String, Value>) -> R<()> {
 }
 
 /// (Re)connects the IRC servers in the settings (after changing them in Preferences).
-/// IRC is a plugin (plugins/irc), so this is the same as (re)starting a plugin.
+/// IRC is a plugin (plugins/irc), so this is the same as (re)starting a plugin. `gone`: the
+/// chats of channels taken out of the settings, forgotten while IRC is stopped.
 #[tauri::command]
-fn irc_start(app: State<App>) -> R<()> {
+fn irc_start(app: State<App>, gone: Option<Vec<String>>) -> R<()> {
     app.plugins.switch_on(plugins::IRC);
+    if let Some(keys) = gone.filter(|k| !k.is_empty()) {
+        app.plugins.stop(plugins::IRC);
+        app.plugins.forget_chats(&keys);
+    }
     app.plugins.start(plugins::IRC)
 }
 

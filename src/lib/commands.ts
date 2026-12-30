@@ -204,7 +204,12 @@ export async function command(chat: string, line: string): Promise<boolean> {
     case "part":
     case "close":
     case "leave":
-      // IRC: leave the channel itself (/part); elsewhere the tab closes
+      // IRC: leave the channel itself (/part), after asking whether to join it next time;
+      // elsewhere the tab closes
+      if (net === "irc" && cmd !== "close" && c?.kind === "group") {
+        store.leaveIrc(c);
+        return true;
+      }
       if (net === "irc" && cmd !== "close") await store.run("leave", chat, {}, "irc");
       store.closeTab(chat);
       return true;
@@ -292,6 +297,10 @@ export async function command(chat: string, line: string): Promise<boolean> {
     }
     case "delete":
       if (!needChat() || !c) return true;
+      if (net === "irc" && c.kind === "group") {
+        store.leaveIrc(c);
+        return true;
+      }
       store.confirm(c.kind === "private" || c.kind === "bot" ? t("Delete the whole conversation with {name}? This can't be undone.", { name: c.title })
         : t("Leave {name}?", { name: c.title }), c.kind === "private" || c.kind === "bot" ? t("Delete") : t("Leave"), async () => {
         if (await store.done("delete_chat", chat)) store.closeTab(chat);
