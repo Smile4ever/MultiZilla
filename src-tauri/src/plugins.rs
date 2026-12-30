@@ -1423,6 +1423,12 @@ impl Plugins {
     /// say) starts again by itself, at most RESTARTS times in ten minutes; any other is
     /// only reported.
     async fn crashed(self: &Arc<Self>, id: &str, code: &str) {
+        // Windows shuts down and ended the plugin itself: starting it again would only show
+        // an error window (0xc0000142)
+        if crate::process::session_ending() {
+            log::info!("plugin {id}: Windows is shutting down, not started again");
+            return;
+        }
         let own = self.manifest(id).is_some_and(|m| m.own());
         let again = own && {
             let mut st = self.st.lock().unwrap();
@@ -1445,8 +1451,8 @@ impl Plugins {
         self.info_vars(id, tr!("stopped (exit code {code}); starting it again…"), vars);
         let generation = self.st.lock().unwrap().procs.get(id).map(|p| p.generation).unwrap_or(0);
         tokio::time::sleep(Duration::from_secs(2)).await;
-        // nobody started or stopped it in the meantime
-        if self.st.lock().unwrap().procs.get(id).is_some_and(|p| p.generation == generation && !p.running) {
+        // nobody started or stopped it in the meantime, and Windows isn't shutting down
+        if !crate::process::session_ending() && self.st.lock().unwrap().procs.get(id).is_some_and(|p| p.generation == generation && !p.running) {
             if let Err(e) = self.start(id) {
                 self.info(id, &e);
             }
@@ -1515,7 +1521,7 @@ impl Plugins {
         let pid = pid?;
         Some(move || {
             if !exited.load(std::sync::atomic::Ordering::SeqCst) {
-                kill(pid);
+                crate::process::kill_tree(pid);
             }
         })
     }
@@ -2411,19 +2417,6 @@ fn model_messages(list: &[Manifest], id: &str, v: &Value) -> Vec<Message> {
     v.as_array()
         .map(|a| a.iter().filter_map(|m| serde_json::from_value::<Message>(m.clone()).ok()).filter(|m| key_of(list, id, &m.chat)).collect())
         .unwrap_or_default()
-}
-
-/// Ends a process and what it started.
-fn kill(pid: u32) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(0x0800_0000).status();
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = std::process::Command::new("kill").args(["-9", &pid.to_string()]).status();
-    }
 }
 
 impl Proc {

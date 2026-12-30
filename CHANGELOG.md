@@ -3,6 +3,12 @@
 What changed in each version of MultiZilla. The newest version is at the top.
 Everything MultiZilla can do now is listed in [docs/features.md](docs/features.md).
 
+## Not released yet
+
+### Fixed
+
+- Windows: shutting down or restarting the PC while MultiZilla runs no longer shows *taskkill.exe - Application Error (0xc0000142)*. MultiZilla now ends its network programs itself, and doesn't start one again while Windows is shutting down. That window also kept MultiZilla from closing and from saving the last messages.
+
 ## 0.7.1 (2026-12-28)
 
 ### Fixed

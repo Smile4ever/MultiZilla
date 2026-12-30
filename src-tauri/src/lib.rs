@@ -20,6 +20,7 @@ mod links;
 mod media;
 mod notify;
 mod plugins;
+mod process;
 mod spell;
 mod tgkeys;
 mod themes;
